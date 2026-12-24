@@ -40,6 +40,10 @@ class MockServer:
       self.unknown = set()
       self.stream_frames = 0
       self.late_ticks = 0
+      # (code, text) or None. While set, a new client is accepted by the
+      # WebSocket handshake and closed at once with that code and text, the way
+      # a TCI server with no radio session behaves (issue 539).
+      self.refusal = None
 
    async def start(self, host='127.0.0.1', port=50011):
       self.listener = await serve(self.connection, host, port, compression=None,
@@ -87,6 +91,11 @@ class MockServer:
          await peer.socket.close()
 
    async def connection(self, socket):
+      if self.refusal is not None:
+         code, text = self.refusal
+         self.log('Refusing a client: %d %s' % (code, text))
+         await socket.close(code, text)
+         return
       if len(self.clients) >= 8:
          await socket.close(1013, 'mock radio supports eight clients')
          return

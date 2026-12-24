@@ -99,6 +99,8 @@ type
       procedure Test_429_ImportTakesTheOtherMessagesByWhitelist;
       procedure Test_429_ImportedOtherMessagesSurviveTheReopen;
       procedure Test_461_APriorLogsMessagesApplyByteForByte;
+      (* Issue 545: a leading <01> or <02>, imported and restored. *)
+      procedure Test_545_TheOldRadioCodesThroughACfgAndTheLog;
       (* The preview: the plan's current values, and applying what is ticked. *)
       procedure Test_429_ThePlanCarriesWhatIsStoredNow;
       procedure Test_429_ApplyingASubsetLeavesTheRestAlone;
@@ -1744,7 +1746,7 @@ begin
       SetUpRSTQSONumberExchange(CW_DEFAULT_REPORT);
       CheckMessages('serial CW', ' 5NN #', ' 5NN #', ' 5NN #', '5NN');
       (* The state sent depends on the session, so only the report is pinned. *)
-      SetUpRSTMyStateExchange(RTTY_DEFAULT_REPORT);
+      SetUpRSTLocationExchange(RTTY_DEFAULT_REPORT, SentMyState);
       CheckEquals(1, Pos(' 599 ', string(Settings.Messages.CqExchangeCw)), 'state CQ exchange');
       CheckEquals(1, Pos('~ %599 ', string(Settings.Messages.SpExchangeCw)), 'state S&P exchange');
       CheckEquals('599', string(GetEXMemoryString(CW, F3)), 'state exchange F3');
@@ -2461,6 +2463,73 @@ begin
                   '''TU <84>X'' comes back as the same five bytes');
       CheckEquals(132, Ord(GetEXMemoryString(CW, ControlF3)[1]),
                   'a raw #132 comes back as itself');
+   finally
+      plan.Free;
+      StopStore;
+      RestoreProgramMemories;
+   end;
+end;
+
+(* THE OLD <01> AND <02> OF A .cfg ARE {INACTIVE} AND {INACTIVE_SWAP} IN THE
+  MEMORY AND IN THE LOG (issue 545); a second reading of the same file says
+  "same"; and a log that still holds the BYTE, as an older TR4W saved it, gives
+  the word when it is opened. *)
+procedure TOperatorCQMemoryTests.Test_545_TheOldRadioCodesThroughACfgAndTheLog;
+var
+   plan: TMessageImportPlan;
+   cfg: TBytes;
+   text, caption: string;
+   edited, i: integer;
+   longText: AnsiString;
+begin
+   BeginTest('Test_545_TheOldRadioCodesThroughACfgAndTheLog');
+   SaveProgramMemories;
+   StartStore('import545');
+   plan := nil;
+   try
+      CheckTrue(LogStoreEnsureOpen, 'the store opens the database-only contest');
+      if not LogStoreIsUsable then
+         begin
+         Exit;
+         end;
+      SetUpContest(CQWPXCW);
+      longText := RepeatedByte('A', 155);
+      cfg := CfgFileBytes([
+         'CQ CW MEMORY F5 = <01>CQ \',
+         'CQ CW MEMORY F6 = <01><03>SAPMODE<04>\',
+         'CQ CW MEMORY F7 = <02>CQ \',
+         'EX SSB MEMORY F8 = <01>CQ.WAV',
+         'CQ DIG MEMORY F9 = <01>CQ',
+         'CQ CW MEMORY F10 = <01>' + longText]);
+      plan := CollectMessageImport(cfg);
+      CheckEquals(6, ApplyMessageImport(plan), 'every line');
+      CheckEquals('{INACTIVE}CQ \', string(GetCQMemoryString(CW, F5)), '<01>');
+      CheckEquals('{INACTIVE}{SAPMODE}\', string(GetCQMemoryString(CW, F6)), 'with a command');
+      CheckEquals('{INACTIVE_SWAP}CQ \', string(GetCQMemoryString(CW, F7)), '<02>');
+      CheckEquals('{INACTIVE}CQ.WAV', string(GetEXMemoryString(Phone, F8)), 'the Phone bank');
+      CheckEquals('{INACTIVE}CQ', string(GetCQMemoryString(Digital, F9)), 'the Digital bank');
+      CheckTrue(GetCQMemoryString(CW, F10) = #1 + longText, 'no room: the byte is kept, nothing is cut');
+
+      CheckTrue(ReadMessageRow(FDb, 'CQ', 'CW', 'F5', text, caption, edited), 'the row');
+      CheckEquals('{INACTIVE}CQ \', text, 'holds the word');
+
+      (* The same file again: nothing to do. *)
+      plan.Free;
+      plan := CollectMessageImport(cfg);
+      for i := 0 to plan.MemoryCount - 1 do
+         begin
+         CheckEquals(Ord(isSame), Ord(plan.Memory(i).Status), string(plan.Memory(i).Name) + ' is the same');
+         end;
+
+      (* A log an older TR4W wrote: the byte is in the row. *)
+      CQMemory[CW, F5] := #1'CQ OLD \';
+      CQMemory[CW, F10] := #1 + longText;
+      CheckTrue(LogStoreRecordContestStatement('CQ CW MEMORY F5'), 'the byte is recorded');
+      SetCQMemoryString(CW, F5, 'WIPED');
+      SetCQMemoryString(CW, F10, 'WIPED');
+      RestoreFrom(FDb);
+      CheckEquals('{INACTIVE}CQ OLD \', string(GetCQMemoryString(CW, F5)), 'and read as the word');
+      CheckTrue(GetCQMemoryString(CW, F10) = #1 + longText, 'the long one comes back whole');
    finally
       plan.Free;
       StopStore;
@@ -3231,6 +3300,7 @@ begin
    Test_429_ImportTakesTheOtherMessagesByWhitelist;
    Test_429_ImportedOtherMessagesSurviveTheReopen;
    Test_461_APriorLogsMessagesApplyByteForByte;
+   Test_545_TheOldRadioCodesThroughACfgAndTheLog;
    Test_429_ThePlanCarriesWhatIsStoredNow;
    Test_429_ApplyingASubsetLeavesTheRestAlone;
    Test_429_ApplyingNoneWritesNothing;

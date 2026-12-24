@@ -20,6 +20,7 @@ uses
   uConfigValues,
    SysUtils, uTR4WTestFramework, uCWKeyerBase, uWinKey, uYCCCSO2R,
    LogRadio, LogCW,
+   uKeyerConfigApply,   (* SetWinKeyerRadios *)
    Tree,       // CodeSpeed
    LogWind,    // CWEnabled, DisplayedCodeSpeed
    MainUnit,   // CWByCATBufferTerminator
@@ -30,6 +31,7 @@ type
    protected
       procedure Test_SelectionPrecedence;
       procedure Test_WinKeyerAsyncFallback;
+      procedure Test_TheRadioOfTheMessageDecidesTheKeyer;
       procedure Test_CATNeedsCapabilityAndConfig;
       procedure Test_CapabilityPins;
       procedure Test_FacadeSendRouting;
@@ -54,6 +56,10 @@ type
       procedure Test_CPUKeyerMethodNamesItsLine;
       procedure Test_ASavedCWEnableReachesTheGateAndAltKDoesNotSave;
       procedure Test_ASavedCodeSpeedReachesTheSessionAndAKeyDoesNotSave;
+      procedure Test_545_WordAndByteChooseTheInactiveRadioAlike;
+      procedure Test_545_WithoutTwoRadioModeNothingHappens;
+      procedure Test_545_ARefusedMessageEndsTheAutoCQ;
+      procedure Test_545_TheTwoRadioMessagesOfTheGuide;
    public
       procedure RunAllTests; override;
    end;
@@ -73,13 +79,17 @@ uses
    uSettingsModel,      (* Settings.Ptt *)
    uCrashLog,           (* InstallCrashLog -- the main thread on record *)
    uPanelUpdate,        (* CurrentStatusText -- what the status panel was given *)
-   uRadioState,         (* TXInhibitAlert -- what the PTT indicator paints from *)
+   uRadioState,         (* KeyedRadio -- what the PTT indicator paints from *)
    uTXInhibitView,      (* TXInhibitAlertOf, ResetTXInhibitAlerts *)
    uTestLogCapture,     (* TCaptureAppender *)
    uTestTXInhibitAlert, (* SetSettledTXState *)
    uTestMainFormHarness, (* EnsureTestMainForm -- the quick-command panel *)
    uMainForm,           (* MainElement *)
    uTR4WStrings,        (* TC_CWOFF *)
+   uDigitalEngine,      (* the engine a digital message is handed to *)
+   logdvp,              (* DVPMessagesArray -- the recordings asked for *)
+   LOGSUBS1,            (* SendCrypticMessage, SendFunctionKeyMessage *)
+   LOGK1EA,             (* AutoCQTick *)
    LogStuff;            (* CallWindowString, CallString *)
 
 type
@@ -180,10 +190,26 @@ begin
       wkActive := True;
       CheckTrue(ActiveCWKeyer = KeyerWinKey, 'WinKeyer open outranks YCCC');
 
+      (* The profile's CW output for the active radio's slot is not the WinKeyer:
+        an open one keyed that radio all the same (NY4I, 2026-12-24). *)
+      SetWinKeyerRadios(ActiveRadioPtr <> @Radio1, ActiveRadioPtr <> @Radio2);
+      CheckTrue(ActiveCWKeyer = KeyerYCCC, 'the WinKeyer does not key this radio');
+      ycccActive := False;
+      CheckTrue(ActiveCWKeyer = KeyerCPU, 'its own keyer port does');
+      SetWinKeyerRadios(ActiveRadioPtr = @Radio1, ActiveRadioPtr = @Radio2);
+      CheckTrue(ActiveCWKeyer = KeyerWinKey, 'the other radio''s output does not matter');
+      KeyersSwapped := True;
+      CheckTrue(MessageCWKeyer = KeyerCPU,
+                'a message for the other radio is not keyed by the WinKeyer');
+      KeyersSwapped := False;
+      SetWinKeyerRadios(True, True);
+
       Radio1.CWByCAT := True;
       Radio1.RadioModel := K3;   // has rcCWByCAT
       CheckTrue(ActiveCWKeyer = KeyerCAT, 'eligible CW-by-CAT outranks everything');
    finally
+      KeyersSwapped := False;
+      SetWinKeyerRadios(True, True);
       wkActive := savedWkActive;
       ycccActive := savedYccc;
       Radio1.CWByCAT := savedCWByCAT;
@@ -433,6 +459,106 @@ begin
    end;
 end;
 
+(* A STATION WITH TWO KINDS OF KEYER: the radio a message is for decides which one
+  sends it, whichever radio is active (NY4I, 2026-12-24). Every pair of the three,
+  both ways round. *)
+procedure TCWKeyerTests.Test_TheRadioOfTheMessageDecidesTheKeyer;
+type
+   TOutput = (outCAT, outWK, outPort);
+const
+   TAG: array[TOutput] of string = ('CAT', 'WK', 'CPU');
+var
+   saved: TSavedKeyers;
+   spyCAT, spyWK, spyYCCC, spyCPU: TSpyKeyer;
+   savedWk: LongBool;
+   savedYccc, savedEnabled, savedPtt, savedSwapped: boolean;
+   savedCAT: array[1..2] of boolean;
+   savedModel: array[1..2] of InterfacedRadioType;
+   savedMode: ModeType;
+   one, two, mine, other: TOutput;
+   swapped: boolean;
+   what: string;
+begin
+   BeginTest('the radio a message is for decides the keyer');
+   saved := InstallSpies(spyCAT, spyWK, spyYCCC, spyCPU);
+   savedWk := wkActive;
+   savedYccc := ycccActive;
+   savedEnabled := CWEnabled;
+   savedPtt := Settings.Ptt.Enable;
+   savedSwapped := KeyersSwapped;
+   savedMode := ActiveMode;
+   savedCAT[1] := Radio1.CWByCAT;
+   savedCAT[2] := Radio2.CWByCAT;
+   savedModel[1] := Radio1.RadioModel;
+   savedModel[2] := Radio2.RadioModel;
+   try
+      Settings.Ptt.Enable := False;
+      CWEnabled := True;
+      ActiveMode := CW;
+      wkActive := True;
+      ycccActive := False;
+      Radio1.RadioModel := K3;
+      Radio2.RadioModel := K3;
+      for one := Low(TOutput) to High(TOutput) do
+         begin
+         for two := Low(TOutput) to High(TOutput) do
+            begin
+            Radio1.CWByCAT := one = outCAT;
+            Radio2.CWByCAT := two = outCAT;
+            SetWinKeyerRadios(one = outWK, two = outWK);
+            mine := one;
+            other := two;
+            if ActiveRadioPtr = @Radio2 then
+               begin
+               mine := two;
+               other := one;
+               end;
+            for swapped := False to True do
+               begin
+               KeyersSwapped := swapped;
+               what := 'active ' + TAG[mine] + ', inactive ' + TAG[other];
+               SpyLog := '';
+               AddStringToBuffer('E', 0);
+               if swapped then
+                  begin
+                  CheckEquals(TAG[other] + '.SendString(E,0);', SpyLog, what + ': for the inactive one');
+                  CheckTrue(MessageGoesByCAT = (other = outCAT), what + ': needs the CAT marker');
+                  end
+               else
+                  begin
+                  CheckEquals(TAG[mine] + '.SendString(E,0);', SpyLog, what + ': for the active one');
+                  CheckTrue(MessageGoesByCAT = (mine = outCAT), what + ': needs the CAT marker');
+                  end;
+               end;
+
+            (* Still being sent on the inactive radio is still being sent. *)
+            spyCAT.BusyResult := other = outCAT;
+            spyWK.BusyResult := other = outWK;
+            spyCPU.BusyResult := other = outPort;
+            KeyersSwapped := True;
+            CheckTrue(CWStillBeingSent, what + ': the inactive one''s message is busy');
+            spyCAT.BusyResult := False;
+            spyWK.BusyResult := False;
+            spyCPU.BusyResult := False;
+            CheckFalse(CWStillBeingSent, what + ': and then over');
+            end;
+         end;
+   finally
+      SetWinKeyerRadios(True, True);
+      Settings.Ptt.Enable := savedPtt;
+      wkActive := savedWk;
+      ycccActive := savedYccc;
+      Radio1.CWByCAT := savedCAT[1];
+      Radio2.CWByCAT := savedCAT[2];
+      Radio1.RadioModel := savedModel[1];
+      Radio2.RadioModel := savedModel[2];
+      KeyersSwapped := savedSwapped;
+      CWEnabled := savedEnabled;
+      ActiveMode := savedMode;
+      RestoreKeyers(saved, spyCAT, spyWK, spyYCCC, spyCPU);
+   end;
+end;
+
 procedure TCWKeyerTests.Test_FacadeBusyAndDeleteRouting;
 var
    saved: TSavedKeyers;
@@ -640,7 +766,8 @@ begin
       CheckTrue(TXInhibitAlertOf(@Radio1).Showing,
                 'the alert is up the moment the message is handed over -- not ' +
                 'behind the radio''s TX report');
-      CheckTrue(RadioState.TXInhibitAlert, 'and the PTT indicator is told');
+      CheckTrue(RadioState.TXInhibited, 'and the PTT indicator is told');
+      CheckEquals(1, RadioState.KeyedRadio, 'that radio 1 is keyed');
       CheckEquals('TX INHIBITED: ' + REASON, CurrentStatusText(stoRadio1),
                   'radio 1''s status panel carries the sentence');
       CheckEquals(1, TXInhibitWarnings(capture), 'one Warn line for the key-up');
@@ -663,6 +790,7 @@ begin
       CheckFalse(TXInhibitAlertOf(@Radio1).Showing, 'radio 1 is not the one keyed');
       CheckTrue(TXInhibitAlertOf(@Radio2).Showing,
                 'the radio checked is the one the keyer keys');
+      CheckEquals(2, RadioState.KeyedRadio, 'and the main window names it');
       CheckEquals('TX INHIBITED: ' + REASON, CurrentStatusText(stoRadio2),
                   'on radio 2''s status panel');
       CheckEquals(1, TXInhibitWarnings(capture), 'one Warn line');
@@ -674,7 +802,7 @@ begin
       SetSettledTXState(@Radio2, False, False, '');
       AddStringToBuffer('TEST', 700);
       CheckFalse(TXInhibitAlertOf(@Radio1).Showing, 'not inhibited: no alert');
-      CheckFalse(RadioState.TXInhibitAlert, 'and the indicator is not told');
+      CheckFalse(RadioState.TXInhibited, 'and the indicator is not told');
       CheckEquals(0, TXInhibitWarnings(capture), 'and nothing is logged');
 
       (* A DOWN LINK IS NOT BELIEVED: the slot still says inhibited from the
@@ -879,8 +1007,9 @@ begin
 end;
 
 (* ITEM 3: EACH KEYER STATES THE RADIO IT KEYS, swapped and not.  CW-by-CAT and
-  the WinKeyer follow the swap; the CPU keyer drives the active radio's line
-  whatever the swap says; the YCCC box keys its own TX radio; and a CAT radio
+  the WinKeyer follow the swap, and so does the CPU keyer since issue 546, which
+  keys nothing when the other radio has no keyer port (uTestCPUKeyerTwoRadios has
+  the case where it has one); the YCCC box keys its own TX radio; and a CAT radio
   whose CAT keying is off keys nothing. *)
 procedure TCWKeyerTests.Test_EachKeyerStatesTheRadioItKeys;
 var
@@ -903,8 +1032,8 @@ begin
       CheckTrue(KeyerCAT.KeyedRadio = @Radio2, 'CAT, swapped: radio 2');
       CheckTrue(KeyerWinKey.KeyedRadio = @Radio2,
                 'WinKeyer, swapped: radio 2 (wkSetKeyerOutput(InActiveRadioPtr))');
-      CheckTrue(KeyerCPU.KeyedRadio = @Radio1,
-                'CPU keyer, swapped: STILL radio 1 -- it drives the active radio''s line');
+      CheckTrue(KeyerCPU.KeyedRadio = nil,
+                'CPU keyer, swapped onto a radio with no keyer port: nothing, never radio 1');
 
       Radio2.CWByCAT := False;
       CheckTrue(KeyerCAT.KeyedRadio = nil,
@@ -961,26 +1090,29 @@ begin
    end;
 end;
 
-(* ITEM 4: SendStringAndStop with the keyers swapped sends its text AND its
-  terminator to the same radio, so the message goes out.  It sent the
-  terminator to ActiveRadioPtr, and the swapped radio's text waited for one
-  that never came. *)
+(* ITEM 4: SendStringAndStop sends its text AND its terminator to the same
+  radio, so the message goes out.  It sent the terminator to ActiveRadioPtr,
+  and the swapped radio's text waited for one that never came.
+
+  THAT RADIO IS THE ACTIVE ONE (issue 546), also when the swap is still set from
+  the last message: every caller sends a QTC, QRV or DE and the call, for the
+  radio the operator is on. *)
 procedure TCWKeyerTests.Test_SendStringAndStopKeysOneRadio;
 var
    fx: TTwoRadioFixture;
 begin
-   BeginTest('SendStringAndStop with the keyers swapped: text and terminator reach one radio');
+   BeginTest('SendStringAndStop with the keyers swapped: text and terminator reach the active radio');
    fx := TTwoRadioFixture.Create;
    try
       KeyersSwapped := True;
       SendStringAndStop('QRV');
-      CheckTrue((Pos('BufferCW(QRV', fx.Rec2.Log) = 1) and (Pos('SendCW;', fx.Rec2.Log) > 0),
-                'radio 2 -- the swapped radio -- got the text AND keyed it: ' + fx.Rec2.Log);
-      CheckEquals('', Radio2.CWByCATBuffer, 'nothing is left waiting in its buffer');
-      CheckEquals('', fx.Rec1.Log, 'and radio 1 was not touched');
+      CheckTrue((Pos('BufferCW(QRV', fx.Rec1.Log) > 0) and (Pos('SendCW;', fx.Rec1.Log) > 0),
+                'radio 1 -- the active radio -- got the text AND keyed it: ' + fx.Rec1.Log);
+      CheckEquals('', Radio1.CWByCATBuffer, 'nothing is left waiting in its buffer');
+      CheckEquals('', fx.Rec2.Log, 'and radio 2 was not touched');
+      CheckFalse(KeyersSwapped, 'the keyers are back on the active radio');
 
-      fx.Rec2.Log := '';
-      KeyersSwapped := False;
+      fx.Rec1.Log := '';
       SendStringAndStop('QRU');
       CheckTrue((Pos('BufferCW(QRU', fx.Rec1.Log) = 1) and (Pos('SendCW;', fx.Rec1.Log) > 0),
                 'not swapped: radio 1 keys it: ' + fx.Rec1.Log);
@@ -1029,18 +1161,12 @@ var
    savedLevel: TLogLevel;
    raised: string;
 
-   function Faults: integer;
-   var
-      i: integer;
+   (* A fault logged since the last time this was asked. Not a count: one PTT
+     change may ask for more than one review. *)
+   function FaultLogged: boolean;
    begin
-      Result := 0;
-      for i := 0 to capture.Lines.Count - 1 do
-         begin
-         if Pos('keying carries on', capture.Lines[i]) > 0 then
-            begin
-            Inc(Result);
-            end;
-         end;
+      Result := Pos('keying carries on', capture.Lines.Text) > 0;
+      capture.Lines.Clear;
    end;
 
 begin
@@ -1076,7 +1202,7 @@ begin
       CheckEquals('', raised, 'PTTOn must not raise a TX-inhibit fault');
       CheckEquals('Transmit;', fx.Rec1.Log, 'the radio was keyed');
       CheckTrue(Radio1.tPTTStatus = PTT_ON, 'and PTT is on');
-      CheckEquals(1, Faults, 'the fault is logged at Error');
+      CheckTrue(FaultLogged, 'the fault is logged at Error');
 
       raised := '';
       try
@@ -1090,7 +1216,7 @@ begin
       CheckEquals('', raised, 'PTTOff must not raise a TX-inhibit fault');
       CheckEquals('Transmit;Receive;', fx.Rec1.Log, 'the radio was unkeyed');
       CheckTrue(Radio1.tPTTStatus = PTT_OFF, 'and PTT is off');
-      CheckEquals(2, Faults, 'that fault is logged too');
+      CheckTrue(FaultLogged, 'that fault is logged too');
 
       (* CW through the facade, on a spy keyer. *)
       ActiveMode := CW;
@@ -1108,7 +1234,7 @@ begin
          end;
          CheckEquals('', raised, 'AddStringToBuffer must not raise a TX-inhibit fault');
          CheckEquals('CPU.SendString(CQ,700);', SpyLog, 'and the CW was still sent');
-         CheckEquals(3, Faults, 'with the fault logged');
+         CheckTrue(FaultLogged, 'with the fault logged');
       finally
          RestoreKeyers(saved, spyCAT, spyWK, spyYCCC, spyCPU);
       end;
@@ -1327,10 +1453,477 @@ begin
    end;
 end;
 
+(* ---------------------------------------------------------------------------
+  ISSUE 545: A MESSAGE FOR THE INACTIVE RADIO, through the real sender. Two
+  recording K4s keyed by CAT, a recording digital engine, and the list of
+  recordings with its player already "running", so none is started.
+  --------------------------------------------------------------------------- *)
+
+type
+   TInactiveEngine = class(TDigitalEngine)
+   public
+      Sent: string;
+      Aborts: integer;
+      procedure SendText(const aText: AnsiString); override;
+      procedure EndMessage; override;
+      procedure Abort; override;
+      function IsBusy: boolean; override;
+      function Name: string; override;
+   end;
+
+procedure TInactiveEngine.SendText(const aText: AnsiString);
+begin
+   Sent := Sent + string(aText);
+end;
+
+procedure TInactiveEngine.EndMessage;
+begin
+   Sent := Sent + '<end>';
+end;
+
+procedure TInactiveEngine.Abort;
+begin
+   Inc(Aborts);
+end;
+
+function TInactiveEngine.IsBusy: boolean;
+begin
+   Result := True;
+end;
+
+function TInactiveEngine.Name: string;
+begin
+   Result := 'inactive545';
+end;
+
+type
+   (* The fixture above, and everything a message for the inactive radio
+     changes. Radio 1 is the active one. *)
+   TInactiveFixture = class(TTwoRadioFixture)
+   private
+      FTwoRadioMode, FDvk, FDigitalEnable, FSync1, FSync2: boolean;
+      FOnOne, FOnTwo, FAutoSend, FAutoCQ, FSwapRadio, FMsgEnable: boolean;
+      FNext, FSwitchFlag, FCalling: boolean;
+      FMode1, FMode2: ModeType;
+      FOp, FOp2: OpModeType;
+      FSpeed1, FSpeed2, FCode, FDvpIndex: integer;
+      FCommand: CWMessageCommandType;
+      FLastCW, FLastDigital: Str160;
+      FCall, FExchange: CallString;
+      FCQ: array[1..2] of AnsiString;
+      FAutoKey: AnsiChar;
+      FThread: TThreadID;
+      FEngine: TDigitalEngine;
+   public
+      Engine: TInactiveEngine;
+      constructor Create(aTwoRadioMode: boolean);
+      destructor Destroy; override;
+      procedure Start(aMode: ModeType);
+      function State: string;
+      function Send(aMode: ModeType; const aMessage: AnsiString): string;
+      function Notice: string;
+   end;
+
+constructor TInactiveFixture.Create(aTwoRadioMode: boolean);
+begin
+   inherited Create;
+   EnsureTestMainForm;
+   FTwoRadioMode := Settings.So2r.TwoRadioMode;
+   FDvk := Settings.Dvk.Enable;
+   FDigitalEnable := Settings.Contest.DigitalModeEnable;
+   FMsgEnable := Settings.Message.Enable;
+   FSync1 := Radio1.CWSpeedSync;
+   FSync2 := Radio2.CWSpeedSync;
+   FOnOne := SendingOnRadioOne;
+   FOnTwo := SendingOnRadioTwo;
+   FAutoSend := AutoSendEnable;
+   FAutoCQ := tAutoCQMode;
+   FSwapRadio := InactiveSwapRadio;
+   FNext := SwitchNext;
+   FSwitchFlag := Switch;
+   FCalling := InactiveRigCallingCQ;
+   FMode1 := Radio1.ModeMemory;
+   FMode2 := Radio2.ModeMemory;
+   FOp := OpMode;
+   FOp2 := OpMode2;
+   FSpeed1 := Radio1.SpeedMemory;
+   FSpeed2 := Radio2.SpeedMemory;
+   FCode := CodeSpeed;
+   FDvpIndex := DVPMessagesArrayIndex;
+   FCommand := CWMessageCommand;
+   FLastCW := LastCWMessage;
+   FLastDigital := LastDigitalMessage;
+   FCall := CallWindowString;
+   FExchange := ExchangeWindowString;
+   FCQ[1] := CQMemory[CW, F5];
+   FCQ[2] := CQMemory[Digital, F5];
+   FAutoKey := AutoCQMemory;
+   FThread := DVPThreadID;
+
+   Settings.So2r.TwoRadioMode := aTwoRadioMode;
+   Settings.Dvk.Enable := True;
+   Settings.Contest.DigitalModeEnable := True;
+   Settings.Message.Enable := True;
+   Settings.Ptt.Enable := False;
+   Radio1.CWSpeedSync := False;
+   Radio2.CWSpeedSync := False;
+   AutoSendEnable := False;
+   tAutoCQMode := False;
+   (* ThreadStarted answers True, so the player is never started. *)
+   DVPThreadID := TThreadID(1);
+   Engine := TInactiveEngine.Create;
+   FEngine := InstallDigitalEngine(Engine);
+end;
+
+destructor TInactiveFixture.Destroy;
+begin
+   InstallDigitalEngine(FEngine);
+   Engine.Free;
+   DVPThreadID := FThread;
+   Settings.So2r.TwoRadioMode := FTwoRadioMode;
+   Settings.Dvk.Enable := FDvk;
+   Settings.Contest.DigitalModeEnable := FDigitalEnable;
+   Settings.Message.Enable := FMsgEnable;
+   Radio1.CWSpeedSync := FSync1;
+   Radio2.CWSpeedSync := FSync2;
+   SendingOnRadioOne := FOnOne;
+   SendingOnRadioTwo := FOnTwo;
+   AutoSendEnable := FAutoSend;
+   tAutoCQMode := FAutoCQ;
+   InactiveSwapRadio := FSwapRadio;
+   SwitchNext := FNext;
+   Switch := FSwitchFlag;
+   InactiveRigCallingCQ := FCalling;
+   Radio1.ModeMemory := FMode1;
+   Radio2.ModeMemory := FMode2;
+   OpMode := FOp;
+   OpMode2 := FOp2;
+   Radio1.SpeedMemory := FSpeed1;
+   Radio2.SpeedMemory := FSpeed2;
+   CodeSpeed := FCode;
+   DVPMessagesArrayIndex := FDvpIndex;
+   CWMessageCommand := FCommand;
+   LastCWMessage := FLastCW;
+   LastDigitalMessage := FLastDigital;
+   CallWindowString := FCall;
+   ExchangeWindowString := FExchange;
+   CQMemory[CW, F5] := FCQ[1];
+   CQMemory[Digital, F5] := FCQ[2];
+   AutoCQMemory := FAutoKey;
+   ReleaseTestMainForm;
+   inherited Destroy;
+end;
+
+(* EVERY SEND STARTS FROM THE SAME PLACE: radio 1 active and sending, the
+  other radio in the same mode, nothing said and nothing sent. *)
+procedure TInactiveFixture.Start(aMode: ModeType);
+begin
+   ActiveMode := aMode;
+   Radio1.ModeMemory := aMode;
+   Radio2.ModeMemory := aMode;
+   Radio1.SpeedMemory := 25;
+   Radio2.SpeedMemory := 25;
+   CodeSpeed := 25;
+   SendingOnRadioOne := True;
+   SendingOnRadioTwo := False;
+   KeyersSwapped := False;
+   SwitchNext := False;
+   Switch := False;
+   InactiveRigCallingCQ := False;
+   InactiveSwapRadio := False;
+   CWMessageCommand := NoCWCommand;
+   OpMode := CQOpMode;
+   OpMode2 := CQOpMode;
+   LastCWMessage := 'earlier cw';
+   LastDigitalMessage := 'earlier digital';
+   CallWindowString := '';
+   ExchangeWindowString := '';
+   DVPMessagesArrayIndex := 1;
+   DVPMessagesArray[1] := '';
+   Radio1.CWByCATBuffer := '';
+   Radio2.CWByCATBuffer := '';
+   Radio1.CWByCAT_Sending := False;
+   Radio2.CWByCAT_Sending := False;
+   Rec1.Log := '';
+   Rec2.Log := '';
+   Engine.Sent := '';
+   Engine.Aborts := 0;
+   QuickDisplay('nothing said');
+end;
+
+function TInactiveFixture.State: string;
+begin
+   Result := UnicodeFormat('one=%s two=%s engine=%s aborts=%d wav=%s swapped=%d on2=%d ' +
+      'mode=%d next=%d switch=%d calling=%d swapradio=%d command=%d op=%d lastcw=%s lastdig=%s',
+      [Rec1.Log, Rec2.Log, Engine.Sent, Engine.Aborts, string(DVPMessagesArray[1]),
+       Ord(KeyersSwapped), Ord(SendingOnRadioTwo), Ord(ActiveMode), Ord(SwitchNext),
+       Ord(Switch), Ord(InactiveRigCallingCQ), Ord(InactiveSwapRadio),
+       Ord(CWMessageCommand), Ord(OpMode), string(LastCWMessage), string(LastDigitalMessage)]);
+end;
+
+function TInactiveFixture.Send(aMode: ModeType; const aMessage: AnsiString): string;
+begin
+   Start(aMode);
+   SendCrypticMessage(ShortString(aMessage));
+   Result := State;
+end;
+
+function TInactiveFixture.Notice: string;
+begin
+   Result := string(MainElement(mweQuickCommand).Caption);
+end;
+
+(* TWO RADIO MODE ON: the word and the byte leave the program in the same
+  state, whatever stands beside them, in CW, digital and phone. *)
+procedure TCWKeyerTests.Test_545_WordAndByteChooseTheInactiveRadioAlike;
+var
+   fx: TInactiveFixture;
+
+   procedure Same(aMode: ModeType; const aWord, aByte: AnsiString; const aWhat: string);
+   begin
+      CheckEquals(fx.Send(aMode, aByte), fx.Send(aMode, aWord), aWhat);
+   end;
+
+begin
+   BeginTest('Test_545_WordAndByteChooseTheInactiveRadioAlike');
+   fx := TInactiveFixture.Create(True);
+   try
+      CheckTrue(ActiveRadioPtr = @Radio1, 'precondition: radio 1 is active');
+
+      fx.Send(CW, 'CQ X');
+      CheckTrue(Pos('BufferCW(CQ X', fx.Rec1.Log) > 0, 'plain CW: radio 1: ' + fx.Rec1.Log);
+      CheckEquals(0, Pos('BufferCW', fx.Rec2.Log), 'and not radio 2');
+
+      fx.Send(CW, '{INACTIVE}CQ X');
+      CheckTrue(Pos('BufferCW(CQ X', fx.Rec2.Log) > 0, '{INACTIVE}: radio 2 keys it: ' + fx.Rec2.Log);
+      CheckEquals(0, Pos('BufferCW', fx.Rec1.Log), 'and not radio 1');
+      CheckTrue(ActiveRadioPtr = @Radio1, 'radio 1 stays the active one');
+      CheckTrue(KeyersSwapped, 'the keyer points at the other radio');
+      CheckFalse(SwitchNext, 'no switch is waiting');
+      CheckEquals('CQ X', string(LastCWMessage), 'repeat last message holds the text alone');
+
+      fx.Send(CW, '{INACTIVE_SWAP}CQ X');
+      CheckTrue(Pos('BufferCW(CQ X', fx.Rec2.Log) > 0, '{INACTIVE_SWAP}: radio 2 keys it');
+      CheckTrue(ActiveRadioPtr = @Radio1, 'radio 1 is still active while it goes out');
+      CheckTrue(SwitchNext, 'and a typed call will switch');
+
+      Same(CW, '{INACTIVE}CQ X', #1'CQ X', 'Ctrl-A');
+      Same(CW, '{INACTIVE_SWAP}CQ X', #2'CQ X', 'Ctrl-B');
+      Same(CW, '{INACTIVE}{QSY}CQ X', #1#3'QSY'#4'CQ X', 'a command behind it');
+      Same(CW, '{QSY}{INACTIVE}CQ X', #3'QSY'#4#1'CQ X', 'a command in front of it');
+      Same(CW, '{QSY}{INACTIVE}CQ X', '{INACTIVE}{QSY}CQ X', 'and either way round is one message');
+      Same(CW, '{INACTIVE}', #1, 'the word alone');
+      fx.Send(CW, '{INACTIVE}{QSY}CQ X');
+      CheckTrue(CWMessageCommand = CWCommandQSY, 'the command ran');
+      CheckTrue(Pos('BufferCW(CQ X', fx.Rec2.Log) > 0, 'and the text went to radio 2');
+
+      fx.Send(CW, 'TU {INACTIVE}CQ X');
+      CheckTrue(Pos('BufferCW(TU CQ X', fx.Rec1.Log) > 0,
+                'a word after text is skipped and not keyed: ' + fx.Rec1.Log);
+      CheckTrue(Pos('{INACTIVE} chooses the radio', fx.Notice) > 0, 'and the operator is told');
+
+      Same(Digital, '{INACTIVE}CQ X', #1'CQ X', 'digital');
+      fx.Send(Digital, '{INACTIVE}CQ X');
+      CheckEquals('CQ X<end>', fx.Engine.Sent, 'the engine is handed the text alone');
+      CheckTrue(KeyersSwapped, 'with the other radio chosen');
+      CheckEquals('CQ X', string(LastDigitalMessage), 'and so is its repeat');
+
+      Same(Phone, '{INACTIVE}CQ.WAV', #1'CQ.WAV', 'phone');
+      Same(Phone, '{INACTIVE_SWAP}CQ.WAV', #2'CQ.WAV', 'phone, Ctrl-B');
+      fx.Send(Phone, '{INACTIVE}CQ.WAV');
+      CheckEquals('CQ.WAV', string(DVPMessagesArray[1]), 'the recording is asked for by its own name');
+      CheckTrue(KeyersSwapped, 'with the other radio chosen');
+   finally
+      fx.Free;
+   end;
+end;
+
+(* TWO RADIO MODE OFF: a message for the inactive radio does nothing at all but
+  say why (NY4I, 2026-12-23). In 4.x it went out on the active radio. *)
+procedure TCWKeyerTests.Test_545_WithoutTwoRadioModeNothingHappens;
+var
+   fx: TInactiveFixture;
+   m: ModeType;
+   i: integer;
+   before: string;
+   saved: TSavedKeyers;
+   spyCAT, spyWK, spyYCCC, spyCPU: TSpyKeyer;
+const
+   MESSAGES: array[0..6] of AnsiString =
+      ('{INACTIVE}CQ X', '{INACTIVE_SWAP}CQ X', #1'CQ X', #2'CQ X',
+       '{QSY}{INACTIVE}CQ X.WAV', '{INACTIVE}{QSY}>CQ X.WAV', #1#3'QSY'#4'CQ X.WAV');
+begin
+   BeginTest('Test_545_WithoutTwoRadioModeNothingHappens');
+   fx := TInactiveFixture.Create(False);
+   try
+      for m := CW to Phone do
+         begin
+         for i := Low(MESSAGES) to High(MESSAGES) do
+            begin
+            fx.Start(m);
+            before := fx.State;
+            CheckEquals(before, fx.Send(m, MESSAGES[i]),
+                        UnicodeFormat('mode %d, message %d: nothing changed', [Ord(m), i]));
+            CheckEquals(SMessageNeedsTwoRadioMode, fx.Notice,
+                        UnicodeFormat('mode %d, message %d: and the operator is told', [Ord(m), i]));
+            end;
+         end;
+
+      (* A message that does not name the inactive radio is not affected. *)
+      fx.Send(CW, '{QSY}CQ X');
+      CheckTrue(CWMessageCommand = CWCommandQSY, 'its command runs');
+      CheckTrue(Pos('BufferCW(CQ X', fx.Rec1.Log) > 0, 'and its text goes out: ' + fx.Rec1.Log);
+      fx.Send(CW, 'TU {INACTIVE}CQ X');
+      CheckTrue(Pos('BufferCW(TU CQ X', fx.Rec1.Log) > 0, 'nor one with the word after text');
+
+      (* THROUGH A FUNCTION KEY: the CW or the digital message going out is not
+        cut off, and a switch that was waiting still is. *)
+      SetCQMemoryString(CW, F5, '{INACTIVE}CQ X');
+      CQMemory[Digital, F5] := '{INACTIVE}CQ X';
+      fx.Start(CW);
+      SwitchNext := True;
+      Switch := True;
+      InactiveRigCallingCQ := True;
+      before := fx.State;
+      saved := InstallSpies(spyCAT, spyWK, spyYCCC, spyCPU);
+      try
+         SpyLog := '';
+         SendFunctionKeyMessage(F5, CQOpMode);
+         CheckEquals('', SpyLog, 'no keyer was flushed, stopped or given anything');
+      finally
+         RestoreKeyers(saved, spyCAT, spyWK, spyYCCC, spyCPU);
+      end;
+      CheckEquals(before, fx.State, 'and nothing else changed');
+      CheckEquals(SMessageNeedsTwoRadioMode, fx.Notice, 'but the notice');
+
+      fx.Start(Digital);
+      SendFunctionKeyMessage(F5, CQOpMode);
+      CheckEquals(0, fx.Engine.Aborts, 'the digital message going out is not stopped');
+      CheckEquals('', fx.Engine.Sent, 'and nothing is added to it');
+   finally
+      fx.Free;
+   end;
+end;
+
+(* AN AUTO-CQ ON A REFUSED MESSAGE STOPS, and one is not started on it: with
+  nothing sent, nothing would arm the next tick, and the window would go on
+  saying that it repeats. *)
+procedure TCWKeyerTests.Test_545_ARefusedMessageEndsTheAutoCQ;
+var
+   fx: TInactiveFixture;
+begin
+   BeginTest('Test_545_ARefusedMessageEndsTheAutoCQ');
+   fx := TInactiveFixture.Create(False);
+   try
+      SetCQMemoryString(CW, F5, '{INACTIVE}CQ X');
+      AutoCQMemory := F5;
+      fx.Start(CW);
+      tAutoCQMode := True;
+      AutoCQTick;
+      CheckFalse(tAutoCQMode, 'the auto-CQ is over');
+      CheckEquals(SMessageNeedsTwoRadioMode, fx.Notice, 'and the notice is the last word');
+      CheckEquals('', fx.Rec1.Log + fx.Rec2.Log, 'nothing was keyed');
+
+      fx.Start(CW);
+      OpMode := SearchAndPounceOpMode;
+      RunAutoCQ;
+      CheckFalse(tAutoCQMode, 'one is not started either');
+      CheckTrue(OpMode = SearchAndPounceOpMode, 'and the operating mode is left alone');
+      CheckEquals(SMessageNeedsTwoRadioMode, fx.Notice, 'with the same notice');
+
+      (* A message for the active radio goes on calling. *)
+      SetCQMemoryString(CW, F5, 'CQ X');
+      fx.Start(CW);
+      tAutoCQMode := True;
+      AutoCQTick;
+      CheckTrue(tAutoCQMode, 'an ordinary auto-CQ is not touched');
+      CheckTrue(Pos('BufferCW(CQ X', fx.Rec1.Log) > 0, 'and calls');
+   finally
+      fx.Free;
+   end;
+end;
+
+(* THE TWO-RADIO MESSAGES THE USER GUIDE LISTS (station/cw-messages.md), each
+  sent by a function key: which radio keys, which one is active after it, and
+  the operating mode it leaves. MY CALL is asked for by its own setting. *)
+procedure TCWKeyerTests.Test_545_TheTwoRadioMessagesOfTheGuide;
+var
+   fx: TInactiveFixture;
+   myCall: string;
+
+   procedure Press(const aMessage: AnsiString; aOpMode: OpModeType);
+   begin
+      if ActiveRadioPtr <> @Radio1 then
+         begin
+         SwapActiveRadio;
+         end;
+      fx.Start(CW);
+      OpMode := aOpMode;
+      OpMode2 := aOpMode;
+      SetCQMemoryString(CW, F5, aMessage);
+      SendFunctionKeyMessage(F5, CQOpMode);
+   end;
+
+   procedure Expect(const aText: string; aKeyed: integer; aActive: RadioPtr;
+                    aOpMode: OpModeType; const aWhat: string);
+   var
+      logs: array[1..2] of string;
+   begin
+      logs[1] := fx.Rec1.Log;
+      logs[2] := fx.Rec2.Log;
+      if aText <> '' then
+         begin
+         CheckTrue(Pos('BufferCW(' + aText, logs[aKeyed]) > 0,
+                   aWhat + UnicodeFormat(': radio %d keys it: ', [aKeyed]) + logs[aKeyed]);
+         CheckEquals(0, Pos('BufferCW', logs[3 - aKeyed]), aWhat + ': and not the other');
+         end
+      else
+         begin
+         CheckEquals(0, Pos('BufferCW', logs[1] + logs[2]), aWhat + ': nothing is keyed');
+         end;
+      CheckTrue(ActiveRadioPtr = aActive, aWhat + ': the active radio');
+      CheckTrue(OpMode = aOpMode, aWhat + ': the operating mode');
+   end;
+
+begin
+   BeginTest('Test_545_TheTwoRadioMessagesOfTheGuide');
+   myCall := Settings.My.Call;
+   fx := TInactiveFixture.Create(True);
+   try
+      Settings.My.Call := 'NY4I';
+      Press('{INACTIVE}CQ \', CQOpMode);
+      Expect('CQ NY4I', 2, @Radio1, CQOpMode, 'CQ on the other radio');
+      Press('{INACTIVE}{SAPMODE}\', CQOpMode);
+      Expect('NY4I', 2, @Radio1, SearchAndPounceOpMode, 'my call on the other radio');
+      Press('{INACTIVE}5NN X', CQOpMode);
+      Expect('5NN X', 2, @Radio1, CQOpMode, 'the exchange on the other radio');
+      Press('{SWAPRADIOS}{SAPMODE}\', CQOpMode);
+      Expect('NY4I', 2, @Radio2, SearchAndPounceOpMode, 'swap, S&P, my call');
+      Press('{SWAPRADIOS}{CQMODE}CQ \', SearchAndPounceOpMode);
+      Expect('CQ NY4I', 2, @Radio2, CQOpMode, 'swap, CQ mode, CQ');
+      Press('{SWAPRADIOS}', CQOpMode);
+      Expect('', 1, @Radio2, CQOpMode, 'swap only');
+      Press('{SWAPRADIOS}CQ TEST \', CQOpMode);
+      Expect('CQ TEST NY4I', 2, @Radio2, CQOpMode, 'alternating CQs, the first press');
+      fx.Rec1.Log := '';
+      fx.Rec2.Log := '';
+      SendFunctionKeyMessage(F5, CQOpMode);
+      Expect('CQ TEST NY4I', 1, @Radio1, CQOpMode, 'and the second, back on radio 1');
+   finally
+      if ActiveRadioPtr <> @Radio1 then
+         begin
+         SwapActiveRadio;
+         end;
+      Settings.My.Call := myCall;
+      fx.Free;
+   end;
+end;
+
 procedure TCWKeyerTests.RunAllTests;
 begin
    Test_SelectionPrecedence;
    Test_WinKeyerAsyncFallback;
+   Test_TheRadioOfTheMessageDecidesTheKeyer;
    Test_CATNeedsCapabilityAndConfig;
    Test_CapabilityPins;
    Test_FacadeSendRouting;
@@ -1355,6 +1948,10 @@ begin
    Test_CPUKeyerMethodNamesItsLine;
    Test_ASavedCWEnableReachesTheGateAndAltKDoesNotSave;
    Test_ASavedCodeSpeedReachesTheSessionAndAKeyDoesNotSave;
+   Test_545_WordAndByteChooseTheInactiveRadioAlike;
+   Test_545_WithoutTwoRadioModeNothingHappens;
+   Test_545_ARefusedMessageEndsTheAutoCQ;
+   Test_545_TheTwoRadioMessagesOfTheGuide;
 end;
 
 (* ISSUE 487, OPTION 2: CWEnabled is a SESSION value. A CHANGE of the saved

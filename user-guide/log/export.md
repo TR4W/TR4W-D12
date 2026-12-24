@@ -15,7 +15,7 @@ For the complete menu inventory, see [Reports and exported files](reports.md). T
 1. Open the contest you want to export.
 2. Choose **File → Export → ADIF**.
 3. Review the generated file in the preview. The exporter uses the log's filename with an `.ADI` extension.
-4. Check representative contacts for callsign, date/time, band, mode, reports, and exchange. For POTA, also check [your park and worked-park fields](../operating/pota.md#check-the-adif-before-upload).
+4. Check representative contacts for callsign, date/time, band, mode, reports, and exchange. For POTA, also check [your park and worked-park fields](../operating/pota.md#check-the-pota-fields).
 5. Use that file with the receiving application and compare its import report with what you expected to transfer.
 
 The exporter filters records through the program's QSO-validity check. Investigate unexpected omissions rather than assuming every database record must appear in an export. Preserve a separate copy of any export you want to retain before generating a new one at the same path.
@@ -48,8 +48,8 @@ Hawaii rover logs can produce a Cabrillo file per activation. In an unsplit rove
 - The file belongs to the intended contest and station.
 - Date/time, frequency or band, mode, and exchanges look right in early and late contacts.
 - Category and station information match your intended entry.
-- A multi-park contact has the expected separate park entries.
+- A POTA contact with several worked parks has the intended `POTA_REF` list; see [the N-fer export check](../operating/pota.md#work-a-station-at-multiple-parks).
 - The receiving application or sponsor accepts the format without unexplained omissions.
 
 ??? info "Source check"
-    Menu structure: `uMenu.pas`. Dispatch: `MainUnit.pas` (`menu_adif` and `menu_cabrillo`). ADIF naming, filtering, and preview: `ExportToADIF` in `trdos/postunit.pas`. General ADIF fields: `uADIF.pas`. This draft has not exercised export dialogs or a sponsor's upload service.
+    Menu structure: `uMenu.pas`. Dispatch: `MainUnit.pas` (`menu_adif` and `menu_cabrillo`). ADIF naming, filtering, and preview: `ExportToADIF` in `trdos/postunit.pas`. General ADIF fields: `uADIF.pas`. The Windows GUI runs recorded in `docs/GUI_BENCH_RESULTS.md` ("CW Open exports and remaining multipliers") exercised ADIF and Cabrillo commands, the generated-file viewers, and Cabrillo's station summary on disposable logs. They did not submit a file to a sponsor or verify every contest's export.

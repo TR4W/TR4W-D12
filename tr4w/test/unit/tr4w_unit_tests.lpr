@@ -59,6 +59,7 @@ uses
     they are also the cheapest place for this to be caught next time. *)
   cwstring,
 {$ENDIF}
+   uTestOwnDesktop,   (* before Interfaces -- see the unit *)
 {$IFDEF FPC}
    // The LCL is split into an interface half and a widgetset half, and linking
    // the first without the second fails with ~50 undefined WSRegisterXxx
@@ -260,6 +261,7 @@ uses
    uTestPostalCodeEntry in 'uTestPostalCodeEntry.pas',
    uTestRSTWordReading in 'uTestRSTWordReading.pas',
    uTestTwoRadioBand in 'uTestTwoRadioBand.pas',
+   uTestBandMapTuneInactive in 'uTestBandMapTuneInactive.pas',
    uTestSortedStringList in 'uTestSortedStringList.pas',
    uTestCallsignsList   in 'uTestCallsignsList.pas',
    uTestOffBandCredit   in 'uTestOffBandCredit.pas',
@@ -269,6 +271,7 @@ uses
    uTestSpotText        in 'uTestSpotText.pas',
    uTestCrashLogGone    in 'uTestCrashLogGone.pas',
    uTestFrameworkIsolation in 'uTestFrameworkIsolation.pas',
+   uTestMessageBoxes in 'uTestMessageBoxes.pas',
    uTestRoverDupeKey    in 'uTestRoverDupeKey.pas',
    uTestNYQPRover       in 'uTestNYQPRover.pas',
    uTestOperatorCQMemory in 'uTestOperatorCQMemory.pas',
@@ -688,6 +691,7 @@ uses
    uTestDigitalClick in 'uTestDigitalClick.pas',
    uTestCPUKeyerRing in 'uTestCPUKeyerRing.pas',
    uTestKeyerPortApply in 'uTestKeyerPortApply.pas',
+   uTestCPUKeyerTwoRadios in 'uTestCPUKeyerTwoRadios.pas',
    uRadioIcom78 in '..\..\src\radioFactory\uRadioIcom78.pas',
    uRadioIcom707 in '..\..\src\radioFactory\uRadioIcom707.pas',
    uRadioIcom725 in '..\..\src\radioFactory\uRadioIcom725.pas',
@@ -735,6 +739,7 @@ uses
    uTestFlexAPISplit    in 'uTestFlexAPISplit.pas',
    uTestTenTecModeSet   in 'uTestTenTecModeSet.pas',
    uTestRadioTCI        in 'uTestRadioTCI.pas',
+   uTestTCIRefusal      in 'uTestTCIRefusal.pas',
    uTestDXLabCommanderProtocol in 'uTestDXLabCommanderProtocol.pas',
    uTestRadioDXLabCommander in 'uTestRadioDXLabCommander.pas',
    uTestFLRigXmlRpc in 'uTestFLRigXmlRpc.pas',
@@ -844,6 +849,7 @@ uses
    uTestSearchBox       in 'uTestSearchBox.pas',
    uMacScrollGuard,       (* InstallMacScrollGuard, below *)
    uTestMacAppearance   in 'uTestMacAppearance.pas',
+   uTestDrawnColors     in 'uTestDrawnColors.pas',
    uParkHint            in '..\..\src\ui\lcl\uParkHint.pas',
    uListOrder           in '..\..\src\uListOrder.pas',
    uTestListOrder       in 'uTestListOrder.pas',
@@ -960,6 +966,7 @@ uTestContestFileKind       in 'uTestContestFileKind.pas',
       Edit QSO's check of a changed value, and the station-value correction. *)
    uStationFactChange   in '..\..\src\uStationFactChange.pas',
    uTestStationFactChange in 'uTestStationFactChange.pas',
+   uOpenLogExchange     in '..\..\src\uOpenLogExchange.pas',
    (* The contest values window's rules (plan 2.4 / 2.5, stage 4). *)
    uContestValues       in '..\..\src\uContestValues.pas',
    uStationZones       in '..\..\src\uStationZones.pas',
@@ -1128,7 +1135,11 @@ uTestContestFileKind       in 'uTestContestFileKind.pas',
    uTestParksWorked     in 'uTestParksWorked.pas',
    uPOTAActivation      in '..\..\src\uPOTAActivation.pas',
    uPOTAListOffer       in '..\..\src\uPOTAListOffer.pas',
+   uParkStateRow        in '..\..\src\uParkStateRow.pas',
+   uAlertNote           in '..\..\src\ui\lcl\uAlertNote.pas',
    uParkListFrame       in '..\..\src\ui\lcl\uParkListFrame.pas' {fraParkList: TFrame},
+   uParkPickerForm      in '..\..\src\ui\lcl\uParkPickerForm.pas' {frmParkPicker},
+   uTestParkPicker      in 'uTestParkPicker.pas',
    uTestPOTAParkChoice  in 'uTestPOTAParkChoice.pas',
    uTestParkListFrame   in 'uTestParkListFrame.pas',
    uTestSettingsBinding in 'uTestSettingsBinding.pas',
@@ -1265,6 +1276,8 @@ uTestContestFileKind       in 'uTestContestFileKind.pas',
    uTestContestTennesseeQP in 'uTestContestTennesseeQP.pas',
    uTestContestTexasQP in 'uTestContestTexasQP.pas',
    uTestContestVirginiaQP in 'uTestContestVirginiaQP.pas',
+   (* What a DX station sends in a QSO party (issue 481). *)
+   uTestDXStationExchange in 'uTestDXStationExchange.pas',
    (* The Arizona QSO Party's 2026 rules (the state-party audit,
       2026-11-20). *)
    uTestContestArizonaQP in 'uTestContestArizonaQP.pas',
@@ -1449,6 +1462,9 @@ begin
      with its backtrace and fails the run -- see uTestNoExceptionDialog. *)
    InstallUnattendedExceptionHandler;
 
+   (* AND NO MESSAGE BOX OPENS: one nobody expects fails its test by name. *)
+   KeepBoxesFromOpening;
+
    WriteLn('=== TR4W Unit Tests ===');
    WriteLn('');
 
@@ -1531,9 +1547,11 @@ begin
    RegisterSuite(TLogGridWrapTests.Create('LogGridWrap'));
    RegisterSuite(TPOTAParkChoiceTests.Create('POTAParkChoice'));
    RegisterSuite(TParkListFrameTests.Create('ParkListFrame'));
+   RegisterSuite(TParkPickerTests.Create('ParkPicker'));
    (* Issue 519: the drop-down that can be searched. *)
    RegisterSuite(TSearchBoxTests.Create('SearchBox'));
    RegisterSuite(TMacAppearanceTests.Create('MacAppearance'));
+   RegisterSuite(TDrawnColorsTests.Create('DrawnColors'));
    RegisterSuite(TSettingsBindingTests.Create('SettingsBinding'));
    RegisterSuite(TDXCCEntitiesTests.Create('DXCCEntities'));
    RegisterSuite(TContestDelawareQPTests.Create('ContestDelawareQP'));
@@ -1597,6 +1615,7 @@ begin
    RegisterSuite(TContestTennesseeQPTests.Create('ContestTennesseeQP'));
    RegisterSuite(TContestTexasQPTests.Create('ContestTexasQP'));
    RegisterSuite(TContestVirginiaQPTests.Create('ContestVirginiaQP'));
+   RegisterSuite(TDXStationExchangeTests.Create('DXStationExchange'));
    RegisterSuite(TContestArizonaQPTests.Create('ContestArizonaQP'));
    RegisterSuite(TContestRTCTests.Create('ContestRTC'));
    RegisterSuite(TFieldDaySectionRefusalTests.Create('FieldDaySectionRefusal'));
@@ -1661,6 +1680,7 @@ begin
    RegisterSuite(TPostalCodeEntryTests.Create('PostalCodeEntry'));
    RegisterSuite(TRSTWordReadingTests.Create('RSTWordReading'));
    RegisterSuite(TTwoRadioBandTests.Create('TwoRadioBand'));
+   RegisterSuite(TBandMapTuneInactiveTests.Create('BandMapTuneInactive'));
    RegisterSuite(TSortedStringListTests.Create('SortedStringList'));
    RegisterSuite(TCallsignsListTests.Create('CallsignsList'));
    RegisterSuite(TTestNetFraming.Create('NetFraming'));
@@ -1684,6 +1704,7 @@ begin
    RegisterSuite(TFlexAPISplitTests.Create('FlexAPISplit'));
    RegisterSuite(TTenTecModeSetTests.Create('TenTecModeSet'));
    RegisterSuite(TRadioTCITests.Create('RadioTCI'));
+   RegisterSuite(TTCIRefusalTests.Create('TCIRefusal'));
    RegisterSuite(TDXLabCommanderProtocolTests.Create('DXLabCommanderProtocol'));
    RegisterSuite(TRadioDXLabCommanderTests.Create('RadioDXLabCommander'));
    RegisterSuite(TFLRigXmlRpcTests.Create('FLRigXmlRpc'));
@@ -1761,6 +1782,7 @@ begin
    RegisterSuite(TSpotTextTests.Create('SpotText'));
    RegisterSuite(TCrashLogGoneTests.Create('CrashLogGone'));
    RegisterSuite(TFrameworkIsolationTests.Create('FrameworkIsolation'));
+   RegisterSuite(TMessageBoxTests.Create('MessageBoxes'));
    RegisterSuite(TRoverDupeKeyTests.Create('RoverDupeKey'));
    RegisterSuite(TNYQPRoverTests.Create('NYQPRover'));
    RegisterSuite(TOperatorCQMemoryTests.Create('OperatorCQMemory'));
@@ -1911,6 +1933,7 @@ begin
    RegisterSuite(TRadioConnectionCheckTests.Create('RadioConnectionCheck'));
    RegisterSuite(TRadioConfigLegacyMapTests.Create('RadioConfigLegacyMap'));
    RegisterSuite(TKeyerPortApplyTests.Create('KeyerPortApply'));
+   RegisterSuite(TCPUKeyerTwoRadiosTests.Create('CPUKeyerTwoRadios'));
    RegisterSuite(TKeyerConfigStoreTests.Create('KeyerConfigStore'));
    RegisterSuite(TWebSocketFramingTests.Create('WebSocketFraming'));
    RegisterSuite(TWebSocketLoopbackTests.Create('WebSocketLoopback'));

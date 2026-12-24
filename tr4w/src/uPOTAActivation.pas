@@ -96,9 +96,9 @@ function ParksWithLocation(const aParks, aState: string): string;
   Contest's state row refuses a non-state itself.
 
   Asked of the parks as they stand, so removing the park that caused it
-  clears it (NY4I: it may have been added by mistake). The callers: New
-  Contest's OK rule and Tools > This contest's values, the two places where a
-  POTA log's parks or state are edited (issue 512). *)
+  clears it (NY4I: it may have been added by mistake). The callers:
+  uParkStateRow, for New Contest and "Parks of this log", and Tools > This
+  contest's values: everywhere a POTA log's parks or state are edited. *)
 function ParkStateConflict(const aParks, aState: string): string;
 
 (* THE PARKS OF aParks THAT THE PARK LIST DOES NOT HOLD, in their order: a

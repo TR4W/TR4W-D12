@@ -777,12 +777,17 @@ procedure RefreshEntryFieldColors;
   colour depends on live state.  See the implementation. }
 procedure RefreshMainWindowElementColors;
 
+(* The entry area's log status panel: see the implementation. *)
+procedure RefreshEntryStatus;
+
 { See the implementation: the one rule both the sweep and uStateBridge use. }
 function WSJTXIndicatorBack: tr4wColors;
 
 { The PTT indicator's background -- the sweep's one rule for it, named so a
   test can ask it.  See the implementation. }
 function PTTIndicatorBack: tr4wColors;
+(* ...and its text: white on radio one's red, the element's own otherwise. *)
+function PTTIndicatorFore: tr4wColors;
 
 (* aKeypadDigit is the numeric-keypad digit that sent Key, or -1 for every
   other caller: a keypad key that sends an EMPTY memory says so on the notice
@@ -888,6 +893,17 @@ function ctyLocateCallStripRover(const Call: CallString; var QTH: QTHRecord): Bo
 
 procedure PTTOn;
 procedure PTTOff;
+(* PTT ON A NAMED RADIO, for the CPU keyer (issue 546): a message can be keyed
+  on the radio that is not active, and its PTT line goes with its key line. The
+  ACTIVE radio takes PTTOn / PTTOff, unchanged. For the other one only the PTT
+  LINE of its keyer port is raised -- this is CW keyed on its own line, and CAT
+  PTT is never sent for that (issue #427) -- and an RX goes out only if a CAT TX
+  is outstanding there. *)
+procedure PTTOnFor(const aRadio: RadioPtr);
+procedure PTTOffFor(const aRadio: RadioPtr);
+(* TR4W holds this radio's PTT on: its line, or the WinKeyer's, or a CAT TX on a
+  radio that cannot say itself whether it transmits (one that can is asked). *)
+function PTTIsHeldOn(const aRadio: RadioPtr): boolean;
 
 procedure ResetRadioPorts;
 
@@ -915,6 +931,11 @@ uses
    (* FIRST, so every unit after it wins a name they share. Used QUALIFIED. *)
    jwawinuser,       // AllowSetForegroundWindow -- FPC's Windows unit lacks it
 {$ENDIF}
+   uDrawnColors,     (* DrawnElement, DrawnFill -- light or dark, issue 408 *)
+{$IFDEF LINUX}
+   uDrawingDark,     (* DrawingDark *)
+{$ENDIF}
+   uMacAppearance,   (* FollowMacAppearance *)
    uSettingsModel,   // Settings -- where retired CFGCA rows live
    uOtherMessages,   // OtherMessageToSend -- the eight templates by mode (issue 464)
    uQTCSeries,      (* QTCRecordCounts, QTCSeriesHighWater -- LoadinLog *)
@@ -1034,8 +1055,7 @@ uses
   uWindowSnap,       // SavedWindowSizeIsPlausible -- OpenTR4WWindow (issue 492)
   uWSJTXState,       // the state the WSJT-X indicator paints from
   uN1MMLogListener,  // N1MMLogListenerShutdown -- issue 45
-  uRadioState,      // TXInhibitAlert -- the PTT indicator's alert (issue #97)
-  uTXInhibitAlert,   // PTTIndicatorRole -- what the PTT indicator means
+  uRadioState,      // KeyedRadio -- the PTT indicator's color (issue 549)
   uTXInhibitView,    // NoteTransmitStarting / NoteTransmitEnded -- trigger 1
   uLogNote,          // NoteText / SetNoteText -- a note's text, spelled once
   uPanadapterForm,   // it is not a tw_ window, so it saves its own row
@@ -1243,18 +1263,17 @@ begin
    case aWarning of
       ctwAmber:
          begin
-         aBack := tr4wColorsArray[trOrange];
+         aBack := DrawnFill(trOrange);
          aFore := TColor(uRemMultWorkState.ReadableTextOn(ColorToRGB(aBack)));
          end;
       ctwRed:
          begin
-         aBack := tr4wColorsArray[AlertColor];
+         aBack := DrawnAlertFill;
          aFore := TColor(uRemMultWorkState.ReadableTextOn(ColorToRGB(aBack)));
          end;
       else
          begin
-         aBack := tr4wColorsArray[TWindows[mweContestTimeLeft].mweBackG];
-         aFore := tr4wColorsArray[TWindows[mweContestTimeLeft].mweColor];
+         DrawnElement(mweContestTimeLeft, aBack, aFore);
          end;
    end;
 end;
@@ -1909,6 +1928,9 @@ end;
 procedure ResetRadioPorts;
 begin
   logger.info('Resetting radio ports');
+  (* A CW message being keyed ends first, key and PTT down: a port it keys on
+    may be the one closed below. *)
+  EndCPUKeyerRun('the radio ports are being reset');
   // CheckAndInitializePorts_ForThisRadio -> SetUpRadioInterface handles stopping
   // the old polling thread, disconnecting, freeing, and recreating the radio object.
   ActiveRadioPtr.CheckAndInitializePorts_ForThisRadio;
@@ -1968,7 +1990,14 @@ begin
   // other CAT busy test -- plan quirk Q6), the YCCC box is now included, and a
   // stale latch on an UNSELECTED backend can no longer make Escape think CW is
   // still going out.
+  (* AND CW ON THE INACTIVE RADIO, WHATEVER THE ACTIVE ONE'S MODE (issue 546):
+    a message for that radio sets ActiveMode to its mode, and the active radio's
+    next report puts it back -- to Phone, with the CW still going out. *)
   if ((ActiveMode = CW) and CWStillBeingSent) or
+    (KeyersSwapped and CWStillBeingSent)      or
+    (* A message on a keyer port whose radio has left CW since it began (issue
+      547): it is still being keyed, so Escape stops it. *)
+    KeyerCPU.StillBeingSent                   or
     ((ActiveMode in [Phone, FM]) and (DVPOn = True)) then
      begin
      if tAutoSendMode then
@@ -2368,41 +2397,42 @@ begin
       end;
 end;
 
-(* THE PTT INDICATOR'S BACKGROUND, from its ROLE (uTXInhibitAlert).
-
-  Transmitting is red on radio one and yellow on radio two (n4af 4.46.4) --
-  unchanged.  An inhibited key-up (issue #97) is AlertColor, the operator's
-  alert swatch and the closest thing this palette has to a role
-  (docs\COLOR_ROLES_DESIGN.md: RoleAlert, default trAlert).  On the default
-  palette that is as red as radio one's TX, so the CAPTION carries the
-  difference ('INH', uStateBridge.ApplyPTT) and the keyed radio's status panel
-  carries the sentence.  Idle is the element's own designed background. *)
+(* THE PTT INDICATOR'S COLOR SAYS WHICH RADIO IS KEYED, active or not: red for
+  radio 1 (n4af 4.46.4), yellow for radio 2, its own designed color for neither.
+  Its WORD says whether anything goes out, TX or INH (uStateBridge.ApplyPTT).
+  NY4I, 2026-12-24, issue 549: an inhibited key-up was the alert color, red by
+  default, and read as radio 1 transmitting. *)
 function PTTIndicatorBack: tr4wColors;
 var
-   pttOn: boolean;
+   keyed: integer;
 begin
-   pttOn := (ActiveRadioPtr <> nil) and (ActiveRadioPtr.tPTTStatus = PTT_ON);
-
-   case PTTIndicatorRole(pttOn, (RadioState <> nil) and RadioState.TXInhibitAlert) of
-      tirInhibited:
+   keyed := 0;
+   if RadioState <> nil then
+      begin
+      keyed := RadioState.KeyedRadio;
+      end;
+   case keyed of
+      1:
          begin
-         Result := AlertColor;
+         Result := trRed;
          end;
-      tirTransmitting:
+      2:
          begin
-         if ActiveRadio = RadioOne then
-            begin
-            Result := trRed;        // n4af 4.46.4
-            end
-         else
-            begin
-            Result := trYellow;
-            end;
+         Result := trYellow;
          end;
       else
          begin
          Result := TWindows[mwePTTStatus].mweBackG;
          end;
+      end;
+end;
+
+function PTTIndicatorFore: tr4wColors;
+begin
+   Result := TWindows[mwePTTStatus].mweColor;
+   if (RadioState <> nil) and (RadioState.KeyedRadio = 1) then
+      begin
+      Result := trWhite;
       end;
 end;
 
@@ -2415,6 +2445,8 @@ var
    e: TMainWindowElement;
    back: tr4wColors;
    fore: tr4wColors;
+   drawnBack: TColor;
+   drawnFore: TColor;
 begin
    for e := Low(TMainWindowElement) to High(TMainWindowElement) do
       begin
@@ -2435,6 +2467,7 @@ begin
       if (e = mwePTTStatus) and (ActiveRadioPtr <> nil) then
          begin
          back := PTTIndicatorBack;
+         fore := PTTIndicatorFore;
          end;
 
       if e = mweWSJTX then
@@ -2461,30 +2494,31 @@ begin
          Continue;
          end;
 
-      SetElementColors(e, tr4wColorsArray[back], tr4wColorsArray[fore]);
+      DrawnElement(e, back, fore, drawnBack, drawnFore);
+      SetElementColors(e, drawnBack, drawnFore);
       end;
 end;
 
 procedure RefreshEntryFieldColors;
 var
-   exchBack: TColor;
+   exchBack: tr4wColors;
+   back: TColor;
+   fore: TColor;
 begin
-   SetEntryColors(TR4WCallEdit,
-                  tr4wColorsArray[TWindows[mweCall].mweBackG],
-                  tr4wColorsArray[TWindows[mweCall].mweColor]);
+   DrawnElement(mweCall, back, fore);
+   SetEntryColors(TR4WCallEdit, back, fore);
 
    if OpMode = SearchAndPounceOpMode then
       begin
-      exchBack := tr4wColorsArray[trGreen];
+      exchBack := trGreen;
       end
    else
       begin
-      exchBack := tr4wColorsArray[TWindows[mweExchange].mweBackG];
+      exchBack := TWindows[mweExchange].mweBackG;
       end;
 
-   SetEntryColors(TR4WExchangeEdit,
-                  exchBack,
-                  tr4wColorsArray[TWindows[mweExchange].mweColor]);
+   DrawnElement(mweExchange, exchBack, TWindows[mweExchange].mweColor, back, fore);
+   SetEntryColors(TR4WExchangeEdit, back, fore);
 end;
 
 procedure SetOpMode(OperationMode: OpModeType);
@@ -2494,6 +2528,7 @@ begin
   OpMode2 := OperationMode;
   SearchAndPounceMode := OpMode = SearchAndPounceOpMode;
   TR4WMainForm.pnlOpMode.Caption := LclText(OpModeString[OperationMode]);
+  TR4WMainForm.ShowOpModeHint(OperationMode);
   if OperationMode = CQOpMode then
      begin
      EditingCallsignSent := False;
@@ -3056,6 +3091,7 @@ begin
            begin
            if Settings.Qtc.Enable and (MyContinent = Europe) then
               begin
+              ReturnKeyersToActiveRadio;
               AddStringToBuffer(' B4 ', CWToneNow);
               // WAEQTC (CallWindowString);
               end
@@ -3971,6 +4007,7 @@ procedure OneSecondTick;
 begin
   UpdateTimeAndRateDisplays(True, True);
   RefreshContestTimeLeft;   (* the CONTEST TIME LEFT panel, issue 243 *)
+  FollowMacAppearance;      (* the Mac turned dark or light, issue 408 *)
   HamScoreScoreTick;   { builds the score the HamScore uploader posts -- see uHamScore }
   SelfSpotTick;        (* the automatic self-spot, issue 188; a no-op unless CLUSTER AUTO SELF SPOT is on *)
 
@@ -4455,6 +4492,13 @@ procedure RunAutoCQ;
 begin
   if tAutoCQMode = False then
      begin
+     (* Not started on a message that would be refused (issue 545): the send
+       says why. *)
+     if MessageNeedsTwoRadioMode(FunctionKeyMemoryText(AutoCQMemory, ActiveMode, CQOpMode)) then
+        begin
+        SendFunctionKeyMessage(AutoCQMemory, CQOpMode);
+        Exit;
+        end;
      SetUpToSendOnActiveRadio;
      SetOpMode(CQOpMode);
      tAutoCQMode := True;
@@ -5532,6 +5576,8 @@ var
   e: TMainWindowElement;
   (* The operating aids the contest allows -- M9a. *)
   aids: TOperatingAids;
+  elementBack: TColor;
+  elementFore: TColor;
   // OffsetY : integer;
 begin
   // PHASE 3a: the main window is an LCL TForm, and tr4whandle is its Handle.
@@ -5607,9 +5653,8 @@ begin
        e,
        TWindows[e].mweiStyle and (not (Cardinal(Settings.MainWindow.NoBorder) * SS_SUNKEN)));
 
-     SetElementColors(e,
-                      tr4wColorsArray[TWindows[e].mweBackG],
-                      tr4wColorsArray[TWindows[e].mweColor]);
+     DrawnElement(e, elementBack, elementFore);
+     SetElementColors(e, elementBack, elementFore);
 
      if TWindows[e].mweText <> '' then
         begin
@@ -6001,6 +6046,17 @@ begin
        refused Enter. *)
      RefreshEntryStatus;
 
+     {$IFDEF LINUX}
+     (* THE ENTRY FIELDS ON A DARK DESKTOP (issue 408). CreateMainWindow gives
+       them their colors before they have a window, which SetEntryColors skips,
+       so they stood in the theme's own gray until the first change of mode. On
+       a light desktop they are left as they always were. *)
+     if DrawingDark then
+        begin
+        RefreshEntryFieldColors;
+        end;
+     {$ENDIF}
+
      (* THE EXCHANGE ABOUT TO BE SENT, once the contest is open (issue 355). *)
      RefreshSentExchange;
 
@@ -6261,16 +6317,14 @@ end;
   while anything is on the air: exiting unkeys the radios and stops the keyer,
   so the switch would cut an over short.
 
-  "Transmitting" is asked of BOTH radios as well as the PTT box's own source
-  (RadioState.PTTOn, the active radio) -- SO2R can have the other radio keyed,
+  "Transmitting" is asked of BOTH radios -- SO2R can have the other radio keyed,
   and a TX that WSJT-X or a TCI client started reaches tPTTStatus through the
   poll the same way. *)
 function OpenLogMayProceed: boolean;
 var
    transmitting: boolean;
 begin
-   transmitting := ((RadioState <> nil) and RadioState.PTTOn) or
-                   (Radio1.tPTTStatus = PTT_ON)               or
+   transmitting := (Radio1.tPTTStatus = PTT_ON) or
                    (Radio2.tPTTStatus = PTT_ON);
    case OpenLogRefusal(transmitting, CWStillBeingSent) of
       olrTransmitting:
@@ -7682,7 +7736,7 @@ begin
    if LastMessageForMode(ActiveMode) <> '' then
       begin
       AddStringToBuffer(LastMessageForMode(ActiveMode), CWToneNow);
-      if IsCWByCATActive or (ActiveMode = Digital) then
+      if MessageGoesByCAT or (ActiveMode = Digital) then
          begin
          AddStringToBuffer(CWByCATBufferTerminator, CWToneNow);
          end;
@@ -7752,6 +7806,9 @@ begin
              if Settings.Message.Enable then
                 begin
                 CheckInactiveRigCallingCQ;
+                (* Typed for the active radio, whatever radio the last message
+                  was sent on. *)
+                ReturnKeyersToActiveRadio;
                 DebugMsg('[CallWindowKeyDownProc] Call AddStringToBuffer with ' +
                   CallWindowString);
                 AddStringToBuffer(CallWindowString, CWToneNow);
@@ -11842,7 +11899,7 @@ begin
      end
   else
      begin
-     TR4WCallEdit.Color := tr4wColorsArray[trAlert];
+     TR4WCallEdit.Color := DrawnFill(trAlert);
      end;
 end;
 
@@ -13357,6 +13414,57 @@ end;
   RECORDER), where they arrived through the ordinary migration. A rename helper
   for the ini has nothing left to rename. *)
 
+(* WHO RAISED PTT, AND ON WHICH RADIO (issue 547). PTTOff chose how to drop it
+  from the settings, the mode and the active radio OF THAT MOMENT. With any of
+  them changed since PTTOn, what had raised it stayed on: the keyer's PTT line
+  after the radio's mode left CW with PTT VIA COMMANDS on, or a CAT TX after
+  that option was switched off.
+
+  PTTOn records it: the line in LogRadio (DrivePTTLine), the CAT TX in the
+  radio's PTTHeldByCAT, the WinKeyer here. PTTOff does what it always did and
+  then undoes whatever is still recorded, on the active radio and on the other
+  one if PTTOn was for it. With nothing changed there is nothing left, so the
+  lines and the commands are the same ones as before. *)
+var
+  GPTTHeldByWinKeyer: boolean = False;
+
+(* Undo what is still up on aRadio. *)
+procedure UndoHeldPTT(const aRadio: RadioPtr);
+var
+  undone: boolean;
+begin
+  if aRadio = nil then
+     begin
+     Exit;
+     end;
+  undone := False;
+  if aRadio^.PTTHeldLine <> cklNone then
+     begin
+     undone := DrivePTTLine(aRadio, False);
+     end;
+  if aRadio^.PTTHeldByCAT then
+     begin
+     aRadio^.PTTHeldByCAT := False;
+     if aRadio^.CATPTTKeyed then
+        begin
+        tPTTVIACATForRadio(aRadio, False);
+        undone := True;
+        end;
+     end;
+  if not undone then
+     begin
+     Exit;
+     end;
+  logger.Info('[PTT] %s: what PTT on had raised was dropped after a change of settings, mode or radio',
+              [string(aRadio^.RadioName)]);
+  aRadio^.tPTTStatus := PTT_OFF;
+  if aRadio = ActiveRadioPtr then
+     begin
+     PTTStatusChanged;
+     end;
+  NoteTransmitEnded(aRadio);
+end;
+
 procedure PTTOn;
 label
   DrawPTTLabel;
@@ -13374,12 +13482,18 @@ begin
      end;
 
   begin
-    if wkTurnPTT(True) then
+    ActiveRadioPtr.PTTRaisedHere := True;
+    (* A radio the WinKeyer does not key has its PTT somewhere else. *)
+    if wkKeysRadio(ActiveRadioPtr) and wkTurnPTT(True) then
        begin
+       GPTTHeldByWinKeyer := True;
        goto DrawPTTLabel;
        end;
-    if tPTTVIACAT(True) then
+    (* nil is the active radio, as in tPTTVIACAT, whose own memory is for TXON
+      and WSJT-X. *)
+    if tPTTVIACATForRadio(nil, True) then
        begin
+       ActiveRadioPtr.PTTHeldByCAT := True;
        goto DrawPTTLabel;
        end;
     TempPortInterface := tGetPortType(ActiveRadioPtr.KeyerPortKind);
@@ -13414,7 +13528,7 @@ begin
   end;
 end;
 
-procedure PTTOff;
+procedure PTTOffByPresentState;
 label
   DrawPTTLabel;
 var
@@ -13434,13 +13548,19 @@ begin
      ActiveRadioPtr^.StopSendingCW;
      goto DrawPTTLabel; // Fix this goto...Put the code below in an IF... TODO
      end;
-  if wkTurnPTT(False) then
+  if wkKeysRadio(ActiveRadioPtr) and wkTurnPTT(False) then
      begin
+     GPTTHeldByWinKeyer := False;
      goto DrawPTTLabel;
      end;
-  if tPTTVIACAT(False) then
+  (* NO RX FOR A PTT THAT IS UP ON THE LINE: no TX was sent for it. It went out
+    where the mode had left CW since, and then the line was not dropped. *)
+  if (ActiveRadioPtr.PTTHeldLine = cklNone) or ActiveRadioPtr.CATPTTKeyed then
      begin
-     goto DrawPTTLabel;
+     if tPTTVIACATForRadio(nil, False) then
+        begin
+        goto DrawPTTLabel;
+        end;
      end;
   TempPortInterface := tGetPortType(ActiveRadioPtr.KeyerPortKind);
   if TempPortInterface <> NoInterface then
@@ -13461,6 +13581,106 @@ begin
      NoteTransmitEnded(ActiveRadioPtr);
 
      end;
+end;
+
+procedure PTTOff;
+var
+  radio: RadioPtr;
+  other: RadioPtr;
+begin
+  radio := ActiveRadioPtr;
+  other := @Radio1;
+  if radio = @Radio1 then
+     begin
+     other := @Radio2;
+     end;
+  try
+     PTTOffByPresentState;
+  finally
+     if GPTTHeldByWinKeyer then
+        begin
+        GPTTHeldByWinKeyer := False;
+        wkTurnPTT(False);
+        end;
+     UndoHeldPTT(radio);
+     radio^.PTTRaisedHere := False;
+     (* THE OTHER RADIO, WHEN PTT WENT UP THERE BEFORE A RADIO SWAP -- but not
+       under a CW message still being keyed on it: that one drops its own as it
+       ends (PTTOffFor). *)
+     if other^.PTTRaisedHere and
+        not (ThreadStarted(CWThreadID) and (CPUKeyerRadio = other)) then
+        begin
+        UndoHeldPTT(other);
+        other^.PTTRaisedHere := False;
+        end;
+  end;
+end;
+
+procedure PTTOnFor(const aRadio: RadioPtr);
+begin
+  if aRadio = ActiveRadioPtr then
+     begin
+     PTTOn;
+     Exit;
+     end;
+  if (aRadio = nil) or (not Settings.Ptt.Enable) then
+     begin
+     Exit;
+     end;
+  if not DrivePTTLine(aRadio, True) then
+     begin
+     Exit;      (* no PTT line there: CW alone keys it, as in PTTOn *)
+     end;
+  aRadio^.tPTTStatus := PTT_ON;
+  NoteTransmitStarting(aRadio);
+  NoteTransmitChanged;      (* the message may have announced the key-up already *)
+  Sleep(Settings.Ptt.TurnOnDelay);
+end;
+
+function PTTIsHeldOn(const aRadio: RadioPtr): boolean;
+begin
+  Result := False;
+  if aRadio = nil then
+     begin
+     Exit;
+     end;
+  Result := (aRadio^.PTTHeldLine <> cklNone) or
+            (GPTTHeldByWinKeyer and aRadio^.PTTRaisedHere);
+  if (not Result) and aRadio^.CATPTTKeyed then
+     begin
+     Result := (aRadio^.tFactoryObject <> nil) and
+               (not aRadio^.tFactoryObject.Supports(rcReadTXStatus));
+     end;
+end;
+
+procedure PTTOffFor(const aRadio: RadioPtr);
+begin
+  if aRadio = ActiveRadioPtr then
+     begin
+     PTTOff;
+     end;
+  (* ASKED AGAIN, because the CW thread runs this and the main thread may swap
+    the radios inside PTTOff, which reads ActiveRadioPtr as it goes. Releasing
+    a line twice does no harm; missing it leaves a transmitter on. *)
+  if (aRadio = nil) or (aRadio = ActiveRadioPtr) then
+     begin
+     Exit;
+     end;
+  (* PTT ENABLE off means that nothing is raised, not that what is up stays. *)
+  if (not Settings.Ptt.Enable) and (aRadio^.PTTHeldLine = cklNone) and
+     (not aRadio^.PTTHeldByCAT) then
+     begin
+     Exit;
+     end;
+  DrivePTTLine(aRadio, False);
+  if aRadio^.CATPTTKeyed then
+     begin
+     tPTTVIACATForRadio(aRadio, False);
+     end;
+  aRadio^.PTTHeldByCAT := False;
+  aRadio^.PTTRaisedHere := False;
+  aRadio^.tPTTStatus := PTT_OFF;
+  NoteTransmitEnded(aRadio);
 end;
 
 procedure CreateLogfile(aLine: string);

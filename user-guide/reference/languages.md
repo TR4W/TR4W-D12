@@ -66,7 +66,7 @@ English is compiled into the program as the source and fallback language.
 
 ## Review before calling a language complete
 
-Review contest terminology and every machine draft, preserve formatting placeholders, then inspect real windows for clipping, keyboard markers, and meaning in context. The current test build includes fuzzy UI entries by default; [language loading and ReviewedOnly behavior](../station/language.md#unreviewed-translations-in-this-preview) explain why unreviewed text can be visible.
+Review contest terminology and every machine draft, preserve formatting placeholders, then inspect real windows for clipping, keyboard markers, and meaning in context. The default build includes fuzzy UI entries; [language loading and ReviewedOnly behavior](../station/language.md#unreviewed-translations-in-the-default-build) explain why unreviewed text can be visible.
 
 Presence of a help catalogue does not establish its completeness. Its review workload is separate from the UI counts above.
 

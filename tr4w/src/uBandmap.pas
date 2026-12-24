@@ -47,6 +47,7 @@ uses
   LOGSUBS1,
   Tree
   ,
+  uAppStrings,   (* SInBandLockoutRefused *)
   uTR4WStrings;
 
 {
@@ -93,6 +94,45 @@ type
   A caller that does not care ignores the result. *)
 function TuneRadioToSpot(Spot: TSpotRecord; Radio: RadioType;
                          aChoice: TSpotTuneRadio = strBySettings): boolean;
+
+(* TuneRadioToSpot, and aRefused says the in-band lockout turned the tune
+  away (it has already shown its notice, and nothing was tuned). The one
+  caller that follows the tune with work of its own needs to know. *)
+function TuneToSpot(Spot: TSpotRecord; Radio: RadioType;
+                    aChoice: TSpotTuneRadio; out aRefused: boolean): boolean;
+
+(* ISSUE 544, THE ONE ROUTINE FOR "TUNE THE INACTIVE RADIO TO THIS SPOT", asked
+  by the band map's double-click (QSY INACTIVE RADIO on, aChoice
+  strBySettings) and by its right-click item "Tune inactive radio to <call>"
+  (aChoice strNamed, so the switch and BAND MAP SO2R DISPLAY play no part and
+  nothing is written to either).
+
+  Tunes first, so the in-band lockout can refuse BEFORE anything else moves:
+  a refused tune loads no Alt-D call and leaves the mode alone. Then the
+  Alt-D call is loaded and checked for a dupe on the inactive radio, the
+  band map's step anchor notes the spot, and the operator stays in CQ on the
+  active radio. The caller puts the focus back. TRUE when the radio was tuned. *)
+function TuneInactiveRadioToSpot(const Spot: TSpotRecord;
+                                 aChoice: TSpotTuneRadio): boolean;
+
+(* PURE: may the right-click item tune the inactive radio? Two radio mode on,
+  both radios with a frequency (the double-click asks the same), a spot
+  chosen, and that spot a station (not a CQ or NEW marker). *)
+function InactiveTuneItemEnabled(aTwoRadioMode, aBothRadiosTuned, aSpotChosen,
+                                 aSpotIsMarker: boolean): boolean;
+
+(* PURE: does the in-band lockout refuse this tune? aHeld is the lockout
+  being on with the other radio connected. The radio tuned is the inactive one
+  (aTuneIsInactive) or the active one; the rule is that a radio may not be
+  moved onto the band the OTHER radio holds, unless it is already there. *)
+function InBandLockoutRefuses(aHeld, aTuneIsInactive: boolean;
+                              aInactiveBandMemory, aActiveBand, aEntryBand,
+                              aOtherBand: BandType): boolean;
+
+(* WHAT THE OPERATOR IS TOLD THEN. It said "ERROR: 2 Radios on single band" of
+  two radios that were not, because the click had been refused (NY4I,
+  2026-12-24). *)
+function InBandLockoutText(aTunedRadio: integer; aBand: BandType): string;
 
 (* PURE: is this tune the inactive radio's? It decides which radio the in-band
   lockout checks and whether the call stays out of the call window. *)
@@ -195,8 +235,53 @@ begin
       end;
 end;
 
+function InactiveTuneItemEnabled(aTwoRadioMode, aBothRadiosTuned, aSpotChosen,
+                                 aSpotIsMarker: boolean): boolean;
+begin
+   Result := aTwoRadioMode and aBothRadiosTuned and aSpotChosen and
+             (not aSpotIsMarker);
+end;
+
+function InBandLockoutText(aTunedRadio: integer; aBand: BandType): string;
+var
+   band: string;
+begin
+   band := string(BandStringsArrayWithOutSpaces[aBand]);
+   if aBand in [Band160..Band2] then
+      begin
+      band := band + ' m';
+      end;
+   Result := UnicodeFormat(SInBandLockoutRefused, [aTunedRadio, band, 3 - aTunedRadio]);
+end;
+
+function InBandLockoutRefuses(aHeld, aTuneIsInactive: boolean;
+                              aInactiveBandMemory, aActiveBand, aEntryBand,
+                              aOtherBand: BandType): boolean;
+begin
+   if not aHeld then
+      begin
+      Result := False;
+      end
+   else if aTuneIsInactive then
+      begin
+      Result := (aInactiveBandMemory <> aEntryBand) and (aEntryBand = aOtherBand);
+      end
+   else
+      begin
+      Result := (aActiveBand <> aEntryBand) and (aEntryBand = aOtherBand); // 4.92.1
+      end;
+end;
+
 function TuneRadioToSpot(Spot: TSpotRecord; Radio: RadioType;
                          aChoice: TSpotTuneRadio): boolean;
+var
+  refused: boolean;
+begin
+  Result := TuneToSpot(Spot, Radio, aChoice, refused);
+end;
+
+function TuneToSpot(Spot: TSpotRecord; Radio: RadioType;
+                    aChoice: TSpotTuneRadio; out aRefused: boolean): boolean;
 var
   EntryBand: BandType;
   EntryMode: ModeType;
@@ -207,10 +292,12 @@ var
   named: boolean;
   forInactive: boolean;
   heldCheckIsInactive: boolean;
+  tunedRadio: integer;
 const
   MAX_QZB_OFFSET = 30;
 begin
   Result := False;
+  aRefused := False;
   QZBOffset := 0; // 4.92.4
   if (OpMode = SearchAndPounceOpMode) then
      begin
@@ -294,24 +381,18 @@ begin
         lockout := OtherRadioBand(ActiveRadioPtr, otherBand);
         end;
      end;
-  if lockout = obHeld then
+  if InBandLockoutRefuses(lockout = obHeld, heldCheckIsInactive,
+                          InActiveRadioPtr.BandMemory, ActiveBand, EntryBand,
+                          otherBand) then
      begin
-     if heldCheckIsInactive then
+     tunedRadio := 1;
+     if (ActiveRadio = RadioTwo) <> heldCheckIsInactive then
         begin
-        if (InActiveRadioPtr.BandMemory <> EntryBand) and (EntryBand = otherBand) then
-           begin
-           QuickDisplay(TC_2radio_warn);
-           exit;
-           end;
-        end
-     else
-        begin
-        if (ActiveBand <> EntryBand) and (EntryBand = otherBand) then // 4.92.1
-           begin
-           QuickDisplay(TC_2radio_warn);
-           exit;
-           end;
+        tunedRadio := 2;
         end;
+     QuickDisplay(InBandLockoutText(tunedRadio, EntryBand));
+     aRefused := True;
+     exit;
      end;
 
   // Sleep(100);  4.92.4
@@ -357,10 +438,18 @@ begin
      InActiveRadioPtr.ModeMemory := Spot.FMode; //Gav 4.37
   //   Exit;  // .126.8
      end;
-  tCleareExchangeWindow;
+  (* THE EXCHANGE BELONGS TO THE ACTIVE RADIO'S CONTACT (issue 544): a tune of
+    the inactive radio leaves what the operator has typed there alone. *)
+  if not forInactive then
+     begin
+     tCleareExchangeWindow;
+     end;
   tCallWindowSetFocus;
-  CallAlreadySent := False;
-  ExchangeHasBeenSent := False;
+  if not forInactive then
+     begin
+     CallAlreadySent := False;
+     ExchangeHasBeenSent := False;
+     end;
   SetOpMode(SearchAndPounceOpMode);
 
   if SpotCallIsCQMarker(Spot.FCall) then
@@ -413,6 +502,27 @@ begin
      begin
      tExchangeWindowSetFocus;
      end;
+end;
+
+function TuneInactiveRadioToSpot(const Spot: TSpotRecord;
+                                 aChoice: TSpotTuneRadio): boolean;
+var
+  refused: boolean;
+begin
+  TuneToSpot(Spot, InActiveRadio, aChoice, refused);
+  Result := not refused;
+  if refused then
+     begin
+     (* Its notice is up; nothing moved, so nothing else changes. *)
+     Exit;
+     end;
+  tClearDupeInfoCall;
+  ClearAltD;
+  DupeInfoCall := Spot.FCall;
+  DupeCheckOnInactiveRadio(True);
+  NoteBandMapTune(Spot, InActiveRadio, True);
+  (* The operator stays in CQ on the active radio. *)
+  SetOpMode(CQOpMode);
 end;
 end.
 

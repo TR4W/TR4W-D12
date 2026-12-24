@@ -21,7 +21,8 @@ unit uMessageText;
      {$BODY}    the same command on the INACTIVE radio -- the job of the
                 Ctrl-A byte in <03><01>BODY<04>.
 
-  A body is a TOKEN (ROVERCALL, ROVERQTH -- keyed in place by the CW sender),
+  A body is a TOKEN (ROVERCALL, ROVERQTH, MY_DXCC_PREFIX -- keyed in place by
+  the CW sender),
   a COMMAND (a name the command table registers, which is the lookup the old
   bookend used, plus QSY and SPEED followed by digits or by '+'/'-' -- the
   two FoundCommand answers outside its table), or UNKNOWN.
@@ -29,6 +30,22 @@ unit uMessageText;
   A '{' WITH NO BODY IS STILL THE CRYPTIC '{' -- the worked call -- exactly
   as before: '{}', a '{' with no closing brace, and the first '{' of '{{X}}'
   (another '{' comes before any '}'; the second starts the body X).
+
+  THE RADIO WORDS (NY4I, 2026-12-23, issue 545): {INACTIVE} is the leading
+  Ctrl-A (<01>) and {INACTIVE_SWAP} the leading Ctrl-B (<02>) -- send this
+  message on the inactive radio, and for the second switch to it when a call
+  is typed. A kind of their own (mwRadio, mpRadioWord): not a token, since
+  nothing is keyed, and not a command, since nothing is run and such a
+  message flushes the CW going out as its byte form does. Each stands for its
+  BYTE and nothing else: FoundCommand puts the byte back and
+  LOGSUBS1.SendCrypticMessage's loop, the one place that acts on it, does.
+
+  THEY COUNT ONLY AT THE START, and the start is what is left when the
+  commands are taken out, because that is what the loop sees: {SAPMODE}
+  {INACTIVE}\ and {INACTIVE}{SAPMODE}\ are one message (TMessagePart.Leading
+  answers it, here, once). One after text or a token is refused at save
+  (FirstMisplacedRadioWord), and skipped, never keyed, when it is sent.
+  '{$X}' is something else: ONE COMMAND on the inactive radio.
 
   THE OLD FORM, <03>BODY<04> (Ctrl-C ... Ctrl-D), still works: it is a part
   of its own (mpOldCommand), run verbatim. UpgradeMessageBookends rewrites it
@@ -50,9 +67,12 @@ uses
    Contnrs;
 
 const
-   (* The two TOKENS -- keyed in place by the CW sender. *)
+   (* The TOKENS -- keyed in place by the CW sender. *)
    MESSAGE_TOKEN_ROVERCALL = 'ROVERCALL';
    MESSAGE_TOKEN_ROVERQTH = 'ROVERQTH';
+   (* The station's own DXCC prefix, as it is sent (FCONTEST.MyDXCCPrefix;
+     NY4I, 2026-12-23, issue 481). *)
+   MESSAGE_TOKEN_MY_DXCC_PREFIX = 'MY_DXCC_PREFIX';
    (* The network pass tokens, N1MM's spellings (issue 71, NY4I 2026-11-22):
      {PASS NAME} and {PASS 14000} (the argument follows a SPACE, not '=', and
      is kept in aArgument) and {LASTPASSEDFREQ}. Keyed in place, like the
@@ -60,26 +80,45 @@ const
    MESSAGE_TOKEN_PASS = 'PASS';
    MESSAGE_TOKEN_LASTPASSEDFREQ = 'LASTPASSEDFREQ';
 
+   (* The RADIO WORDS (issue 545) -- see the header. *)
+   MESSAGE_WORD_INACTIVE = 'INACTIVE';
+   MESSAGE_WORD_INACTIVE_SWAP = 'INACTIVE_SWAP';
+
    (* The old bookends, and the old inactive-radio byte. *)
    MESSAGE_OLD_COMMAND_START = #3;
    MESSAGE_OLD_COMMAND_END = #4;
    MESSAGE_OLD_INACTIVE_RADIO = #1;
+   (* What leads a whole message: Ctrl-A above, Ctrl-B, and Ctrl-E, which
+     SendCrypticMessage strips and which does nothing. *)
+   MESSAGE_OLD_INACTIVE_SWAP = #2;
+   MESSAGE_OLD_STRIPPED_CODE = #5;
+
+   (* A MESSAGE IS SENT AS A Str160: SendCrypticMessage cuts it there. An
+     upgrade that would be longer is not made (UpgradeOldMessageCodes). *)
+   MESSAGE_SENT_MAX_BYTES = 160;
 
    (* The brace form's inactive-radio mark, first in the body. *)
    MESSAGE_INACTIVE_RADIO_MARK = '$';
 
 type
-   TMessageWordKind = (mwNone, mwToken, mwCommand, mwUnknown);
+   TMessageWordKind = (mwNone, mwToken, mwCommand, mwRadio, mwUnknown);
 
-   TMessagePartKind = (mpText, mpToken, mpCommand, mpUnknownWord, mpOldCommand);
+   TMessagePartKind = (mpText, mpToken, mpCommand, mpRadioWord, mpUnknownWord,
+                       mpOldCommand);
+
+   (* What UpgradeOldMessageCodes did with a leading Ctrl-A or Ctrl-B. *)
+   TRadioCodeUpgrade = (rcuNone, rcuConverted, rcuNoRoom);
 
    (* ONE PART OF A PARSED MESSAGE. Text is always the part AS WRITTEN, so the
      parts joined are the message.
      mpText        literal text, cryptic characters included
-     mpToken       Name: ROVERCALL or ROVERQTH
+     mpToken       Name: ROVERCALL, ROVERQTH or MY_DXCC_PREFIX
      mpCommand     Name (upper case, without '$'), Argument (as written,
                    after the first '='), HasArgument, InactiveRadio ('$');
                    CommandLine: what FoundCommand runs
+     mpRadioWord   Name: INACTIVE or INACTIVE_SWAP; CommandLine: the one byte
+                   it stands for; Leading: at the start of the message, so it
+                   does something
      mpUnknownWord Name (upper case, without '$'); Body: as written
      mpOldCommand  CommandLine: the body between Ctrl-C and Ctrl-D, verbatim *)
    TMessagePart = class
@@ -91,6 +130,7 @@ type
       Argument: AnsiString;
       HasArgument: boolean;
       InactiveRadio: boolean;
+      Leading: boolean;
       CommandLine: AnsiString;
    end;
 
@@ -121,11 +161,20 @@ procedure ParseMessage(const aText: AnsiString; aParts: TObjectList);
   when every word is known. A message that names one is refused at save. *)
 function FirstUnknownMessageWord(const aText: AnsiString): AnsiString;
 
+(* THE FIRST {INACTIVE} OR {INACTIVE_SWAP} THAT DOES NOT LEAD aText, as
+  written between the braces; '' when there is none. There it would do
+  nothing, so a message that holds one is refused at save. *)
+function FirstMisplacedRadioWord(const aText: AnsiString): AnsiString;
+
+(* IS aText SENT ON THE INACTIVE RADIO -- a leading radio word, or the leading
+  Ctrl-A or Ctrl-B it stands for? *)
+function MessageIsForInactiveRadio(const aText: AnsiString): boolean;
+
 (* SHOULD A FUNCTION-KEY MESSAGE LEAVE THE CW THAT IS GOING OUT ALONE? True
   when aText holds a Ctrl-D (a chain marker, or an old command's end -- the
   test LogCW's caller always made) or a brace COMMAND: a command message has
-  never flushed the CW in progress. A token or an unknown word does not
-  count. *)
+  never flushed the CW in progress. A token, a radio word (its byte never
+  did) or an unknown word does not count. *)
 function MessageChainsOrCommands(const aText: AnsiString): boolean;
 
 (* THE OLD BOOKENDS REWRITTEN: every Ctrl-C BODY Ctrl-D whose body names a
@@ -138,10 +187,25 @@ function MessageChainsOrCommands(const aText: AnsiString): boolean;
 function UpgradeMessageBookends(const aText: AnsiString;
                                 out aConverted, aLeftAlone: integer): AnsiString;
 
+(* EVERYTHING A LOADED MEMORY'S OLD CODES BECOME: UpgradeMessageBookends, and
+  then each LEADING Ctrl-A or Ctrl-B as {INACTIVE} or {INACTIVE_SWAP} (issue
+  545). THIS ONE MAKES THE MESSAGE LONGER -- the word for the byte -- so when
+  the result would pass MESSAGE_SENT_MAX_BYTES the bytes stay as they are,
+  and work as they did: aRadioCode is rcuNoRoom, for the caller's log line.
+  A Ctrl-A or Ctrl-B further on, and any Ctrl-E, are left as they were. *)
+function UpgradeOldMessageCodes(const aText: AnsiString;
+                                out aConverted, aLeftAlone: integer;
+                                out aRadioCode: TRadioCodeUpgrade): AnsiString;
+
+(* aText WITH EVERY {aName} WRITTEN OUT AS aValue, the rest as written -- for a
+  reader of a message that is not the CW sender (the scoreboard's copy of what
+  was sent). aName is a token, or a radio word (which is sent as nothing). *)
+function ExpandMessageToken(const aText, aName, aValue: AnsiString): AnsiString;
+
 (* WHAT THE COMMAND PICKER INSERTS for aInsertable (the picker row's own
   token): {aInsertable} when it names a registered command, with or without
-  an argument, or a token (ROVERCALL); otherwise aInsertable itself -- a
-  cryptic character, a display row, a word already in braces. *)
+  an argument, a token (ROVERCALL) or a radio word (INACTIVE); otherwise
+  aInsertable itself -- a cryptic character, a display row, a word already in braces. *)
 function MessagePickerText(const aInsertable: AnsiString): AnsiString;
 
 (* THE NAME A '$' (salutation and name) OR '%' (name) KEYS -- 2026-12-03.
@@ -261,7 +325,18 @@ begin
       Exit;
       end;
 
-   if (aName = MESSAGE_TOKEN_ROVERCALL) or (aName = MESSAGE_TOKEN_ROVERQTH) then
+   if (aName = MESSAGE_WORD_INACTIVE) or (aName = MESSAGE_WORD_INACTIVE_SWAP) then
+      begin
+      if (not aHasArgument) and (not aInactiveRadio) then
+         begin
+         Result := mwRadio;
+         end;
+      Exit;
+      end;
+
+   if (aName = MESSAGE_TOKEN_ROVERCALL) or
+      (aName = MESSAGE_TOKEN_ROVERQTH)  or
+      (aName = MESSAGE_TOKEN_MY_DXCC_PREFIX) then
       begin
       if (not aHasArgument) and (not aInactiveRadio) then
          begin
@@ -339,8 +414,19 @@ begin
    Result := MessageBodyKind(body, aName, aArgument, aHasArgument, inactiveRadio);
 end;
 
+(* THE BYTES SendCrypticMessage TAKES OFF THE FRONT OF A MESSAGE. *)
+function IsLeadingCode(aChar: AnsiChar): boolean;
+begin
+   Result := (aChar = MESSAGE_OLD_INACTIVE_RADIO) or
+             (aChar = MESSAGE_OLD_INACTIVE_SWAP)  or
+             (aChar = MESSAGE_OLD_STRIPPED_CODE);
+end;
+
 procedure ParseMessage(const aText: AnsiString; aParts: TObjectList);
 var
+   (* Nothing so far that is still there when the message is sent, but the
+     codes that lead it. Commands and unknown words are taken out first. *)
+   atStart: boolean;
    i: integer;
    endAt: integer;
    text: AnsiString;
@@ -350,10 +436,19 @@ var
    part: TMessagePart;
 
    procedure FlushText;
+   var
+      at: integer;
    begin
       if text = '' then
          begin
          Exit;
+         end;
+      for at := 1 to Length(text) do
+         begin
+         if not IsLeadingCode(text[at]) then
+            begin
+            atStart := False;
+            end;
          end;
       part := TMessagePart.Create;
       part.Kind := mpText;
@@ -364,6 +459,7 @@ var
 
 begin
    aParts.Clear;
+   atStart := True;
    text := '';
    i := 1;
    while i <= Length(aText) do
@@ -395,6 +491,20 @@ begin
             mwToken:
                begin
                part.Kind := mpToken;
+               atStart := False;
+               end;
+            mwRadio:
+               begin
+               part.Kind := mpRadioWord;
+               part.Leading := atStart;
+               if part.Name = MESSAGE_WORD_INACTIVE then
+                  begin
+                  part.CommandLine := MESSAGE_OLD_INACTIVE_RADIO;
+                  end
+               else
+                  begin
+                  part.CommandLine := MESSAGE_OLD_INACTIVE_SWAP;
+                  end;
                end;
             mwCommand:
                begin
@@ -451,6 +561,93 @@ begin
    finally
       parts.Free;
    end;
+end;
+
+(* THE FIRST RADIO WORD THAT DOES, OR DOES NOT, LEAD aText; '' for none. *)
+function FirstRadioWord(const aText: AnsiString; aLeading: boolean): AnsiString;
+var
+   parts: TObjectList;
+   i: integer;
+   part: TMessagePart;
+begin
+   Result := '';
+   parts := TObjectList.Create(True);
+   try
+      ParseMessage(aText, parts);
+      for i := 0 to parts.Count - 1 do
+         begin
+         part := TMessagePart(parts[i]);
+         if (part.Kind = mpRadioWord) and (part.Leading = aLeading) then
+            begin
+            Result := part.Body;
+            Exit;
+            end;
+         end;
+   finally
+      parts.Free;
+   end;
+end;
+
+function FirstMisplacedRadioWord(const aText: AnsiString): AnsiString;
+begin
+   Result := FirstRadioWord(aText, False);
+end;
+
+(* THE LEADING Ctrl-A AND Ctrl-B AS WORDS, whatever the length. "Leading" is
+  ParseMessage's: a command in front of the code does not push it back. *)
+function LeadingCodesAsWords(const aText: AnsiString): AnsiString;
+const
+   (* Typed, so that joining them never goes through UTF-16. *)
+   INACTIVE_IN_BRACES: AnsiString = '{' + MESSAGE_WORD_INACTIVE + '}';
+   INACTIVE_SWAP_IN_BRACES: AnsiString = '{' + MESSAGE_WORD_INACTIVE_SWAP + '}';
+var
+   parts: TObjectList;
+   part: TMessagePart;
+   i, at: integer;
+   atStart: boolean;
+begin
+   Result := '';
+   atStart := True;
+   parts := TObjectList.Create(True);
+   try
+      ParseMessage(aText, parts);
+      for i := 0 to parts.Count - 1 do
+         begin
+         part := TMessagePart(parts[i]);
+         if (not atStart) or (part.Kind <> mpText) then
+            begin
+            atStart := atStart and (part.Kind <> mpToken);
+            Result := Result + part.Text;
+            Continue;
+            end;
+         for at := 1 to Length(part.Text) do
+            begin
+            atStart := atStart and IsLeadingCode(part.Text[at]);
+            if atStart and (part.Text[at] = MESSAGE_OLD_INACTIVE_RADIO) then
+               begin
+               Result := Result + INACTIVE_IN_BRACES;
+               end
+            else
+               begin
+               if atStart and (part.Text[at] = MESSAGE_OLD_INACTIVE_SWAP) then
+                  begin
+                  Result := Result + INACTIVE_SWAP_IN_BRACES;
+                  end
+               else
+                  begin
+                  Result := Result + part.Text[at];
+                  end;
+               end;
+            end;
+         end;
+   finally
+      parts.Free;
+   end;
+end;
+
+function MessageIsForInactiveRadio(const aText: AnsiString): boolean;
+begin
+   Result := FirstRadioWord(LeadingCodesAsWords(aText), True) <> '';
 end;
 
 function MessageChainsOrCommands(const aText: AnsiString): boolean;
@@ -544,6 +741,55 @@ begin
    end;
 end;
 
+function UpgradeOldMessageCodes(const aText: AnsiString;
+                                out aConverted, aLeftAlone: integer;
+                                out aRadioCode: TRadioCodeUpgrade): AnsiString;
+var
+   withWords: AnsiString;
+begin
+   aRadioCode := rcuNone;
+   Result := UpgradeMessageBookends(aText, aConverted, aLeftAlone);
+   withWords := LeadingCodesAsWords(Result);
+   if withWords = Result then
+      begin
+      Exit;
+      end;
+   if Length(withWords) > MESSAGE_SENT_MAX_BYTES then
+      begin
+      aRadioCode := rcuNoRoom;
+      Exit;
+      end;
+   aRadioCode := rcuConverted;
+   Result := withWords;
+end;
+
+function ExpandMessageToken(const aText, aName, aValue: AnsiString): AnsiString;
+var
+   parts: TObjectList;
+   part: TMessagePart;
+   i: integer;
+begin
+   Result := '';
+   parts := TObjectList.Create(True);
+   try
+      ParseMessage(aText, parts);
+      for i := 0 to parts.Count - 1 do
+         begin
+         part := TMessagePart(parts[i]);
+         if (part.Kind in [mpToken, mpRadioWord]) and (part.Name = aName) then
+            begin
+            Result := Result + aValue;
+            end
+         else
+            begin
+            Result := Result + part.Text;
+            end;
+         end;
+   finally
+      parts.Free;
+   end;
+end;
+
 function MessagePickerText(const aInsertable: AnsiString): AnsiString;
 var
    name, argument: AnsiString;
@@ -555,7 +801,7 @@ begin
       Exit;
       end;
    if MessageBodyKind(aInsertable, name, argument, hasArgument, inactiveRadio) in
-      [mwCommand, mwToken] then
+      [mwCommand, mwToken, mwRadio] then
       begin
       Result := '{' + aInsertable + '}';
       end;

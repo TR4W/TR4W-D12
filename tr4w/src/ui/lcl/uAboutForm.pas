@@ -95,7 +95,7 @@ begin
       memAbout.Lines.Add('');
       memAbout.Lines.Add('Current development team = N4AF, NY4I, Claude Code');
       memAbout.Lines.Add('');
-      memAbout.Lines.Add('Online callsign lookup provided by hamdb.org');
+      memAbout.Lines.Add('Online callsign lookup provided by HamDB.org');
 
       // THE TRANSLATOR, AND ONLY WHEN THERE IS ONE. An English run loads no
       // catalogue, so ActiveUILanguage is empty and this adds nothing -- the

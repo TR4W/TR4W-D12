@@ -194,7 +194,7 @@ begin
                     TListView, TProgressBar, TTrackBar, TStatusBar, TToolBar,
                     TUpDown,
                     TSpinEdit, TFloatSpinEdit,
-                    TElementPanel, TInputCaption, TSearchBox,
+                    TElementPanel, TTextPanel, TInputCaption, TSearchBox,
                     TStringGrid, TDrawGrid,
                     TSpeedButton, TBitBtn,
                     TPopupMenu, TMenuItem, TMainMenu,

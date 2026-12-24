@@ -200,8 +200,8 @@ type
       function ParseReceivedExchangeFormat(const aText: string;
                                            aParsers: TExchangeParsers;
                                            var aExch: ContestExchange): boolean; override;
-      (* "DX (including KP4, etc.) operators send DXCC prefix" -- so DX is
-         not an exchange a DX station can send (NY4I, 2026-11-27). *)
+      (* "DX (including KP4, etc.) operators send DXCC prefix" -- the call gives
+         it, so nothing or DX typed stores it (NY4I, 2026-12-23, issue 481). *)
       function GetDXExchangeRule: TDXExchangeRule; override;
       function GetInStateDomesticFileName: string; override;
       function GetFlags: TContestFlags; override;
@@ -518,7 +518,7 @@ end;
 
 function TContestFloridaQP.GetDXExchangeRule: TDXExchangeRule;
 begin
-   Result := dxrPrefixOnly;
+   Result := dxrPrefix;
 end;
 
 function TContestFloridaQP.GetADIFSentExchange(const aMy: TMyStationExchange;
@@ -528,12 +528,12 @@ begin
 end;
 
 (* "DX (including KP4, etc.) operators send DXCC prefix": a DX entrant has no
-   MY STATE and sends its own country (the party base's SentLocation /
-   LocationOrOwnCountry -- Oklahoma's rule); a Florida station its county,
+   MY STATE and sends its own prefix (the party base's MessageLocation: the
+   brace word that keys it); a Florida station its county,
    anyone else its state or province, as stated. *)
 function TContestFloridaQP.CQExchangeDefault(const aStation: TStationContext): string;
 begin
-   Result := ' 5NN ' + LocationOrOwnCountry(aStation.MyState, aStation.MyCountry);
+   Result := ' 5NN ' + MessageLocation(aStation);
 end;
 
 (* A DX MULTIPLIER AT EVERY STATION -- M11 S4 part 2, 2026-10-14: the trait

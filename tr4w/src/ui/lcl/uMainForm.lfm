@@ -1563,7 +1563,7 @@ object TR4WMainForm: TTR4WMainForm
       Alignment = taCenter
       AutoSize = False
       BevelOuter = bvLowered
-      Caption = 'OFF'
+      Caption = 'TX'
       ParentColor = False
       ParentFont = False
       TabOrder = 35

@@ -160,6 +160,10 @@ type
       WKFirstExtension: integer;
       WKKeyerCompensation: integer;
       WKPaddleSwitchpoint: integer;
+      (* THE KEY PORT WIRED TO EACH RADIO, 1 or 2. Radio 1 on port 1 and radio 2
+        on port 2 unless the operator says otherwise; both may name one port. *)
+      WKRadio1KeyPort: integer;
+      WKRadio2KeyPort: integer;
 
       // NO paddle / CPU fields here.  The computer's own keyer keys through
       // whichever radio's keyer output port is configured, and its paddle
@@ -261,6 +265,8 @@ begin
    Id   := NewDefinitionId;
    Kind := kkWinKeyer;
    Port := PORT_NONE;
+   WKRadio1KeyPort := 1;
+   WKRadio2KeyPort := 2;
    // Zeroes elsewhere mean "leave it to the device default", the same
    // convention the radio store uses for BaudRate and ReceiverAddress. A store
    // that invented WinKeyer timings here would fight the hardware's own
@@ -297,6 +303,8 @@ begin
    WKFirstExtension     := aSource.WKFirstExtension;
    WKKeyerCompensation  := aSource.WKKeyerCompensation;
    WKPaddleSwitchpoint  := aSource.WKPaddleSwitchpoint;
+   WKRadio1KeyPort      := aSource.WKRadio1KeyPort;
+   WKRadio2KeyPort      := aSource.WKRadio2KeyPort;
 end;
 
 function TKeyerDefinition.Clone: TKeyerDefinition;
@@ -341,7 +349,9 @@ begin
       (WKDitDahRatio = aOther.WKDitDahRatio) and
       (WKFirstExtension = aOther.WKFirstExtension) and
       (WKKeyerCompensation = aOther.WKKeyerCompensation) and
-      (WKPaddleSwitchpoint = aOther.WKPaddleSwitchpoint);
+      (WKPaddleSwitchpoint = aOther.WKPaddleSwitchpoint) and
+      (WKRadio1KeyPort = aOther.WKRadio1KeyPort) and
+      (WKRadio2KeyPort = aOther.WKRadio2KeyPort);
 end;
 
 function TKeyerDefinition.DisplaySummary: string;
@@ -579,6 +589,8 @@ begin
    Result.AddPair('wkFirstExtension', TJSONNumber.Create(aKeyer.WKFirstExtension));
    Result.AddPair('wkKeyerCompensation', TJSONNumber.Create(aKeyer.WKKeyerCompensation));
    Result.AddPair('wkPaddleSwitchpoint', TJSONNumber.Create(aKeyer.WKPaddleSwitchpoint));
+   Result.AddPair('wkRadio1KeyPort', TJSONNumber.Create(aKeyer.WKRadio1KeyPort));
+   Result.AddPair('wkRadio2KeyPort', TJSONNumber.Create(aKeyer.WKRadio2KeyPort));
 end;
 
 procedure TKeyerConfigStore.KeyerFromJSON(const aObj: TJSONObject;
@@ -605,6 +617,16 @@ procedure TKeyerConfigStore.KeyerFromJSON(const aObj: TJSONObject;
       if v <> nil then
          begin
          Result := StrToIntDef(JSONText(v), aDefault);
+         end;
+   end;
+
+   (* A key port the WinKeyer does not have reads as the default. *)
+   function KeyPort(const aKey: string; const aDefault: integer): integer;
+   begin
+      Result := Num(aKey, aDefault);
+      if (Result <> 1) and (Result <> 2) then
+         begin
+         Result := aDefault;
          end;
    end;
 
@@ -658,6 +680,8 @@ begin
    aKeyer.WKFirstExtension     := Num('wkFirstExtension', 0);
    aKeyer.WKKeyerCompensation  := Num('wkKeyerCompensation', 0);
    aKeyer.WKPaddleSwitchpoint  := Num('wkPaddleSwitchpoint', 0);
+   aKeyer.WKRadio1KeyPort      := KeyPort('wkRadio1KeyPort', 1);
+   aKeyer.WKRadio2KeyPort      := KeyPort('wkRadio2KeyPort', 2);
 end;
 
 function TKeyerConfigStore.DuplicateKeyer(const aSource: TKeyerDefinition): TKeyerDefinition;

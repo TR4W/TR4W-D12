@@ -61,6 +61,7 @@ type
    protected
       // The init burst
       procedure Test_Burst_HasTheIdentityBlock;
+      procedure Test_Unkey_TellsBothRadiosAlways;
       procedure Test_Burst_ChannelsCountIsPlural;
       procedure Test_Burst_ReadyIsLastAndStartFollowsIt;
       procedure Test_Burst_NoAudioOrIQPrimer;
@@ -1106,8 +1107,67 @@ begin
    CheckEquals(-1, RadioToTrx(nil), 'and an unknown radio has no trx');
 end;
 
+var
+   (* What the stand-in for tPTTVIACATForRadio was asked, and how it answers. *)
+   GAsked: string;
+   GFirstTakesIt: boolean;
+   GFirstRaises: boolean;
+   GSecondTakesIt: boolean;
+
+function RecordedPTT(aRadio: RadioPtr; PTTOn: boolean): boolean;
+begin
+   if aRadio = @Radio1 then
+      begin
+      GAsked := GAsked + 'R1';
+      Result := GFirstTakesIt;
+      end
+   else
+      begin
+      GAsked := GAsked + 'R2';
+      Result := GSecondTakesIt;
+      end;
+   if PTTOn then
+      begin
+      GAsked := GAsked + ':TX ';
+      end
+   else
+      begin
+      GAsked := GAsked + ':RX ';
+      end;
+   if (aRadio = @Radio1) and GFirstRaises then
+      begin
+      raise Exception.Create('radio 1 is gone');
+      end;
+end;
+
+(* ISSUE 548. The watchdog and a client that vanishes both end here. *)
+procedure TTCIServerTests.Test_Unkey_TellsBothRadiosAlways;
+
+   function Ask(aFirst, aRaises, aSecond: boolean): boolean;
+   begin
+      GAsked := '';
+      GFirstTakesIt := aFirst;
+      GFirstRaises := aRaises;
+      GSecondTakesIt := aSecond;
+      Result := UnkeyBothRadios(RecordedPTT);
+   end;
+
+begin
+   BeginTest('Test_Unkey_TellsBothRadiosAlways');
+   CheckTrue(Ask(True, False, True), 'both take it');
+   CheckEquals('R1:RX R2:RX ', GAsked, 'radio 1 took it, and radio 2 is told all the same');
+   CheckTrue(Ask(False, False, True), 'only radio 2 takes it');
+   CheckEquals('R1:RX R2:RX ', GAsked, 'both told');
+   CheckTrue(Ask(True, False, False), 'only radio 1 takes it');
+   CheckEquals('R1:RX R2:RX ', GAsked, 'both told');
+   CheckTrue(Ask(False, True, True), 'radio 1 raises');
+   CheckEquals('R1:RX R2:RX ', GAsked, 'and radio 2 is told');
+   CheckFalse(Ask(False, False, False), 'neither takes it: the caller says so in the log');
+end;
+
 procedure TTCIServerTests.RunAllTests;
 begin
+   Test_Unkey_TellsBothRadiosAlways;
    Test_Burst_HasTheIdentityBlock;
    Test_Burst_ChannelsCountIsPlural;
    Test_Burst_ReadyIsLastAndStartFollowsIt;

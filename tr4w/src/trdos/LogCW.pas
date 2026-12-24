@@ -152,11 +152,15 @@ procedure ApplySavedCodeSpeed;
 (* THE RADIO A SWITCHED KEYER OUTPUT POINTS AT -- the inactive one while the
   keyers are swapped (SetUpToSendOnInactiveRadio), else the active one.  The
   rule CW-by-CAT routes by and the WinKeyer's output follows
-  (wkSetKeyerOutput); stated once, for both adapters.  NOT the CPU keyer's or
-  the YCCC box's -- see KeyedRadioPtr. *)
+  (wkSetKeyerOutput); stated once, for every adapter but the YCCC box's -- see
+  KeyedRadioPtr. *)
 function KeyerOutputRadioPtr: RadioPtr;
 
-(* THE RADIO THE NEXT CW MESSAGE KEYS, OR nil IF NONE: the active keyer's own
+(* Is the text now being sent keyed by CAT, on the radio it is for? Then it needs
+  CWByCATBufferTerminator after it, or that radio keeps it. *)
+function MessageGoesByCAT: boolean;
+
+(* THE RADIO THE NEXT CW MESSAGE KEYS, OR nil IF NONE: its own keyer's
   answer (TCWKeyer.KeyedRadio).  The TX-inhibit warning (issue #97) checks
   this radio. *)
 function KeyedRadioPtr: RadioPtr;
@@ -345,6 +349,12 @@ function GetEXCaptionMemoryString(Mode: ModeType; Key: AnsiChar): AnsiString;
 procedure SetNewCodeSpeed;
 procedure SetUpToSendOnActiveRadio;
 procedure SetUpToSendOnInactiveRadio;
+(* TEXT THAT IS FOR THE ACTIVE RADIO AND DOES NOT COME THROUGH A MESSAGE --
+  auto-send, a QTC, the CW window. KeyersSwapped stays set after a message for
+  the inactive radio until something is sent on the active one, so without this
+  such text went to the inactive radio (issue 546). Nothing happens when the
+  keyers are not swapped, which is always so with one radio. *)
+procedure ReturnKeyersToActiveRadio;
 
 procedure SetCWState(Enable, DisplayPrompt: boolean);
 procedure ToggleCW(DisplayPrompt: boolean);
@@ -394,7 +404,7 @@ uses
      to the log as it is made (R2, 2026-10-23). *)
   uLogStore,
   uTXInhibitView,   (* NoteTransmitStarting -- issue #97, trigger 1 *)
-  uMessageText,     (* UpgradeMessageBookends -- <03>X<04> becomes {X} on load *)
+  uMessageText,     (* UpgradeOldMessageCodes -- <03>X<04> becomes {X} on load *)
   MainUnit; {KK1L: 6.72 Allows use of SniffOutControlCharacters}
 
 type
@@ -490,7 +500,7 @@ begin
      further down takes it. *)
    if (ActiveMode <> Digital) and
       ( (Msg = CWByCATBufferTerminator) or
-        ((CWEnabled and IsCWByCATActive )) ) then   // ny4i 4.44.5    + Issue 111
+        ((CWEnabled and MessageGoesByCAT )) ) then   // ny4i 4.44.5    + Issue 111
       begin
       NoteCWKeyUp(Msg);    (* issue #97 -- see NoteCWKeyUp *)
       // Gate expression unchanged (note the terminator BYPASSES the enable
@@ -556,12 +566,13 @@ begin
 {$IFEND}
 
     // The WinKeyer / YCCC / CPU arms that stood here are now the adapters'
-    // SendString bodies, selected by ActiveCWKeyer in the same precedence.
-    // (ActiveCWKeyer cannot return KeyerCAT here in practice -- IsCWByCATActive
-    // was just tested False above; a mid-call flip harmlessly routes to the CAT
-    // adapter, which is the correct destination anyway.)
+    // SendString bodies, selected by MessageCWKeyer in the same precedence, for
+    // the radio this text is for.
+    // (It cannot return KeyerCAT here in practice -- MessageGoesByCAT was just
+    // tested False above; a mid-call flip harmlessly routes to the CAT adapter,
+    // which is the correct destination anyway.)
     NoteCWKeyUp(Msg);    (* issue #97 -- see NoteCWKeyUp *)
-    ActiveCWKeyer.SendString(Msg, Tone);
+    MessageCWKeyer.SendString(Msg, Tone);
   end;
 end;
 
@@ -577,9 +588,14 @@ begin
       end;
 end;
 
+function MessageGoesByCAT: boolean;
+begin
+   Result := IsCWByCATActive(KeyerOutputRadioPtr);
+end;
+
 function KeyedRadioPtr: RadioPtr;
 begin
-   Result := ActiveCWKeyer.KeyedRadio;
+   Result := MessageCWKeyer.KeyedRadio;
 end;
 
 {------------------------------------------------------------------------------
@@ -627,7 +643,12 @@ function CWStillBeingSent: boolean;
 begin
   // Was an if/else chain in exactly ActiveCWKeyer's precedence.
   // ny4i Issue 149: with CWBC it was possible to miss that we were still sending.
-  Result := ActiveCWKeyer.StillBeingSent;
+  (* THE KEYER OF THE MESSAGE, and the active radio's when it is another one. *)
+  Result := MessageCWKeyer.StillBeingSent;
+  if (not Result) and (MessageCWKeyer <> ActiveCWKeyer) then
+     begin
+     Result := ActiveCWKeyer.StillBeingSent;
+     end;
 end;
 
 function DigitalMessageBusy: boolean;
@@ -756,6 +777,7 @@ begin
      end;
   FlushCWBuffer;
   PTTOff;
+  ReleaseCPUKeyerPTT;   (* a CPU keyer message on the radio that is not active *)
 end;
 
 procedure FinishRTTYTransmission(Msg: Str160);
@@ -856,6 +878,8 @@ begin
      if CWEnabled then
         begin
         //            CPUKeyer.AddStringToCWBuffer (MSG, Config.CWTone);
+    (* Every caller means the active radio: a QTC, DE and the call, QRV. *)
+    ReturnKeyersToActiveRadio;
     AddStringToBuffer(Msg, CWToneNow);
     if IsCWByCATActive then
        begin
@@ -899,28 +923,36 @@ begin
   }
 end;
 
-procedure SetSpeed(Speed: integer {byte});
-
+(* Every keyer, and no radio. *)
+procedure SetSpeedOfKeyers(Speed: integer);
 begin
   DisplayedCodeSpeed                                        := Speed;
-  //
-  
   if Speed > 0 then
      begin
      CodeSpeed                                               := Speed;
      KeyerCPU.SetSpeed(Speed);
-     // Radio speed-sync stays HERE, not in the CAT adapter: it is orthogonal to
-     // which keyer keys (it must fire even while the WinKeyer is keying).
-     if ActiveRadioPtr.CWSpeedSync then
-        begin
-        ActiveRadioPtr.SetRadioCWSpeed(Speed);
-        end;
      tSetPaddleElementLength;
-     // Broadcast, same order as before.  KeyerWinKey.SetSpeed calls wkSetSpeed
-     // unconditionally (Q5, handle-guarded internally); KeyerYCCC.SetSpeed is a
-     // no-op, preserving the commented-out YCCCSetSpeed (Q2).
+     // Broadcast, same order as before.  Each keyer guards itself;
+     // KeyerYCCC.SetSpeed is a no-op, preserving the commented-out
+     // YCCCSetSpeed (Q2).
      KeyerWinKey.SetSpeed(Speed);
      KeyerYCCC.SetSpeed(Speed);
+     end;
+end;
+
+procedure SetSpeed(Speed: integer {byte});
+var
+  radio: RadioPtr;
+begin
+  SetSpeedOfKeyers(Speed);
+  // Radio speed-sync stays HERE, not in the CAT adapter: it is orthogonal to
+  // which keyer keys (it must fire even while the WinKeyer is keying).
+  (* THE RADIO BEING KEYED. It was the active one, so a message for the inactive
+    radio left the active radio at the other one's speed. *)
+  radio := KeyerOutputRadioPtr;
+  if (Speed > 0) and radio.CWSpeedSync then
+     begin
+     radio.SetRadioCWSpeed(Speed);
      end;
 end;
 
@@ -2229,22 +2261,31 @@ end;
   byte by then. Byte for byte ({ for Ctrl-C, } for Ctrl-D, $ for a leading
   Ctrl-A), so the length does not change. A pair whose body names no
   command (a typo) or holds a brace or another control character stays as
-  it was and still runs as before; the log says so. *)
-procedure UpgradeMemoryBookends(const aBank: string; Mode: ModeType; Key: AnsiChar;
+  it was and still runs as before; the log says so.
+
+  A LEADING <01> OR <02> BECOMES {INACTIVE} OR {INACTIVE_SWAP} (issue 545), and
+  that IS longer: where the message would pass the 160 bytes a message is
+  sent as, the byte stays, works as before, and the log says so. *)
+procedure UpgradeMemoryOldCodes(const aBank: string; Mode: ModeType; Key: AnsiChar;
                                 var MemoryString: AnsiString);
 var
-  upgraded: AnsiString;
   converted, leftAlone: integer;
+  radioCode: TRadioCodeUpgrade;
 begin
-  if Pos(MESSAGE_OLD_COMMAND_START, MemoryString) = 0 then
+  MemoryString := UpgradeOldMessageCodes(MemoryString, converted, leftAlone, radioCode);
+  if radioCode = rcuConverted then
      begin
-     Exit;
+     logger.Info('[Messages] %s memory %d/%d: the leading <01> or <02> is now {INACTIVE} or {INACTIVE_SWAP}',
+                 [aBank, Ord(Mode), Ord(Key)]);
      end;
-
-  upgraded := UpgradeMessageBookends(MemoryString, converted, leftAlone);
+  if radioCode = rcuNoRoom then
+     begin
+     logger.Warn('[Messages] %s memory %d/%d: the leading <01> or <02> is kept as it was -- ' +
+                 'with {INACTIVE} or {INACTIVE_SWAP} the message would pass the %d bytes that are sent',
+                 [aBank, Ord(Mode), Ord(Key), MESSAGE_SENT_MAX_BYTES]);
+     end;
   if converted > 0 then
      begin
-     MemoryString := upgraded;
      logger.Info('[Messages] %s memory %d/%d: %d <03>..<04> command(s) now written in braces',
                  [aBank, Ord(Mode), Ord(Key), converted]);
      end;
@@ -2270,7 +2311,7 @@ begin
     it were being read from LOGCFG.DAT *)
   text := MemoryString;
   SniffOutControlCharacters(text); (* KK1L: 6.72 *)
-  UpgradeMemoryBookends('CQ', Mode, Key, text);
+  UpgradeMemoryOldCodes('CQ', Mode, Key, text);
   CQMemory[Mode, Key] := text;
 end;
 
@@ -2452,14 +2493,13 @@ begin
     it were being read from LOGCFG.DAT *)
   text := MemoryString;
   SniffOutControlCharacters(text); (* KK1L: 6.72 *)
-  UpgradeMemoryBookends('EX', Mode, Key, text);
+  UpgradeMemoryOldCodes('EX', Mode, Key, text);
   EXMemory[Mode, Key] := text;
 end;
 
 procedure InitializeKeyer;
 begin
 //  ActiveKeyerPort                                         := Radio1.tKeyerPort;
-  SerialInvert                                              := Radio1SerialInvert;
   CPUKeyer.InitializeKeyer;
   // Runs after the config is loaded (LogCfg calls this), so the warning can
   // see the final keyer settings: one Warn per conflicting combination, rather
@@ -2490,9 +2530,9 @@ begin
      if not SendingOnRadioOne then
         begin
         FlushCWBufferAndClearPTT('LogCW: SetUpToSendOn*Radio - clear CW on the radio being left');
+        KeyersSwapped := False;      (* before the speed, which goes to the keyed radio *)
   //      ActiveKeyerPort                                     := Radio1.tKeyerPort;
   //      tActiveKeyerHandle                                  := Radio1.tKeyerPortHandle;
-        SerialInvert                                          := Radio1SerialInvert;
             {CodeSpeed                                        := RadioOneSpeed;}
         if not Radio1.CWSpeedSync then     // ny4i: radio is master → don't push speed back
            begin
@@ -2501,7 +2541,7 @@ begin
            end
         else
            begin
-           CodeSpeed := Radio1.SpeedMemory; {KK1L: 6.73}
+           SetSpeedOfKeyers(Radio1.SpeedMemory);   (* the keyers still need it *)
            end;
             {KK1L: 6.71 Need to set mode to that of ModeMemory [RadioOne] for split mode SO2R}
             {KK1L: 6.72 Moved this to SendCrypticMessage to only handle CTRL-A requests      }
@@ -2517,9 +2557,8 @@ begin
     if not SendingOnRadioTwo then
        begin
        FlushCWBufferAndClearPTT('LogCW: SetUpToSendOn*Radio - clear CW on the radio being left');
+       KeyersSwapped := False;
 
-       SerialInvert                                          := Radio2SerialInvert;
-        
        if not Radio2.CWSpeedSync then     // ny4i: radio is master → don't push speed back
           begin
           CodeSpeed := Radio2.SpeedMemory; {KK1L: 6.73}
@@ -2527,7 +2566,7 @@ begin
           end
        else
           begin
-          CodeSpeed := Radio2.SpeedMemory; {KK1L: 6.73}
+          SetSpeedOfKeyers(Radio2.SpeedMemory);
           end;
          {KK1L: 6.71 Need to set mode to that of ModeMemory [RadioTwo] for split mode SO2R}
          {KK1L: 6.72 Moved this to SendCrypticMessage to only handle CTRL-A requests      }
@@ -2563,9 +2602,9 @@ begin
      if not SendingOnRadioTwo then
         begin
         FlushCWBufferAndClearPTT('LogCW: SetUpToSendOnInactiveRadio - clear CW on the active radio');
+        KeyersSwapped := True;
   //      ActiveKeyerPort                                     := Radio2.tKeyerPort;
   //      tActiveKeyerHandle                                  := Radio2.tKeyerPortHandle;
-        SerialInvert                                          := Radio2SerialInvert;
             {CodeSpeed                                        := RadioTwoSpeed;}
         CodeSpeed                                             := Radio2.SpeedMemory; {KK1L: 6.73}
         SetSpeed(CodeSpeed);
@@ -2581,8 +2620,8 @@ begin
     if not SendingOnRadioOne then
        begin
        FlushCWBufferAndClearPTT('LogCW: SetUpToSendOnInactiveRadio - clear CW on the active radio');
- 
-       SerialInvert                                          := Radio1SerialInvert;
+       KeyersSwapped := True;
+
          {CodeSpeed                                          := RadioOneSpeed;}
        CodeSpeed                                             := Radio1.SpeedMemory; {KK1L: 6.73}
        SetSpeed(CodeSpeed);
@@ -2595,6 +2634,14 @@ begin
 
   KeyersSwapped                                             := True;
   DebugMsg('<<<<< EXIT SetUpToSendOnInactiveRadio');
+end;
+
+procedure ReturnKeyersToActiveRadio;
+begin
+  if KeyersSwapped then
+     begin
+     SetUpToSendOnActiveRadio;
+     end;
 end;
 
 // Single owner of the CW on/off state (the SESSION gate CWEnabled -- issue 487

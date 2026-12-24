@@ -406,9 +406,9 @@ begin
                      '599 TOMASZ-THE-VERY-LONG ABCDEFGHIJKLMNOPQRST',
                      '599 TOM   TRC    ');
          end;
-      PAQSOPARTY, CALQSOPARTY:
+      PAQSOPARTY, CALQSOPARTY, VAQP:
          begin
-         (* Rule 5.a (Pennsylvania) and the California rule: a station with no MY STATE
+         (* Rule 5.a (Pennsylvania), California's and Virginia's: a station with no MY STATE
             sends DX (2026-11-20). *)
          Result := Pick(aVariant, 'FL   7     ',
                      'DX   123   ',
@@ -423,7 +423,7 @@ begin
                      '599 ABCDEFGHIJKLMNOPQRST',
                      '599 TRC    ');
          end;
-      CUPURAL, UKRAINECHAMPIONSHIP, VAQP:
+      CUPURAL, UKRAINECHAMPIONSHIP:
          begin
          Result := Pick(aVariant, 'FL   7     ',
                      '     123   ',

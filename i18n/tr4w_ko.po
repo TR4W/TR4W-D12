@@ -111,15 +111,6 @@ msgid "Check callsign"
 msgstr "비밀번호"
 
 #. Section: General
-#: utr4wstrings:tc_2radio_warn
-#: tr4w/src/lang/tr4w_consts_eng.pas:18
-#: utr4wstrings.tc_2radio_warn
-#, fuzzy
-msgctxt "TC_2RADIO_WARN"
-msgid "ERROR: 2 Radios on single band"
-msgstr "ERROR: 단일 밴드에 2개의 라디오"
-
-#. Section: General
 #: utr4wstrings:tc_frequencyforcallinkhz
 #: tr4w/src/lang/tr4w_consts_eng.pas:19
 #: utr4wstrings.tc_frequencyforcallinkhz
@@ -2305,13 +2296,15 @@ msgctxt "TC_RECORDDVPPRESSESCAPEORRETURNTOSTOP"
 msgid "Recording DVP. Press ESCAPE or RETURN to stop."
 msgstr "녹화 DVP. ESCAPE 또는 RETURN를 눌러 중지합니다."
 
+# 2026-12-23: English reworded (issue 538); the old translation is kept for review.
 #. Section: LOGSUBS1
 #: utr4wstrings:tc_altrcommanddisabled
 #: tr4w/src/lang/tr4w_consts_eng.pas:357
 #: utr4wstrings.tc_altrcommanddisabled
 #, fuzzy
+#| msgid "Alt-R command requires TWO RADIO MODE = TRUE"
 msgctxt "TC_ALTRCOMMANDDISABLED"
-msgid "Alt-R command requires TWO RADIO MODE = TRUE"
+msgid "Swapping radios needs two radio mode: Preferences > Operating > Two Radio Mode"
 msgstr "Alt-R 명령은 TWO RADIO MODE = TRUE를 요구합니다"
 
 #. Section: LOGSUBS1
@@ -2332,13 +2325,15 @@ msgctxt "TC_THIS_FILE_DOES_NOT_EXIST"
 msgid "This file does not exist. Create an empty file for editing?"
 msgstr "이 파일은 존재하지 않습니다. 편집을위한 빈 파일 생성?"
 
+# 2026-12-23: English reworded (issue 538); the old translation is kept for review.
 #. Section: LOGSUBS2
 #: utr4wstrings:tc_altdcommanddisabled
 #: tr4w/src/lang/tr4w_consts_eng.pas:364
 #: utr4wstrings.tc_altdcommanddisabled
 #, fuzzy
+#| msgid "Alt-D command requires TWO RADIO MODE = TRUE"
 msgctxt "TC_ALTDCOMMANDDISABLED"
-msgid "Alt-D command requires TWO RADIO MODE = TRUE"
+msgid "Dupe check on the inactive radio needs two radio mode: Preferences > Operating > Two Radio Mode"
 msgstr "Alt-D 명령은 TWO RADIO MODE = TRUE를 요구합니다"
 
 #. Section: LOGSUBS2
@@ -3661,6 +3656,7 @@ msgstr "기타"
 msgid "Class"
 msgstr "수업시간"
 
+#: uappstrings.shintcomputerid
 #: tfrmeditqso.lblcomputerid.caption
 #, fuzzy
 msgid "Computer ID"
@@ -11692,12 +11688,12 @@ msgstr "뚱 베어"
 
 #: uappstrings.swizcallbookfilled
 #, fuzzy
-msgid "Some details were filled in from the callbook (hamdb.org). Please check them."
-msgstr "몇몇 세부사항은 콜북 (hamdb.org)에서 채워졌습니다. 자주 묻는 질문"
+msgid "Some details were filled in from the callbook (HamDB.org). Please check them."
+msgstr "몇몇 세부사항은 콜북 (HamDB.org)에서 채워졌습니다. 자주 묻는 질문"
 
 #: uappstrings.swizlookupcredit
 #, fuzzy
-msgid "Online lookup provided by hamdb.org"
+msgid "Online lookup provided by HamDB.org"
 msgstr ""
 
 #: uappstrings.sincompleteinstallhint
@@ -11745,6 +11741,21 @@ msgstr ""
 #, fuzzy
 msgid "%0:s  (%1:d deg)"
 msgstr "%0:s (%1:d deg)"
+
+#: uappstrings.sbandmapdoubleclickinactive
+#, fuzzy
+msgid "Double-click tunes the inactive radio"
+msgstr ""
+
+#: uappstrings.sbandmaptuneinactive
+#, fuzzy
+msgid "Tune inactive radio to %s"
+msgstr ""
+
+#: uappstrings.sbandmaptuneinactivenospot
+#, fuzzy
+msgid "Tune inactive radio to the selected spot"
+msgstr ""
 
 # mt-seed: skip -- 2026-11-15 engine returned unrelated website text; translate by hand
 #: uappstrings.ssendspotlocationincomment
@@ -11878,11 +11889,6 @@ msgstr "사이트맵"
 #, fuzzy
 msgid "CQ"
 msgstr "사이트맵"
-
-#: ttr4wmainform.pnlpttstatus.caption
-#, fuzzy
-msgid "OFF"
-msgstr "이름 *"
 
 #: ttr4wmainform.pnlqsob4status.caption
 #, fuzzy
@@ -12127,6 +12133,26 @@ msgstr ""
 #, fuzzy
 msgid "%0:s: %1:s (this contest: %2:s)"
 msgstr "%0:s:: %1:s (이 대회 : %2:s·"
+
+#: uappstrings.sopenlogkeepsexchange
+#, fuzzy
+msgid ""
+"You changed: %0:s.\n"
+"\n"
+"The open log (%1:s) still uses its original exchange. To use the new one, close TR4W and start it again with this log.\n"
+"\n"
+"Contacts already logged do not change."
+msgstr ""
+
+#: uappstrings.sstationcountry
+#, fuzzy
+msgid "Country"
+msgstr ""
+
+#: uappstrings.sstationcontinent
+#, fuzzy
+msgid "Continent"
+msgstr ""
 
 #: uappstrings.sstationscopetitle
 #, fuzzy
@@ -12911,6 +12937,16 @@ msgstr "TR4W는 단어를 알 수 없습니다 {%0:s}. 명령, {ROVERCALL} 또�
 #, fuzzy
 msgid "The message names {%0:s}, which TR4W does not know. It was skipped and not sent."
 msgstr "메시지 이름 {%0:sTR4W는 알고 있지 않습니다. 그것은 건너 뛰고 보내지 않았습니다."
+
+#: uappstrings.smessageradiowordnotfirst
+#, fuzzy
+msgid "{%0:s} chooses the radio for the whole message, so it must be at the start, before any text."
+msgstr ""
+
+#: uappstrings.smessageneedstworadiomode
+#, fuzzy
+msgid "Message not sent: the inactive radio needs two radio mode: Preferences > Operating > Two Radio Mode"
+msgstr ""
 
 #: uappstrings.snewcontesthostareaentrynotasection
 #, fuzzy
@@ -14125,6 +14161,11 @@ msgstr ""
 msgid "A DX station sends its country prefix: %s"
 msgstr ""
 
+#: uappstrings.sexchangedxsendsdxorprefix
+#, fuzzy
+msgid "A DX station sends DX or its country prefix, not %s"
+msgstr ""
+
 #: uappstrings.snewcontestenterpowersent
 #, fuzzy
 msgid "Enter the power you send: a number, or an abbreviation such as K or KW:"
@@ -14989,6 +15030,11 @@ msgstr ""
 msgid "CW: none"
 msgstr "CW: 없음"
 
+#: uappstrings.scwnotsentradiocannotbekeyed
+#, fuzzy
+msgid "CW not sent: %s cannot be keyed"
+msgstr ""
+
 # mt-seed: skip -- 2026-12-07, hand draft, not the engine: format specifiers, the line breaks, the .cfg literal and the accelerator checked by hand; fuzzy until a native reader checks it
 #: uappstrings.simportmessagesallfiles
 #, fuzzy
@@ -15490,6 +15536,7 @@ msgid "RX"
 msgstr ""
 
 #: uappstrings.sdigitaltxcaption
+#: ttr4wmainform.pnlpttstatus.caption
 #, fuzzy
 msgid "TX"
 msgstr ""
@@ -16192,6 +16239,21 @@ msgctxt "uappstrings.slogcolumnpark"
 msgid "Park"
 msgstr "공원"
 
+#: uappstrings.sparkpickertitle
+#, fuzzy
+msgid "Parks of this log"
+msgstr ""
+
+#: uappstrings.sparkpickernewcontactsonly
+#, fuzzy
+msgid "New contacts only. Contacts already logged keep the parks they were logged with."
+msgstr ""
+
+#: uappstrings.sparkpickeropenhint
+#, fuzzy
+msgid "Choose the parks and the state from the park list"
+msgstr ""
+
 #: uappstrings.sparklistoffer
 #, fuzzy
 msgid ""
@@ -16391,5 +16453,135 @@ msgstr ""
 #: uappstrings.sexchangenotunderstood
 #, fuzzy
 msgid "Exchange not understood: %s"
+msgstr ""
+
+#: uappstrings.scolorsfunctionkeysmiddle
+#, fuzzy
+msgid "Function keys F5 to F8"
+msgstr ""
+
+#: uappstrings.scolorsindark
+#, fuzzy
+msgid "In Dark (macOS/Linux)"
+msgstr ""
+
+#: uappstrings.sradiolinkclosedbyserver
+#, fuzzy
+msgid "Closed by server"
+msgstr ""
+
+#: uappstrings.sradiolinkclosedbyserverwhy
+#, fuzzy
+msgid "the server closed the connection: %s"
+msgstr ""
+
+#: uappstrings.shinttransmit
+#, fuzzy
+msgid "Red: radio 1 is keyed. Yellow: radio 2 is keyed. INH: that radio is set not to transmit."
+msgstr ""
+
+#: uappstrings.shintradiotransmit
+#, fuzzy
+msgid "Red: this radio transmits. INH: it is set not to transmit."
+msgstr ""
+
+#: uappstrings.shintcwmethod
+#, fuzzy
+msgid "How CW is keyed"
+msgstr ""
+
+#: uappstrings.shintcqqsos
+#, fuzzy
+msgid "QSOs made in CQ mode"
+msgstr ""
+
+#: uappstrings.shintspqsos
+#, fuzzy
+msgid "QSOs made in search and pounce mode"
+msgstr ""
+
+#: uappstrings.shintrate
+#, fuzzy
+msgid "Rate over the last 10 minutes"
+msgstr ""
+
+#: uappstrings.shintsincefirstentry
+#, fuzzy
+msgid "Time since your first entry"
+msgstr ""
+
+#: uappstrings.shintsincelastqso
+#, fuzzy
+msgid "Time since the last QSO"
+msgstr ""
+
+#: uappstrings.shintlocaltime
+#, fuzzy
+msgid "Local time at the station you are working"
+msgstr ""
+
+#: uappstrings.shintqsoswithstation
+#, fuzzy
+msgid "QSOs with this station"
+msgstr ""
+
+#: uappstrings.shintmaster
+#, fuzzy
+msgid "The call is in the Super Check Partial file"
+msgstr ""
+
+#: uappstrings.shintnewmult
+#, fuzzy
+msgid "A new multiplier"
+msgstr ""
+
+#: uappstrings.shintworkedbefore
+#, fuzzy
+msgid "Worked before: a dupe"
+msgstr ""
+
+#: uappstrings.shintcurrentoperator
+#, fuzzy
+msgid "Current Operator - Click to change"
+msgstr ""
+
+#: uappstrings.shintwsjtx
+#, fuzzy
+msgid "Green: WSJT-X is connected. Red: TR4W hears nothing from WSJT-X."
+msgstr ""
+
+#: uappstrings.shintsentexchange
+#, fuzzy
+msgid "The exchange you send to the other station"
+msgstr ""
+
+#: uappstrings.sselfspotnotincategory
+#, fuzzy
+msgid "Self-spot refused: this contest allows it only for assisted and multi-operator entries, and this log's category is neither. Nothing sent."
+msgstr ""
+
+#: uappstrings.swinkeyerportnumber
+#, fuzzy
+msgid "Port %d"
+msgstr ""
+
+#: tfrmkeyeredit.lblwkradio1keyport.caption
+#, fuzzy
+msgid "Radio 1 key port"
+msgstr ""
+
+#: tfrmkeyeredit.lblwkradio2keyport.caption
+#, fuzzy
+msgid "Radio 2 key port"
+msgstr ""
+
+#: uappstrings.swinkeyernotresponding
+#, fuzzy
+msgid "The WinKeyer is not responding. The CW may not have been sent."
+msgstr ""
+
+#: uappstrings.sinbandlockoutrefused
+#, fuzzy
+msgid "Not tuned: radio %0:d would move to %1:s, where radio %2:d is. In Band Lockout is on."
 msgstr ""
 

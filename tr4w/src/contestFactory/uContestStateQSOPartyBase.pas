@@ -163,18 +163,29 @@ const
    CountyLineCountiesUnlimited = High(integer);
 
 type
-   (* WHAT A PARTY TAKES AS A DX STATION'S LOCATION -- NY4I, 2026-11-27.
+   (* WHAT A PARTY TAKES AS A DX STATION'S LOCATION -- NY4I, 2026-11-27, and
+      2026-12-23 (issue 481): "Since we know the prefix from the call, we do not
+      actually have to log it. ... If they give a prefix, and it does not match,
+      we should use that".
 
       A party STATES one (GetDXExchangeRule); the base's answer checks nothing,
       which is right for a party whose DX stations send the letters DX.
-        dxrNotChecked      no check, no prefill
-        dxrPrefixOrDX      the country prefix, or DX; exported as logged
-        dxrPrefixOnly      the country prefix; DX is refused, and a logged DX
-                           (an import) exports the prefix
-        dxrPrefixSupplied  a DX station sends a report only: DX is taken, and
-                           the export writes the prefix for it *)
-   TDXExchangeRule = (dxrNotChecked, dxrPrefixOrDX, dxrPrefixOnly,
-                      dxrPrefixSupplied);
+        dxrNotChecked   no check, no prefill
+        dxrPrefix       the sponsor's log holds the country prefix. Nothing or
+                        DX typed stores the prefix of the call's country, and an
+                        older or imported DX exports as it
+        dxrPrefixOrDX   the sponsor says "country" or "entity" and not how it is
+                        written: DX is kept, and exported, as logged
+
+      EITHER WAY ANY COUNTRY'S PREFIX IS TAKEN AS TYPED, and a word that is no
+      prefix and no location the party knows is refused.
+
+      NEVER WITH THE NUMBER-AND-LOCATION FORMAT: its engine parser puts the
+      call's country in QTHString whatever a DX station sent, so there is
+      nothing left to check. Such a party calls DXStationSentDXOrNothing or
+      DXStationSentDXOrPrefix, whichever its sponsor and NY4I's ruling allow.
+      uTestDXStationExchange walks the registry for it. *)
+   TDXExchangeRule = (dxrNotChecked, dxrPrefix, dxrPrefixOrDX);
 
    TContestStateQSOPartyBase = class(TContestBase)
    private
@@ -353,7 +364,8 @@ type
 
          LocationOrOwnCountry is the rule over plain values, so the CQ
          exchange (which is handed its station) and the exports (which ask
-         the object's Station) say it once. SentLocation is the export form:
+         the object's Station) say it once -- the country as it is sent, with
+         no CTY.DAT tail (issue 481). SentLocation is the export form:
          the sent exchange with MY STATE filled in, handed to the column
          helpers unchanged, so the column format stays theirs. Pinned by
          uTestContestStateQSOPartyBase. *)
@@ -369,11 +381,55 @@ type
       class function DXStationPrefix(const aCall: string;
                                      const aCountryID: ShortString): string;
 
+      (* IS THE WORKED STATION DX? -- a country CTY.DAT placed, not the USA,
+         Canada, Hawaii or Alaska, and not a maritime mobile. DXStationPrefix's
+         test without the prefix: a '*' entity (Sicily on the CQ list) is DX
+         with no prefix known here. *)
+      class function IsDXStation(const aCall: string;
+                                 const aCountryID: ShortString): boolean;
+
       function GetDXExchangeRule: TDXExchangeRule; virtual;
 
+      (* DOES THIS ENTRANT SEND ITS COUNTRY PREFIX? -- a DX entrant of a
+         dxrPrefix party. A DX entrant states no location: MY STATE empty, or
+         the 'DX' the New Contest dialog takes. *)
+      function EntrantSendsPrefix(const aMyState: string;
+                                  const aMyCountry: CallString): boolean;
+
+      (* THE LOCATION IN THIS ENTRANT'S DEFAULT MESSAGES: the brace word that
+         keys its own prefix ({MY_DXCC_PREFIX}, NY4I 2026-12-23) where the
+         sponsor asks a DX entrant for it, else LocationOrOwnCountry. *)
+      function MessageLocation(const aStation: TStationContext): string;
+
+      (* THE LOCATION WORD AS TYPED: the first of the exchange's words (the
+         engine's three-word split) that is not all digits, upper case; ''
+         when there is none. For a format whose parser does not keep it. *)
+      class function TypedLocationWord(const aText: string): string;
+
+      (* DID A DX STATION SEND DX, OR NOTHING, WHICH MEANS DX? -- a HELPER a
+         party with the number-and-location format CALLS where its sponsor takes
+         no prefix (Virginia). NY4I, 2026-12-23, issue 481: "if they are missing
+         and it is DX, then we take the implied DX (just like we do in field day
+         for example)" -- the Field Days' own mechanism, ValidateDXQTHAllowing.
+         The caller has asked IsDXStation. *)
+      function DXStationSentDXOrNothing(const aText: string): boolean;
+
+      (* THE SAME, OR A COUNTRY PREFIX -- for a party where he takes one too
+         (California: "I would accept DX or a prefix"). *)
+      function DXStationSentDXOrPrefix(const aText: string;
+                                       const aSession: TReceivedExchangeSession;
+                                       const aExch: ContestExchange): boolean;
+
+      (* IS THE WORKED STATION'S PREFIX SUPPLIED FOR WHAT WAS LOGGED? True,
+         with the prefix, for a DX station logged with no location, or with DX
+         in a dxrPrefix party. Every export asks this one. An IMPORTED DX is in
+         DomesticQTH too (an explicit ADIF field is kept as written), so both
+         fields are read. *)
+      function SuppliedDXPrefix(const aQso: ContestExchange;
+                                out aPrefix: string): boolean;
+
       (* THE RECEIVED COLUMN, A HELPER a party with a rule calls: WHAT WAS
-         LOGGED, and the DX station's prefix when nothing was (or DX was, where
-         the rule says a DX station cannot send it).
+         LOGGED, or the DX station's prefix (SuppliedDXPrefix).
 
          NOT aCtx.HisQTH for a DX station: that holds a DOMESTIC QTH only, so
          an export writing it leaves the column blank for a copied 'DL'. And
@@ -570,7 +626,16 @@ type
       function InitialExchangeFromCall(const aCall: string;
                                        const aCountryID: string;
                                        out aExchange: string): boolean; override;
+      (* THE ADIF QTH OF A DX STATION IN A dxrPrefix PARTY says what the
+         Cabrillo column says -- the prefix, for a row that holds DX. *)
+      function ADIFReceivedQTHFields(const aQso: ContestExchange): string; override;
    public
+      (* AND SO DOES ITS SRX_STRING. *)
+      function FormatADIFReceivedExchange(const aQso: ContestExchange;
+                                          aExchangeCarriesRST: boolean): string; override;
+
+      property DXExchangeRule: TDXExchangeRule read GetDXExchangeRule;
+
       (* THE DOMESTIC FILE -- see TContestBase.UsesDomesticFile (M11 S6). *)
       function UsesDomesticFile: boolean; override;
    end;
@@ -585,7 +650,10 @@ uses
    uAppStrings,     (* SExchangeOutOfStateWorksHostOnly *)
    uAppPaths,       (* ShippedDomFilePath -- the party's county file *)
    uDomFileKeys,    (* DomFileKeyTargets, DomFileKeyNames, DOM_EXTENSION *)
-   uCallSignRoutines, (* MaritimeMobileStation *)
+   uCallSignRoutines, (* MaritimeMobileStation, CountryIDAsSent *)
+   uExchangeTokens,   (* SplitExchangeInThree -- the engine's own split *)
+   utils_text,        (* StringIsAllNumbers *)
+   uMessageText,      (* MESSAGE_TOKEN_MY_DXCC_PREFIX *)
    uDXMultiplierKey,  (* IsUSACanadaHawaiiOrAlaskaCountry *)
    uCabrilloExchange, (* CabrilloReceivedRSTDomesticQTHOrDXQTH *)
    uADIF;           (* ADIFStateOfPartyQSO -- Q76/Q89 *)
@@ -676,6 +744,23 @@ begin
       end;
 end;
 
+(* IS aWord THE PREFIX OF A DX COUNTRY? By the country table, never by shape.
+   A prefix of the USA or Canada ('N', 'VA') is none: no DX station sends one,
+   and most are typing errors. No service: no word is known to be one. *)
+function IsDXCountryPrefix(const aSession: TReceivedExchangeSession;
+                           const aWord: string): boolean;
+var
+   country: string;
+begin
+   Result := False;
+   if Assigned(aSession.CountryOfPrefix) then
+      begin
+      country := aSession.CountryOfPrefix(aWord);
+      Result := (country <> '') and
+                (not IsUSACanadaHawaiiOrAlaskaCountry(ShortString(country)));
+      end;
+end;
+
 function TContestStateQSOPartyBase.ParseReceivedExchange(const aText: string;
                                                          const aSession: TReceivedExchangeSession;
                                                          var aExch: ContestExchange;
@@ -706,13 +791,22 @@ begin
       Exit;
       end;
    prefix := DXStationPrefix(string(aExch.Callsign), aExch.QTH.CountryID);
-   typed := Trim(string(aExch.QTHString));
-   (* A report with no location is taken: the export supplies the prefix. *)
-   if (prefix = '') or (typed = '') or (typed = prefix) then
+   typed := UpperCase(Trim(string(aExch.QTHString)));
+   if (prefix = '') or (typed = prefix) then
       begin
       Exit;
       end;
-   if (typed = 'DX') and (GetDXExchangeRule <> dxrPrefixOnly) then
+   (* THE PREFIX IS IMPLIED BY THE CALL. Stored, so the log, the dupe key and
+      the export hold one spelling of one station. *)
+   if (typed = '') or (typed = 'DX') then
+      begin
+      if GetDXExchangeRule = dxrPrefix then
+         begin
+         aExch.QTHString := ShortString(prefix);
+         end;
+      Exit;
+      end;
+   if IsDXCountryPrefix(aSession, typed) then
       begin
       Exit;
       end;
@@ -732,30 +826,93 @@ begin
    Result := dxrNotChecked;
 end;
 
-(* CTY.DAT tells entities sharing a prefix apart with a lowercase tail
-   ('E5/s', 'SV/a', 'HK0/a'). Nobody sends the tail, and it cannot be typed:
-   TR4W reads 'E5/S' in the exchange as a corrected callsign. *)
+class function TContestStateQSOPartyBase.IsDXStation(const aCall: string;
+   const aCountryID: ShortString): boolean;
+begin
+   Result := (aCountryID <> '') and
+             (not IsUSACanadaHawaiiOrAlaskaCountry(aCountryID)) and
+             (not MaritimeMobileStation(aCall));
+end;
+
+(* The country id as it is sent (CountryIDAsSent): the tail of 'E5/s' cannot
+   be typed either -- TR4W reads 'E5/S' in the exchange as a corrected
+   callsign. *)
 class function TContestStateQSOPartyBase.DXStationPrefix(const aCall: string;
    const aCountryID: ShortString): string;
-var
-   slash: integer;
 begin
    Result := '';
    (* A '*' ENTRY IS THE CQ LIST'S, NOT A DXCC COUNTRY ('*IT9' for Sicily),
       and a party that counts no DX looks calls up on that list. Its DXCC
       prefix is not known here, so nothing is offered or required. *)
-   if (aCountryID <> '') and
-      (aCountryID[1] <> '*') and
-      (not IsUSACanadaHawaiiOrAlaskaCountry(aCountryID)) and
-      (not MaritimeMobileStation(aCall)) then
+   if IsDXStation(aCall, aCountryID) and
+      (aCountryID[1] <> '*')         then
       begin
-      Result := string(aCountryID);
-      slash := Pos('/', Result);
-      if slash > 0 then
-         begin
-         Result := Copy(Result, 1, slash - 1);
-         end;
+      Result := CountryIDAsSent(string(aCountryID));
       end;
+end;
+
+function TContestStateQSOPartyBase.EntrantSendsPrefix(const aMyState: string;
+   const aMyCountry: CallString): boolean;
+var
+   location: string;
+begin
+   location := UpperCase(Trim(aMyState));
+   Result := (GetDXExchangeRule = dxrPrefix) and
+             ((location = '') or (location = 'DX')) and
+             IsDXStation('', aMyCountry);
+end;
+
+function TContestStateQSOPartyBase.MessageLocation(const aStation: TStationContext): string;
+begin
+   if EntrantSendsPrefix(aStation.MyState, aStation.MyCountry) then
+      begin
+      Result := '{' + string(MESSAGE_TOKEN_MY_DXCC_PREFIX) + '}';
+      end
+   else
+      begin
+      Result := LocationOrOwnCountry(aStation.MyState, aStation.MyCountry);
+      end;
+end;
+
+class function TContestStateQSOPartyBase.TypedLocationWord(const aText: string): string;
+var
+   firstWord, secondWord, thirdWord: Str10;
+begin
+   Result := '';
+   (* The cast is a typed exchange returning to the width it was typed in. *)
+   SplitExchangeInThree(ShortString(aText), firstWord, secondWord, thirdWord);
+   if (firstWord <> '') and (not StringIsAllNumbers(string(firstWord))) then
+      begin
+      Result := string(firstWord);
+      end
+   else if (secondWord <> '') and (not StringIsAllNumbers(string(secondWord))) then
+      begin
+      Result := string(secondWord);
+      end
+   else if (thirdWord <> '') and (not StringIsAllNumbers(string(thirdWord))) then
+      begin
+      Result := string(thirdWord);
+      end;
+   Result := UpperCase(Trim(Result));
+end;
+
+function TContestStateQSOPartyBase.DXStationSentDXOrNothing(const aText: string): boolean;
+var
+   resolved: string;
+   unusedMessage: string;
+begin
+   Result := ValidateDXQTHAllowing(TypedLocationWord(aText), '', resolved, unusedMessage);
+end;
+
+function TContestStateQSOPartyBase.DXStationSentDXOrPrefix(const aText: string;
+   const aSession: TReceivedExchangeSession; const aExch: ContestExchange): boolean;
+var
+   word: string;
+begin
+   word := TypedLocationWord(aText);
+   Result := DXStationSentDXOrNothing(aText)                              or
+             (word = CountryIDAsSent(string(aExch.QTH.CountryID)))    or
+             IsDXCountryPrefix(aSession, word);
 end;
 
 (* A '/SUFFIX' of three or more letters is a rover's county ('KG1S/MON',
@@ -799,37 +956,102 @@ begin
    Result := aExchange <> '';
 end;
 
+function TContestStateQSOPartyBase.SuppliedDXPrefix(const aQso: ContestExchange;
+   out aPrefix: string): boolean;
+var
+   logged: string;
+   domestic: string;
+begin
+   aPrefix := '';
+   Result := False;
+   logged := UpperCase(Trim(string(aQso.QTHString)));
+   domestic := UpperCase(Trim(string(aQso.DomesticQTH)));
+   if GetDXExchangeRule = dxrPrefix then
+      begin
+      if logged = 'DX' then
+         begin
+         logged := '';
+         end;
+      if domestic = 'DX' then
+         begin
+         domestic := '';
+         end;
+      end;
+   if (logged = '') and (domestic = '') then
+      begin
+      aPrefix := DXStationPrefix(string(aQso.Callsign), aQso.QTH.CountryID);
+      Result := aPrefix <> '';
+      end;
+end;
+
+(* A dxrPrefixOrDX party's ADIF stays what was logged: its sponsor does not say
+   how a country is written. *)
+function TContestStateQSOPartyBase.ADIFReceivedQTHFields(const aQso: ContestExchange): string;
+var
+   prefix: string;
+begin
+   if (GetDXExchangeRule = dxrPrefix) and
+      SuppliedDXPrefix(aQso, prefix)  then
+      begin
+      Result := EmitADIFField('QTH', prefix);
+      end
+   else
+      begin
+      Result := inherited ADIFReceivedQTHFields(aQso);
+      end;
+end;
+
+function TContestStateQSOPartyBase.FormatADIFReceivedExchange(
+   const aQso: ContestExchange; aExchangeCarriesRST: boolean): string;
+var
+   prefix: string;
+   supplied: boolean;
+begin
+   (* WHAT WAS TYPED, less a DX or nothing the prefix stands in for. The prefix
+      is in QTHString once live entry has stored it, so the text is asked. *)
+   supplied := False;
+   if GetDXExchangeRule = dxrPrefix then
+      begin
+      supplied := SuppliedDXPrefix(aQso, prefix);
+      if (not supplied) and (aQso.DomesticQTH = '') then
+         begin
+         prefix := DXStationPrefix(string(aQso.Callsign), aQso.QTH.CountryID);
+         supplied := (prefix <> '') and
+                     (UpperCase(Trim(string(aQso.QTHString))) = prefix) and
+                     (TypedLocationWord(string(aQso.ExchString)) <> prefix);
+         end;
+      end;
+   if supplied then
+      begin
+      Result := IntToStr(aQso.RSTReceived) + ' ' + prefix;
+      end
+   else
+      begin
+      Result := inherited FormatADIFReceivedExchange(aQso, aExchangeCarriesRST);
+      end;
+end;
+
 function TContestStateQSOPartyBase.CabrilloReceivedLoggedLocation(
    const aMy: TMyStationExchange; const aQso: ContestExchange;
    const aCtx: TCabrilloQSOContext): string;
 var
    logged: string;
    prefix: string;
-   supply: boolean;
 begin
-   logged := Trim(string(aQso.QTHString));
-   (* Does the prefix stand in for what was logged? *)
-   supply := (logged = '') or
-             ((logged = 'DX') and
-              (GetDXExchangeRule in [dxrPrefixOnly, dxrPrefixSupplied]));
-   if aQso.DomesticQTH = '' then
+   if SuppliedDXPrefix(aQso, prefix) then
       begin
-      if supply then
-         begin
-         prefix := DXStationPrefix(string(aQso.Callsign), aQso.QTH.CountryID);
-         if prefix <> '' then
-            begin
-            Result := UnicodeFormat('%-3s %-7s', [aCtx.RSTReceived, prefix]);
-            Exit;
-            end;
-         end
-      else if not IsUSACanadaHawaiiOrAlaskaCountry(aQso.QTH.CountryID) then
-         begin
-         Result := UnicodeFormat('%-3s %-7s', [aCtx.RSTReceived, logged]);
-         Exit;
-         end;
+      Result := UnicodeFormat('%-3s %-7s', [aCtx.RSTReceived, prefix]);
+      Exit;
       end;
-   if (not supply) and
+   logged := Trim(string(aQso.QTHString));
+   if (aQso.DomesticQTH = '') and
+      (logged <> '')          and
+      (not IsUSACanadaHawaiiOrAlaskaCountry(aQso.QTH.CountryID)) then
+      begin
+      Result := UnicodeFormat('%-3s %-7s', [aCtx.RSTReceived, logged]);
+      Exit;
+      end;
+   if (logged <> '') and
       IsUSACanadaHawaiiOrAlaskaCountry(aQso.QTH.CountryID) then
       begin
       Result := UnicodeFormat('%-3s %-7s', [aCtx.RSTReceived, aCtx.HisQTH]);
@@ -887,7 +1109,7 @@ class function TContestStateQSOPartyBase.LocationOrOwnCountry(const aLocation: s
 begin
    if Trim(aLocation) = '' then
       begin
-      Result := string(aCountry);
+      Result := CountryIDAsSent(string(aCountry));
       end
    else
       begin
@@ -898,7 +1120,15 @@ end;
 function TContestStateQSOPartyBase.SentLocation(const aMy: TMyStationExchange): TMyStationExchange;
 begin
    Result := aMy;
-   Result.MyState := LocationOrOwnCountry(aMy.MyState, Station.MyCountry);
+   if EntrantSendsPrefix(aMy.MyState, Station.MyCountry) then
+      begin
+      (* 'DX' stated is no prefix either (issue 481). *)
+      Result.MyState := CountryIDAsSent(string(Station.MyCountry));
+      end
+   else
+      begin
+      Result.MyState := LocationOrOwnCountry(aMy.MyState, Station.MyCountry);
+      end;
 end;
 
 (* Once per year per object -- see the declaration. *)

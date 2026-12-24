@@ -32,6 +32,9 @@ type
    protected
       procedure Test_ValueListIsSixteenBytesInFieldOrder;
       procedure Test_AdminCommandsAreTheirTwoBytes;
+      procedure Test_PinConfigurationNamesTheKeyPort;
+      procedure Test_ThePotRangeFitsItsByte;
+      procedure Test_TheKeyedRadioIsMarkedNotTheActiveOne;
    public
       procedure RunAllTests; override;
    end;
@@ -39,6 +42,8 @@ type
 implementation
 
 uses
+   VC,           (* PTT_ON *)
+   LogRadio,
    uWinKey;
 
 (* WHAT wkOpen WRITES FOR A VALUE LIST. Before P12 this read the record's
@@ -111,8 +116,67 @@ begin
    CheckCommand(wkSETWK2MODE, $0B, 'SET WK2 MODE');
 end;
 
+procedure TWinKeyWireTests.Test_PinConfigurationNamesTheKeyPort;
+begin
+   BeginTest('Test_PinConfigurationNamesTheKeyPort');
+   CheckEquals($04, wkPinConfigurationByte(1, False, False), 'port 1');
+   CheckEquals($08, wkPinConfigurationByte(2, False, False), 'port 2');
+   CheckEquals($05, wkPinConfigurationByte(1, True, False), 'port 1 with PTT');
+   CheckEquals($0B, wkPinConfigurationByte(2, True, True), 'port 2, PTT and sidetone');
+   CheckEquals(1, WinKeySettings.wksRadio1KeyPort, 'before any profile, radio 1 is port 1');
+   CheckEquals(2, WinKeySettings.wksRadio2KeyPort, 'and radio 2 port 2');
+end;
+
+(* A message on the inactive radio marked the active one as transmitting. *)
+procedure TWinKeyWireTests.Test_TheKeyedRadioIsMarkedNotTheActiveOne;
+var
+   other: RadioPtr;
+   saved: array[1..2] of PTTStatusType;
+begin
+   BeginTest('Test_TheKeyedRadioIsMarkedNotTheActiveOne');
+   other := @Radio2;
+   if ActiveRadioPtr = @Radio2 then
+      begin
+      other := @Radio1;
+      end;
+   saved[1] := ActiveRadioPtr^.tPTTStatus;
+   saved[2] := other^.tPTTStatus;
+   try
+      ActiveRadioPtr^.tPTTStatus := PTT_OFF;
+      other^.tPTTStatus := PTT_OFF;
+      wkMarkBusyRadio(True, other);
+      CheckTrue(other^.tPTTStatus = PTT_ON, 'the radio being keyed');
+      CheckTrue(ActiveRadioPtr^.tPTTStatus = PTT_OFF, 'and not the active one');
+
+      wkMarkBusyRadio(True, ActiveRadioPtr);
+      CheckTrue(ActiveRadioPtr^.tPTTStatus = PTT_OFF, 'still busy: nothing moves');
+      wkMarkBusyRadio(False, ActiveRadioPtr);
+      CheckTrue(other^.tPTTStatus = PTT_OFF, 'the same radio is unmarked at the end');
+
+      ActiveRadioPtr^.tPTTStatus := PTT_ON;
+      wkMarkBusyRadio(False, ActiveRadioPtr);
+      CheckTrue(ActiveRadioPtr^.tPTTStatus = PTT_ON,
+                'an idle WinKeyer leaves another keyer''s transmission alone');
+   finally
+      ActiveRadioPtr^.tPTTStatus := saved[1];
+      other^.tPTTStatus := saved[2];
+   end;
+end;
+
+(* Six bits carry the pot, and the keyer must be told the range TR4W reads it by. *)
+procedure TWinKeyWireTests.Test_ThePotRangeFitsItsByte;
+begin
+   BeginTest('Test_ThePotRangeFitsItsByte');
+   CheckEquals(wkMINWPM, WinKeySettings.wksValueList.vlMinWPM, 'the minimum');
+   CheckEquals(wkWPMRANGE, WinKeySettings.wksValueList.vlWPMRange, 'the range');
+   CheckTrue(WinKeySettings.wksValueList.vlWPMRange <= 63, 'and it fits');
+end;
+
 procedure TWinKeyWireTests.RunAllTests;
 begin
+   Test_ThePotRangeFitsItsByte;
+   Test_TheKeyedRadioIsMarkedNotTheActiveOne;
+   Test_PinConfigurationNamesTheKeyPort;
    Test_ValueListIsSixteenBytesInFieldOrder;
    Test_AdminCommandsAreTheirTwoBytes;
 end;

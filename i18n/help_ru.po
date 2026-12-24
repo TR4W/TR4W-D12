@@ -493,8 +493,8 @@ msgstr "Параметр сообщает программе, какие дан�
 #. Config command: EXTERNAl LOGGER   (default: None)
 #, fuzzy
 msgctxt "TC_HELP_EXTERNAL_LOGGER"
-msgid "The external logger type (currently DXKeeper, ACLog and HRD but ACLog andHRD are not yet implemented)"
-msgstr "The external logger type (currently DXKeeper, ACLog and HRD but ACLog andHRD are not yet implemented)"
+msgid "This legacy setting selects one external logger type. DXKeeper and ACLog have delivery providers; HRD remains listed but has no delivery provider. For named or multiple destinations, use Add on the External Logger page in Preferences."
+msgstr ""
 
 #. Config command: EXTERNAl LOGGER ADDRESS   (default: 127.0.0.1)
 #, fuzzy
@@ -2491,9 +2491,10 @@ msgid "For a network rotator (PstRotator), the UDP port it listens on. Blank use
 msgstr "Для сетевого ротатора (PstRotator) UDP-порт включен. Бланк использует PSTROTATOR UDP PORT 12000, если не изменить."
 
 #. Config command: PREFERENCES SO2R ENABLED
+#, fuzzy
 msgctxt "TC_HELP_PREFERENCES_SO2R_ENABLED"
-msgid "Marks this profile as a two-radio (SO2R) station. The flag is saved with the profile, but in this build nothing else reads it, so ticking or clearing it changes no behaviour."
-msgstr "Этот профиль обозначен как двухрадиостанция (SO2R). Флаг сохраняется с профилем, но в этой сборке больше ничего не читается, поэтому тиканье или очистка его не меняет поведения."
+msgid "Two radio mode (SO2R) while this profile is in use: Alt-R then swaps the radios. For the profile in use this is the same setting as Two radio mode under Operating, and a change takes effect at Save. Another profile's box takes effect when that profile is activated."
+msgstr ""
 
 #. Config command: PREFERENCES TCI LISTEN ON NETWORK   (default: FALSE)
 msgctxt "TC_HELP_PREFERENCES_TCI_LISTEN_ON_NETWORK"
@@ -2733,9 +2734,12 @@ msgctxt "TC_HELP_TELNET_DEBUG"
 msgid "Writes every line sent to and received from the DX cluster to tr4w.log. The lines are written at the INFO level, so they appear only when the log level is INFO, DEBUG or TRACE. Applies when you save."
 msgstr "Записывает каждую строку, отправленную и полученную из кластера DX на tr4w.log. Линии написаны на уровне INFO, поэтому они появляются только тогда, когда уровень журнала - INFO, DEBUG или TRACE. Применяется, когда экономишь."
 
+# 2026-12-23: the English was reworded; this translates the previous English, shown on the #| line
 #. Config command: TUNE WITH DITS   (default: FALSE)
+#, fuzzy
+#| msgid "If this parameter is TRUE, TR4W sends a string of dits at 75 WPM when you press Ctrl-Left-Shift, instead of a solid carrier. (Not yet implemented.)"
 msgctxt "TC_HELP_TUNE_WITH_DITS"
-msgid "If this parameter is TRUE, TR4W sends a string of dits at 75 WPM when you press Ctrl-Left-Shift, instead of a solid carrier. (Not yet implemented.)"
+msgid "This retained setting currently has no effect. TR4W does not send a 75 WPM dit string when TUNE WITH DITS is enabled."
 msgstr "Если этот параметр TRUETR4W посылает строку дитов в 75 Втч, когда вы нажимаете Ctrl-Left-Shift, вместо твердого носителя. (Еще не реализовано.)"
 
 #. Config command: UDP DESTINATION PORT
@@ -2809,8 +2813,9 @@ msgid "TRUE sends cut numbers in a digital message, using the same SHORT 0, SHOR
 msgstr ""
 
 #. Config command: DIGITAL ENGINE   (default: MMTTY)
+#, fuzzy
 msgctxt "TC_HELP_DIGITAL_ENGINE"
-msgid "The program a digital message is sent through: MMTTY or FLDIGI. Default MMTTY. The FLDIGI choice is not built yet; until it is, messages still go to MMTTY and the log says so once."
+msgid "Choose where TR4W sends Digital messages: MMTTY or FLDIGI. Default MMTTY. Choose FLDIGI to send through fldigi; set DIGITAL FLDIGI HOST and DIGITAL FLDIGI PORT to match its XML-RPC server."
 msgstr ""
 
 #. Config command: DIGITAL FLDIGI HOST   (default: 127.0.0.1)
@@ -2938,3 +2943,14 @@ msgctxt "TC_HELP_DISPLAY_MAC_APPEARANCE"
 msgid "Light or dark windows on macOS: LIGHT (the default), DARK, or SYSTEM, which follows the Mac. A change applies as soon as it is saved. Windows and Linux ignore it."
 msgstr ""
 
+#. Config command: KEYER EDITOR RADIO 1 KEY PORT
+#, fuzzy
+msgctxt "TC_HELP_KEYER_EDITOR_RADIO_1_KEY_PORT"
+msgid "The WinKeyer key port that is wired to radio 1. Port 1 unless you change it."
+msgstr ""
+
+#. Config command: KEYER EDITOR RADIO 2 KEY PORT
+#, fuzzy
+msgctxt "TC_HELP_KEYER_EDITOR_RADIO_2_KEY_PORT"
+msgid "The WinKeyer key port that is wired to radio 2. Port 2 unless you change it."
+msgstr ""

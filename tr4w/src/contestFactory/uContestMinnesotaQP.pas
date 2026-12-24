@@ -71,6 +71,11 @@ http://www.gnu.org/licenses/gpl-3.0.txt
     * "Multipliers for W/VE and DX (outside Minnesota): MN counties: 87 per
       mode" -- the county file, each county its own multiplier.
 
+  A DX STATION'S LOCATION: it sends "First name only. Section should be logged
+  as DX", and the Cabrillo template's ex2 is "DX for non-W/VE" (lines 51 and
+  195). Both columns say DX, sent and received (issue 481); the ADIF exchange
+  strings say what was sent, the name.
+
   ROVERS (NEW 2027): "Rovers may operate simultaneously from up to 2
   counties." GetCountyLineCountiesMax = 2. A rover in a new county is a new
   station -- the party base's received-QTH dupe key.
@@ -325,15 +330,31 @@ end;
 function TContestMinnesotaQP.GetCabrilloSentExchange(const aMy: TMyStationExchange;
                                                      const aQso: ContestExchange;
                                                      const aCtx: TCabrilloQSOContext): string;
+var
+   sent: TMyStationExchange;
 begin
-   Result := CabrilloSentNameState(aMy, aQso, aCtx);
+   (* "DX for non-W/VE" -- the header. The column was blank. *)
+   sent := aMy;
+   sent.MyState := SentStateOrDX(aMy);
+   Result := CabrilloSentNameState(sent, aQso, aCtx);
 end;
 
 function TContestMinnesotaQP.GetCabrilloReceivedExchange(const aMy: TMyStationExchange;
                                                          const aQso: ContestExchange;
                                                          const aCtx: TCabrilloQSOContext): string;
+var
+   ctx: TCabrilloQSOContext;
 begin
-   Result := CabrilloReceivedNameQTH(aMy, aQso, aCtx);
+   (* "DX for non-W/VE" -- the header. HisQTH holds a domestic QTH only, and the
+      parser looks no DX station's up, so the column was blank. A KP4 station
+      in Minnesota logged with its county keeps it. *)
+   ctx := aCtx;
+   if (ctx.HisQTH = '') and
+      IsDXStation('', aQso.QTH.CountryID) then
+      begin
+      ctx.HisQTH := 'DX';
+      end;
+   Result := CabrilloReceivedNameQTH(aMy, aQso, ctx);
 end;
 
 function TContestMinnesotaQP.GetInStateDomesticFileName: string;

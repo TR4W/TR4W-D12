@@ -284,6 +284,12 @@ procedure ctySetCountryMode(CountryMode: CountryModeType);
 function ctyGetCountryName(Index: Word): string;
 function ctyGetCountryID(const Call: string): string;
 
+(* THE COUNTRY A WORD IS A PREFIX OF (issue 481): its id, or '' when the word
+  is not one. aWord must BE a prefix of the country file, or a country's own
+  id -- never a call or a word that merely starts with one, which is what
+  ctyLocateCall answers ('XYZZY' would be Mexico). *)
+function ctyCountryOfPrefix(const aWord: string): string;
+
 procedure ctyShellSort;
 procedure ctyAddNewPrefixRecord(const pr: PrefixRec; CheckDupe: boolean);
 procedure ctyLoadInRFOblList;   // n4af 4.42.6
@@ -1829,6 +1835,76 @@ begin
      begin
      Result := '';
      end;
+end;
+
+
+(* The country of the prefix record that IS aWord; '' when there is none, or it
+  is a whole callsign's. *)
+function CountryOfPrefixRecord(const aWord: string): string;
+var
+   probe: PrefixName;
+   index: integer;
+begin
+   Result := '';
+   SetCharBuffer(probe, aWord);
+   if ctyFindCallsign(probe, index, False) then
+      begin
+      if not CTY.ctyPrefixesTable[index].FullCallsigns then
+         begin
+         Result := ctyGetCountryIdByIndex(CTY.ctyPrefixesTable[index].Country);
+         end;
+      end;
+end;
+
+function ctyCountryOfPrefix(const aWord: string): string;
+var
+   word: string;
+   i: integer;
+begin
+   Result := '';
+   word := UpperCase(Trim(aWord));
+   if (word = '')                      or
+      (Length(word) > High(PrefixName)) or
+      (CTY.ctyPrefixesTableRecords = 0) then
+      begin
+      Exit;
+      end;
+   for i := 1 to Length(word) do
+      begin
+      if not (((word[i] >= 'A') and (word[i] <= 'Z')) or
+              ((word[i] >= '0') and (word[i] <= '9'))) then
+         begin
+         Exit;
+         end;
+      end;
+
+   (* A COUNTRY'S OWN ID FIRST, as it is sent: 'E5' is no prefix record of its
+     own when both E5 entities list longer ones. *)
+   for i := 0 to CTY.ctyNumberCountries - 1 do
+      begin
+      if CountryIDAsSent(string(CTY.ctyTable[i].ID)) = word then
+         begin
+         Result := string(CTY.ctyTable[i].ID);
+         Exit;
+         end;
+      end;
+
+   Result := CountryOfPrefixRecord(word);
+
+   (* THE RUSSIAN BLOCKS ARE FILED UNDER ONE LETTER (cty.dat: "R,U,..."), so
+     RA, RZ3 and UA4 have no record of their own: a letter, and a digit if any,
+     after the R or the U. *)
+   if (Result = '')               and
+      (Length(word) in [2, 3])    and
+      (((word[1] = 'R') and (word[2] >= 'A') and (word[2] <= 'Z')) or
+       ((word[1] = 'U') and (word[2] >= 'A') and (word[2] <= 'I'))) then
+      begin
+      if (Length(word) = 2) or
+         ((word[3] >= '0') and (word[3] <= '9')) then
+         begin
+         Result := CountryOfPrefixRecord(word[1]);
+         end;
+      end;
 end;
 
 

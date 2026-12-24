@@ -657,6 +657,38 @@ Wiring `NeedsRestart` to emit that hint per bound control is the real fix and is
 `MY COUNTRY` mid-session, nothing said it would not take effect, and the
 contest kept its original exchange.
 
+## TWO RADIO MODE is the PROFILE's in use (issue 538, 2026-12-23)
+
+`TStationProfile.TwoRadioMode` ("SO2R enabled", profile JSON `twoRadioMode`) and
+`Settings.So2r.TwoRadioMode` are ONE value for the active profile. The program
+asks the setting; the profile remembers it.
+
+- **The two copies in the file meet in `uTR4WConfigFile` and nowhere else.**
+  `LoadSettingsSection` takes the active profile's; `PutSettingsSection` (every
+  write of the settings section) copies the section's into it. So a function key,
+  a peer, a toggle and `tr4wconvert` need no code of their own. It copies the
+  SECTION's value, which is the kept station one, so a contest that states TWO
+  RADIO MODE never reaches the profile.
+- **An absent `twoRadioMode` is the statement "never given a value"**, and every
+  profile without it, active or not, gets the station's present mode at start-up
+  (`StateTwoRadioModeAtStartup`): until then, changing profile left the mode
+  alone. The old `so2rEnabled` is not read; it acted on nothing and was often True
+  just for two radios. An older TR4W that saves the profiles drops the key, so
+  the present mode wins again afterwards. **Known gap:** an older TR4W whose only
+  change was a BOOLSWAP function key writes the settings section and not the
+  profiles, so the profile's value wins at the next start.
+- **Preferences:** a tick in either box goes to the other and into the form's own
+  active profile; only the bound one writes the setting, at Save, and `SaveStore`
+  records the result in the active profile. No radio is restarted.
+  `ApplyProfile` sets it.
+- **The mode going off on radio 2 makes radio 1 active**, however it went off
+  (Save, Activate, BOOLSWAP, a peer, a contest value edited): the setter raises the
+  change and `uSettingsEffects` calls `LogSubs1.SwapActiveRadio`, the swap
+  without `SwapRadios`' two-radio-mode question. Below the live gate, so not at
+  start-up and not while a log's own values are replayed.
+- **One radio with the mode on is allowed:** `SwapRadios` is safe with an empty
+  slot, and a second radio without CAT is a real station.
+
 ## Connect-at-startup is the PROFILE's (issue 286, 2026-11-11)
 
 `TStationProfile.ConnectAtStartup` (profile JSON `connectAtStartup`, absent =
@@ -1084,6 +1116,16 @@ Second member of the early readers' group: `uTR4WConfigFile.StartupMacAppearance
 reads the file before the load and answers `DEFAULT_MAC_APPEARANCE` for a value it
 does not know. `uMacAppearance` applies it (see `lcl-ui`).
 
+## The `colors` section also holds the function keys (issue 408, 2026-12-23)
+
+`colors` is keyed by NAME: each main window element's `mweName`, and since this
+issue `FUNCTION KEYS` and `FUNCTION KEYS F5 TO F8`
+(`uFunctionKeyColors.FUNCTION_KEY_COLOR_NAMES`), each with `fg` and `bg` spellings.
+They are not in `TMainWindowElement`, on purpose: the keys are a window of their own.
+`uRadioConfigApply.ApplyElementColors` puts both kinds in force, at start and at
+Save. A name the file lacks keeps the default. There is no `FUNCTION KEYS COLOR`
+command: `CheckCommand` still knows only the elements, whose commands old files have.
+
 ## MINITOUR DURATION is editable, and "0 or 5..60" is a VOCABULARY (issue 484, 2026-12-16)
 
 - No longer `ReadOnly`. A contest's class still states its duration
@@ -1160,6 +1202,17 @@ page, This contest's values, the setup wizard. What a contest SENDS and scores i
   exchange, the domestic countries, the CQ messages) waits for the next start.
   The Station page says so under its fields. Pinned with the ARRL 160 by
   `uTestPrefsPages.Test_AClearedCountryIsTheCallsigns`.
+- **AND SAVE SAYS SO WHEN IT MATTERS (issue 535, NY4I: say it, do not change the
+  exchange).** `uOpenLogExchange.TOpenLogExchangeWatch`: created before the
+  station is written, `Notice` after. `ExchangeChoiceNow` asks a FRESH object of
+  the contest's class what it would choose for the station now (shape, sent
+  state, domestic file and countries, messages) and assigns nothing;
+  `FoundContest` records the same text as its last act. The notice needs both
+  "this Save changed it" and "it differs from what is in force", so going back
+  says nothing. No list of contests. Used by Preferences (one box, shared with
+  the loggers' notice in `ApplyNow`) and the Setup Wizard's result page; This
+  contest's values has its own "takes effect" column. **Only a restart reopens
+  the log**: File > Open Log answers "already open" for the open one.
 
 ## A saved change reaches live state by ONE of three routes (issue 487, 2026-12-23)
 

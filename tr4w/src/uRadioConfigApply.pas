@@ -133,6 +133,13 @@ function ApplyProfile(const aStore: TRadioConfigStore;
 function RadioStoreFileName: string;
 function LegacyRadioStoreFileName: string;
 
+(* TWO RADIO MODE AS THE STATION HAS IT, not as the open contest states it. It is
+  the value of the profile in use (issue 538). *)
+function StationTwoRadioMode: boolean;
+(* The start-up step that gives it to a profile stating none; for the tests. *)
+procedure StateTwoRadioModeAtStartup(const aStore: TRadioConfigStore;
+                                     const aKeyers: TKeyerConfigStore);
+
 // The settings folder itself.  Exported because the UDP settings are seeded
 // from settings\tr4w.ini and the Preferences form must reach it the SAME way
 // startup does -- two spellings of one path is exactly the divergence this
@@ -390,6 +397,7 @@ uses
                  lived; the applier reads the same table the row did.
                  tr4w_RTSDTRTypeSA comes from LOGRADIO, already listed below *)
    VC,
+   uFunctionKeyColors,   (* the function keys' two rows of the colors section *)
    uCFG,
    uCAT,
    uRadioRegistry,
@@ -1215,11 +1223,53 @@ begin
                [aStore.ColorCount]);
 end;
 
+(* One entry of the colors section into aFore and aBack. What it does not say
+  stays as it is. An UNRECOGNISED spelling leaves the color alone and says so: a
+  hand-edited file with a typo in it should not silently repaint the callsign
+  window black. *)
+procedure TakeStoredColors(const aStore: TRadioConfigStore; const aName: string;
+                           var aFore, aBack: tr4wColors);
+var
+   entry: TElementColors;
+   col: tr4wColors;
+begin
+   entry := aStore.FindElementColors(aName);
+   if entry = nil then
+      begin
+      Exit;
+      end;
+
+   if entry.Foreground <> '' then
+      begin
+      if ColorFromSpelling(entry.Foreground, col) then
+         begin
+         aFore := col;
+         end
+      else
+         begin
+         logger.Warn('[Colors] %s: "%s" is not a color this build knows',
+                     [entry.Element, entry.Foreground]);
+         end;
+      end;
+
+   if entry.Background <> '' then
+      begin
+      if ColorFromSpelling(entry.Background, col) then
+         begin
+         aBack := col;
+         end
+      else
+         begin
+         logger.Warn('[Colors] %s background: "%s" is not a color this build knows',
+                     [entry.Element, entry.Background]);
+         end;
+      end;
+end;
+
 procedure ApplyElementColors(const aStore: TRadioConfigStore);
 var
    e: TMainWindowElement;
-   entry: TElementColors;
-   col: tr4wColors;
+   g: TFunctionKeyGroup;
 begin
    SeedElementColorsFromGlobals(aStore);
 
@@ -1230,40 +1280,16 @@ begin
          Continue;
          end;
 
-      entry := aStore.FindElementColors(TWindows[e].mweName);
-      if entry = nil then
-         begin
-         Continue;
-         end;
+      TakeStoredColors(aStore, TWindows[e].mweName, TWindows[e].mweColor,
+                       TWindows[e].mweBackG);
+      end;
 
-      // An UNRECOGNISED spelling leaves the element alone and says so.  A
-      // hand-edited file with a typo in it should not silently repaint the
-      // callsign window black.
-      if entry.Foreground <> '' then
-         begin
-         if ColorFromSpelling(entry.Foreground, col) then
-            begin
-            TWindows[e].mweColor := col;
-            end
-         else
-            begin
-            logger.Warn('[Colors] %s: "%s" is not a color this build knows',
-                        [entry.Element, entry.Foreground]);
-            end;
-         end;
-
-      if entry.Background <> '' then
-         begin
-         if ColorFromSpelling(entry.Background, col) then
-            begin
-            TWindows[e].mweBackG := col;
-            end
-         else
-            begin
-            logger.Warn('[Colors] %s background: "%s" is not a color this build knows',
-                        [entry.Element, entry.Background]);
-            end;
-         end;
+   (* The function keys: a window of their own, kept in the same section. A file
+     from before they were there says nothing, and they stay as they are. *)
+   for g := Low(TFunctionKeyGroup) to High(TFunctionKeyGroup) do
+      begin
+      TakeStoredColors(aStore, FUNCTION_KEY_COLOR_NAMES[g], FunctionKeyColors[g].Fore,
+                       FunctionKeyColors[g].Back);
       end;
 
    // ON SCREEN NOW, not at the next start.  Assigning TWindows changes what the
@@ -2573,8 +2599,11 @@ var
    keyerDef: TKeyerDefinition;
    winKeyer: TKeyerDefinition;
    keyerErr: string;
+   keys: array[1..2] of boolean;
 begin
    winKeyer := nil;
+   keys[1] := False;
+   keys[2] := False;
 
    for slot := 1 to 2 do
       begin
@@ -2588,6 +2617,7 @@ begin
          begin
          Continue;
          end;
+      keys[slot] := True;
 
       // TR4W has ONE WinKeyer: a single WinKeySettings, a single port, a single
       // thread.  Two slots naming two DIFFERENT WinKeyers cannot both be
@@ -2617,6 +2647,7 @@ begin
    // configured -- enabling a keyer we failed to set up would start its thread
    // against a port we never validated.
    SetWinKeyerEnabled(winKeyer <> nil);
+   SetWinKeyerRadios(keys[1], keys[2]);
 
    // A profile STATED the CW output for each slot, so the CW-by-CAT versus
    // hardware-keyer combination is no longer an ambiguity to warn about: the
@@ -2626,9 +2657,29 @@ begin
 
    if winKeyer <> nil then
       begin
-      logger.Info('[Keyer] profile "%s" uses WinKeyer "%s" on %s',
-                  [aProfile.Name, winKeyer.Name, winKeyer.Port]);
+      logger.Info('[Keyer] profile "%s" uses WinKeyer "%s" on %s; ' +
+                  'keys radio 1: %s (key port %d), radio 2: %s (key port %d)',
+                  [aProfile.Name, winKeyer.Name, winKeyer.Port,
+                   BoolToStr(keys[1], True), winKeyer.WKRadio1KeyPort,
+                   BoolToStr(keys[2], True), winKeyer.WKRadio2KeyPort]);
       end;
+end;
+
+function StationTwoRadioMode: boolean;
+var
+   value: string;
+begin
+   Result := Settings.TryGetStationValue('TWO RADIO MODE', value) and
+             UnicodeSameText(value, string(BA[True]));
+end;
+
+(* A PROFILE PUT INTO USE BRINGS ITS TWO RADIO MODE (issue 538). The STATION'S
+  value, by the door Preferences uses: where the open contest states the mode,
+  the contest keeps its own. Not written here -- the callers save the store with
+  the new active profile in it, and the next save of the settings follows. *)
+procedure ApplyTwoRadioMode(const aProfile: TStationProfile);
+begin
+   Settings.TrySetStationValue('TWO RADIO MODE', string(BA[aProfile.TwoRadioMode]));
 end;
 
 function ApplyProfile(const aStore: TRadioConfigStore;
@@ -2694,6 +2745,11 @@ begin
    // Save and restore it: this unit is not the CAT dialog and must not leave
    // that global pointing somewhere the dialog does not expect.
    previousCATWTR := CATWTR;
+
+   (* A CW MESSAGE BEING KEYED ENDS HERE, key and PTT down, before its port is
+     closed -- and the next one starts on the active radio. *)
+   EndCPUKeyerRun('a station profile is being applied');
+   ReturnKeyersToActiveRadio;
    try
       for slot := 1 to 2 do
          begin
@@ -2793,6 +2849,10 @@ begin
      thread, and only if ApplyKeyersForProfile left the WinKeyer enabled. *)
    wkStart;
    DisplayRadio(ActiveRadio);
+
+   (* A profile the setup wizard has just created states nothing yet. *)
+   aStore.StateTwoRadioModeWhereMissing(StationTwoRadioMode);
+   ApplyTwoRadioMode(aProfile);
 
    aStore.ActiveProfileName := aProfile.Name;
     { THE PANELS NAME THE OLD RADIOS UNTIL TOLD OTHERWISE. Their caption was
@@ -2951,6 +3011,28 @@ begin
       logger.Info('[Radios] the station''s FREQUENCY POLL RATE (%d ms) is now ' +
                   'set on %d radio definition(s) -- it is per radio from this build',
                   [former, seeded]);
+      SaveConfig(RadioStoreFileName, aStore, aKeyers, nil);
+      end;
+end;
+
+(* THE FIRST START AFTER THE PROFILE'S BOX BEGAN TO WORK (issue 538), and any
+  start after an older TR4W has saved the profiles. NOBODY'S SETUP CHANGES BY
+  ITSELF: every profile that states no two radio mode is given the one the
+  station is in. The inactive ones too: until now, putting another profile into
+  use left the mode as it was, and with this it still does. *)
+procedure StateTwoRadioModeAtStartup(const aStore: TRadioConfigStore;
+                                     const aKeyers: TKeyerConfigStore);
+var
+   mode: boolean;
+   stated: integer;
+begin
+   mode := StationTwoRadioMode;
+   stated := aStore.StateTwoRadioModeWhereMissing(mode);
+   if stated > 0 then
+      begin
+      logger.Info('[Radios] TWO RADIO MODE is the station profile''s from this ' +
+                  'build: %d profile(s) given the present value, %s',
+                  [stated, string(BA[mode])]);
       SaveConfig(RadioStoreFileName, aStore, aKeyers, nil);
       end;
 end;
@@ -3131,6 +3213,7 @@ begin
         default, so the file is already right -- which is also what keeps
         /EXPORT from writing the corpus fixture. *)
       SeedFrequencyPollRatesAtStartup(store, keyers);
+      StateTwoRadioModeAtStartup(store, keyers);
 
       // The rotator library.  ConfigureRotators seeds one rotator from the
       // legacy ROTATOR TYPE / ROTATOR PORT when the library is empty, so a

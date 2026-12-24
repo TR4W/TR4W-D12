@@ -6,8 +6,8 @@
 # The legacy-fixture harness of docs/CONTEST_OWNERSHIP_DESIGN.md (milestone M0),
 # and the gate for M1 to M4: for every contest and every station variant it
 # boots the contest headless (tr4w.exe <cfg> /MATRIX ...), records the set-up,
-# the per-QSO scoring of a fixed synthetic QSO table and the real exporters'
-# output, and byte-compares the result against tr4w/test/contest-matrix/frozen.
+# the per-QSO scoring of a fixed synthetic QSO table, what import and parse
+# make of it and the totals, and byte-compares the result against frozen/
 #
 # ---------------------------------------------------------------------------
 # WHAT IT SEES THAT THE OTHER ORACLES DO NOT
@@ -20,14 +20,20 @@
 #                           values, every setting contest set-up writes, the
 #                           domestic countries, the county-line answer, the CW
 #                           memories), per-QSO points and the fields scoring
-#                           writes, and the Cabrillo CONTEST:/QSO: lines and
-#                           ADIF records the real exporters produce, and
-#                           what the ADIF import makes of those records and of
+#                           writes, and what the ADIF import makes of the
+#                           records the real exporter produces and of
 #                           synthetic foreign-logger ones, and what live
 #                           entry makes of 66 typed exchanges; and (M11 S0c)
 #                           the key functions on 19 more QSOs and 8 more
 #                           exchanges, and the initial exchange offered for
 #                           33 calls, from the matrix's OWN call-history file
+#
+# IT IS A SHARED-ENGINE SIDE-EFFECT DETECTOR (issue 477, 2026-12-23).  The
+# record holds NO Cabrillo or ADIF text: a contest's own export lines are
+# pinned by its unit tests, the golden corpus and the ADIF round trip.  The ADIF
+# each run writes goes to <record>.adi in the fresh directory, which this
+# script does not compare; it is the ADIF validator's input (the last step).
+# test-matrix-compare.sh checks the comparison itself without a run.
 #
 # It sees ADIF IMPORT (M5a): the records the export wrote, plus synthetic
 # foreign-logger records, read back through the real import path.  And it sees
@@ -84,39 +90,12 @@ if [ "${MATRIX_CAPTURED:-0}" -eq 0 ]; then
    exit 1
 fi
 
-same=0; differ=0; missing=0; unfrozen=0
-failed=""
-
-for f in "$MATRIX_FROZEN"/*.matrix; do
-   name=$(basename "$f")
-   if [ ! -f "$FRESH/$name" ]; then
-      printf '  MISSING  %-28s (frozen, but this run produced no record)\n' "${name%.matrix}"
-      missing=$((missing+1)); failed="$failed ${name%.matrix}"
-   elif cmp -s "$f" "$FRESH/$name"; then
-      same=$((same+1))
-   else
-      printf '  DIFF     %-28s\n' "${name%.matrix}"
-      # THE FIRST FEW CHANGED LINES, to say what moved.  Display only -- cmp
-      # above decided, byte for byte; --strip-trailing-cr keeps a line-ending
-      # change from drowning the content change in this excerpt.
-      diff --strip-trailing-cr "$f" "$FRESH/$name" | tr -d '\r' | head -8 | sed 's/^/           /'
-      differ=$((differ+1)); failed="$failed ${name%.matrix}"
-   fi
-done
-
-for f in "$FRESH"/*.matrix; do
-   name=$(basename "$f")
-   if [ ! -f "$MATRIX_FROZEN/$name" ]; then
-      printf '  UNFROZEN %-28s (a contest this run found that was never frozen)\n' "${name%.matrix}"
-      unfrozen=$((unfrozen+1)); failed="$failed ${name%.matrix}"
-   fi
-done
-
-echo "=== contest matrix: $same identical, $differ differing, $missing missing, $unfrozen unfrozen ($MATRIX_CAPTURED contests run) ==="
+matrix_compare "$MATRIX_FROZEN" "$FRESH"
+echo "=== contest matrix: $MATRIX_SAME identical, $MATRIX_DIFFER differing, $MATRIX_MISSING missing, $MATRIX_UNFROZEN unfrozen ($MATRIX_CAPTURED contests run) ==="
 matrix_report_failures "$FRESH"
 
-if [ $((differ + missing + unfrozen)) -ne 0 ]; then
-   echo "    failing:$failed"
+if [ $((MATRIX_DIFFER + MATRIX_MISSING + MATRIX_UNFROZEN)) -ne 0 ]; then
+   echo "    failing:$MATRIX_FAILED"
    echo "    Full records: $FRESH  (frozen: $MATRIX_FROZEN)"
    exit 1
 fi

@@ -46,7 +46,6 @@ resourcestring
    TC_FREQ_ZERO                          = 'ERROR: Invalid Frequency logged';
    TC_FREQ_OFF                           = 'SHOW FREQUENCY IN LOG is turned off';
    TC_CHECKCALLSIGN                      = 'Check callsign';
-   TC_2RADIO_WARN                        = 'ERROR: 2 Radios on single band';
    TC_FREQUENCYFORCALLINKHZ              = 'frequency for %s in kHz';
    TC_RADIO1                             = 'Radio 1';
    TC_RADIO2                             = 'Radio 2';
@@ -353,12 +352,12 @@ resourcestring
 
    // LOGSUBS1
    TC_RECORDDVPPRESSESCAPEORRETURNTOSTOP = 'Recording DVP. Press ESCAPE or RETURN to stop.';
-   TC_ALTRCOMMANDDISABLED                = 'Alt-R command requires TWO RADIO MODE = TRUE';
+   TC_ALTRCOMMANDDISABLED                = 'Swapping radios needs two radio mode: Preferences > Operating > Two Radio Mode';
    TC_NOCQMESPROGRAMMEDINTOCQMEMORYALTF1 = 'No CQ message programmed into CQ MEMORY AltF1.';
    TC_THIS_FILE_DOES_NOT_EXIST           = 'This file does not exist. Create an empty file for editing?';
 
    // LOGSUBS2
-   TC_ALTDCOMMANDDISABLED                = 'Alt-D command requires TWO RADIO MODE = TRUE';
+   TC_ALTDCOMMANDDISABLED                = 'Dupe check on the inactive radio needs two radio mode: Preferences > Operating > Two Radio Mode';
    TC_BANDCHANGEDISABLED                 = 'Band change requires MULTIPLE BANDS = TRUE once the log has QSOs';
    TC_YOUHAVERESTOREDTHELASTDELETED      = 'You have restored the last deleted log entry!!';
    TC_YOUHAVEDELETEDTHELASTLOGENTRY      = 'You have deleted the last log entry!!  Use Alt-Y to restore it.';

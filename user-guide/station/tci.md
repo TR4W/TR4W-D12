@@ -31,9 +31,11 @@ This is a native TR4W driver, registered under ID `TCI`, with a network connecti
 
 By default, the server listens on the local computer (`127.0.0.1`). **Also listen on the network (other computers can connect)** changes that scope. The form warns that this is an unauthenticated control socket: a reachable client can move the VFO and key the transmitter. Leave network listening off when all clients run locally.
 
-## What the server does not provide
+## Audio and CW limits of TR4W's TCI server
 
-The server does not emit audio or IQ streams; clients still need their own audio path. Its handlers also identify `cw_msg` and CW-speed requests as unimplemented in this snapshot. Do not infer server support from capabilities of the separate native TCI radio driver.
+TR4W's TCI server provides radio control but does not send audio or IQ streams. A client needs its own audio path. The server answers a request for the current CW speed, but it logs and ignores `cw_msg` text and requests to **change** CW speed sent by a connected client. Those two incoming commands do not key CW or change the speed.
+
+When TR4W connects **to** a TCI radio application using its native TCI driver, it can send CW through that application's `cw_macros` command. That is a separate connection direction from another client sending CW commands to TR4W's server.
 
 ## TCI and WSJT-X
 

@@ -81,6 +81,11 @@ function MarineOrAirMobileStation(Call: string): boolean;
    rule 7.4 (2027) names "/MM" alone. MarineOrAirMobileStation's shape and
    case-sensitivity, narrowed to its second letter. *)
 function MaritimeMobileStation(Call: string): boolean;
+(* A CTY.DAT COUNTRY ID AS IT IS SENT ON THE AIR (issue 481) -- the one copy.
+   CTY.DAT tells entities sharing a prefix apart with a lowercase tail ('E5/s',
+   'SV/a') and marks the CQ list's extra entities with a '*' ('*GM/s'). Nobody
+   sends either: E5, SV, GM. '' for ''. *)
+function CountryIDAsSent(const aCountryID: string): string;
 //function IsUA1AStation(Call: string): boolean;
 function StandardCallFormat(Call: string; Complete: boolean): string;
 function GetRussiaOblastID(Call: string): string; //
@@ -720,6 +725,22 @@ end;
 function MaritimeMobileStation(Call: string): boolean;
 begin
    Result := MarineOrAirMobileStation(Call) and (Call[Length(Call) - 1] = 'M');
+end;
+function CountryIDAsSent(const aCountryID: string): string;
+var
+   slash: integer;
+begin
+   Result := aCountryID;
+   if (Result <> '') and
+      (Result[1] = '*') then
+      begin
+      Delete(Result, 1, 1);
+      end;
+   slash := Pos('/', Result);
+   if slash > 0 then
+      begin
+      Result := Copy(Result, 1, slash - 1);
+      end;
 end;
 function SimilarCall(Call1: string; Call2: string): boolean;
 { This function will return true if the two calls only differ in one

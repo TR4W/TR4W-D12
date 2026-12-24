@@ -31,6 +31,11 @@ type
       procedure Test_BothZonesAreTheStations;
       procedure Test_ARefusedEntryIsNamedOnEveryPage;
       procedure Test_AClearedCountryIsTheCallsigns;
+      procedure Test_ASaveSaysTheOpenLogKeepsItsExchange;
+      procedure Test_WhichContestsKeepAnExchange;
+      procedure Test_TwoRadioModeIsTheProfilesInUse;
+      procedure Test_AnOlderFileKeepsItsTwoRadioMode;
+      procedure Test_AConvertedTwoRadioModeReachesTheProfile;
    public
       procedure RunAllTests; override;
    end;
@@ -44,7 +49,10 @@ uses
    uContestFactory,       (* ActiveContest, CurrentStation *)
    uContestRegistry,      (* ContestHandleOf *)
    uContestSession,
+   uOpenLogExchange,      (* RecordOpenLogExchange, TOpenLogExchangeWatch *)
+   uAppStrings,           (* SOpenLogKeepsExchange *)
    Tree,                  (* CodeSpeed; first, so the units below win a shared name *)
+   LogStuff,              (* DupeInfoCall *)
    LogWind,               (* CWEnabled *)
    Log4D,
    MainUnit,              (* logger *)
@@ -54,14 +62,19 @@ uses
    uContestValues,        (* StationDefaultText *)
    uSettingsEffects,
    uRadioConfigStore,
+   uRadioConfigApply,     (* StateTwoRadioModeAtStartup *)
+   uCWKeyerBase,          (* KeyerSelectionIsProfileDriven *)
+   uSettingsConvert,      (* ConvertStationSettings *)
    uKeyerConfigStore,
    uUDPBroadcastConfig,
    uTCIServer,
-   InterfaceBase,         (* PromptDialogFunction *)
+   uTestMessageBoxes,     (* OnTestBox *)
    IdTCPClient,
    uN1MMLogListener,
    uSpots,                (* SpotsList *)
    uMainForm,             (* MainElement *)
+   LogK1EA,               (* ActiveRadio *)
+   LogSubs1,              (* SwapRadios *)
    uTestMainFormHarness,  (* EnsureTestMainForm -- the status line *)
    uTestWSJTXThreading,   (* FreeTcpPort, TwoFreePorts *)
    uSearchBox,
@@ -101,7 +114,6 @@ type
       FOldCalls: string;
       FOldContest: TContestHandle;
       FRedirected: boolean;
-      FOldPrompt: TPromptDialogFunction;
    public
       Form: TPrefsForm;
       (* aProfiles: the settings file already holds two station profiles. *)
@@ -123,8 +135,7 @@ begin
 end;
 
 var
-   (* What the message boxes of a Save said. A box with nobody to press OK would
-     hold the whole suite, so in this bench it is answered and written down. *)
+   (* What the message boxes of a Save said. *)
    GBoxes: string = '';
    (* For the one setting still saved through the form's store (STEREO PIN HIGH):
      its provider looks for the program's own Preferences, not this bench's. *)
@@ -135,12 +146,9 @@ begin
    Result := GBenchStore;
 end;
 
-function AnswerBox(const DialogCaption, DialogMessage: AnsiString; DialogType: longint;
-                   Buttons: PLongint; ButtonCount, DefaultIndex, EscapeResult: Longint;
-                   UseDefaultPos: boolean; X, Y: Longint): Longint;
+procedure WriteBoxDown(const aMessage: string);
 begin
-   GBoxes := GBoxes + UTF8Decode(DialogMessage) + ' | ';
-   Result := EscapeResult;
+   GBoxes := GBoxes + aMessage + ' | ';
 end;
 
 (* A settings file with the profiles ONE and TWO, ONE active. *)
@@ -175,8 +183,7 @@ constructor TPrefsBench.Create(const aCalls: string; aProfiles: boolean);
 begin
    inherited Create;
    Application.Initialize;
-   FOldPrompt := PromptDialogFunction;
-   PromptDialogFunction := @AnswerBox;
+   OnTestBox := WriteBoxDown;
    GBoxes := '';
    FOldIni      := CharBufferText(TR4W_INI_FILENAME);
    FOldProvider := uSettingsLegacy.ActiveStoreProvider;
@@ -211,7 +218,7 @@ destructor TPrefsBench.Destroy;
 begin
    FreeAndNil(Form);
    FreeAndNil(GBenchStore);
-   PromptDialogFunction := FOldPrompt;
+   OnTestBox := nil;
    uSettingsLegacy.ActiveStoreProvider := FOldProvider;
    Contest := FOldContest;
    Settings.My.State := FOldState;
@@ -1412,6 +1419,607 @@ begin
    end;
 end;
 
+(* ISSUE 535. The open log keeps the exchange it was set up with; Save says so
+  when, and only when, the next start would choose another. *)
+procedure TPrefsPagesTests.Test_ASaveSaysTheOpenLogKeepsItsExchange;
+var
+   bench: TPrefsBench;
+   live: TLiveSnapshot;
+   my: TMySettings;
+   oldChanged: TSettingChanged;
+   oldContinent: ContinentType;
+   oldSpeed: integer;
+   oldEnabled: boolean;
+
+   function Expected(const aNames: string): string;
+   begin
+      Result := UnicodeFormat(SOpenLogKeepsExchange,
+                              [aNames, ContestIdentity(ARRL160).DisplayName]) + ' | ';
+   end;
+
+   procedure SaveAndSee(const aExpected, aWhen: string);
+   begin
+      GBoxes := '';
+      bench.Form.btnApply.Click;
+      CheckFalse(bench.Form.HasEdits, aWhen + ': saved');
+      CheckEquals(aExpected, GBoxes, aWhen);
+   end;
+
+begin
+   BeginTest('Test_ASaveSaysTheOpenLogKeepsItsExchange');
+   CheckTrue(ctyLoadInCountryFile(ExtractFilePath(ParamStr(0)) + '..' + PathDelim + '..' +
+             PathDelim + 'target' + PathDelim + 'cty.dat', False, False, True),
+             'the country file loads');
+   my := Settings.My;
+   ClearContestCFGCommands;
+   live := TLiveSnapshot.Create;
+   oldChanged := Settings.OnChanged;
+   oldContinent := MyContinent;
+   oldSpeed := CodeSpeed;
+   oldEnabled := CWEnabled;
+   bench := nil;
+   try
+      InstallSettingsEffects;
+      my.Country := '';
+      my.Zone := '';
+      my.Call := 'NY4I';
+      bench := TPrefsBench.Create;
+
+      (* No log open. *)
+      RecordOpenLogExchange;
+      bench.Form.edtMyCall.Text := 'DL1AAA';
+      SaveAndSee('', 'no log open');
+      bench.Form.edtMyCall.Text := 'NY4I';
+      SaveAndSee('', 'no log open, and back');
+
+      Contest := ContestHandleOf(ARRL160);
+      ReleaseActiveContest;
+      RecordOpenLogExchange;
+
+      bench.Form.edtMyName.Text := 'ONE';
+      SaveAndSee('', 'a name the contest does not use');
+      bench.Form.edtMyCall.Text := 'K1ABC';
+      SaveAndSee('', 'another US callsign: the same exchange');
+
+      bench.Form.edtMyCall.Text := 'DL1AAA';
+      SaveAndSee(Expected('Callsign'), 'a DX callsign');
+      bench.Form.edtMyName.Text := 'TWO';
+      SaveAndSee('', 'said once: the next Save changed nothing of it');
+      bench.Form.edtMyCall.Text := 'G3ABC';
+      SaveAndSee('', 'another DX callsign: the next start is as it was');
+      bench.Form.edtMyCall.Text := 'NY4I';
+      SaveAndSee('', 'back to the station the log was opened with');
+
+      bench.Form.edtMyCountry.Text := 'DL';
+      SaveAndSee(Expected('Country'), 'a typed country');
+
+      (* Started again on this log: the DX exchange is in force. *)
+      RecordOpenLogExchange;
+      bench.Form.edtMyCountry.Text := '';
+      SaveAndSee(Expected('Country'), 'the other way: DX to US');
+      bench.Form.edtMyCountry.Text := 'DL';
+      SaveAndSee('', 'and back');
+
+      (* A Save another page refuses says that; the one that goes through says
+        this. One box each time. *)
+      GBoxes := '';
+      bench.Form.edtMyCountry.Text := '';
+      bench.Form.edtNetPort.Text := 'abc';
+      bench.Form.btnApply.Click;
+      CheckEquals(0, Pos(Expected('Country'), GBoxes), 'refused: not said yet');
+      CheckTrue(Pos('SERVER PORT', GBoxes) > 0, 'refused: the entry is');
+      bench.Form.edtNetPort.Text := UTF8Encode(IntToStr(Settings.Server.Port));
+      SaveAndSee(Expected('Country'), 'corrected: said now');
+   finally
+      InstallTokenEffects;
+      Settings.OnChanged := oldChanged;
+      bench.Free;
+      RecordOpenLogExchange;
+      ClearContestCFGCommands;
+      live.Restore;
+      live.Free;
+      MyContinent := oldContinent;
+      CodeSpeed := oldSpeed;
+      CWEnabled := oldEnabled;
+      ReleaseActiveContest;
+   end;
+end;
+
+(* EVERY REGISTERED CONTEST, asked by its own class what it would choose. The
+  lists are printed: they say who can meet the notice. *)
+procedure TPrefsPagesTests.Test_WhichContestsKeepAnExchange;
+var
+   live: TLiveSnapshot;
+   my: TMySettings;
+   oldChanged: TSettingChanged;
+   oldContest: TContestHandle;
+   oldContinent: ContinentType;
+   oldMode: ZoneModeType;
+   oldSpeed: integer;
+   oldEnabled: boolean;
+   byCountry, byCall, byState: string;
+   countryCount, callCount, stateCount, total: integer;
+   obj: TContestBase;
+   handle: TContestHandle;
+
+   procedure Home;
+   begin
+      my.Country := '';
+      my.Zone := '';
+      my.Call := 'NY4I';
+      my.State := 'FL';
+   end;
+
+   (* The station changed by one value: is it said, and is nothing said when it
+     is put back? *)
+   function Said(const aCall, aState: string): boolean;
+   var
+      watch: TOpenLogExchangeWatch;
+   begin
+      Home;
+      RecordOpenLogExchange;
+      watch := TOpenLogExchangeWatch.Create;
+      try
+         CheckEquals('', watch.Notice, obj.DisplayName + ': nothing changed');
+         my.Call := aCall;
+         my.State := aState;
+         Result := watch.Notice <> '';
+      finally
+         watch.Free;
+      end;
+      watch := TOpenLogExchangeWatch.Create;
+      try
+         Home;
+         CheckEquals('', watch.Notice, obj.DisplayName + ': put back');
+      finally
+         watch.Free;
+      end;
+   end;
+
+   procedure Note(aSaid: boolean; var aList: string; var aCount: integer);
+   begin
+      if aSaid then
+         begin
+         Inc(aCount);
+         aList := aList + ' ' + ContestId(Contest) + ';';
+         end;
+   end;
+
+begin
+   BeginTest('Test_WhichContestsKeepAnExchange');
+   CheckTrue(ctyLoadInCountryFile(ExtractFilePath(ParamStr(0)) + '..' + PathDelim + '..' +
+             PathDelim + 'target' + PathDelim + 'cty.dat', False, False, True),
+             'the country file loads');
+   my := Settings.My;
+   ClearContestCFGCommands;
+   live := TLiveSnapshot.Create;
+   oldChanged := Settings.OnChanged;
+   oldContest := Contest;
+   oldContinent := MyContinent;
+   oldMode := CTY.ctyZoneMode;
+   oldSpeed := CodeSpeed;
+   oldEnabled := CWEnabled;
+   countryCount := 0;
+   callCount := 0;
+   stateCount := 0;
+   total := 0;
+   try
+      InstallSettingsEffects;
+      my.Name := 'TOM';
+      my.Section := 'WCF';
+      my.Grid := 'EL88PA';
+      my.FdClass := '3A';
+      my.Prec := 'A';
+      my.Check := '80';
+      for handle in KnownContests do
+         begin
+         if ContestClassFor(handle) = nil then
+            begin
+            Continue;
+            end;
+         obj := ContestIdentity(handle);
+         Contest := handle;
+         ReleaseActiveContest;
+         CTY.ctyZoneMode := obj.ZoneMode;
+         Inc(total);
+         Note(Said('DL1AAA', 'FL'), byCountry, countryCount);
+         Note(Said('N4AAA', 'FL'), byCall, callCount);
+         Note(Said('NY4I', 'GA'), byState, stateCount);
+         end;
+      WriteLn('   535 US to DX: ', countryCount, ' of ', total, ':', byCountry);
+      WriteLn('   535 US to US: ', callCount, ' of ', total, ':', byCall);
+      WriteLn('   535 FL to GA: ', stateCount, ' of ', total, ':', byState);
+
+      CheckTrue(Pos(' ' + ContestId(ContestHandleOf(ARRL160)) + ';', byCountry) > 0,
+                'the ARRL 160 chooses by country');
+      CheckTrue(Pos(' ' + ContestId(ContestHandleOf(CQWWCW)) + ';', byCountry) > 0,
+                'CQ WW CW: the zone in its messages');
+      CheckEquals(0, Pos(' ' + ContestId(ContestHandleOf(CQWWSSB)) + ';', byCountry),
+                  'CQ WW SSB: nothing it sends or asks for moves');
+      CheckTrue(Pos(' NAQP-CW;', byState) > 0,
+                'the NAQP CW: the state in its messages');
+      CheckEquals(0, Pos(' NAQP-SSB;', byState),
+                  'the NAQP SSB sends no message');
+      CheckEquals(0, Pos(' ' + ContestId(ContestHandleOf(ARRL160)) + ';', byCall),
+                  'the ARRL 160: another US callsign is the same exchange');
+      CheckTrue(callCount < countryCount, 'a callsign alone is not enough for most');
+   finally
+      Contest := oldContest;
+      CTY.ctyZoneMode := oldMode;
+      InstallTokenEffects;
+      Settings.OnChanged := oldChanged;
+      ReleaseActiveContest;
+      RecordOpenLogExchange;
+      live.Restore;
+      live.Free;
+      MyContinent := oldContinent;
+      CodeSpeed := oldSpeed;
+      CWEnabled := oldEnabled;
+   end;
+end;
+
+(* What the bench's file says of one profile's two radio mode: TRUE, FALSE, or
+  '' when the profile states none. *)
+function ProfileModeInFile(const aProfile: string): string;
+var
+   store: TRadioConfigStore;
+   err: string;
+   prof: TStationProfile;
+begin
+   Result := '(no profile)';
+   store := TRadioConfigStore.Create;
+   try
+      if not LoadConfig(TR4WConfigFileName, store, nil, err) then
+         begin
+         Result := err;
+         Exit;
+         end;
+      prof := store.FindProfile(aProfile);
+      if prof <> nil then
+         begin
+         Result := '';
+         if prof.TwoRadioModeStated then
+            begin
+            Result := string(BA[prof.TwoRadioMode]);
+            end;
+         end;
+   finally
+      store.Free;
+   end;
+end;
+
+(* ISSUE 538. "SO2R enabled" of the profile in use and "Two radio mode" are one
+  value, and nothing of it reaches the program before Save. *)
+procedure TPrefsPagesTests.Test_TwoRadioModeIsTheProfilesInUse;
+var
+   bench: TPrefsBench;
+   savedMode, savedDriven: boolean;
+   oldChanged: TSettingChanged;
+
+   procedure Boxes(aProfileBox, aModeBox: boolean; const aWhat: string);
+   begin
+      CheckTrue(bench.Form.chkSO2R.Checked = aProfileBox, aWhat + ': the profile''s box');
+      CheckTrue(bench.Form.chkTwoRadioMode.Checked = aModeBox, aWhat + ': the page''s box');
+      CheckTrue(bench.Form.chkAltDBuffer.Enabled = aModeBox, aWhat + ': the options under it');
+   end;
+
+   procedure ShowProfile(const aName: string);
+   begin
+      bench.Form.cbxProfile.ItemIndex := bench.Form.cbxProfile.Items.IndexOf(AnsiString(aName));
+      bench.Form.cbxProfile.OnChange(bench.Form.cbxProfile);
+   end;
+
+begin
+   BeginTest('Test_TwoRadioModeIsTheProfilesInUse');
+   savedMode   := Settings.So2r.TwoRadioMode;
+   savedDriven := KeyerSelectionIsProfileDriven;
+   Settings.So2r.TwoRadioMode := False;
+   (* Activate writes the radios' names on the main window. *)
+   EnsureTestMainForm;
+   oldChanged := Settings.OnChanged;
+   InstallSettingsEffects;
+   bench := TPrefsBench.Create('', True);
+   try
+      Boxes(False, False, 'as the station is');
+
+      bench.Form.chkSO2R.Checked := True;
+      Boxes(True, True, 'ticked on the profile');
+      CheckTrue(bench.Form.HasEdits, 'waiting for Save');
+      bench.Form.chkTwoRadioMode.Checked := False;
+      Boxes(False, False, 'cleared on the page');
+      bench.Form.chkTwoRadioMode.Checked := True;
+      Boxes(True, True, 'ticked on the page');
+      CheckFalse(Settings.So2r.TwoRadioMode, 'nothing is in force before Save');
+
+      ShowProfile('TWO');
+      Boxes(False, True, 'the other profile has its own');
+      bench.Form.chkSO2R.Checked := True;
+      bench.Form.chkTwoRadioMode.Checked := False;
+      Boxes(True, False, 'and neither follows the other');
+      ShowProfile('ONE');
+      Boxes(False, False, 'the page''s box was the profile in use');
+
+      bench.Form.DiscardChanges;
+      Boxes(False, False, 'canceled');
+      CheckFalse(Settings.So2r.TwoRadioMode, 'canceled: the mode is as it was');
+      CheckFalse(bench.Form.HasEdits, 'canceled: nothing to save');
+      ShowProfile('TWO');
+      Boxes(False, False, 'canceled for the other profile too');
+
+      (* SAVE. ApplyProfile, which closes and reopens the radios, is what sets
+        KeyerSelectionIsProfileDriven: it stays False when it did not run. *)
+      ShowProfile('ONE');
+      bench.Form.chkSO2R.Checked := True;
+      KeyerSelectionIsProfileDriven := False;
+      bench.Form.btnApply.Click;
+      CheckTrue(Settings.So2r.TwoRadioMode, 'saved: two radio mode is on');
+      CheckFalse(KeyerSelectionIsProfileDriven, 'and the radios were not restarted');
+      CheckEquals('TRUE', ProfileModeInFile('ONE'), 'the file: the profile in use');
+      CheckEquals('FALSE', ProfileModeInFile('TWO'), 'the file: the other one');
+
+      (* AN INACTIVE PROFILE'S BOX, saved. *)
+      ShowProfile('TWO');
+      bench.Form.chkSO2R.Checked := False;
+      bench.Form.chkSO2R.Checked := True;
+      bench.Form.chkSO2R.Checked := False;
+      bench.Form.btnApply.Click;
+      CheckTrue(Settings.So2r.TwoRadioMode, 'the other profile''s box is not the mode');
+
+      (* A FUNCTION KEY (BOOLSWAP) or another position. *)
+      CheckTrue(SetCFGCommandValue('TWO RADIO MODE', 'FALSE'), 'the command is taken');
+      CheckEquals('FALSE', ProfileModeInFile('ONE'), 'and the profile in use records it');
+      bench.Form.FormShow(nil);
+      ShowProfile('ONE');
+      Boxes(False, False, 'and the window shows it when it is opened again');
+      SetCFGCommandValue('TWO RADIO MODE', 'TRUE');
+      bench.Form.edtNetAddress.Text := '192.0.2.9';
+      bench.Form.btnApply.Click;
+      CheckTrue(Settings.So2r.TwoRadioMode, 'a Save of something else keeps it');
+      CheckEquals('TRUE', ProfileModeInFile('ONE'), 'in the profile too');
+
+      (* ACTIVATE. *)
+      ShowProfile('TWO');
+      bench.Form.btnActivate.Click;
+      CheckTrue(KeyerSelectionIsProfileDriven, 'the profile was applied');
+      CheckFalse(Settings.So2r.TwoRadioMode, 'TWO in use: off');
+      Boxes(False, False, 'TWO in use');
+      CheckEquals('TRUE', ProfileModeInFile('ONE'), 'ONE keeps its own');
+      CheckEquals('FALSE', ProfileModeInFile('TWO'), 'and so does TWO');
+      ShowProfile('ONE');
+      bench.Form.btnActivate.Click;
+      CheckTrue(Settings.So2r.TwoRadioMode, 'ONE in use again: on');
+      Boxes(True, True, 'ONE in use');
+
+      (* ON RADIO 2, an empty slot here, when the mode goes off: Alt-R would be
+        refused from there, so radio 1 is active again. *)
+      SwapRadios;
+      CheckTrue(ActiveRadio = RadioTwo, 'swapped to a slot with no radio');
+      ShowProfile('TWO');
+      bench.Form.btnActivate.Click;
+      CheckTrue(ActiveRadio = RadioOne, 'TWO in use: back on radio 1');
+      SwapRadios;
+      CheckTrue(ActiveRadio = RadioOne, 'and Alt-R is refused');
+      ShowProfile('ONE');
+      bench.Form.btnActivate.Click;
+
+      (* AND BY SAVE, from either box, with no radio restarted. *)
+      SwapRadios;
+      CheckTrue(ActiveRadio = RadioTwo, 'on radio 2 again');
+      KeyerSelectionIsProfileDriven := False;
+      bench.Form.edtNetAddress.Text := '192.0.2.11';
+      bench.Form.btnApply.Click;
+      CheckTrue(ActiveRadio = RadioTwo, 'a Save that leaves the mode on stays on radio 2');
+      bench.Form.chkTwoRadioMode.Checked := False;
+      CheckTrue(ActiveRadio = RadioTwo, 'nothing before Save');
+      bench.Form.btnApply.Click;
+      CheckFalse(Settings.So2r.TwoRadioMode, 'saved: off');
+      CheckTrue(ActiveRadio = RadioOne, 'and back on radio 1');
+      bench.Form.chkSO2R.Checked := True;
+      bench.Form.btnApply.Click;
+      CheckTrue(ActiveRadio = RadioOne, 'the mode going on moves nothing');
+      SwapRadios;
+      CheckTrue(ActiveRadio = RadioTwo, 'on radio 2');
+      bench.Form.chkSO2R.Checked := False;
+      bench.Form.btnApply.Click;
+      CheckTrue(ActiveRadio = RadioOne, 'the profile''s box does the same');
+      CheckFalse(KeyerSelectionIsProfileDriven, 'and no radio was restarted');
+
+      (* A FUNCTION KEY, and another position's message. *)
+      SetCFGCommandValue('TWO RADIO MODE', 'TRUE');
+      DupeInfoCall := 'W1AW';
+      DupeInfoCallWindowState := diNotDupe;
+      TR4WMainForm.pnlDupeInfoCall.Caption := 'W1AW OK!!';
+      SetCFGCommandValue('TWO RADIO MODE', 'FALSE');
+      CheckTrue(ActiveRadio = RadioOne, 'off while on radio 1: it stays there');
+      CheckEquals('', string(DupeInfoCall), 'the call for the other radio is gone');
+      CheckTrue(DupeInfoCallWindowState = diNone, 'and its color');
+      CheckEquals('', string(TR4WMainForm.pnlDupeInfoCall.Caption), 'and its box');
+      SetCFGCommandValue('TWO RADIO MODE', 'TRUE');
+      SwapRadios;
+      SetCFGCommandValue('TWO RADIO MODE', 'FALSE');
+      CheckTrue(ActiveRadio = RadioOne, 'a function key on radio 2');
+      SetCFGCommandValue('TWO RADIO MODE', 'TRUE');
+      SwapRadios;
+      ApplyPeerCommand('TWO RADIO MODE', 'FALSE');
+      CheckTrue(ActiveRadio = RadioOne, 'another position, on radio 2');
+
+      (* START-UP AND A LOG'S VALUES come before the effects are live. *)
+      SetCFGCommandValue('TWO RADIO MODE', 'TRUE');
+      SwapRadios;
+      InstallTokenEffects;
+      Settings.So2r.TwoRadioMode := False;
+      CheckTrue(ActiveRadio = RadioTwo, 'not live: nothing is swapped');
+      Settings.So2r.TwoRadioMode := True;
+      InstallSettingsEffects;
+      SwapRadios;
+      CheckTrue(ActiveRadio = RadioOne, 'on radio 1 for the rest');
+      bench.Form.FormShow(nil);
+
+      (* A CONTEST THAT STATES IT keeps it to itself. *)
+      CheckTrue(ApplyContestStatement('TWO RADIO MODE', 'FALSE'), 'the contest''s own');
+      SaveSettings(TR4WConfigFileName, Settings);
+      CheckFalse(Settings.So2r.TwoRadioMode, 'the contest has it off');
+      CheckEquals('TRUE', ProfileModeInFile('ONE'), 'the profile is not rewritten');
+      bench.Form.edtNetAddress.Text := '192.0.2.10';
+      bench.Form.btnApply.Click;
+      CheckEquals('TRUE', ProfileModeInFile('ONE'), 'nor by a Save in Preferences');
+      CheckFalse(Settings.So2r.TwoRadioMode, 'and the contest still has it off');
+   finally
+      InstallTokenEffects;
+      Settings.OnChanged := oldChanged;
+      ClearContestCFGCommands;
+      if ActiveRadio = RadioTwo then
+         begin
+         Settings.So2r.TwoRadioMode := True;
+         SwapRadios;
+         end;
+      bench.Free;
+      Settings.So2r.TwoRadioMode := savedMode;
+      Settings.Server.Address := '';
+      KeyerSelectionIsProfileDriven := savedDriven;
+   end;
+end;
+
+(* THE FIRST START after the box began to work: files of every kind an earlier
+  version wrote, each taken through the start-up steps. *)
+procedure TPrefsPagesTests.Test_AnOlderFileKeepsItsTwoRadioMode;
+var
+   bench: TPrefsBench;
+   savedMode: boolean;
+   box, mode, radios: integer;
+
+   procedure WriteFile(const aBox: string; aMode: boolean; const aRadio2, aActive: string);
+   var
+      profiles, on_: string;
+   begin
+      on_ := LowerCase(string(BA[aMode]));
+      profiles := '[]';
+      if aActive <> '' then
+         begin
+         profiles := '[{"name":"HOME","radio1":"A","radio2":"' + aRadio2 + '"' + aBox + '},' +
+                     ' {"name":"AWAY","radio1":"A","radio2":""' + aBox + '}]';
+         end;
+      WriteAllTextUTF8(TR4WConfigFileName,
+         '{"version":1,"general":{"activeProfile":"' + aActive + '"},' +
+         ' "radios":[{"name":"A","registryId":"K3"},{"name":"B","registryId":"K3"}],' +
+         ' "profiles":' + profiles + ',' +
+         ' "settings":{"So2r":{"TwoRadioMode":' + on_ + '}}}');
+   end;
+
+   (* What uProgramMain and ApplyActiveProfileToConfigAtStartup do about it. *)
+   procedure StartUp;
+   var
+      store: TRadioConfigStore;
+      err: string;
+   begin
+      Settings.So2r.TwoRadioMode := False;
+      LoadSettingsSection(TR4WConfigFileName, Settings);
+      store := TRadioConfigStore.Create;
+      try
+         CheckTrue(LoadConfig(TR4WConfigFileName, store, nil, err), 'read: ' + err);
+         StateTwoRadioModeAtStartup(store, nil);
+      finally
+         store.Free;
+      end;
+   end;
+
+const
+   BOXES: array[0..2] of string = ('', ',"so2rEnabled":false', ',"so2rEnabled":true');
+   RADIO2: array[0..1] of string = ('', 'B');
+var
+   what, before, text: string;
+begin
+   BeginTest('Test_AnOlderFileKeepsItsTwoRadioMode');
+   savedMode := Settings.So2r.TwoRadioMode;
+   bench := TPrefsBench.Create;
+   try
+      for box := 0 to 2 do
+         begin
+         for mode := 0 to 1 do
+            begin
+            for radios := 0 to 1 do
+               begin
+               what := 'box "' + BOXES[box] + '", mode ' + string(BA[mode = 1]) +
+                       ', ' + IntToStr(radios + 1) + ' radio(s)';
+               WriteFile(BOXES[box], mode = 1, RADIO2[radios], 'HOME');
+               StartUp;
+               CheckTrue(Settings.So2r.TwoRadioMode = (mode = 1), what + ': unchanged');
+               CheckEquals(string(BA[mode = 1]), ProfileModeInFile('HOME'), what + ': in use');
+               CheckEquals(string(BA[mode = 1]), ProfileModeInFile('AWAY'), what + ': inactive');
+
+               (* And again, from what was just written. *)
+               before := ReadAllTextUTF8(TR4WConfigFileName);
+               StartUp;
+               CheckTrue(Settings.So2r.TwoRadioMode = (mode = 1), what + ': second start');
+               CheckEquals(before, ReadAllTextUTF8(TR4WConfigFileName), what + ': not written again');
+               end;
+            end;
+         end;
+
+      (* NO PROFILE: the setting alone, and the file is not touched. *)
+      for mode := 0 to 1 do
+         begin
+         WriteFile('', mode = 1, '', '');
+         before := ReadAllTextUTF8(TR4WConfigFileName);
+         StartUp;
+         CheckTrue(Settings.So2r.TwoRadioMode = (mode = 1), 'no profile: unchanged');
+         CheckEquals(before, ReadAllTextUTF8(TR4WConfigFileName), 'no profile: file as it was');
+         end;
+
+      (* A STATED PROFILE LEADS: the file names HOME, whose value differs from
+        the settings section -- a program ended just after Activate. *)
+      WriteFile(',"twoRadioMode":true', False, 'B', 'HOME');
+      StartUp;
+      CheckTrue(Settings.So2r.TwoRadioMode, 'the profile in use says on');
+
+      (* AN OLDER TR4W OPENED THE FILE, where the operator turned it off: it
+        writes the profiles without the key. *)
+      text := ReadAllTextUTF8(TR4WConfigFileName);
+      text := StringReplace(text, 'twoRadioMode', 'so2rEnabled', [rfReplaceAll]);
+      WriteAllTextUTF8(TR4WConfigFileName, text);
+      Settings.So2r.TwoRadioMode := False;
+      SaveSettings(TR4WConfigFileName, Settings);
+      CheckEquals('', ProfileModeInFile('HOME'), 'no value is written for it meanwhile');
+      StartUp;
+      CheckFalse(Settings.So2r.TwoRadioMode, 'and the present value wins again');
+      CheckEquals('FALSE', ProfileModeInFile('HOME'), 'into the profile');
+   finally
+      bench.Free;
+      Settings.So2r.TwoRadioMode := savedMode;
+   end;
+end;
+
+(* tr4wconvert, run on a station that has profiles: an old ini's TWO RADIO MODE
+  reaches the profile in use, or the next start would undo it. *)
+procedure TPrefsPagesTests.Test_AConvertedTwoRadioModeReachesTheProfile;
+var
+   bench: TPrefsBench;
+   fresh: TR4WSettings;
+   report: TConvertReport;
+   ini, err: string;
+begin
+   BeginTest('Test_AConvertedTwoRadioModeReachesTheProfile');
+   bench := TPrefsBench.Create;
+   fresh := TR4WSettings.Create;
+   ini := TR4WConfigFileName + '.old.ini';
+   try
+      WriteAllTextUTF8(TR4WConfigFileName,
+         '{"general":{"activeProfile":"HOME"},' +
+         ' "profiles":[{"name":"HOME","twoRadioMode":false},' +
+         '             {"name":"AWAY","twoRadioMode":false}],' +
+         ' "settings":{"So2r":{"TwoRadioMode":false}}}');
+      WriteAllTextUTF8(ini, '[COMMANDS]' + sLineBreak + 'TWO RADIO MODE=TRUE' + sLineBreak);
+      CheckTrue(ConvertStationSettings(TR4WConfigFileName, ini, True, fresh, report, err),
+                'converted: ' + err);
+      CheckEquals('TRUE', ProfileModeInFile('HOME'), 'the profile in use');
+      CheckEquals('FALSE', ProfileModeInFile('AWAY'), 'and only that one');
+   finally
+      DeleteFileIfExists(ini);
+      fresh.Free;
+      bench.Free;
+   end;
+end;
+
 procedure TPrefsPagesTests.RunAllTests;
 begin
    Test_AStateIsSavedWhateverTheParks;
@@ -1428,6 +2036,11 @@ begin
    Test_BothZonesAreTheStations;
    Test_ARefusedEntryIsNamedOnEveryPage;
    Test_AClearedCountryIsTheCallsigns;
+   Test_ASaveSaysTheOpenLogKeepsItsExchange;
+   Test_WhichContestsKeepAnExchange;
+   Test_TwoRadioModeIsTheProfilesInUse;
+   Test_AnOlderFileKeepsItsTwoRadioMode;
+   Test_AConvertedTwoRadioModeReachesTheProfile;
 end;
 
 end.

@@ -142,7 +142,12 @@ procedure TCWKeyerWinKey.SetSpeed(wpm: integer);
 begin
    // Q5 preserved: called even when the WinKeyer is inactive; wkSetSpeed is
    // handle-guarded internally.
-   wkSetSpeed(wpm);
+   (* Not the speed of a radio it does not key: it would keep that speed for the
+     one it does. *)
+   if wkKeysRadio(KeyerOutputRadioPtr) then
+      begin
+      wkSetSpeed(wpm);
+      end;
 end;
 
 procedure TCWKeyerWinKey.ToggleTune;

@@ -55,6 +55,7 @@ uses
    DateUtils,
    uFactoryRadioBase,
    uRadioLinkRetry,     (* TRadioLinkRetry -- the reconnect/auth back-off policy *)
+   uAppStrings,         (* SRadioLinkClosedByServer -- a server's refusal, issue 539 *)
    uRadioElecraftK4,
    uRadioHamLibDirect,
   uTR4WStrings;
@@ -135,10 +136,15 @@ const
 procedure ShowRadioLinkFailure(rig: RadioPtr; const aCondition: string;
                                const aRemedy: string);
 function  ClearRadioLinkFailure(rig: RadioPtr): boolean;
+(* The notice a server's refusal puts up (issue 539): "<radio>: the server closed
+  the connection: <the server's text>". Pure, so a test can assert it. *)
+function  RadioLinkRefusalNotice(const aRadioName, aReason: string): string;
 
 implementation
 
 uses
+   (* FIRST, so every unit after it wins a name they share. *)
+   uTXInhibitView,     (* NoteTransmitChanged *)
    uN1MMMode,       // N1MMModeName -- the mode name RadioInfo sends
    (* SetCharBuffer / CharBufferText -- a fixed AnsiChar buffer written
      and read through its OWN bounds, replacing StrPCopy and
@@ -353,6 +359,24 @@ begin
    Result := SetRadioStatus(rig, '');
 end;
 
+(* A SERVER THAT ACCEPTED THE CONNECTION AND CLOSED IT WITH A REASON (issue 539),
+  shown the way the authentication refusal is: the radio's own status panel
+  holds the bounded CONDITION until the link works (ClearRadioLinkFailure), and
+  the server's own text, which has no length this panel can promise, goes once
+  to the notice channel as "<radio>: the server closed the connection: <text>".
+  Called once per DISTINCT reason, so a refusal every 15 s beeps once. *)
+function RadioLinkRefusalNotice(const aRadioName, aReason: string): string;
+begin
+   Result := aRadioName + ': ' + Format(SRadioLinkClosedByServerWhy, [aReason]);
+end;
+
+procedure ShowRadioLinkRefusal(rig: RadioPtr; const aReason: string);
+begin
+   SetRadioStatus(rig, SRadioLinkClosedByServer);
+   DoABeep(Warning);
+   QuickDisplay(RadioLinkRefusalNotice(string(rig^.RadioName), aReason));
+end;
+
 procedure pFactoryRadio(rig: RadioPtr); // Network classes (K4 network, Flex 6000 series network, etc)
 var
    ro: TFactoryRadioBase;
@@ -377,6 +401,7 @@ var
      rejection's interval survives the disconnect that rejection causes. *)
    retry: TRadioLinkRetry;
    sleepRemaining: Integer;
+   reasonGiven: string;   // what ro.TakeLinkRefusal returned this pass
    (* QWord, with GetTickCount64. See the note on the 49.7-day wrap in
      logradio.pas: a truncated 64-bit tick is worse than a 32-bit one,
      because the subtraction no longer survives the wrap. *)
@@ -406,6 +431,11 @@ const
      the floor under "keep trying anyway" for the cases nobody is watching --
      a radio whose server was down, an account unlocked from elsewhere. *)
    AUTH_RETRY_DELAY = 60000;          // 60 seconds between retries after an auth rejection
+   (* THE CEILING A SERVER'S REFUSAL GROWS THE WAIT TO (issue 539). A server with
+     no session closes every try with a reason, and a session may start at any
+     time, so this stays short: an operator who starts one waits at most this
+     long for the radio to appear. The wait doubles 1, 2, 4, 8 s up to it. *)
+   REFUSED_RETRY_MAX_DELAY = 15000;
    HANDSHAKE_STUCK_MS = 8000;         // Force a Disconnect+Connect cycle if the transport has been mid-handshake (IsConnected but not IsOperational) for this long.  Covers the "radio was off when Connect() fired, the initial AYH packet was lost, no further AYH retries are sent" failure mode -- without this the polling thread spins forever in the connected branch sending CI-V commands that fail with "stream not open".
 
    // SetRadioAlertState � set or clear RadioDisconnected flag and repaint freq/name
@@ -457,6 +487,27 @@ const
       ShowRadioLinkFailure(rig, 'Auth failed', 'check credentials');
    end;
 
+   (* ONE REPORT PER DISTINCT REASON, with the count of tries it refused when it
+     changes (here) or ends (the link-up block). *)
+   procedure ReportLinkRefusal(const aReason: string);
+   var
+      endedReason: string;
+      endedTries:  integer;
+   begin
+      if not retry.NoteRefused(aReason, endedReason, endedTries) then
+         begin
+         Exit;
+         end;
+      if endedTries > 0 then
+         begin
+         logger.Info('[pFactoryRadio] %s: the server''s reason "%s" ended after %d refused tries; a different one follows',
+                     [rig^.RadioName, endedReason, endedTries]);
+         end;
+      logger.Warn('[pFactoryRadio] %s: the server closed the connection: "%s"; trying again, with up to %d ms between tries',
+                  [rig^.RadioName, aReason, REFUSED_RETRY_MAX_DELAY]);
+      ShowRadioLinkRefusal(rig, aReason);
+   end;
+
 begin
 
    { Unlike the other polling procedures, all we have to do here is grab the
@@ -474,7 +525,7 @@ begin
    lastHeartbeatTick := 0;
    lastRITXITTick := 0;
    retry := TRadioLinkRetry.Create(RECONNECT_INITIAL_DELAY, RECONNECT_MAX_DELAY,
-                                  AUTH_RETRY_DELAY);
+                                  AUTH_RETRY_DELAY, REFUSED_RETRY_MAX_DELAY);
    handshakeStuckSinceTick := 0;
    loggedNoConnInfo := False;
 
@@ -571,6 +622,11 @@ begin
                  asked of a flag on the slot (rig^.LinkFailureShown), which was
                  a boolean kept beside a control to say what the control could
                  not be asked; a per-owner panel can be asked. *)
+               if retry.RefusalTries > 0 then
+                  begin
+                  logger.Info('[pFactoryRadio] %s: the server now accepts the connection; it had refused %d tries with "%s"',
+                              [rig^.RadioName, retry.RefusalTries, retry.RefusalReason]);
+                  end;
                retry.NoteLinkUp;
 
                (* ASK THE PANEL, DO NOT REMEMBER FOR IT.  This was
@@ -1028,6 +1084,18 @@ begin
          if Assigned(ro) and ro.AuthFailed then
             begin
             ReportAuthFailure;
+            end;
+
+         (* A SERVER'S REFUSAL WITH A REASON (issue 539). Asked here, in the
+           branch that only runs once the link is down, so the reader thread
+           has already stored it; the wait below is then the grown one. *)
+         if Assigned(ro) then
+            begin
+            reasonGiven := ro.TakeLinkRefusal;
+            if reasonGiven <> '' then
+               begin
+               ReportLinkRefusal(reasonGiven);
+               end;
             end;
 
          // Attempt to reconnect with exponential backoff.
@@ -1547,14 +1615,16 @@ begin
       end;
    //tSetWindowRedraw(h,true);
    //UpdateWindow(h);
-  // ActiveRadioPtr.tPTTStatus :=
+   (* THE RADIO THAT REPORTED IT. This wrote to the ACTIVE radio whichever one
+     was polled, so the other radio's TX showed as the active one's, and a CW
+     message for the active radio could go out with its PTT not raised. *)
    if rig.CurrentStatus.TXOn then
       begin
-      ActiveRadioPtr.tPTTStatus := PTT_ON;
+      rig.tPTTStatus := PTT_ON;
       end
    else
       begin
-      ActiveRadioPtr.tPTTStatus := PTT_OFF;
+      rig.tPTTStatus := PTT_OFF;
       end;
 
    if rig.CurrentStatus.PrevRITFreq <> rig.CurrentStatus.RITFreq then
@@ -1842,10 +1912,7 @@ begin
    //
    // Setting it to what it already is notifies nobody, so the poller re-reading
    // status on every pass costs nothing.
-   if RadioState <> nil then
-      begin
-      RadioState.PTTOn := ActiveRadioPtr.tPTTStatus = PTT_ON;
-      end;
+   NoteTransmitChanged;
 
    SendStationStatus(sstPTT);
 end;

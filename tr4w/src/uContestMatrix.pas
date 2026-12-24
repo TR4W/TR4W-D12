@@ -90,8 +90,14 @@ http://www.gnu.org/licenses/gpl-3.0.txt
                host area only, one more QSO (37) whose QTH is a key of the
                contest's own domestic file -- see HOST_QSO
     export     the QSOs appended to the scratch log, then the REAL exporters
-               (ExportToADIF, CreateCabrilloFile): the Cabrillo CONTEST: and
-               QSO: lines, and every ADIF record after <EOH>
+               (ExportToADIF, CreateCabrilloFile) run. THE RECORD HOLDS NONE OF
+               THEIR TEXT (issue 477): a contest's own Cabrillo and ADIF
+               lines are pinned by that contest's unit tests, the golden
+               corpus and the ADIF round trip, and a change in SHARED code
+               is what this record exists to see. Only a RAISED line from an
+               exporter reaches it. The ADIF records go to a side file,
+               <out-file>.adi, which is not compared: it is the input of
+               the ADIF validator.
 
     import     (M5a) ADIF records read back through the real import path
                (MainUnit.ParseADIFRecord, the routine ImportFromADIF and the
@@ -142,8 +148,9 @@ http://www.gnu.org/licenses/gpl-3.0.txt
                exchange string. See CaptureInitialExchange for why each pass
                needs what it does (plan findings F17 and F18).
 
-  NOT CAPTURED, deliberately: Cabrillo header lines other than CONTEST: and,
-  since M6, CLAIMED-SCORE: (the rest carry the build version or the
+  NOT CAPTURED, deliberately: the text of the Cabrillo and ADIF exports
+  (issue 477), and the Cabrillo header lines other than, since M6,
+  CLAIMED-SCORE: (the rest carry the build version or the
   operator's categories, which belong to M9), and the other identity readers
   (HamScore, WA7BNM, QRZ.RU), which produce no file.
 
@@ -292,6 +299,9 @@ var
    (* THE ADIF FILE CaptureExport WROTE, for the import capture to read back.
      '' when the export wrote none. *)
    GExportedAdif: string;
+   (* THE ADIF RECORDS OF THAT FILE (after <EOH>), saved beside the record as
+     <out-file>.adi for the validator. Never part of the record (issue 477). *)
+   GAdifOut: TStringList;
 
 
 (* THE COMPILER'S OWN NAME FOR AN ENUMERATED VALUE.
@@ -461,6 +471,12 @@ begin
 end;
 
 
+(* The one write of this unit: a record, its ADIF side file, the contest list. *)
+procedure SaveLines(const aLines: TStringList; const aFile: string);
+begin
+   aLines.SaveToFile(AnsiString(aFile));
+end;
+
 (* ------------------------------------------------------------------------ *)
 (* /MATRIXLIST                                                              *)
 (* ------------------------------------------------------------------------ *)
@@ -569,7 +585,7 @@ begin
          end;
 
       try
-         list.SaveToFile(AnsiString(aOutFile));
+         SaveLines(list, aOutFile);
          Result := 0;
       except
          on E: Exception do
@@ -1194,18 +1210,17 @@ begin
    end;
 end;
 
-(* THE LINES OF AN EXPORTED FILE THAT THIS RECORD KEEPS. *)
-procedure EmitExportedLines(const aTitle, aFile: string; aAdif: boolean);
+(* THE ADIF RECORDS OF AN EXPORTED FILE, everything after <EOH> (the header
+  carries the build version and the time of the export), into GAdifOut. The
+  record itself holds none of it -- see the header, issue 477. *)
+procedure CollectExportedAdif(const aFile: string);
 var
    lines: TStringList;
    i: integer;
    pastHeader: boolean;
-   s: string;
 begin
-   Emit('== ' + aTitle);
    if not FileExists(aFile) then
       begin
-      Emit('(no file written)');
       Exit;
       end;
 
@@ -1215,34 +1230,16 @@ begin
       pastHeader := False;
       for i := 0 to lines.Count - 1 do
          begin
-         (* VERBATIM, trailing blanks included: a Cabrillo column that changes
-           width at the end of a line is still a change. *)
-         s := lines[i];
-         if aAdif then
+         if pastHeader then
             begin
-            (* EVERYTHING AFTER <EOH>. The header carries the build version and
-              the time of the export. *)
-            if pastHeader then
+            if Trim(lines[i]) <> '' then
                begin
-               if Trim(s) <> '' then
-                  begin
-                  Emit(s);
-                  end;
-               end
-            else
-               begin
-               pastHeader := Pos('<EOH>', UpperCase(s)) > 0;
+               GAdifOut.Add(lines[i]);
                end;
             end
          else
             begin
-            (* THE CONTEST'S IDENTITY AND THE QSO LINES. Every other header line
-              is the operator's category, the build or the totals. *)
-            if (Pos('CONTEST:', s) = 1) or (Pos('QSO:', s) = 1) or
-               (Pos('X-QSO:', s) = 1) then
-               begin
-               Emit(s);
-               end;
+            pastHeader := Pos('<EOH>', UpperCase(lines[i])) > 0;
             end;
          end;
    finally
@@ -1250,13 +1247,16 @@ begin
    end;
 end;
 
+(* BOTH EXPORTERS RUN, AS THEY ALWAYS DID, so every section after this one
+  meets the session the exporters leave. Their text is not recorded (issue
+  477): the ADIF goes to GAdifOut, the Cabrillo file is thrown away (the
+  totals section writes its own, after a reload, for CLAIMED-SCORE:). A
+  contest whose exporter RAISES still says so in the record. *)
 procedure CaptureExport;
 var
    adifFile: string;
-   cabrilloFile: string;
 begin
    adifFile := '';
-   cabrilloFile := '';
 
    try
       ExportToADIF;
@@ -1264,30 +1264,23 @@ begin
    except
       on E: Exception do
          begin
-         Emit('== export.adif');
          EmitRaised('ExportToADIF', E);
          end;
    end;
    if adifFile <> '' then
       begin
-      EmitExportedLines('export.adif', adifFile, True);
+      CollectExportedAdif(adifFile);
       end;
    GExportedAdif := adifFile;
 
    try
       CreateCabrilloFile;
-      cabrilloFile := CharBufferText(tReportsFilename);
    except
       on E: Exception do
          begin
-         Emit('== export.cabrillo');
          EmitRaised('CreateCabrilloFile', E);
          end;
    end;
-   if cabrilloFile <> '' then
-      begin
-      EmitExportedLines('export.cabrillo', cabrilloFile, False);
-      end;
 end;
 
 (* ------------------------------------------------------------------------ *)
@@ -2392,8 +2385,11 @@ begin
    GDataDir := CharBufferText(TR4W_PATH_NAME);
 
    GOut := TStringList.Create;
+   GAdifOut := TStringList.Create;
    try
       GOut.LineBreak := MATRIX_LINE_BREAK;
+      GAdifOut.LineBreak := MATRIX_LINE_BREAK;
+      GExportedAdif := '';
 
       (* EACH SECTION CATCHES ITS OWN FAILURE, so a contest that raises in one
         place is still recorded in the others -- and the record says it
@@ -2475,7 +2471,11 @@ begin
       end;
 
       try
-         GOut.SaveToFile(AnsiString(aOutFile));
+         SaveLines(GOut, aOutFile);
+         if GAdifOut.Count > 0 then
+            begin
+            SaveLines(GAdifOut, ChangeFileExt(aOutFile, '.adi'));
+            end;
          Result := 0;
       except
          on E: Exception do
@@ -2485,6 +2485,7 @@ begin
             end;
       end;
    finally
+      FreeAndNil(GAdifOut);
       FreeAndNil(GOut);
    end;
 end;

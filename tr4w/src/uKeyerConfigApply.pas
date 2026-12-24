@@ -54,6 +54,9 @@ function ApplyKeyerToWinKey(const aKeyer: TKeyerDefinition; out aError: string):
 // here so this unit stays the only one that touches WinKeySettings.
 procedure SetWinKeyerEnabled(const aEnabled: boolean);
 
+(* Which radios it keys: the slots whose CW output names it. *)
+procedure SetWinKeyerRadios(const aRadio1, aRadio2: boolean);
+
 { Seed ONE WinKeyer into an EMPTY keyer library from the legacy WinKeySettings,
   returning True if it added one so the caller knows to write the file.
 
@@ -92,6 +95,12 @@ uses
 procedure SetWinKeyerEnabled(const aEnabled: boolean);
 begin
    WinKeySettings.wksWinKey2Enable := aEnabled;
+end;
+
+procedure SetWinKeyerRadios(const aRadio1, aRadio2: boolean);
+begin
+   WinKeySettings.wksKeysRadio1 := aRadio1;
+   WinKeySettings.wksKeysRadio2 := aRadio2;
 end;
 
 function KeyerModeSpellings: TArray<string>;
@@ -344,6 +353,8 @@ begin
    WinKeySettings.wksSideTEnable     := aKeyer.WKSidetoneEnable;
    WinKeySettings.wksPadOnlySideT    := aKeyer.WKPaddleOnlySidetone;
    WinKeySettings.wksPaddleSwap      := aKeyer.WKPaddleSwap;
+   WinKeySettings.wksRadio1KeyPort   := aKeyer.WKRadio1KeyPort;
+   WinKeySettings.wksRadio2KeyPort   := aKeyer.WKRadio2KeyPort;
 
    SetByte(WinKeySettings.wksValueList.vlWeight,          aKeyer.WKWeight);
    SetByte(WinKeySettings.wksValueList.vlLeadInTime,      aKeyer.WKLeadInTime);

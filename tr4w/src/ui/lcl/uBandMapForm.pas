@@ -123,9 +123,17 @@ type
     procedure MenuDeleteSpotClick(Sender: TObject);
     procedure MenuRemoveAllClick(Sender: TObject);
     procedure MenuQSYInactiveClick(Sender: TObject);
+    procedure MenuTuneInactiveClick(Sender: TObject);
     procedure MenuSO2RDisplayClick(Sender: TObject);
     procedure MenuSpecialCallClick(Sender: TObject);
   private
+    (* "Tune inactive radio to <call>" (issue 544), built in code like the
+      special-call item: its caption names the spot. FTuneSpot is the COPY of
+      the spot the menu opened on, so a rebuild or an expiry while the menu is
+      open cannot change what the click tunes to. *)
+    miTuneInactive: TMenuItem;
+    FTuneSpot: TSpotRecord;
+    FTuneSpotHeld: boolean;
     (* THE SPECIAL-CALL MENU ITEM is built in code, not in the .lfm: its caption
       is a translated format made per spot ("Add N4AF to special calls"). *)
     miSpecialCall: TMenuItem;
@@ -214,6 +222,7 @@ type
     procedure DrawSpotCell(const aSpot: TSpotRecord; const aRect: TRect;
                            const aSelected, aNearest, aSpecial: boolean);
     function  AgeColor(const aSpot: TSpotRecord): TColor;
+    procedure ApplyDrawnColors(Sender: TObject);
   end;
 
 const
@@ -289,6 +298,8 @@ implementation
 
 uses
    uRotatorControl,    (* RotatorPoll, RotatorReadHeading -- first, so it shadows nothing *)
+   uDrawingDark,       (* WatchDrawingDark *)
+   uDrawnColors,       (* RoleColor, DrawnTextOn -- light or dark, issue 408 *)
    uSettingsModel,     // Settings.BandMap -- the eight display filters
   SysUtils,
   uLCLFormHelpers,   // LeaveFormUnowned -- a tool window has no owner form
@@ -322,6 +333,20 @@ function SpotHasCountry(const aSpot: TSpotRecord): boolean;
 begin
    Result := (not SpotCallIsCQMarker(aSpot.FCall)) and
              (not SpotCallIsNewMarker(aSpot.FCall));
+end;
+
+(* A CQ OR NEW MARKER: a row that is not a station, so nothing to tune to. *)
+function SpotIsMarker(const aSpot: TSpotRecord): boolean;
+begin
+   Result := not SpotHasCountry(aSpot);
+end;
+
+(* BOTH RADIOS ARE READING A FREQUENCY: the double-click's test for sending a
+  spot to the inactive radio, and the right-click item's (issue 544). *)
+function BothRadiosHaveFrequency: boolean;
+begin
+   Result := (Radio1.FilteredStatus.Freq <> 0) and
+             (Radio2.FilteredStatus.Freq <> 0);
 end;
 
 const
@@ -375,7 +400,13 @@ begin
    grdSpots.OnMouseMove := SpotsMouseMove;
    miDeleteSpot.Caption  := RC_DELETESELSPOT;
    miRemoveAll.Caption   := RC_REMOVEALLSP;
-   miQSYInactive.Caption := RC_SENDINRIG;
+   (* THE SWITCH (QSY INACTIVE RADIO) says what it does (issue 544); the item
+     above it is the action. *)
+   miQSYInactive.Caption := LclText(SBandMapDoubleClickInactive);
+   miTuneInactive := TMenuItem.Create(pmBandMap);
+   miTuneInactive.Caption := LclText(SBandMapTuneInactiveNoSpot);
+   miTuneInactive.OnClick := MenuTuneInactiveClick;
+   pmBandMap.Items.Insert(pmBandMap.Items.IndexOf(miQSYInactive), miTuneInactive);
    miCenterOnRadio.Caption := SBandMapCenterOnRadio;
    miSortByBeam.Caption    := SBandMapSortByBeam;
    miTextSize.Caption      := SBandMapTextSize;
@@ -400,6 +431,17 @@ begin
    FBeamCommanded := NO_HEADING;
    FOutlineHeading := NO_HEADING;
    RebuildSnapshot;
+   WatchDrawingDark(Self, ApplyDrawnColors);
+end;
+
+(* The window's own colors, light or dark; the spots ask as they are drawn. *)
+procedure TfrmBandMap.ApplyDrawnColors(Sender: TObject);
+begin
+   Color                  := RoleColor(crWindow);
+   grdSpots.Color         := RoleColor(crWindow);
+   pnlWhyEmpty.Color      := RoleColor(crWindow);
+   lblWhyEmpty.Font.Color := RoleColor(crWindowText);
+   grdSpots.Invalidate;
 end;
 
 (* A RESIZE CAN CHANGE HOW MANY SPOTS SHOW (issue 65): the display limit is a
@@ -977,18 +1019,20 @@ var
    life: integer;
    frac: double;
    grey: integer;
+   first: integer;
+   last: integer;
 begin
    life := Settings.BandMap.DecayTime * 60;
    if life <= FRESH_SECONDS then
       begin
       // A decay time inside the fresh band leaves nothing to ramp over.
-      Result := clBlue;
+      Result := RoleColor(crRecentSpot);
       Exit;
       end;
 
    if aSpot.FAgeSeconds <= FRESH_SECONDS then
       begin
-      Result := clWhite;
+      Result := RoleColor(crFreshSpotText);
       Exit;
       end;
 
@@ -1005,13 +1049,16 @@ begin
 
    // The first fifth stays blue -- the old <= 10 minute step of a 60 minute
    // map -- and the rest fades $50 -> $C0 grey, the range the steps covered.
+   // Drawn dark it fades the other way, toward the dark window.
    if frac <= 0.2 then
       begin
-      Result := clBlue;
+      Result := RoleColor(crRecentSpot);
       Exit;
       end;
 
-   grey := $50 + Round(((frac - 0.2) / 0.8) * ($C0 - $50));
+   first := RoleColor(crAgedSpot) and $FF;
+   last  := RoleColor(crExpiringSpot) and $FF;
+   grey := first + Round(((frac - 0.2) / 0.8) * (last - first));
    Result := TColor(grey or (grey shl 8) or (grey shl 16));
 end;
 
@@ -1022,6 +1069,7 @@ var
    freqText: string;
    flagText: string;
    bandColor: TColor;
+   flagFill: TColor;
    callColor: TColor;
    y: integer;
 begin
@@ -1063,11 +1111,11 @@ begin
    if ((aSpot.FBand = InactiveRadioPtr.BandMemory) and Settings.So2r.TwoRadioMode) or
       ((aSpot.FBand = BandmapBand) and (not Settings.So2r.TwoRadioMode)) then
       begin
-      bandColor := tr4wColorsArray[BandMapRoleColor(bmcActiveBand)];
+      bandColor := BandMapDrawnColor(bmcActiveBand);
       end
    else
       begin
-      bandColor := tr4wColorsArray[BandMapRoleColor(bmcOtherBand)];
+      bandColor := BandMapDrawnColor(bmcOtherBand);
       end;
 
    (* INSIDE THE GUARD BAND, THE VFO MARKER COLOUR (issue 65 (a), NY4I
@@ -1077,7 +1125,7 @@ begin
      defaults to the same red. *)
    if SpotNearRadio(aSpot.FFrequency, FRadioFreq, Settings.BandMap.GuardBand) then
       begin
-      bandColor := tr4wColorsArray[BandMapRoleColor(bmcVFOMarker)];
+      bandColor := BandMapDrawnColor(bmcVFOMarker);
       end;
 
    grdSpots.Canvas.Brush.Color := bandColor;
@@ -1085,7 +1133,7 @@ begin
 
    freqText := FreqToPChar2(aSpot.FFrequency);
    grdSpots.Canvas.Brush.Style := bsClear;
-   grdSpots.Canvas.Font.Color  := clWhite;
+   grdSpots.Canvas.Font.Color  := DrawnTextOn(bandColor, clWhite);
    grdSpots.Canvas.TextOut(freqRect.Right - CELL_PAD -
                            grdSpots.Canvas.TextWidth(freqText), y, freqText);
    grdSpots.Canvas.Brush.Style := bsSolid;
@@ -1116,6 +1164,7 @@ begin
    grdSpots.Canvas.FillRect(flagRect);
 
    flagText := '';
+   flagFill := grdSpots.Color;
 
    if aSpot.FMult then
       begin
@@ -1124,9 +1173,9 @@ begin
         the interface's, so pulling it in here silently redefined TColor for the
         whole unit and AgeColor's header stopped matching its declaration.
         TCanvas.GradientFill is native, needs no HDC, and has no type to clash. }
-      grdSpots.Canvas.GradientFill(flagRect,
-                                   tr4wColorsArray[BandMapRoleColor(bmcMultiplier)],
-                                   clWhite, gdHorizontal);
+      flagFill := BandMapDrawnColor(bmcMultiplier);
+      grdSpots.Canvas.GradientFill(flagRect, flagFill,
+                                   DrawnFadeTo(flagFill, clWhite), gdHorizontal);
       flagText := 'M';
       end
    else if aSpot.FWorkedMult then
@@ -1136,7 +1185,8 @@ begin
          The SAME letter M, on a flat fill in BAND MAP WORKED MULT COLOR -- the
          orange B of f89121be is gone. Never with the red M, and a dupe still
          overrides it below. *)
-      grdSpots.Canvas.Brush.Color := tr4wColorsArray[WorkedMultColor];
+      flagFill := WorkedMultDrawnColor;
+      grdSpots.Canvas.Brush.Color := flagFill;
       grdSpots.Canvas.FillRect(flagRect);
       flagText := 'M';
       end;
@@ -1148,7 +1198,8 @@ begin
 
    if aSpot.FDupe then
       begin
-      grdSpots.Canvas.Brush.Color := tr4wColorsArray[BandMapRoleColor(bmcDupe)];
+      flagFill := BandMapDrawnColor(bmcDupe);
+      grdSpots.Canvas.Brush.Color := flagFill;
       grdSpots.Canvas.FillRect(flagRect);
       flagText := 'D';
       end;
@@ -1156,7 +1207,7 @@ begin
    if flagText <> '' then
       begin
       grdSpots.Canvas.Brush.Style := bsClear;
-      grdSpots.Canvas.Font.Color  := clBlack;
+      grdSpots.Canvas.Font.Color  := DrawnTextOn(flagFill, clBlack);
       grdSpots.Canvas.TextOut(flagRect.Left +
          ((FLAG_WIDTH - grdSpots.Canvas.TextWidth(flagText)) div 2), y, flagText);
       grdSpots.Canvas.Brush.Style := bsSolid;
@@ -1180,13 +1231,13 @@ begin
          (* THE SELECTION ROLE (issue 59); its text stays the system's
             highlight text, which a light selection colour can make hard to
             read -- there is no text role for it yet. *)
-         grdSpots.Canvas.Brush.Color := tr4wColorsArray[BandMapRoleColor(bmcSelection)];
-         callColor := clHighlightText;
+         grdSpots.Canvas.Brush.Color := BandMapDrawnColor(bmcSelection);
+         callColor := DrawnTextOn(BandMapDrawnColor(bmcSelection), clHighlightText);
          end
       else if aSpot.FAgeSeconds <= 120 then
          begin
-         grdSpots.Canvas.Brush.Color := clBlack;
-         callColor := clWhite;
+         grdSpots.Canvas.Brush.Color := RoleColor(crFreshSpot);
+         callColor := RoleColor(crFreshSpotText);
          end
       else
          begin
@@ -1218,7 +1269,7 @@ begin
       begin
       grdSpots.Canvas.Pen.Style := psSolid;
       grdSpots.Canvas.Pen.Width := 1;
-      grdSpots.Canvas.Pen.Color := tr4wColorsArray[BandMapRoleColor(bmcVFOMarker)];
+      grdSpots.Canvas.Pen.Color := BandMapDrawnColor(bmcVFOMarker);
       (* HOLLOW, SAID HERE: Rectangle fills with the brush it finds, and a
         special call's star leaves a solid one, which blanked the whole row. *)
       grdSpots.Canvas.Brush.Style := bsClear;
@@ -1344,20 +1395,13 @@ begin
       Exit;
       end;
 
-   if ((Radio1.FilteredStatus.Freq <> 0) and (Radio2.FilteredStatus.Freq <> 0)) and
+   if BothRadiosHaveFrequency and
       Settings.So2r.QsyInactiveRadio and Settings.So2r.TwoRadioMode then
       begin
-      InactiveRadioPtr.BandMemory := spot.FBand;
-      tClearDupeInfoCall;
-      ClearAltD;
-      DupeInfoCall := spot.FCall;
-      DupeCheckOnInactiveRadio(True);
       (* The inactive radio: the operator stays in CQ on this one, so the
         cursor stays in the call window whatever the option says -- callPlaced
-        is left False. *)
-      TuneRadioToSpot(spot, InActiveRadio);
-      NoteBandMapTune(spot, InActiveRadio, True);
-      SetOpMode(CQOpMode);
+        is left False. The right-click item runs the same routine (issue 544). *)
+      TuneInactiveRadioToSpot(spot, strBySettings);
       end
    else
       begin
@@ -1509,6 +1553,22 @@ begin
    // Both SO2R items were only ever meaningful with two radios; the old window
    // expressed that by not ticking them, which is not the same as saying why.
    miQSYInactive.Enabled := Settings.So2r.TwoRadioMode;
+   (* THE ITEM THAT TUNES ONCE (issue 544) holds the spot the menu opened on:
+     the click may come after the map rebuilt, and must not read a row number. *)
+   FTuneSpotHeld := miCopySpot.Enabled;
+   if FTuneSpotHeld then
+      begin
+      FTuneSpot := spot;
+      end;
+   miTuneInactive.Enabled := InactiveTuneItemEnabled(
+      Settings.So2r.TwoRadioMode, BothRadiosHaveFrequency, FTuneSpotHeld,
+      FTuneSpotHeld and SpotIsMarker(FTuneSpot));
+   miTuneInactive.Caption := LclText(SBandMapTuneInactiveNoSpot);
+   if miTuneInactive.Enabled then
+      begin
+      miTuneInactive.Caption := LclText(Format(SBandMapTuneInactive,
+                                               [string(FTuneSpot.FCall)]));
+      end;
    miSO2RDisplay.Enabled := Settings.So2r.TwoRadioMode;
    miQSYInactive.Checked := Settings.So2r.QsyInactiveRadio and Settings.So2r.TwoRadioMode;
    miSO2RDisplay.Checked := Settings.BandMap.So2rDisplay and Settings.So2r.TwoRadioMode;
@@ -1649,6 +1709,24 @@ begin
       ToggleAndStoreCommand(BANDMAP_QSY_INACTIVE);
       SpotsList.RequestRepaint;
       end;
+end;
+
+(* TUNE THE INACTIVE RADIO TO THE SPOT THE MENU WAS OPENED ON (issue 544), once.
+  The spot is the copy MenuPopup held, not a row: the map may have rebuilt, or
+  the spot expired, while the menu was open, and neither may send the tune
+  elsewhere. strNamed: the radio is the inactive one whatever QSY INACTIVE
+  RADIO and BAND MAP SO2R DISPLAY say, and neither setting is written. *)
+procedure TfrmBandMap.MenuTuneInactiveClick(Sender: TObject);
+begin
+   if (not FTuneSpotHeld) or
+      (not InactiveTuneItemEnabled(Settings.So2r.TwoRadioMode,
+                                   BothRadiosHaveFrequency, True,
+                                   SpotIsMarker(FTuneSpot))) then
+      begin
+      Exit;
+      end;
+   TuneInactiveRadioToSpot(FTuneSpot, strNamed);
+   FocusEntryAfterSpotTune(False);
 end;
 
 procedure TfrmBandMap.MenuSO2RDisplayClick(Sender: TObject);

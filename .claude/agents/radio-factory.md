@@ -277,7 +277,10 @@ wholesale `Flags :=` cannot wipe them). The poller ticks
 `ro.MaintainKeepAlive` for every radio in its connected branch; the base acts
 only on the two numbers: silence (nothing received, stamped in
 `UpdateLastValidResponse`, restarted in `ResetPerLinkState`) past the limit ->
-WARN + `Disconnect` + the normal reconnect back-off; else the virtual
+WARN + `Disconnect` + the normal reconnect back-off (a server's refusal with a
+reason -- `TakeLinkRefusal`, issue 539 -- is the one other thing that grows
+`TRadioLinkRetry`'s wait: 2, 4, 8, 15 s, once-per-reason log and notice; any
+transport may call the base's `NoteLinkRefusal`); else the virtual
 `SendKeepAlive` when due. Arithmetic is the pure `KeepAliveDue` /
 `LinkSilenceExceeded` (a "heard" stamp later than the clock read is NOT
 silence -- cross-thread race). `TFlexAPI` declares it in its constructor

@@ -831,12 +831,20 @@ type
       procedure WriteNameAndState; virtual; abstract;
       procedure WriteRSTQSONumber; virtual; abstract;
       procedure WriteRSTStateOrQSONumber; virtual; abstract;
+      (* THE RST AND A LOCATION THE CONTEST NAMES (issue 481): the same set as
+         a station that sends its state, with aLocation in its place -- 'DX', or
+         the brace word that keys the station's own prefix. *)
+      procedure WriteRSTLocation(const aLocation: string); virtual; abstract;
       procedure WriteRSTZone(aStateAfterZone: boolean); virtual; abstract;
       procedure WriteRSTStateOrZone(aStateAfterZone: boolean); virtual; abstract;
    end;
 
    (* CTY.DAT's zone for a callsign, in the session's zone list. *)
    TCallZoneLookup = function(const aCall: string): Byte;
+
+   (* THE COUNTRY A WORD IS A PREFIX OF, by CTY.DAT -- its id, '' when the word
+      is no country's prefix (uctydat.ctyCountryOfPrefix; issue 481). *)
+   TCountryOfPrefix = function(const aWord: string): string;
 
    (* WHERE A REFUSAL POINTS -- the word of the typed exchange a contest's
       refusal is about, so live entry puts the caret just after it
@@ -961,7 +969,11 @@ type
       import's TADIFImportSession carries the same one). nil: no service, so
       a reader takes the word as typed. IN7QPNE's county-line rule is its
       first reader (issue 85): a queued county may be typed as an alias
-      (ANDME, TOLCT), and only the table knows which party's county it is. *)
+      (ANDME, TOLCT), and only the table knows which party's county it is.
+
+      CountryOfPrefix is CTY.DAT's answer to "is this word a country's prefix"
+      -- what a DX station sends in many QSO parties (issue 481). nil: no
+      country file to ask, so no word is known to be one. *)
    TReceivedExchangeSession = record
       Parsers: TExchangeParsers;
       ExchangeFormatOf: TContestBase;
@@ -971,6 +983,7 @@ type
       MarkRefusedWord: TRefusedWordMark;
       RefuseDomesticQTH: TDomesticQTHRefuse;
       ResolveDomesticQTH: TDomesticQTHResolve;
+      CountryOfPrefix: TCountryOfPrefix;
    end;
 
    (* A LIST OF IDENTIFIERS A CONTEST ANSWERS TO -- see FormerADIFContestIds. *)
@@ -3136,6 +3149,12 @@ type
          not spot its operator. A contest that says True also states
          SelfSpotMinimumMinutes. See uSelfSpotRule for what the answers gate. *)
       function AllowsSelfSpotting: boolean; virtual;
+
+      (* AND IN THIS ENTRY CATEGORY? For a contest whose rule names the
+         categories (the two RAC contests). THE BASE ANSWERS AllowsSelfSpotting:
+         a rule that names no category is the same for all of them. *)
+      function AllowsSelfSpottingIn(aAssisted: tCategoryAssisted;
+                                    aOperator: tCategoryOperator): boolean; virtual;
 
       (* THE LEAST NUMBER OF MINUTES BETWEEN TWO SELF-SPOTS that this contest's
          stated rule allows; the operator's interval setting is never applied
@@ -5632,6 +5651,9 @@ function ContestUsesDomesticFile(aContest: TContestBase): boolean;
    TContestBase.AllowsSelfSpotting and SelfSpotMinimumMinutes (issue 188). nil
    answers False and 0: the classless DUMMYCONTEST states no such rule. *)
 function ContestAllowsSelfSpotting(aContest: TContestBase): boolean;
+function ContestAllowsSelfSpottingIn(aContest: TContestBase;
+                                     aAssisted: tCategoryAssisted;
+                                     aOperator: tCategoryOperator): boolean;
 function ContestSelfSpotMinimumMinutes(aContest: TContestBase): integer;
 
 (* DOES aContest HAVE A DOMESTIC MULTIPLIER AT ITS STATION? -- see
@@ -7493,6 +7515,20 @@ begin
       end;
 end;
 
+function ContestAllowsSelfSpottingIn(aContest: TContestBase;
+                                     aAssisted: tCategoryAssisted;
+                                     aOperator: tCategoryOperator): boolean;
+begin
+   if aContest = nil then
+      begin
+      Result := False;
+      end
+   else
+      begin
+      Result := aContest.AllowsSelfSpottingIn(aAssisted, aOperator);
+      end;
+end;
+
 function ContestSelfSpotMinimumMinutes(aContest: TContestBase): integer;
 begin
    if aContest = nil then
@@ -9074,6 +9110,12 @@ function TContestBase.AllowsSelfSpotting: boolean;
 begin
    (* No stated sponsor rule -- see the declaration. *)
    Result := False;
+end;
+
+function TContestBase.AllowsSelfSpottingIn(aAssisted: tCategoryAssisted;
+                                           aOperator: tCategoryOperator): boolean;
+begin
+   Result := AllowsSelfSpotting;
 end;
 
 function TContestBase.SelfSpotMinimumMinutes: integer;

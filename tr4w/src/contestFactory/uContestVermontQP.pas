@@ -91,7 +91,7 @@ http://www.gnu.org/licenses/gpl-3.0.txt
         station outside every area (StatesNoLocation; without it the 'DX'
         went on the air and into both columns).
       * A DX STATION'S RECEIVED COLUMN is its DXCC prefix, even where "DX"
-        was logged (the party base's dxrPrefixSupplied, 2026-11-27) --
+        was logged (the party base's dxrPrefix, 2026-11-27) --
         not DXLog's literal "DX" (NY4I).
 
   QSO POINTS -- 7A): "Each complete non-duplicate Phone contact is worth 1
@@ -700,7 +700,7 @@ end;
 (* The sponsor: "DX stations ... send signal report. Properly configured contest software will determine the DXCC country and list the official prefix." *)
 function TContestVermontQP.GetDXExchangeRule: TDXExchangeRule;
 begin
-   Result := dxrPrefixSupplied;
+   Result := dxrPrefix;
 end;
 
 function TContestVermontQP.GetInStateDomesticFileName: string;

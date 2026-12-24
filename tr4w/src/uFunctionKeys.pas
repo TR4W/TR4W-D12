@@ -147,48 +147,8 @@ procedure FKeyClicked(const aKey: integer);
 procedure FKeyRightClicked(const aKey: integer);
 procedure FKeyRightDoubleClicked(const aKey: integer);
 
-const
-  ButtonsColor                          : array[112..123] of tcolor =
-
-  (
-    clwhite,
-    clwhite,
-    clwhite,
-    clwhite,
-
-    clYellow,
-    clYellow,
-    clYellow,
-    clYellow,
-
-    clwhite,
-    clwhite,
-    clwhite,
-    clwhite
-    );
-
-{
-  (
-    clblue,
-    clblue,
-    clblue,
-    clblue,
-
-    clYellow,
-    clYellow,
-    clYellow,
-    clYellow,
-
-    clblue,
-    clblue,
-    clblue,
-    clblue
-    );
-}
 var
   ButtonsText                           : array[112..123] of Str40;
-
-//  FKCloseButton                         : HWND;
 
 implementation
 uses
@@ -249,18 +209,8 @@ begin
      TR4WFunctionKeysForm.ShownBank := VirtualKey;
      end;
 
-  // THE COLOURS, applied here rather than at creation.  ButtonsColor is the same
-  // table the owner-draw read; setting it on every refresh costs nothing (twelve
-  // property writes, and the LCL skips a repaint when the value is unchanged)
-  // and means the panels cannot drift from the table if it is ever made
-  // configurable -- which is the obvious next thing to ask for.
-  if TR4WFunctionKeysForm <> nil then
-     begin
-     for i := 112 to 123 do
-        begin
-        TR4WFunctionKeysForm.SetKeyColor(i, ButtonsColor[i]);
-        end;
-     end;
+  // THE COLOURS ARE THE WINDOW'S OWN (TfrmFunctionKeys.ApplyDrawnColors); this
+  // unit held them until issue 408.
   TempMode := ActiveMode;
   if TempMode = FM then
      begin

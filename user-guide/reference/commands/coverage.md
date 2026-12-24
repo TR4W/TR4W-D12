@@ -33,6 +33,6 @@ Every setting has an English help entry or a reviewed description.
 
 Run `python tools/build_command_reference.py`, then `python -m mkdocs build --strict`. The generator reads only this worktree and refuses to publish when the inventory differs from the frozen settings vocabulary. It does not execute the application or prove end-to-end behavior.
 
-Source revision: `8ffd42d8d3586b07010113ebad5200ac4bb8abc2`. Reviewed prose is maintained in `tools/command_reference_notes.json`; generated pages should not be edited directly.
+Source revision: `b65a7208410fdca477238d6cee3cdeec05a0d882`. Reviewed prose is maintained in `tools/command_reference_notes.json`; generated pages should not be edited directly.
 
 Historical manual credit: TR4W Reference Manual v4.01, Tod Olson, K0TO. Inherited English help retains its provenance in the project help catalogue.

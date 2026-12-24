@@ -928,6 +928,7 @@ uses
    uSettingsModel,     // Settings.BandMap -- the eight display filters
    uWindowTable,   { tr4w_WindowsArray, tWindowsExist -- moved out of VC/TF }
   uMainForm,   { the call field, named -- wh[] round 3 }
+  uFunctionKeysForm,   (* TR4WFunctionKeysForm -- its keys' colors, issue 408 *)
    uMainLayout,        // StretchX -- the auto-send arrow follows the stretched call field
   //  OZCHR,
 //  uStack,
@@ -3703,6 +3704,13 @@ begin
   // elements, which stopped being painted by DrawWindows on 2026-08-24.
   RefreshEntryFieldColors;
   RefreshMainWindowElementColors;
+
+  (* The function keys are a window of their own; closed, it asks for its colors
+    as it opens. *)
+  if TR4WFunctionKeysForm <> nil then
+     begin
+     TR4WFunctionKeysForm.ApplyDrawnColors(nil);
+     end;
 
   (* The form repaints itself; InvalidateRect on the cached handle was
     a Win32 call standing in for one property-level method. *)

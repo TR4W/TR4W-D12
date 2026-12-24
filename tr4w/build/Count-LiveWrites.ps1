@@ -64,7 +64,7 @@ param(
 # with why it is not converted yet.
 # 40 -> 39, 2026-11-26: MainUnit.OpenLogFile (the .TRW opened read-write)
 # deleted with the other .TRW file routines (issue 385).
-$WRITE_CEILING = 31
+$WRITE_CEILING = 30
 # Floors for -Gate: fewer than these means the reader failed, not that the tree
 # is clean.
 $FILE_FLOOR  = 300

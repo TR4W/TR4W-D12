@@ -235,6 +235,7 @@ implementation
 
 uses
    SysUtils, Math, Graphics,
+   uDrawingDark,   (* QuietText -- a hint that reads in Dark, issue 408 *)
    LCLType,        (* VK_ *)
    uAppStrings;    (* SSearchList* *)
 
@@ -283,7 +284,7 @@ begin
       FNote.Align      := alBottom;
       FNote.WordWrap   := True;
       FNote.BorderSpacing.Around := 3;
-      FNote.Font.Color := clGrayText;
+      FNote.Font.Color := QuietText;
       FNote.Visible    := False;
 
       FGrid := TStringGrid.Create(FPanel);
@@ -311,7 +312,7 @@ begin
       FPanel.Parent := host;
       end;
    FPanel.Font := FBox.Font;
-   FNote.Font.Color := clGrayText;
+   FNote.Font.Color := QuietText;
 end;
 
 procedure TSearchPopup.ShowRows(aRows: TStrings; const aNote: TCaption; aRow: integer);

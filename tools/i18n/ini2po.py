@@ -122,6 +122,11 @@ def read_ini(path, lang):
 # Pinned by test_ini2po.py, which also fails if a correction stops matching
 # help_en.po. Add a row whenever help_en.po's English is corrected by hand.
 ENGLISH_CORRECTIONS = {
+   "EXTERNAl LOGGER":
+      "This legacy setting selects one external logger type. DXKeeper and ACLog "
+      "have delivery providers; HRD remains listed but has no delivery provider. "
+      "For named or multiple destinations, use Add on the External Logger page "
+      "in Preferences.",
    "QUICK QSL CW MESSAGE":
       "Short CW acknowledgement message 1, sent instead of the full QSL MESSAGE "
       "when QUICK QSL KEY 1 is pressed instead of Enter (on phone that key sends "

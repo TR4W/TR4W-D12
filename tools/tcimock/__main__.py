@@ -17,6 +17,8 @@ HELP = '''TCI MOCK RADIO -- no hardware, no RF
 status | clients | trace on/off | spectrum [0|1] | drop | quit
 freq RX HZ [A|B] | mode RX CW/USB/LSB/... | split RX on/off
 rit RX HZ | xit RX HZ | ptt RX on/off | speed WPM
+refuse CODE TEXT | refuse off    New clients are closed at once with that code and text
+                                 (a server with no radio session says 1008 "no active session").
 raw TCI-COMMAND;    Apply a command as a local operator (not a network client).
 Example: freq 0 14030000   (frequencies are Hz, not MHz)
 Connect clients to ws://127.0.0.1:50011/ by default.'''
@@ -64,6 +66,12 @@ async def console(server, stop):
          elif action == 'drop':
             await asyncio.gather(*(p.socket.close(1012, 'simulated link loss')
                                    for p in list(server.clients.values())))
+         elif action == 'refuse' and len(words) >= 2:
+            if words[1] == 'off':
+               server.refusal = None
+            else:
+               server.refusal = (integer(words[1], 1000, 4999), ' '.join(words[2:]))
+            print('refusal:', server.refusal)
          elif action == 'ptt' and len(words) == 3:
             server.ptt(None, integer(words[1], 0, 1), {'on': True, 'off': False}[words[2]])
          else:

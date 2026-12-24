@@ -162,7 +162,7 @@ if (-not (Test-Path -LiteralPath $Exe))
 #
 #    if not Config.TwoRadioMode then
 #       begin
-#       QuickDisplay(TC_ALTDCOMMANDDISABLED);   'Alt-D command requires TWO RADIO MODE = TRUE'
+#       QuickDisplay(TC_ALTDCOMMANDDISABLED);   'Dupe check on the inactive radio needs two radio mode: Preferences > Operating > Two Radio Mode'
 #       Exit;
 #       end;
 #

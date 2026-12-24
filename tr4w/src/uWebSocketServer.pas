@@ -127,6 +127,13 @@ type
       // from the radio polling thread.
       procedure Close;
 
+      // Sends a CLOSE frame carrying a status code and a reason (RFC 6455
+      // 5.5.1), then closes as Close does. For a session that has been told
+      // nothing yet (the first thing a server with nothing to offer says); the
+      // frame is written on the caller's thread, so do not use it beside queued
+      // text. Added for the TCI client's refusal tests (issue 539).
+      procedure CloseWithReason(Code: integer; const Reason: string);
+
       property Id:   integer read FId;
       property Peer: string  read FPeer;
       property Closed: boolean read FClosed;
@@ -452,6 +459,28 @@ procedure TWSServerSession.Close;
 begin
    FClosed := True;
    FQueueSignal.SetEvent;
+end;
+
+procedure TWSServerSession.CloseWithReason(Code: integer; const Reason: string);
+var
+   text:    TBytes;
+   payload: TBytes;
+   i:       integer;
+begin
+   text := WSStringToUtf8Bytes(Reason);
+   SetLength(payload, 2 + Length(text));
+   payload[0] := (Code shr 8) and $FF;
+   payload[1] := Code and $FF;
+   for i := 0 to High(text) do
+      begin
+      payload[2 + i] := text[i];
+      end;
+   try
+      WriteFrame(WS_OP_CLOSE, payload);
+   except
+      // The peer may already be gone; Close below still ends the session.
+   end;
+   Close;
 end;
 
 procedure TWSServerSession.DisconnectSocket;

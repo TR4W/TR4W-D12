@@ -176,8 +176,10 @@ and the "I am in" box is `uNewContest.RenderPrompt`.
   empty slot is HIDDEN, never 0 high**: gtk2 gives a shown widget at least 1
   pixel, and that pixel grew the dialog by one each time the list came back
   (found by the 5.1.24 Linux and Pi CI). Before showing it, its `Top` is set to
-  `pnlParks`' bottom, because alTop orders by `Top` and a hidden slot keeps a
-  stale one. **A layout test must show the form** (`uTestShowOffScreen`): a
+  one under `pnlParks`' TOP (`TfraParkList.ShowRowSlot`), because alTop orders by
+  `Top`, a hidden slot keeps a stale one, and in a window not shown yet nothing is
+  aligned: set to the bottom of a list that had grown, it landed under the search
+  (issue 524, found at 150%). **A layout test must show the form** (`uTestShowOffScreen`): a
   form never shown is never aligned, so every `Top` is the .lfm's. This test
   passed on Windows and Cocoa for that reason alone; their list height happens
   to equal the .lfm's. The
@@ -188,6 +190,21 @@ and the "I am in" box is `uNewContest.RenderPrompt`.
   about 11 ms over 106,000 parks, so it runs on every keystroke. **At start-up
   the dialog runs before the park list is read**, so the frame requests it and
   watches with `AddPOTAListObserver`; its destructor takes the watch off.
+- **PARKS OF THIS LOG (issue 524, 2026-12-23; drawn off screen, NY4I HAS NOT USED IT).**
+  Tools > This contest's values has a "..." button on the Park and State rows of a
+  contest that asks for parks (`uContestValues.ParkPromptsOf`, read from New Contest's
+  own prompts, never a name). It opens `uParkPickerForm`: `TfraParkList` and the state
+  row again. **THE STATE ROW'S RULES ARE `uParkStateRow.TParkStateRow`** (no LCL):
+  each window lends its box as a `TParkStateBox`, and `Judge` says fine, caution or
+  problem and whether OK is blocked. The note and the red frame are `uAlertNote`.
+  Change a rule there, once. OK writes the two cells and applies nothing; a state
+  that is the one in force leaves Follow alone, another one clears it.
+  **The buttons are real `TButton`s on the panel, over the ends of the cells**: the
+  grid's `cbsEllipsis` exists only while a cell is edited, and `cbsButtonColumn`
+  cannot be asked of one row. The grid has no `goSmoothScroll` so that
+  `OnTopLeftChanged` reports every scroll; the edited cell uses the `cbsEllipsis`
+  editor so that its text ends short of the button. `GetFormImage` paints such a
+  button UNDER the grid: a picture needs a second `PaintTo`.
 - **A message that keeps OK disabled is `SetProblem(text, row)`, a tip is
   `SetComment`** (issue 517, 2026-12-22). A problem is shown in the operator's
   Alert Color (`tr4wColorsArray[AlertColor]`, read each time; the start-up
@@ -418,19 +435,35 @@ not add a second band filter in `uMainGrids.SetNeedBands`. The totals grid
 column; it asks `ContestCreditsBand` for real bands only -- a contest's
 `UsesBand(AllBands)` answers False, so asking it for the All column blanks it.
 
-**The PTT box has ONE colour rule and ONE caption rule** (issue #97,
-2026-10-26). Colour: `MainUnit.PTTIndicatorBack`, from
-`uTXInhibitAlert.PTTIndicatorRole` (idle / transmitting / inhibited), used by
-the sweep. Caption: `uStateBridge.ApplyPTT`, from `RadioState` (`PTTOn`,
-`TXInhibitAlert`). A caption change is what repaints the colour
-(`ElementCaptionChanged` requests the sweep) -- do not add a second colour
-write. The box is THREE cells wide, so an inhibited key-up says `INH`
-(`STXInhibitedIndicator`) and the sentence `TX INHIBITED: <reason>` goes on the
-keyed radio's status panel. `uTXInhibitView` owns when, on the main thread only
+**The PTT box has ONE color rule and ONE caption rule** (issues 97 and 549).
+**The COLOR says WHICH radio is keyed, active or not: red = radio 1 (white
+text), yellow = radio 2. The WORD says whether anything goes out: `TX`
+(`SDigitalTxCaption`) or `INH` (`STXInhibitedIndicator`).** With neither keyed it
+is the word of the active radio, in no color; with both, the active one. The Alert
+Color is NOT used here (NY4I, 2026-12-24: an inhibited radio 2 showed red, which
+read as radio 1); it is in the radio windows' boxes. `uTXInhibitView.PublishIndicator`
+decides (`uRadioPanelState.KeyedRadioShown`) and writes `RadioState.KeyedRadio`
+(0/1/2) and `TXInhibited`, on the main thread; anything that changes a radio's PTT
+or the active radio calls `NoteTransmitChanged` (any thread). Color:
+`MainUnit.PTTIndicatorBack` and `PTTIndicatorFore`. Caption and color are both
+written by `uStateBridge.ApplyPTT`, because a key-up changes the color without
+changing the caption, and a caption change is what brings the sweep.
+
+**Each radio window has its own TX box** (`uRadioPanelForm.pnlTransmit`, issue
+549), about ITS radio, active or not. What it shows is `RadioPanelTransmit`
+(`uRadioPanelState`, pure) through `uTXInhibitView.RadioTransmitShown`. A polled
+TX belongs to the radio that was polled: `DisplayCurrentStatus` once recorded it
+against the active radio.
+
+**The main window's boxes have tooltips** (issue 549), set in
+`TTR4WMainForm.SetElementHints`, not in the `.lfm`: `gen_main_elements.py` does
+not keep a `ShowHint`. The CQ or S&P box follows `SetOpMode`. The LCL shows no
+tooltip for a DISABLED control, so the CW method and speed have none outside CW.
+
+The PTT box is THREE cells wide, so the sentence `TX INHIBITED: <reason>` goes
+on the keyed radio's status panel. `uTXInhibitView` owns when, on the main thread only
 (the `mtTXInhibitAlert` job); it clears only a status text it posted, by asking
-`CurrentStatusText`. On the default palette `AlertColor` (trAlert) is the same
-red as radio one's TX, so the caption, not the colour, is the distinguishing
-signal there. NY4I confirmed the `INH` display on his K4 (2026-10-26).
+`CurrentStatusText`. NY4I confirmed the `INH` display on his K4 (2026-10-26).
 `uTXInhibitView`'s triggers sit inside `PTTOn` and `AddStringToBuffer`, so
 they catch everything and never raise; the status sentence is built by
 `TXInhibitedStatusText`, which falls back to the English if a (shipped, fuzzy)
@@ -487,7 +520,16 @@ it. Pinned by `uTestStatusAndNotice`'s `Test_ARadioSpeedChangeIsDrawnOnTheMainTh
   strip's font is the only native lever; reshuffling panel widths cannot work
   (the four panels need more than the strip has). The test is unchanged and the
   Linux pins are gone. Do not "fix" the test.
-- `TStringList.Sort` is locale collation on Linux and ordinal on Windows; a test that
+- **No message box opens in the unit tests** (`uTestMessageBoxes`, 2026-12-23). A test that
+  expects one sets `OnTestBox`; any other box, and any `ShowModal`, fails the running test
+  by name. Do not replace `InterfaceBase.PromptDialogFunction`: gtk2 and Cocoa never look
+  at it, and the Linux suite waited for ever. It overrides the widget set's own
+  `PromptUser`, `PromptUserAtXY` and `AskUser`.
+- **gtk2 lays a window out after `OnShow`**: a control placed there from another one's
+  `ClientToScreen` stood 2 px off (a grid's border not yet counted). Place it again from
+  `QueueAsyncCall`, and `RemoveAsyncCalls` in the destroy (`uContestValuesForm`).
+- `TStringList.Sort` is locale collation on Linux and ordinal on Windows; a list an operator
+  sees in order uses `CustomSort` with `CompareText` (Preferences > Colors); a test that
   pins an order uses `CustomSort` with `CompareStr`. `TStringList.Text` joins with
   `LineEnding`, not `#13#10`.
 
@@ -1442,7 +1484,7 @@ Every other agent — each owns a window. `i18n` on any caption.
 - **`ParamStr(0)` on macOS is as typed**, possibly relative. `uAppPaths` makes it absolute at startup;
   go through it.
 
-## Light or dark windows on macOS (issue 408 step 1, 2026-12-23; NOT YET COMPILED ON A MAC)
+## Light or dark windows on macOS (issue 408, 2026-12-23; photographed on mac-ci, NY4I HAS NOT SEEN IT)
 
 - `Settings.Display.MacAppearance` (System / Light / Dark, default Light) reaches
   AppKit through `uMacAppearance.ApplyMacAppearance`, the only place that calls
@@ -1455,8 +1497,69 @@ Every other agent — each owns a window. `i18n` on any caption.
   `uSettingsEffects`.
 - Lazarus 4.8 has the code that answers a change of appearance but registers no
   observer for it, so the unit tells the LCL itself. With System chosen, a Mac
-  switched to dark while TR4W runs is therefore NOT announced to the LCL.
-- The main window's own colors are step 2.
+  switched to dark while TR4W runs is found by the once a second tick
+  (`FollowMacAppearance`). That has never been seen to work: mac-ci could not be
+  turned dark over ssh.
+
+### Linux goes with the desktop (2026-12-23; run under Xvfb, NOT ON A DESKTOP)
+
+- gtk draws the standard controls in the desktop's theme whatever TR4W does, so there
+  is NO setting. `uDrawingDark.DrawAsTheDesktop`, straight after `InitLCLApplication`,
+  says dark where `clWindowText` is lighter than `clWindow` (`IsDarkLook`, by
+  luminance; no theme names). `tr4w.log`: "TR4W starts with its dark colors".
+- **Once a run.** The gtk2 widget set reads the theme's colors as it starts and never
+  again, and raises nothing at a change: asked later, it gives the old answer. A
+  switch of the theme takes a restart.
+- On a dark desktop the program never said "light", so `LightSystemColor` answers
+  with fixed stand-ins (`GLightValues`), and Sample is still a light row.
+- **`SetEntryColors` skips a field with no window yet**, so the colors given in
+  `CreateMainWindow` are lost until the next change of mode. On a dark Linux
+  `RestoreToolWindows` gives them again; elsewhere it is as it always was, an
+  operator's own CALL color included (not looked at on Windows or macOS).
+- **The Colors page is full there**: Preferences has a fixed width and gtk's font is wider,
+  so with the longest color names In Dark is cut (31 of 180 pixels left). Not solved.
+- **A picture of Linux in the dark**: Xvfb, a gtkrc with `bg`, `fg`, `base` and `text`
+  under `class "GtkWidget"`, `GTK2_RC_FILES` pointing at it, `HOME` and `--settings` in
+  a folder of its own, and the program copied into `tr4w/target`. There is no window
+  manager on the builder: raise and focus with `xdotool windowraise` and
+  `windowfocus`, then `import -window`.
+
+### TR4W's own colors in Dark: ask `uDrawnColors` (step 2)
+
+- **A pair of colors is asked for as a pair.** What looked bad was one half fixed
+  and the other the system's. `DrawnElement` (a main window element, with or
+  without a live rule's colors), `DrawnPair` / `DrawnFill` / `DrawnInk` (palette
+  entries), `RoleColor` (what was a literal), `DrawnTextOn` (text on a given
+  background). Light answers exactly what was there before. Never write
+  `tr4wColorsArray[...]`, `clRed`, `clBlack` or `clWhite` at a place that draws.
+- **The function keys have two rows in Preferences > Colors** (2026-12-23,
+  `uFunctionKeyColors`): "Function keys" and "Function keys F5 to F8". They are NOT
+  `TMainWindowElement`s; the grid's rows go by the name in the `colors` section
+  (`FColorElements`). `DrawnFunctionKey` is what the window draws. Both colors at
+  their defaults: the roles `crKey` / `crKeyMiddle` / `crKeyText`, so the text is
+  still `clDefault` in Light and F5 to F8 the dark gold in Dark.
+- **A sample asks for a look, it never turns the program.** `ColorsRowLook` goes to
+  `ElementPairAs` / `FunctionKeyPairAs`, which take `aDark` and which the windows
+  draw through too. Sample is Light also on a dark Mac: `LightSystemColor` holds what
+  the system colors were when the program last said light.
+- **The In Dark column is there where `uDrawingDark.CanDrawDark`** (macOS, Linux);
+  `TPrefsForm.ShowInDarkSample` shows it on any platform, for a test or a picture.
+  The last column fills the row and has no width token.
+- **An operator's color is kept in Dark**: pass `aOurs` False when the entry is not
+  the default. The other half then moves until it reads.
+- **`uDrawingDark` is the state**; macOS and Linux set it. `WatchDrawingDark(Self,
+  Apply)` in a window's create calls Apply now and at every change, and goes with
+  the window. A window on `clWindow` / `clWindowText` alone needs nothing.
+- **`clGrayText` does not read on the Mac's dark windows** (2.3:1). Use `QuietText`.
+  A `TPanel` writes a disabled caption in it: use `TTextPanel` or `TElementPanel`.
+- `uDrawingDark` holds nothing of TR4W's, so `uElementPanel` and `uSearchBox` may use
+  it; `uDrawnColors` uses VC, and `build/lintlfm` would no longer link.
+- Tests: `uTestDrawnColors` (every Light color pinned, 4.5:1 in Dark). A test turns
+  Dark on with `SetDrawingDark(True)` on any platform and must turn it off again.
+- **Pictures of a Mac**: `~/tr4w-dark-408/maclook.py` on mac-ci runs a bundle through the
+  approved helper. Its jobs and answers must be two folders, under
+  `~/tr4w-gui-test/jobs` and `/artifacts`; in one folder the answer has the job's
+  name, and is read as "no windows".
 
 ## Minimise and the tool windows (#422)
 

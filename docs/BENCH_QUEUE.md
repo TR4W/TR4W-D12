@@ -1,5 +1,114 @@
 # Bench queue — what is waiting for a real run
 
+## Added 2026-12-24 -- EACH RADIO KEYED BY ITS OWN CW OUTPUT; WINKEYER KEY PORTS (issue 550; cw-keying)
+
+- [x] **WinKeyer on radio 1, DTR on radio 2**: F1 and `{INACTIVE}`, both ways round, the method box, Escape. "that all looks good" -- NY4I, 2026-12-24, Windows, two K4s. The log also has CAT on radio 1 with DTR on radio 2.
+- [ ] **Key port 2 of a WinKeyer.** Both radios on one WinKeyer, port 1 and port 2: each message on its own radio; then the two ports exchanged in the keyer's settings. (The port on NY4I's unit is shorted.)
+- [ ] **WinKeyer on one radio and CAT on the other**, both ways round: F1, `{INACTIVE}`, Escape in the middle, and each radio at its own speed.
+- [ ] **PTT.** Radio 2 by DTR with RTS = PTT, WinKeyer on radio 1: RTS goes up and down with a message on radio 2, and nothing is left on.
+
+## Added 2026-12-24 -- THE WINKEYER'S SPEED POT, AND A KEYER THAT DOES NOT ANSWER (issue 551; cw-keying)
+
+- [x] **Pot turned between and during messages; messages interrupted.** "no issues with winkeyer. The speed display when I turned the pot was much smoother" and "interrupting messages works fine" -- NY4I, 2026-12-24, WK3 v31.
+- [ ] **If "The WinKeyer is not responding" ever shows**: wait three seconds, keep `tr4w.log`, note the time. The cause of the silence is not known.
+- [ ] **A speed set by hand, then the pot.** Set a speed from the keyboard, send, turn the pot: it takes over again.
+
+## Added 2026-12-24 -- SELF-SPOTTING IN THE RAC CONTESTS (issue 188; dx-cluster)
+
+- [ ] **The refusal by category.** In a RAC Winter log, Control > Self-spot with the category not assisted: it is refused, and the notice fits the status line. Assisted, on a live cluster in CQ mode: a real spot goes out.
+
+## Added 2026-12-23 -- THE TX BOX IN EACH RADIO WINDOW, AND TOOLTIPS (issue 549; lcl-ui)
+
+- [x] **The TX boxes, two K4s keyed by DTR.** "tx boxes are good" -- NY4I, 2026-12-23, Windows. The log: the active radio keyed with nothing inhibited, then the inactive one keyed while in TX test mode (INH).
+- [ ] **Radio 2 transmitting while it is the inactive radio, not in TX test.** Its window alone turns red, and the main window's box says TX on yellow.
+- [ ] **Alt-R while transmitting.** The main window's box keeps the color of the radio that transmits.
+- [ ] **Tooltips.** Point at each box at the bottom of the main window and at the TX box in a radio window: each says what it is. In S&P the mode box says "Search & pounce mode", with one &.
+
+## Added 2026-12-23 -- MESSAGES FOR THE INACTIVE RADIO: {INACTIVE} AND {INACTIVE_SWAP} (issue 545; cw-keying)
+
+Tested with stand-in radios only. Two real radios, two radio mode on, both in CW, low power. After each press look at which radio transmits, which is active, CQ or S&P, and the call and exchange boxes.
+
+- [ ] **Each row of "Messages for two radios"** in the user guide (station/cw-messages.md), put on spare keys.
+- [ ] **By keyer.** CW by CAT, a WinKeyer and a DTR/RTS keyer key the other radio (issues 546 and 550). Read from the code, a YCCC box still keys the radio it was last switched to.
+- [ ] **`{INACTIVE_SWAP}CQ \`, then a call.** Type it while the CQ goes out, and after it ended, then Enter; once with auto-send on. Reading the code, auto-send after the CQ has ended may swap twice.
+- [ ] **The two radios in different modes** (one CW, one SSB): `{INACTIVE}` takes the other radio's mode for the message. Does the main window go back to the active radio's mode?
+- [ ] **Two radio mode off**: the key sends nothing on either radio, a CW message going out goes on, and the notice is readable to its end on the status line. Start Auto-CQ on such a key: it does not start.
+- [ ] **An old message** with `<01>` in Alt-P: it now shows `{INACTIVE}`. List of commands offers INACTIVE and INACTIVE_SWAP, and no `<05>`.
+
+## Added 2026-12-23 -- PTT IS DROPPED BY WHAT RAISED IT (issue 547; cw-keying). NEVER RUN ON A RADIO
+
+**The transmitter on a dummy load, low power, and a hand on its power switch.** One radio, keyer port with DTR = CW and RTS = PTT, PTT ENABLE and PTT VIA COMMANDS both on.
+
+- [ ] **The mode changes during a message.** Start a long CW message and turn the radio to USB by hand while it is sent. When the message ends the radio goes back to receive, and stays there. Before, RTS stayed on. The log has `[PTT] ... was dropped after a change` only if something was left to drop. (Some radios refuse a mode change while transmitting; then switch PTT VIA COMMANDS or PTT ENABLE instead.)
+- [ ] **The same, and Escape** in the middle: CW and PTT stop at once.
+- [ ] **CW switched off (Alt-K) and Reset Radio Ports** in the middle of a message: back to receive.
+- [ ] **A voice message with PTT VIA COMMANDS**: transmits, and is back in receive at its end. Again with PTT VIA COMMANDS switched off while it plays. **Again on a radio whose CW output is CAT, an Icom above all**: it is expected to have stayed in transmit before this change.
+- [ ] **Ordinary use is as before**: F1 in CW, a voice message, Ctrl-PTT on and off, WSJT-X transmit and receive, TXON and TXOFF. No click or flash of transmit that was not there.
+- [ ] **Two radios**: a voice message on radio 1, Alt-R while it plays: radio 1 is back in receive at its end. The same with TXON, Alt-R, TXOFF.
+
+## Added 2026-12-23 -- TWO RADIOS BY DTR: A MESSAGE FOR THE INACTIVE RADIO (issue 546; cw-keying). NEVER RUN ON A RADIO
+
+**Both transmitters on dummy loads, low power, before anything else.** Radio 1 and radio 2 each with its own keyer port, DTR = CW and RTS = PTT, two radio mode on, no WinKeyer. Know how to switch each radio off by hand.
+
+- [ ] **The other radio, and only it.** Radio 1 active. Send a function key whose message starts with the inactive-radio mark (Ctrl-A). Radio 2 transmits, radio 1 does not. The CW method cell and, with the log level at TRACE, the line `CPU keyer run on <name>` name radio 2. An ordinary function key next: radio 1. Alt-R, and the same two again: the other way round.
+- [ ] **One after the other.** Start a long message on radio 1 and, while it is sent, press the function key for radio 2. Radio 1 stops and is back in receive, then radio 2 starts. Never both. The same from radio 2 to radio 1. How long is the pause (it is what is left of one element), and does the window feel stuck?
+- [ ] **Escape** in the middle of a message on radio 2: key and PTT go down on radio 2 at once. Again with radio 1 in SSB. Again with Alt-R instead of Escape, and with Reset Radio Ports, a change of station profile, and closing TR4W in the middle of a message.
+- [ ] **A radio that cannot be keyed.** Take radio 2's keyer port out of its settings (or pull its cable before the start) and send it a message: nothing is keyed on either radio, and the notice line says `CW not sent: <name> cannot be keyed`, once per message.
+- [ ] **Speed and weight.** Different speeds on the two radios: each message at its own radio's speed. With CW SPEED SYNC on for radio 1, radio 1 keeps its own speed (issue 550).
+- [ ] **A keyer on the CAT port** (DTR and RTS of the port the radio is polled on), as radio 2: the first two items again, and radio 2's frequency keeps following while it is keyed.
+- [ ] **Typed text after a message for radio 2**: auto-send of a callsign, the CW window and a QTC go to radio 1.
+- [ ] **One radio, two radio mode off**: F1, a chain of messages, Escape, auto-CQ, auto-send: as before.
+
+## Added 2026-12-23 -- A TCI SERVER THAT CLOSES THE CONNECTION WITH A REASON (issue 539; tci-interface, radio-factory)
+
+- [ ] **A real TCI server with no radio session, then start one.** Radio set to TCI at that server. Expected: Radio panel status `Closed by server`, ONE notice `<radio>: the server closed the connection: <its text>` with a beep, ONE Warn in `tr4w.log` naming the reason, and the tries spaced 2, 4, 8, then 15 s apart (not one a second, not one "connected" line each). Then start a session on the server: within 15 s the radio connects, the status clears, `tr4w.log` says the server now accepts the connection with the count of refused tries, and a normal drop in the middle of a session still retries at 1 s. Unit-pinned on loopback (`uTestTCIRefusal`) and by `tools/tcimock` (`refuse 1008 no active session`); NOT SEEN ON SCREEN, so also check that `Closed by server` fits the status panel.
+
+## Added 2026-12-23 -- band map: "Tune inactive radio to <call>" and the renamed switch (issue 544; dx-cluster, lcl-ui). BUILT, NEVER RUN ON TWO REAL RADIOS
+
+- [ ] **The item, switch off and on.** Two radios connected, two radio mode on. Right-click a spot: "Tune inactive radio to <call>" sits above "Double-click tunes the inactive radio". Choose it with the switch OFF and then ON, and with BAND MAP SO2R DISPLAY on, once with the spot on the active radio's band: the INACTIVE radio goes to the spot every time; the active radio does not move; whatever is typed in the call and exchange fields stays; the mode stays CQ; Alt-D shows the call and, for a dupe, says so on the inactive radio's band. The switch's check mark and its stored value (QSY INACTIVE RADIO) are as they were.
+- [ ] **Grayed, and the lockout.** The item is gray with two radio mode off, with a radio that has no frequency, on a CQ or NEW marker, and with no spot under the pointer. With IN BAND LOCKOUT on and both radios connected, a spot on the band the active radio is on is refused with the usual notice and the inactive radio does not move, from the item AND from a double-click with the switch on (a double-click was never refused before: see dx-cluster.md).
+- [ ] **A double-click with the switch on** still tunes the inactive radio, loads the Alt-D call and keeps CQ; the exchange the operator had typed is no longer cleared by it.
+
+## Added 2026-12-23 -- TWO RADIO MODE IS THE STATION PROFILE'S (issue 538; settings-config)
+
+- [ ] **On a station with two radios and two profiles.** First start on the present settings file: Alt-R does what it did before, and "SO2R enabled" of the profile in use agrees with Preferences > Operating > Two Radio Mode. Tick either box: the other follows at once; Save: Alt-R works, and the radios were not disconnected. Activate a profile with the box clear while radio 2 is active: radio 1 becomes active and Alt-R says where the setting is. Activate the first profile again: Alt-R works. On radio 2, clear either box and Save: radio 1 becomes active, its frequency and mode on the main window, and no radio disconnects. Restart: as left. The same text is shown for SWAPRADIOS in a message, and it fits the status line.
+
+## Added 2026-12-23 -- LINUX: TR4W'S COLORS ON A DARK DESKTOP (issue 408; lcl-ui)
+
+Photographed on a virtual display with a dark theme written for it. Not seen on a desktop.
+
+- [ ] **Linux Mint, a dark theme** (System Settings > Themes, for example Mint-Y-Dark), then start TR4W: main window, log grid, radio windows, function keys, DX cluster, band map with spots. No black text on gray, no white boxes. `tr4w.log` says "TR4W starts with its dark colors".
+- [ ] **A light theme**, start again: exactly as before.
+- [ ] **Entry fields**: the call and exchange boxes are the same dark gray from the start as after Escape and a change between CQ and S&P; in S&P the exchange box is dark green. The text cursor can be seen in them.
+- [ ] **Preferences > Colors**: "In Dark (macOS/Linux)" after Sample, on both kinds of theme. Sample looks light on a dark desktop too. With a long color name such as LIGHT MAGENTA in Text or Background, the second sample is partly cut there until a column is dragged narrower. Is that acceptable?
+- [ ] **A color of your own** on a dark desktop: it is kept, and the text on it reads.
+- [ ] **Switch the theme while TR4W runs**: buttons and menus are expected to turn at once, TR4W's own colors at the next start (read from the code, not tried). Is that good enough?
+- [ ] **Raspberry Pi desktop, dark**: the same look.
+
+## Added 2026-12-23 -- THE OPEN LOG KEEPS ITS EXCHANGE (issue 535; settings-config)
+
+- [ ] **ARRL 160 log open, MY COUNTRY clear and a US callsign that is the station's own** (not one New Contest stated for this log). In Preferences > Station change the callsign to a DX one and Save: ONE box names Callsign, says the log keeps its exchange, and says to close TR4W and start it again. Save again: nothing. Put the callsign back and Save: nothing. Change it to the DX one, restart on the log: the DX exchange is in use and the contacts already logged are as they were. The Setup Wizard's result page says the same after the same change.
+
+## Added 2026-12-23 -- PARKS OF THIS LOG (issue 524; lcl-ui)
+
+Tools > This contest's values, in a POTA log. The rules are unit tested; the windows were only drawn off the screen.
+
+- [ ] **The "..." buttons**: one at the end of the Park cell and one at the end of the State cell, there before the cell is clicked. Both open "Parks of this log" with the parks and the state the grid shows. Make the window narrow and scroll the grid sideways: each button goes and comes with its cell.
+- [ ] **Type in the Park cell**, then press its button without leaving the cell: the picker has what you typed. What is no park stands in the Add box.
+- [ ] **Choose a park of another state, OK**: both cells change, "Follow the station" is cleared on the State row, and nothing is saved until OK in This contest's values, which asks as before. Cancel or Escape changes neither cell.
+- [ ] **The list of matches**: type part of a name: eight rows show under the box. Choosing one fills the box; Enter or Add adds it; Enter with the box empty is OK.
+- [ ] **Remove every park, OK**: the Park cell is empty and the State cell is as it was.
+- [ ] **New Contest, POTA, Activator**: as before. Its state row and its note now come from the same code.
+- [ ] **Linux and macOS**: the buttons stand over the grid, the state row is between the chosen parks and the search, and at 150% nothing is cut.
+
+## Added 2026-12-23 -- WHAT A DX STATION SENDS IN A QSO PARTY (issue 481; contest-factory, cw-keying)
+
+- [ ] **We are the DX station**: a German call, New Contest, Texas QSO Party. The CQ and S&P exchanges in Alt-P hold `5NN {MY_DXCC_PREFIX}`. On CW the radio or side tone sends `5NN DL`. Change the callsign to a Puerto Rico one: it sends `KP4`, with the message untouched.
+- [ ] **The macro in the list**: Alt-P, List of commands: `MY_DXCC_PREFIX` is there, and choosing it puts `{MY_DXCC_PREFIX}` in the message.
+- [ ] **We are in the state**: a Texas station works DL1ABC. Erase the prefilled `DL`, type `599 DX`, Enter: the log shows `DL`. `599 F` is logged as `F`; `599 ZZZ` is refused and says what a DX station sends.
+- [ ] **California, in state**: `123 DX`, `123 DL` and `123` from DL1ABC are all taken; `123 ZZZ` is refused.
+- [ ] **Virginia, in state**: `12 DX` and `12` from DL1ABC are taken; `12 DL` is refused.
+
 ## Added 2026-12-23 -- STEREO PIN AT START-UP ON A YCCC BOX (issue 487; cw-keying)
 
 - [ ] **Needs a YCCC box; NY4I has one to set up, no date.** Save STEREO PIN HIGH on, restart TR4W, and look at the box before touching the setting: is the pin high? Then off, restart: is it low? Reading the code, the box may be told only when the setting changes later.
@@ -40,16 +149,37 @@
 - [ ] **DXLab SpotCollector**: double-click a spot; the call goes into the call window and the exchange is cleared first. Tested only with a stand-in for SpotCollector.
 - [x] **Clear the log**: Preferences > Logging > Open log file, delete everything, save, keep using TR4W. The next lines start the file; no blanks before them. -- NY4I, 2026-12-23, Windows.
 
+## Added 2026-12-23 -- FUNCTION KEY COLORS, AND "IN DARK" ON THE COLORS PAGE (issue 408; lcl-ui)
+
+Seen as pictures only, drawn on Windows. The Mac column has not been built on a Mac.
+
+- [ ] **Function keys** (any platform): Preferences > Colors, the last two rows. Change one color with the function key window open and Save: the keys change at once. Restart: kept. Back to BLACK on WHITE and BLACK on YELLOW: exactly as before.
+- [ ] **In Dark** (Mac, Linux): a second sample after Sample; no sideways scroll bar and no cut text as the window opens. It follows a color while the list is open.
+- [ ] **It tells the truth** (Mac): switch to Dark; the main window and the keys look like In Dark, and Sample still looks like Light, the BTNFACE rows included.
+- [ ] **Drag Sample wider** (Mac), close, reopen: kept.
+
+## Added 2026-12-23 -- macOS: TR4W'S OWN COLORS IN DARK (issue 408 step 2; lcl-ui)
+
+Photographed on mac-ci with a practice log; no radio, no spots, nothing typed.
+
+- [x] **Is it pleasant?** Preferences > Appearance > Dark. Main window, radio window, function keys, DX Cluster, band map. -- NY4I, 2026-12-23, on a Mac. Good enough to merge.
+- [ ] **In use**: type a new multiplier and a dupe: MULT is amber, QSO B4 red, the needs strips dark with amber bands. S&P: the exchange box is dark green.
+- [ ] **Spots coming in**: the band map's flags (M, S, D), a selected spot, the outline at the radio's frequency; the cluster's red, orange and gray lines.
+- [x] **Two radios**: the active one's window is dark teal, the other gray. Is the teal enough? -- NY4I, 2026-12-23, on a Mac. Yes.
+- [ ] **Switch Dark to Light and back in Preferences** with every window open: all follow at Save, and nothing keeps the old color.
+- [ ] **System, and switch the Mac while TR4W runs**: everything follows within a second or two. Not tested at all.
+- [ ] **A color of your own** (Preferences > Colors), in Dark: it is kept, and the text on it reads.
+- [ ] **Remaining multipliers**: a worked one is gray in Dark, not the white block the Light rule would give. Right?
+
 ## Added 2026-12-23 -- macOS: LIGHT OR DARK MODE (issue 408 step 1; lcl-ui)
 
-Needs a Mac build; none of it has been compiled there.
+Needs a Mac build.
 
-- [ ] **It compiles and starts** on Apple silicon and Intel (`uMacAppearance.pas`).
+- [ ] **It compiles and starts** on Intel (`uMacAppearance.pas`; Apple silicon does, 2026-12-23).
 - [ ] **Mac set to Dark, fresh settings**: the New Contest dialog, its lists and the main window open light, with no dark flash first.
 - [ ] **Preferences > Appearance, "Light or dark mode"** is under "Show time left in contest" and can be searched. Dark, then Save: open windows change at once, the Preferences window included; Light changes them back.
 - [ ] **Dark, then restart**: New Contest itself opens dark. **System** follows the Mac at start.
-- [ ] **System, and switch the Mac while TR4W runs**: note what does not change. The LCL is not told of it.
-- [ ] **Windows and Linux**: no such row, and nothing looks different.
+- [ ] **Windows and Linux**: no such row. Windows looks as it did; Linux goes with the desktop.
 
 ## Added 2026-12-22 -- WHAT NY4I FOUND IN 5.1.25: CLUSTERS, SEARCHABLE LISTS, PARKS (issues 514, 515, 516, 517, 519, 521, 522; lcl-ui)
 
@@ -74,6 +204,7 @@ Needs a Mac build; none of it has been compiled there.
 
 - [x] **Edit, then Ctrl-T**: log a contact with two parks, correct one in Edit QSO, press Ctrl-T: the corrected parks are filled in. The same for a corrected state. -- NY4I, 2026-12-23, Windows.
 - [ ] **Delete, then Ctrl-T**: delete the last contact (Alt-Y), press Ctrl-T: the status line says it has been deleted, and the exchange box is unchanged.
+
 ## Added 2026-12-22 -- A REFUSED EXCHANGE ALWAYS SAYS WHY (issue 509; contest-scoring)
 
 - [ ] **Sweepstakes**: `59A DP1 80` and `59A DX 80` name the section ("Invalid ARRL Section (DP1 not in arrlsect.dom)") with the cursor right after it; `A 92 WCF` says the serial is missing.

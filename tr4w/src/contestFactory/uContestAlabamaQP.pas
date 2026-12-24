@@ -188,10 +188,10 @@ begin
    Result := 'alabama_cty';
 end;
 
-(* The sponsor: "DX stations (including KP2/KP4) send signal report and prefix of country" (NY4I, 2026-11-27: refuse DX) *)
+(* The sponsor: "DX stations (including KP2/KP4) send signal report and prefix of country" (AL-QSO-PARTY-Rules.txt:52). *)
 function TContestAlabamaQP.GetDXExchangeRule: TDXExchangeRule;
 begin
-   Result := dxrPrefixOnly;
+   Result := dxrPrefix;
 end;
 
 function TContestAlabamaQP.GetInStateDomesticFileName: string;
@@ -277,7 +277,7 @@ end;
 
 function TContestAlabamaQP.CQExchangeDefault(const aStation: TStationContext): string;
 begin
-   Result := ' 5NN ' + LocationOrOwnCountry(aStation.MyState, aStation.MyCountry);
+   Result := ' 5NN ' + MessageLocation(aStation);
 end;
 
 function TContestAlabamaQP.CountsDXMultiplier: boolean;

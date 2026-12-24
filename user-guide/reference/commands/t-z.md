@@ -88,7 +88,7 @@ Setting metadata was extracted from TR4W 5.1.26. The English help accompanying e
 | Other accepted names | None listed |
 
 !!! quote "English settings help"
-    If this parameter is TRUE, TR4W sends a string of dits at 75 WPM when you press Ctrl-Left-Shift, instead of a solid carrier. (Not yet implemented.)
+    This retained setting currently has no effect. TR4W does not send a 75 WPM dit string when TUNE WITH DITS is enabled.
 
 ??? info "Evidence and historical context"
     Model path: `Settings.Cw.TuneWithDits`. Source type: `boolean`.

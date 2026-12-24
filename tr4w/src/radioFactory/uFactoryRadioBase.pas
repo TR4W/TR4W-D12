@@ -503,6 +503,12 @@ Type TFactoryRadioBase = class(TObject)
       FTXInhibitLock: TCriticalSection;
       FTXInhibitRefusalLogged: boolean;   // the undeclared-ON error, once per radio
 
+      (* WHY THE SERVER REFUSED THE LAST TRY (issue 539). Written by a
+        transport's reading thread, read and cleared by the polling thread, so
+        under its own lock. '' = nothing to report. *)
+      FLinkRefusal: string;
+      FLinkRefusalLock: TCriticalSection;
+
       (* KEEP-ALIVE CLOCKS (issue 6) -- see MaintainKeepAlive.
         FLastHeardTick is WRITTEN on the reading thread (UpdateLastValidResponse)
         and READ on the polling thread; an aligned QWord load/store is atomic on
@@ -651,6 +657,9 @@ Type TFactoryRadioBase = class(TObject)
       // handshake stalled and a fresh AYH is the only recovery.
       function GetCanRecycleOnStuckHandshake: boolean; virtual;
       function GetAuthFailed: boolean; virtual;
+      // A transport calls this, on any thread, when the server closed the
+      // link and said why. See TakeLinkRefusal.
+      procedure NoteLinkRefusal(const aReason: string);
       function BandToFreq(band: TRadioBand): LongInt;  // Map band enum to typical calling frequency
 
       // ---- TRANSMIT COVERAGE -----------------------------------------------
@@ -1437,6 +1446,14 @@ Type TFactoryRadioBase = class(TObject)
         BEFORE the limit becomes visible, so a slow connect is not dropped at
         once. *)
       procedure DeclareLinkLiveness(aNetwork: boolean); virtual;
+      (* THE SERVER ACCEPTED THE CONNECTION AND CLOSED IT BEFORE THE LINK WAS
+        OPERATIONAL, AND SAID WHY (issue 539). A transport that is told a
+        reason calls NoteLinkRefusal (reading thread); the polling thread asks
+        TakeLinkRefusal once per pass of its reconnect branch. It returns the
+        reason once and clears it; '' means this try was not refused with a
+        reason (a link that simply dropped, a server that is down). No model
+        is named here: any radio whose transport hears a reason may report one. *)
+      function TakeLinkRefusal: string;
       property IsTransmitting: boolean read GetIsTransmitting;
       property IsReceiving: boolean read GetIsReceiving;
       property IsConnected: boolean read GetIsConnected;
@@ -1776,6 +1793,8 @@ begin
       StartSendQueue;
       end;
    FTXInhibitLock := TCriticalSection.Create;
+   FLinkRefusalLock := TCriticalSection.Create;
+   FLinkRefusal := '';
    FTXInhibited := False;
    FTXInhibitReason := '';
    FTXInhibitRefusalLogged := False;
@@ -2237,6 +2256,7 @@ begin
    FreeAndNil(SocketLock);
    (* After StopReadingThread: the reader is the writer of this pair. *)
    FreeAndNil(FTXInhibitLock);
+   FreeAndNil(FLinkRefusalLock);
    inherited Destroy;
 end;
 
@@ -3512,6 +3532,27 @@ end;
 function TFactoryRadioBase.GetAuthFailed: boolean;
 begin
    Result := False;
+end;
+
+procedure TFactoryRadioBase.NoteLinkRefusal(const aReason: string);
+begin
+   FLinkRefusalLock.Enter;
+   try
+      FLinkRefusal := aReason;
+   finally
+      FLinkRefusalLock.Leave;
+   end;
+end;
+
+function TFactoryRadioBase.TakeLinkRefusal: string;
+begin
+   FLinkRefusalLock.Enter;
+   try
+      Result := FLinkRefusal;
+      FLinkRefusal := '';
+   finally
+      FLinkRefusalLock.Leave;
+   end;
 end;
 
 function TFactoryRadioBase.GetFrequency(whichVFO: TVFO) : integer;

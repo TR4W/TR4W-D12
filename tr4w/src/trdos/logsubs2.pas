@@ -993,6 +993,7 @@ begin
   // whether PTT VIA COMMANDS is set -- "we thought it was not transmitting"
   // is exactly how a rig gets left on, and the operator has already walked
   // away by the time this runs.
+  EndCPUKeyerRun('the program is ending');
   PutAllRadiosIntoReceive;
 
   (* STEP 1 WAS SaveTelnetWindowSpots, THEN CloseTelnetSessionLog, AND NOW

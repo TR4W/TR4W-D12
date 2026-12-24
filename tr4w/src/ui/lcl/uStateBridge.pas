@@ -86,7 +86,9 @@ implementation
 
 uses
    SysUtils, StrUtils, Forms,
-   VC,             // TMainWindowElement, tr4wColorsArray -- the APPEARANCE side
+   VC,             // TMainWindowElement, TWindows -- the APPEARANCE side
+   Graphics,       (* TColor *)
+   uDrawnColors,   (* DrawnElement *)
    TF,             // SetMainWindowText
    uCrashLog,      // OnMainThread, LogCaughtException
    MainUnit,       // WSJTXIndicatorBack -- the one colour rule
@@ -99,7 +101,6 @@ uses
                      KeyingMayHaveChanged *)
    uCWKeyerBase,   // ActiveCWKeyer -- which method will actually key
    uAppStrings,    // STXInhibitedIndicator -- issue #97
-   Tree,           // PTTStatusString -- the ONE rendering of PTT_ON/PTT_OFF
    LogWind;        (* ActiveMode -- the CW method cell is grey outside CW *)
 
 type
@@ -123,6 +124,9 @@ var
 { ------------------------------------------------------------- WSJT-X ------ }
 
 procedure TStateBridge.ApplyWSJTX(Data: PtrInt);
+var
+   back: TColor;
+   fore: TColor;
 begin
    // THE APPEARANCE DECISIONS -- ALL FOUR OF THEM -- in the layer that owns
    // them: a live link is captioned and GREEN, a dead one is blank and hidden.
@@ -198,9 +202,8 @@ begin
    { THE SAME RULE THE SWEEP USES -- MainUnit.WSJTXIndicatorBack.  Not a second
      copy of "green means connected": two writers for one property is how they
      come to disagree. }
-   SetElementColors(mweWSJTX,
-                    tr4wColorsArray[WSJTXIndicatorBack],
-                    tr4wColorsArray[TWindows[mweWSJTX].mweColor]);
+   DrawnElement(mweWSJTX, WSJTXIndicatorBack, TWindows[mweWSJTX].mweColor, back, fore);
+   SetElementColors(mweWSJTX, back, fore);
    ShowElement(mweWSJTX, True);
 end;
 
@@ -226,15 +229,12 @@ end;
 procedure TStateBridge.ApplyPTT(Data: PtrInt);
 var
    caption: string;
+   back: TColor;
+   fore: TColor;
 begin
-   { THE RENDERING LIVES HERE, and it reuses PTTStatusString rather than
-     restating it. Two spellings of "PTT_ON looks like this" is how they come to
-     disagree -- the same reason ApplyWSJTX defers its colour to the one rule in
-     MainUnit instead of keeping a second copy.
-
-     Note 'ON ' carries a trailing space in that table. Preserved deliberately:
-     this is a behaviour-preserving move of WHERE the decision is made, not a
-     change to what the operator sees. }
+   (* TX ALWAYS, AND THE COLOR SAYS WHETHER (issue 549), as RIT, XIT and SPLIT do
+     in the radio window. It said OFF, and nothing said what was off (NY4I,
+     2026-12-23). *)
    (* NO FORM, NOTHING TO PAINT -- a queued apply can outlive the form (at
      shutdown, and in a test that frees it), and this writes a field of it. *)
    if (RadioState = nil) or (TR4WMainForm = nil) then
@@ -246,32 +246,24 @@ begin
      value to be decided, and the Win32 ratchet counts them -- it went 65 to 66
      on the first draft of this, which was the right complaint about the wrong
      thing: the surface had not grown, the same write had been spelt twice. }
-   (* ISSUE #97 FIRST: a key-up the radio says will not radiate.  The box is
-     three cells wide, so it says INH; the keyed radio's status panel carries
-     "TX INHIBITED: <reason>" (uTXInhibitView).  The caption change is also
-     what repaints the colour -- TElementPanel reports it and the sweep runs
-     MainUnit.PTTIndicatorBack, the one rule for this box. *)
-   if RadioState.TXInhibitAlert or RadioState.TXInhibited then
+   (* INH: the keyed radio, or the active one when neither is keyed, says that it
+     will not radiate (issue 97). The keyed radio's status panel says why
+     (uTXInhibitView). *)
+   if RadioState.TXInhibited then
       begin
       caption := STXInhibitedIndicator;
       end
-   else if RadioState.PTTOn then
-      begin
-      caption := PTTStatusString[PTT_ON];
-      end
    else
       begin
-      caption := PTTStatusString[PTT_OFF];
+      caption := SDigitalTxCaption;
       end;
 
    TR4WMainForm.pnlPTTStatus.Caption := caption;
 
-   (* THE COLOUR HERE TOO.  INH is shown both idle and keyed, so a key-up can
-     change the colour without changing the caption, and the caption was what
-     used to bring the colour sweep. *)
-   SetElementColors(mwePTTStatus,
-                    tr4wColorsArray[PTTIndicatorBack],
-                    tr4wColorsArray[TWindows[mwePTTStatus].mweColor]);
+   (* THE COLOR HERE TOO: a key-up changes it without changing the caption, and a
+     caption change is what brings the color sweep. *)
+   DrawnElement(mwePTTStatus, PTTIndicatorBack, PTTIndicatorFore, back, fore);
+   SetElementColors(mwePTTStatus, back, fore);
 end;
 
 procedure TStateBridge.PTTChanged;

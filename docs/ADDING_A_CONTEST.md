@@ -865,10 +865,19 @@ The five exchange statements must agree. These sets are in use:
   Missouri ...) the DX station is looked up in the `.dom`, the record carries
   its `Dx` key and `CabrilloReceivedRSTQTHDX` is right.
 - **DX STATIONS THAT SEND A COUNTRY: state `GetDXExchangeRule`** (the party
-  base, 2026-11-27): `dxrPrefixOrDX`, `dxrPrefixOnly` (the sponsor leaves no
-  room for DX) or `dxrPrefixSupplied` (DX stations send a report only), and
-  write the received column with `CabrilloReceivedLoggedLocation`. That gives
-  the prefill, the refusal and the export together. Do not write
+  base, 2026-11-27; NY4I's 2026-12-23 ruling, issue 481): `dxrPrefix` (the
+  sponsor asks for the prefix, or lists it in the log: nothing or DX typed
+  stores the prefix of the call's country) or `dxrPrefixOrDX` (it says
+  "country" and not how it is written: DX is kept as logged), and write the
+  received column with `CabrilloReceivedLoggedLocation`. That gives the
+  prefill, the refusal and both exports together. Any country's prefix is
+  taken as typed. For the default messages call `MessageLocation(aStation)`
+  in `CQExchangeDefault`, and `aMessages.WriteRSTLocation(MessageLocation(
+  Station))` where the class writes the default set and `EntrantSendsPrefix`.
+  NEVER with the number-and-location format: its parser discards a DX
+  station's word. Call `DXStationSentDXOrPrefix` instead, as California does, or
+  `DXStationSentDXOrNothing` where the sponsor takes no prefix, as Virginia does.
+  Do not write
   `aCtx.HisQTH` for a DX station (it is empty: a blank column) or
   `CabrilloReceivedRSTDomesticQTHOrDXQTH` (it writes over what was typed).
   The rows below that name those helpers describe parties before this change.
@@ -1451,10 +1460,10 @@ in the log; changing a point value leaves `export-d12-corpus.sh` green.
 | change | seen by |
 |---|---|
 | per-QSO scoring | `test-contest-factory.sh` over its 13 logs (rescored, diffed against frozen output); the contest matrix for every contest |
-| Cabrillo/ADIF exchange columns | the golden corpus (13 logs); the matrix for every contest |
+| Cabrillo/ADIF exchange columns | the golden corpus (13 logs) and your own export unit tests. **The matrix does not see them** (issue 477); its ADIF reaches the ADIF validator only |
 | Cabrillo header | only `CLAIMED-SCORE:` in the corpus; the matrix's `totals` |
 | exchange parsing and refusals | the matrix's `parse` section; your unit tests. **Whether a refusal's message reaches the screen: no gate** -- `docs/BENCH_QUEUE.md` |
-| set-up, scoring, export, import, totals of **every** contest | the contest matrix |
+| set-up, scoring, import, parse, totals of **every** contest | the contest matrix |
 | whether any of it is RIGHT | **your unit tests, and nothing else** |
 
 ### The contest matrix
@@ -1463,9 +1472,10 @@ in the log; changing a point value leaves `export-d12-corpus.sh` green.
 `tr4w/test/contest-matrix/`. For every contest `/MATRIXLIST` names, at four
 stations (`us` K0AAA/KS, `us-host` for a contest with a host state, `ve`
 VE3AAA/ON, `dx` DL1AAA), it records: `identity`; `setup` (every value set-up
-writes); `scoring` of synthetic QSOs; `export.adif` / `export.cabrillo` through
-the real exporters; `import` of those records and of synthetic foreign-logger
-ones; `parse` of typed exchanges through `ParametersOkay`; `keys` (more QSOs and
+writes); `scoring` of synthetic QSOs; `import` of the records the real ADIF
+exporter wrote and of synthetic foreign-logger ones (the exporters' own text is
+NOT in the record since issue 477: the ADIF goes to `<record>.adi`, read only by
+the ADIF validator); `parse` of typed exchanges through `ParametersOkay`; `keys` (more QSOs and
 exchanges, scored and parsed but not logged); `totals` after a rescore and reload; and
 `initialexchange` with the matrix's OWN `MATRIX-TRMASTER.DTA`, never the
 shipped one. The QSOs are stamped 12:xx UTC, so the run does not depend on the

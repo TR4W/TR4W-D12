@@ -103,10 +103,14 @@ type
     function WinReadTimeout(var aBuffer; aCount: integer): integer;
     function WinWrite(const aBuffer; aCount: integer): integer;
     {$ENDIF}
-    function GetIsOpen: Boolean;
     procedure CheckHandle;
     function DeviceName: string;
     class function OpenFailed(AHandle: TSerialHandle): Boolean; static;
+  protected
+    (* VIRTUAL FOR THE TEST SEAM SetDTR AND SetRTS HAVE (issue 546): a recording
+      port that is never opened must be able to answer that it is, because the
+      CPU keyer refuses a message for a radio whose port is not open. *)
+    function GetIsOpen: Boolean; virtual;
   public
     constructor Create(const APortName: string);
     destructor Destroy; override;
@@ -171,6 +175,11 @@ type
       code units as if they were wire bytes. *)
     procedure WriteBytes(const Data: TBytes);
     function ReadBytes(MaxLen: Integer): TBytes;
+    (* WHAT THE DRIVER SAYS OF THE LINK, for the log when a device stops
+      answering: bytes not sent yet, bytes not read, line errors, what holds the
+      transmitter, and the lines. ClearCommError is called here because nothing in
+      tr4wserial or the RTL answers the first four. '' off Windows. *)
+    function DriverState: string;
 
     property PortName: string read FPortName;
     property IsOpen: Boolean read GetIsOpen;
@@ -646,6 +655,36 @@ begin
       raise ESerialError.CreateFmt('Short write on %s (%d byte(s))',
                                    [FPortName, Length(Data)]);
       end;
+end;
+
+function TSerialPort.DriverState: string;
+{$IFDEF WINDOWS}
+var
+   errors: DWORD;
+   stat:   TComStat;
+{$ENDIF}
+begin
+   Result := '';
+   {$IFDEF WINDOWS}
+   if not IsOpen then
+      begin
+      Result := 'not open';
+      Exit;
+      end;
+   stat := Default(TComStat);
+   errors := 0;
+   if not ClearCommError(FHandle, errors, @stat) then
+      begin
+      Result := UnicodeFormat('no answer from the driver (error %d)', [GetLastError]);
+      Exit;
+      end;
+   Result := UnicodeFormat('%d byte(s) not sent, %d not read, line errors $%x, ' +
+                           'holds $%x, CTS=%s DSR=%s, port flags $%x',
+                           [stat.cbOutQue, stat.cbInQue, errors, stat.flag0,
+                            BoolToStr(SerGetCTS(FHandle), True),
+                            BoolToStr(SerGetDSR(FHandle), True),
+                            SerSaveState(FHandle).Flags]);
+   {$ENDIF}
 end;
 
 function TSerialPort.ReadBytes(MaxLen: Integer): TBytes;

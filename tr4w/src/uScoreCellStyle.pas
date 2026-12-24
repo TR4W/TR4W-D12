@@ -48,7 +48,17 @@ interface
   colour's value is an index with the high bit set, not a colour. *)
 function FlatRuleRGB(const aBackRGB, aTextRGB: longint): longint;
 
+(* aBackRGB moved aPercent of the way toward aTextRGB. *)
+function BlendRGB(const aBackRGB, aTextRGB: longint; const aPercent: integer): longint;
+
+(* THE TEXT OF A DISABLED CONTROL DRAWN DARK (issue 408): the control's own text
+  moved toward its background, as far as QUIET_TEXT_PERCENT and never so far
+  that it stops reading (MIN_TEXT_CONTRAST). The system's gray text does not
+  read on a dark window. Resolved RGB, as above. *)
+function QuietTextRGB(const aBackRGB, aTextRGB: longint): longint;
+
 const
+   QUIET_TEXT_PERCENT = 45;
    FLAT_RULE_START_PERCENT = 20;
    FLAT_RULE_STEP_PERCENT = 5;
    FLAT_RULE_MAX_PERCENT = 50;
@@ -60,7 +70,7 @@ const
 implementation
 
 uses
-   uRemMultWorkState;   (* ContrastRatio: one copy of the WCAG arithmetic *)
+   uRemMultWorkState;   (* ContrastRatio, MIN_TEXT_CONTRAST: one copy of the WCAG arithmetic *)
 
 function BlendChannel(const aBack, aText, aPercent: integer): integer;
 begin
@@ -97,6 +107,20 @@ begin
       begin
       percent := percent + FLAT_RULE_STEP_PERCENT;
       Result := BlendRGB(back, text, percent);
+      end;
+end;
+
+function QuietTextRGB(const aBackRGB, aTextRGB: longint): longint;
+var
+   percent: integer;
+begin
+   percent := QUIET_TEXT_PERCENT;
+   Result := BlendRGB(aTextRGB and $FFFFFF, aBackRGB and $FFFFFF, percent);
+   while (ContrastRatio(Result, aBackRGB and $FFFFFF) < MIN_TEXT_CONTRAST) and
+         (percent > 0) do
+      begin
+      percent := percent - FLAT_RULE_STEP_PERCENT;
+      Result := BlendRGB(aTextRGB and $FFFFFF, aBackRGB and $FFFFFF, percent);
       end;
 end;
 

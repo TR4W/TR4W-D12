@@ -394,6 +394,26 @@ type
         the rule refuses. See CATPTTAllowed. *)
       CATPTTKeyed: boolean;
 
+      (* WHAT RAISED PTT IS WHAT DROPS IT (issue 547). The line and the port
+        object PTT went up on, written by DrivePTTLine and by nothing else;
+        cklNone when no PTT line is up. Dropping it uses THESE, not the
+        settings, which may have changed since. The port is never dereferenced
+        after it is freed: ReleaseHeldLinesOn is called before. *)
+      PTTHeldLine: TCWKeyingLine;
+      PTTHeldPort: TSerialPort;
+      (* MainUnit.PTTOn raised PTT here by a CAT TX, so PTTOff owes the RX. Not
+        CATPTTKeyed, which a TCI client's or WSJT-X's TX sets as well. *)
+      PTTHeldByCAT: boolean;
+      (* MainUnit.PTTOn was for this radio and PTTOff has not been since: PTTOff
+        looks here too when another radio is active by then. *)
+      PTTRaisedHere: boolean;
+
+      (* THE SAME FOR THE KEY: the line and port the key went down on, and the
+        level that puts it up again. Written by KeyCWLine / ReleaseCWLine. *)
+      CWHeldLine: TCWKeyingLine;
+      CWHeldPort: TSerialPort;
+      CWHeldUpLevel: boolean;
+
       tr4w_keyer_rts_state: tr4w_RTSDTRType; //keyer RTS
       tr4w_keyer_DTR_state: tr4w_RTSDTRType; //keyer DTR
       tr4w_cat_rts_state:   tr4w_RTSDTRType; //CAT RTS
@@ -832,21 +852,52 @@ procedure VFOBumpUp;
 // uRadioYaesuASCII.pas and the FT-817 group.
 
 (* Drive this radio's PTT line. See the body for why it lives here.
-  MainUnit is the only caller. *)
+  ON puts up the line the settings name and remembers it; OFF puts down the one
+  that is remembered, on the port it is up on (issue 547), and with none the
+  one the settings name. Any thread. *)
 function DrivePTTLine(const aRadio: RadioPtr; const aOn: boolean): boolean;
+
+(* KEY DOWN on the line CWKeyingLine names, remembered, and KEY UP on exactly
+  that line, port and level whatever the settings are by then; with no key down
+  the key-up goes to the line the settings name, as it always did. aInverted is
+  the radio's keying invert flag. Any thread. *)
+procedure KeyCWLine(const aRadio: RadioPtr; const aInverted: boolean);
+procedure ReleaseCWLine(const aRadio: RadioPtr; const aInverted: boolean);
+
+(* BEFORE aPort IS FREED OR FORGOTTEN: every key and PTT line held on it goes
+  down, and no record of it is left. nil is nothing. *)
+procedure ReleaseHeldLinesOn(const aPort: TSerialPort);
 
 (* PUT aRadio's CW LINE AT aLevel -- the line CWKeyingLine names, on whatever
   port object the radio's keyer holds: its own, or the CAT port it borrowed
   (AttachKeyerToCATPort). False, touching nothing, with no port or no CW
-  line. The ELECTRICAL level: LOGK1EA.DriveCWLine applies SerialInvert before
-  calling. Here, beside DrivePTTLine, so a unit test can drive a recording
+  line. The ELECTRICAL level: LOGK1EA.DriveCWLine applies that radio's invert
+  before calling. Here, beside DrivePTTLine, so a unit test can drive a recording
   port (issue #446); LOGK1EA's implementation is not reachable from one. *)
 function DriveCWLineLevel(const aRadio: RadioPtr; const aLevel: boolean): boolean;
+
+var
+   (* THE RADIO tPTTVIACAT LAST SENT A TX TO -- TXON, or WSJT-X -- so that the
+     RX goes to it after a radio swap. nil when none is outstanding. *)
+   GActiveCATPTTRadio: RadioPtr = nil;
+
+   (* THE RADIO THE CPU KEYER'S MESSAGE IS ON (issue 546) -- the one whose CW
+     line and PTT line it drives, decided once, when the message starts, and
+     kept until the message has ended and its PTT is down. A radio swap, or
+     KeyersSwapped changing, in between does not move the lines.
+
+     WRITTEN BY THE MAIN THREAD, AND ONLY WHILE NO CW THREAD RUNS
+     (LOGK1EA.HoldCPUKeyerRadio); the CW thread only reads it. That is what
+     makes it safe to read without a lock: tCreateThread comes after the write
+     and the next write waits for the thread to have gone. It keeps its value
+     after the message, so that Escape can still put that radio's lines down.
+     nil until the first message. *)
+   CPUKeyerRadio: RadioPtr = nil;
 
 (* THE LEVEL A KEYER LINE RESTS AT, for a line the keyer configures. Pure.
   False for RtsDtr_Nothing (the keyer leaves that line alone, so aLevel is not
   set). ON is high, OFF and PTT are low, and a CW line rests at key-up, which
-  is aInvert -- DriveCWLine asserts `aKeyDown xor SerialInvert`. *)
+  is aInvert -- DriveCWLine asserts the key state xor the radio's invert. *)
 function KeyerLineIdleLevel(const aState: tr4w_RTSDTRType; const aInvert: boolean;
                             out aLevel: boolean): boolean;
 
@@ -3167,15 +3218,6 @@ const
 
 begin
    Result := False;
-   if not Settings.Ptt.ViaCommands then
-      begin
-      logger.debug('**** tPTTVIACAT called but tPTTViaCommand is false');
-      Exit;
-      end;
-   if Settings.Ptt.NoPollDuring then
-      begin
-      Exit;
-      end;
    if aRadio <> nil then
       begin
       // The caller named a radio.  Use it.
@@ -3188,6 +3230,22 @@ begin
    else
       begin
       rig := @Radio2;
+      end;
+
+   (* AN RX THAT IS OWED GOES, WHATEVER THE SETTINGS SAY NOW (issue 547): both
+     tests stood first and refused it, so a setting changed while the rig was
+     transmitting left it transmitting. *)
+   if PTTOn or (not rig^.CATPTTKeyed) then
+      begin
+      if not Settings.Ptt.ViaCommands then
+         begin
+         logger.debug('**** tPTTVIACAT called but tPTTViaCommand is false');
+         Exit;
+         end;
+      if Settings.Ptt.NoPollDuring then
+         begin
+         Exit;
+         end;
       end;
 
    (* THE MODE RULE, ON AND OFF ALIKE (issue #427): no TX; in CW, so no RX;
@@ -3233,9 +3291,42 @@ end;
 
 // The historic form: whichever radio is ACTIVE.  Correct for anything driven
 // by the operator, because that is what "the radio" means to them.
+//
+// THE RX GOES TO THE RADIO THE TX WENT TO, AS WELL (issue 547).  With a radio
+// swap between TXON and TXOFF, or between WSJT-X's CmdTX and CmdRX, it went to
+// the other radio only and the first one stayed in transmit.
 function tPTTVIACAT(PTTOn: boolean): boolean;
+var
+   rig: RadioPtr;
 begin
-   Result := tPTTVIACATForRadio(nil, PTTOn);
+   if ActiveRadio = RadioOne then
+      begin
+      rig := @Radio1;
+      end
+   else
+      begin
+      rig := @Radio2;
+      end;
+   if (GActiveCATPTTRadio <> nil) and (GActiveCATPTTRadio <> rig) then
+      begin
+      if GActiveCATPTTRadio^.CATPTTKeyed then
+         begin
+         tPTTVIACATForRadio(GActiveCATPTTRadio, False);
+         end;
+      GActiveCATPTTRadio := nil;
+      end;
+   Result := tPTTVIACATForRadio(rig, PTTOn);
+   if Result then
+      begin
+      if PTTOn then
+         begin
+         GActiveCATPTTRadio := rig;
+         end
+      else
+         begin
+         GActiveCATPTTRadio := nil;
+         end;
+      end;
 end;
 
 
@@ -3327,6 +3418,138 @@ end;
 
 
 
+(* WHAT EACH HELD-LINE RECORD AND ITS WRITE STAND UNDER. The CW thread and the
+  main thread both put these lines up and down, and a record that did not match
+  the line would leave it up. Held for one write to the driver. *)
+var
+  GHeldLinesLock: TRTLCriticalSection;
+
+procedure SetKeyerLine(const aPort: TSerialPort; const aLine: TCWKeyingLine;
+                       const aLevel: boolean);
+begin
+  case aLine of
+     cklDTR:
+        begin
+        aPort.SetDTR(aLevel);
+        end;
+     cklRTS:
+        begin
+        aPort.SetRTS(aLevel);
+        end;
+  end;
+end;
+
+(* Under GHeldLinesLock. True when a line was up. THE RECORD GOES FIRST: a port
+  that fails must not be tried for ever. *)
+function DropHeldPTTLine(const aRadio: RadioPtr): boolean;
+var
+  line: TCWKeyingLine;
+  port: TSerialPort;
+begin
+  line := aRadio^.PTTHeldLine;
+  port := aRadio^.PTTHeldPort;
+  Result := (line <> cklNone) and (port <> nil);
+  aRadio^.PTTHeldLine := cklNone;
+  aRadio^.PTTHeldPort := nil;
+  if Result then
+     begin
+     SetKeyerLine(port, line, False);
+     end;
+end;
+
+(* Under GHeldLinesLock, like the one above. *)
+function DropHeldCWLine(const aRadio: RadioPtr): boolean;
+var
+  line: TCWKeyingLine;
+  port: TSerialPort;
+begin
+  line := aRadio^.CWHeldLine;
+  port := aRadio^.CWHeldPort;
+  Result := (line <> cklNone) and (port <> nil);
+  aRadio^.CWHeldLine := cklNone;
+  aRadio^.CWHeldPort := nil;
+  if Result then
+     begin
+     SetKeyerLine(port, line, aRadio^.CWHeldUpLevel);
+     end;
+end;
+
+procedure ReleaseHeldLinesOn(const aPort: TSerialPort);
+
+   procedure OneRadio(const aRadio: RadioPtr);
+   begin
+      if aRadio^.CWHeldPort = aPort then
+         begin
+         DropHeldCWLine(aRadio);
+         end;
+      if aRadio^.PTTHeldPort = aPort then
+         begin
+         DropHeldPTTLine(aRadio);
+         end;
+   end;
+
+begin
+  if aPort = nil then
+     begin
+     Exit;
+     end;
+  EnterCriticalSection(GHeldLinesLock);
+  try
+     OneRadio(@Radio1);
+     OneRadio(@Radio2);
+  finally
+     LeaveCriticalSection(GHeldLinesLock);
+  end;
+end;
+
+procedure KeyCWLine(const aRadio: RadioPtr; const aInverted: boolean);
+var
+  line: TCWKeyingLine;
+  port: TSerialPort;
+begin
+  if (aRadio = nil) or (aRadio^.KeyerPortKind <> pkSerial) then
+     begin
+     Exit;
+     end;
+  EnterCriticalSection(GHeldLinesLock);
+  try
+     port := aRadio^.tKeyerSerialPort;
+     line := CWKeyingLine(aRadio^.tr4w_keyer_DTR_state, aRadio^.tr4w_keyer_rts_state);
+     if (port = nil) or (line = cklNone) then
+        begin
+        Exit;
+        end;
+     if (aRadio^.CWHeldLine <> cklNone) and
+        ((aRadio^.CWHeldLine <> line) or (aRadio^.CWHeldPort <> port)) then
+        begin
+        DropHeldCWLine(aRadio);
+        end;
+     aRadio^.CWHeldLine := line;
+     aRadio^.CWHeldPort := port;
+     aRadio^.CWHeldUpLevel := aInverted;
+     SetKeyerLine(port, line, not aInverted);
+  finally
+     LeaveCriticalSection(GHeldLinesLock);
+  end;
+end;
+
+procedure ReleaseCWLine(const aRadio: RadioPtr; const aInverted: boolean);
+begin
+  if aRadio = nil then
+     begin
+     Exit;
+     end;
+  EnterCriticalSection(GHeldLinesLock);
+  try
+     if (not DropHeldCWLine(aRadio)) and (aRadio^.KeyerPortKind = pkSerial) then
+        begin
+        DriveCWLineLevel(aRadio, aInverted);
+        end;
+  finally
+     LeaveCriticalSection(GHeldLinesLock);
+  end;
+end;
+
 (* DRIVE THE LINE NOMINATED FOR PTT. True when it actually drove one.
 
   IT LIVES HERE, not with the keyer, because everything it reads belongs to the
@@ -3343,38 +3566,62 @@ end;
   first and then let the DTR test overwrite the answer. Almost certainly a
   configuration nobody has -- but it is behaviour, and it is preserved.
 
-  SerialInvert is deliberately NOT consulted: it never was on this path. It is
-  a CW-keying inversion, and PTT does not use it. *)
+  The keying invert flag is deliberately NOT consulted: it never was on this
+  path. It is a CW-keying inversion, and PTT does not use it.
+
+  A LINE THAT IS UP COMES DOWN AS IT WENT UP (issue 547): OFF drops the line and
+  port in PTTHeldLine / PTTHeldPort, and only without one asks the settings. ON
+  after a change of settings drops the old line first, so no line is ever up
+  without a record. *)
 function DrivePTTLine(const aRadio: RadioPtr; const aOn: boolean): boolean;
 var
-  useDTR, useRTS: boolean;
+  line: TCWKeyingLine;
+  port: TSerialPort;
 begin
   Result := False;
-  if (aRadio = nil) or (aRadio^.tKeyerSerialPort = nil) then
+  if aRadio = nil then
      begin
      Exit;
      end;
 
-  useRTS := aRadio^.tr4w_keyer_rts_state = RtsDtr_PTT;
-  useDTR := aRadio^.tr4w_keyer_DTR_state = RtsDtr_PTT;
-  if useDTR then
-     begin
-     useRTS := False;
-     end;
-  if not (useDTR or useRTS) then
-     begin
-     Exit;
-     end;
+  EnterCriticalSection(GHeldLinesLock);
+  try
+     if (not aOn) and DropHeldPTTLine(aRadio) then
+        begin
+        Result := True;
+        Exit;
+        end;
 
-  if useDTR then
-     begin
-     aRadio^.tKeyerSerialPort.SetDTR(aOn);
-     end
-  else
-     begin
-     aRadio^.tKeyerSerialPort.SetRTS(aOn);
-     end;
-  Result := True;
+     port := aRadio^.tKeyerSerialPort;
+     line := cklNone;
+     if aRadio^.tr4w_keyer_DTR_state = RtsDtr_PTT then
+        begin
+        line := cklDTR;
+        end
+     else if aRadio^.tr4w_keyer_rts_state = RtsDtr_PTT then
+        begin
+        line := cklRTS;
+        end;
+     if (port = nil) or (line = cklNone) then
+        begin
+        Exit;
+        end;
+
+     if aOn then
+        begin
+        if (aRadio^.PTTHeldLine <> cklNone) and
+           ((aRadio^.PTTHeldLine <> line) or (aRadio^.PTTHeldPort <> port)) then
+           begin
+           DropHeldPTTLine(aRadio);
+           end;
+        aRadio^.PTTHeldLine := line;
+        aRadio^.PTTHeldPort := port;
+        end;
+     SetKeyerLine(port, line, aOn);
+     Result := True;
+  finally
+     LeaveCriticalSection(GHeldLinesLock);
+  end;
 end;
 
 function DriveCWLineLevel(const aRadio: RadioPtr; const aLevel: boolean): boolean;
@@ -3659,6 +3906,8 @@ begin
       begin
       Exit;
       end;
+   (* The port is still open here: what is up on it goes down. *)
+   ReleaseHeldLinesOn(lentPort);
    if Radio1.tKeyerSerialPort = lentPort then
       begin
       Radio1.tKeyerSerialPort := nil;
@@ -3682,6 +3931,7 @@ begin
 end;
 
 initialization
+   InitCriticalSection(GHeldLinesLock);
    InitRadios;
 
 finalization

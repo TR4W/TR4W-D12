@@ -143,7 +143,7 @@ uses
    PostUnit,             (* Contest -- the open contest *)
    Forms,                (* Application.CancelHint *)
    utils_text,           (* LclText *)
-   uSpots,              (* BandMapRoleColor, bmcSpecialCall *)
+   uSpots,              (* BandMapDrawnColor, bmcSpecialCall *)
    MainUnit;             (* logger *)
 
 function SpecialStarWidth(aHeight: integer): integer;
@@ -183,7 +183,7 @@ var
    shown: RawByteString;
 begin
    height := aField.Bottom - aField.Top;
-   fill := ColorToRGB(tr4wColorsArray[BandMapRoleColor(bmcSpecialCall)]);
+   fill := ColorToRGB(BandMapDrawnColor(bmcSpecialCall));
    if FillWantsWhiteText(fill) then
       begin
       ink := clWhite;

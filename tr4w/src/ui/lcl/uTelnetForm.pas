@@ -171,6 +171,7 @@ type
       procedure ApplyRowHeight(const aHeight: integer);
       procedure ConsoleMeasureItem(Control: TWinControl; Index: Integer;
                                    var AHeight: Integer);
+      procedure ApplyDrawnColors(Sender: TObject);
    public
       destructor Destroy; override;
    end;
@@ -328,7 +329,9 @@ implementation
 uses
    VC,                { tw_TELNETWINDOW_INDEX, tr4wColorsArray }
    uTR4WStrings,      { TC_CONFIGURE_ELLIPSIS, TC_NODXCLUSTERSDEFINED }
-   uSpots,            { WorkedMultColor -- the band map's colour for a backup }
+   uSpots,            { WorkedMultTextOn -- the band map's colour for a backup }
+   uDrawingDark,      (* WatchDrawingDark *)
+   uDrawnColors,      (* RoleColor, DrawnTextPair -- light or dark, issue 408 *)
    uAppStrings,       { SSpecialCallMenuAdd and its siblings }
    uDXSpotParse,      { SpotLineCallSpan }
    uSpecialCallStatus, { PaintSpecialCall }
@@ -551,6 +554,17 @@ begin
    AddGlyph('freeze',     btnFreeze);
    AddGlyph('clear',      btnClear);
    AddGlyph('commands',   btnCommands);
+
+   WatchDrawingDark(Self, ApplyDrawnColors);
+end;
+
+(* The console's window color and the hint, light or dark; a line's own color is
+  asked for as it is drawn. *)
+procedure TfrmTelnet.ApplyDrawnColors(Sender: TObject);
+begin
+   lstConsole.Color         := RoleColor(crWindow);
+   lblNoClusters.Font.Color := RoleColor(crErrorText);
+   lstConsole.Invalidate;
 end;
 
 procedure TfrmTelnet.HandleClose(Sender: TObject; var CloseAction: TCloseAction);
@@ -965,6 +979,7 @@ var
    before: RawByteString;
    x, spanStart, spanLength, blanks, height, callRight: integer;
    savedInk: TColor;
+   back, ink: TColor;
 begin
    if (Index < 0) or (Index >= lstConsole.Items.Count) then
       begin
@@ -974,24 +989,21 @@ begin
    cv := lstConsole.Canvas;
    kind := KindOfRow(Index);
 
-   if kind = tstAlert then
-      begin
-      cv.Brush.Color := tr4wColorsArray[trYellow];
-      end
-   else
-      begin
-      cv.Brush.Color := lstConsole.Color;
-      end;
-   cv.FillRect(ARect);
-
    if kind = tstReceivedWorkedMult then
       begin
-      cv.Font.Color := tr4wColorsArray[WorkedMultColor];
+      WorkedMultTextOn(lstConsole.Color, back, ink);
+      end
+   else if kind = tstAlert then
+      begin
+      DrawnTextPair(DrawnFill(trYellow), TelnetStringColor[kind], True, back, ink);
       end
    else
       begin
-      cv.Font.Color := tr4wColorsArray[TelnetStringColor[kind]];
+      DrawnTextPair(lstConsole.Color, TelnetStringColor[kind], True, back, ink);
       end;
+   cv.Brush.Color := back;
+   cv.FillRect(ARect);
+   cv.Font.Color := ink;
    cv.Brush.Style := bsClear;
    x := ARect.Left + 5;
    line := '';

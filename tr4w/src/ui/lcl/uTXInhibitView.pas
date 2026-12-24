@@ -26,8 +26,10 @@ http://www.gnu.org/licenses/gpl-3.0.txt
 
   WHAT THE OPERATOR SEES IN ADDITION, for one key-up on such a radio:
 
-    * the PTT indicator says INH on the alert colour (uStateBridge.ApplyPTT and
-      MainUnit.PTTIndicatorBack, driven by RadioState.TXInhibitAlert);
+    * the PTT indicator says INH on that radio's color, red for radio 1 and
+      yellow for radio 2 (uStateBridge.ApplyPTT and MainUnit.PTTIndicatorBack,
+      from RadioState.KeyedRadio); the radio's own window has it on the alert
+      color;
     * the keyed radio's status panel says "TX INHIBITED: <reason>";
     * one Warn line in tr4w.log, and an optional beep (PTT TX INHIBIT BEEP);
     * NEVER a modal dialog -- one in a pileup is worse than the problem.
@@ -80,6 +82,7 @@ interface
 
 uses
    LogRadio,           (* RadioPtr *)
+   uRadioPanelState,   (* TRadioPanelTransmit *)
    uTXInhibitAlert;
 
 (* TRIGGER 1: TR4W is keying rig.  Any thread; on the main thread the warning is
@@ -89,9 +92,9 @@ procedure NoteTransmitStarting(rig: RadioPtr);
 (* TR4W has dropped PTT on rig.  Any thread. *)
 procedure NoteTransmitEnded(rig: RadioPtr);
 
-(* The other radio is now the active one: the indicator follows it.  Never
-  raises. *)
-procedure NoteActiveRadioChanged;
+(* A radio's PTT state changed, or the other radio is now the active one.  Any
+  thread.  Never raises. *)
+procedure NoteTransmitChanged;
 
 (* THE REVIEW: both radios' settled status, plus whatever TR4W did since the
   last review, applied and presented.  MAIN THREAD -- it is the mtTXInhibitAlert
@@ -100,6 +103,10 @@ procedure ReviewTXInhibit;
 
 (* The alert for rig's slot, for a test to ask.  Never nil. *)
 function TXInhibitAlertOf(rig: RadioPtr): TTXInhibitAlert;
+
+(* WHAT THE RADIO WINDOW'S TRANSMIT BOX SHOWS FOR rig (issue 549), active or not,
+  asked of the radio and of what TR4W holds at this moment. Main thread. *)
+function RadioTransmitShown(rig: RadioPtr): TRadioPanelTransmit;
 
 (* TEST ONLY: while True, every review raises -- the way a test proves that a
   fault here never reaches PTTOn or AddStringToBuffer.  Never set in the
@@ -121,10 +128,11 @@ uses
    uCrashLog,          (* OnMainThread *)
    uMainThreadWork,    (* RequestMainThreadJob, RegisterMainThreadJob *)
    uPanelUpdate,       (* PostStatusText / CurrentStatusText *)
-   uRadioState,        (* TXInhibitAlert -- what the PTT indicator paints from *)
+   uRadioState,        (* KeyedRadio -- what the PTT indicator paints from *)
    uSettingsModel,     (* Settings.Ptt.TxInhibitBeep *)
+   uRadioPanelForm,    (* RadioPanelsSyncTransmit *)
    LogK1EA,            (* DoABeep *)
-   MainUnit;           (* logger *)
+   MainUnit;           (* logger, PTTIsHeldOn *)
 
 const
    (* HOW LONG A KEY-UP TR4W STARTED WAITS FOR THE RADIO TO SAY IT TRANSMITS.
@@ -156,8 +164,6 @@ var
      failure); the clear asks the panel's cache whether this text is still the
      one showing before it writes ''. *)
    GPosted: array[TRadioSlot] of string;
-   (* What the last review heard from each radio, a down link read as no. *)
-   GInhibited: array[TRadioSlot] of boolean;
    GWaitTimer: TTimer = nil;
    GWaiter: TTXInhibitWaiter = nil;
 
@@ -181,6 +187,18 @@ end;
 function TXInhibitAlertOf(rig: RadioPtr): TTXInhibitAlert;
 begin
    Result := GAlerts[SlotOf(rig)];
+end;
+
+function RadioTransmitShown(rig: RadioPtr): TRadioPanelTransmit;
+var
+   linkUp: boolean;
+   reason: string;
+begin
+   linkUp := not rig^.RadioDisconnected;      (* not across a down link *)
+   Result := RadioPanelTransmit((linkUp and ReadRadioStatus(rig).TXOn) or
+                                   PTTIsHeldOn(rig),
+                                linkUp and RadioTXInhibited(rig, reason),
+                                TXInhibitAlertOf(rig).Showing);
 end;
 
 (* PRESENT ONE SLOT: the once-per-key-up warning, and the status panel. *)
@@ -265,14 +283,35 @@ begin
 end;
 
 procedure PublishIndicator;
+var
+   active: integer;
+   shown: array[1..2] of TRadioPanelTransmit;
+   keyed: integer;
+   told: integer;
 begin
    if RadioState <> nil then
       begin
-      RadioState.TXInhibited := (ActiveRadioPtr <> nil) and
-                                GInhibited[SlotOf(ActiveRadioPtr)];
-      RadioState.TXInhibitAlert := GAlerts[stoRadio1].Showing or
-                                   GAlerts[stoRadio2].Showing;
+      active := 1;
+      if ActiveRadioPtr = @Radio2 then
+         begin
+         active := 2;
+         end;
+      shown[1] := RadioTransmitShown(@Radio1);
+      shown[2] := RadioTransmitShown(@Radio2);
+      (* tPTTStatus as well: it is all there is for a WinKeyer that keys without
+        TR4W's PTT. *)
+      keyed := KeyedRadioShown(active,
+                  PanelTransmitIsKeyed(shown[1]) or (Radio1.tPTTStatus = PTT_ON),
+                  PanelTransmitIsKeyed(shown[2]) or (Radio2.tPTTStatus = PTT_ON));
+      told := keyed;
+      if told = 0 then
+         begin
+         told := active;
+         end;
+      RadioState.TXInhibited := shown[told] in [rptInhibited, rptInhibitedKeyed];
+      RadioState.KeyedRadio := keyed;
       end;
+   RadioPanelsSyncTransmit;
 end;
 
 procedure ReviewTXInhibit;
@@ -302,7 +341,6 @@ begin
       linkUp := not rig^.RadioDisconnected;
       inhibited := linkUp and RadioTXInhibited(rig, reason);
       radioTX := linkUp and ReadRadioStatus(rig).TXOn;
-      GInhibited[slot] := inhibited;
 
       alert.BeepEnabled := Settings.Ptt.TxInhibitBeep;
       alert.RadioReport(radioTX, inhibited, reason);
@@ -411,14 +449,14 @@ begin
    end;
 end;
 
-procedure NoteActiveRadioChanged;
+procedure NoteTransmitChanged;
 begin
    try
       RequestReview;
    except
       on E: Exception do
          begin
-         ReportFault('the active-radio review', E);
+         ReportFault('the transmit review', E);
          end;
    end;
 end;
@@ -434,7 +472,6 @@ begin
       GKeyPending[slot] := 0;
       GUnkeyPending[slot] := 0;
       GKeyUpNoted[slot] := 0;
-      GInhibited[slot] := False;
       PresentSlot(slot);
       end;
    PublishIndicator;

@@ -72,6 +72,10 @@ begin
          begin
          Result := SSelfSpotNotAllowed;
          end;
+      ssvCategoryDoesNotAllow:
+         begin
+         Result := SSelfSpotNotInCategory;
+         end;
       ssvSearchAndPounce:
          begin
          Result := SSelfSpotSearchAndPounce;
@@ -127,6 +131,9 @@ begin
    aMinutes := SelfSpotEffectiveMinutes(Settings.Cluster.SelfSpotInterval, minimum);
    Result := SelfSpotVerdictFor(aTrigger,
                                 ContestAllowsSelfSpotting(rules),
+                                ContestAllowsSelfSpottingIn(rules,
+                                   Settings.Contest.CategoryAssisted,
+                                   Settings.Contest.CategoryOperator),
                                 minimum,
                                 Settings.Cluster.SelfSpotInterval,
                                 OpMode = SearchAndPounceOpMode,

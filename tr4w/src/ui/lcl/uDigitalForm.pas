@@ -158,6 +158,7 @@ implementation
 uses
    SysUtils, Math, LCLType,
    VC,                 (* tw_DIGITALWINDOW_INDEX, CallString *)
+   uDrawnColors,       (* DrawnElement, DrawnInk -- light or dark, issue 408 *)
    MainUnit,           (* CloseTR4WWindow, FrmSetFocus *)
    LogWind,            (* ActiveBand, ActiveMode *)
    LogEdit,            (* VisibleLog *)
@@ -757,7 +758,7 @@ begin
                begin
                if token.CallClass = dccNone then
                   begin
-                  cnv.Font.Color := clHighlight;
+                  cnv.Font.Color := DrawnInk(trHighlight);
                   end
                else
                   begin
@@ -888,8 +889,7 @@ begin
       begin
       element := mweNewMultStatus;
       end;
-   aBack := tr4wColorsArray[TWindows[element].mweBackG];
-   aFore := tr4wColorsArray[TWindows[element].mweColor];
+   DrawnElement(element, aBack, aFore);
 end;
 
 function TfrmDigital.RowHeight: integer;

@@ -404,6 +404,8 @@ multipliers, CTY.DAT, band lookup and CRC32.
   (POTA: design Q6; ARRL 160: its scoring needs the domestic-country list), and
   it is deleted when each gains a class. The contest matrix has an `== import`
   section (design 8.2f): a change to import shows there for every contest.
+  It holds NO export text (issue 477): a change to a contest's Cabrillo or ADIF
+  lines shows in its own unit tests and the corpus, never in the matrix.
 - **THE CABRILLO HEADER'S CONTEST LINES AND THE MODE COLUMN ARE THE
   CONTEST'S TOO (M9a, 2026-10-02).** PostUnit asks `CabrilloContestName`
   (General QSO's title), `RequiresCabrilloLocation` (ARRL 10, Winter Field

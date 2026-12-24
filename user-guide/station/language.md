@@ -29,12 +29,12 @@ The program carries language catalogues in its resources, so routine language se
 
 An override can therefore explain why two installations of the same build show different wording. Include any override and the selected language when reporting a translation problem.
 
-## Unreviewed translations in this preview
+## Unreviewed translations in the default build
 
 !!! note "Current testing policy differs from the older translator guide"
     The current resource build includes unreviewed/fuzzy entries for testing by default. It removes their fuzzy markers from the embedded copy so the runtime loader will display them; source `.po` files retain those review markers. The build option `Make-LanguageRes.ps1 -ReviewedOnly` excludes fuzzy entries.
 
-Consequently, text appearing in this preview is not proof that a translator has approved it. Older documentation saying that unreviewed strings can never appear is out of date for this snapshot. Missing translations can leave English visible alongside translated text.
+Consequently, translated text appearing in the program is not proof that a translator has approved it. Older documentation saying that unreviewed strings can never appear is out of date for the default build. Missing translations can leave English visible alongside translated text.
 
 ## Help improve a translation
 

@@ -1053,6 +1053,10 @@ resourcestring
      2026-11-27).  %s is the prefix expected of the call. *)
    SExchangeDXSendsPrefix = 'A DX station sends its country prefix: %s';
 
+   (* The California QSO Party (issue 481): the sponsor's DX stations send DX,
+     and a prefix or nothing is taken as DX.  %s is the word as typed. *)
+   SExchangeDXSendsDXOrPrefix = 'A DX station sends DX or its country prefix, not %s';
+
    (* AN EXCHANGE WITH NO UTC TIME AT ITS END -- the BARTG HF RTTY Contest
      (2026-12-14): "A full four figure UTC (GMT) time must be sent as part
      of the exchange", after the RST and the serial. *)
@@ -1227,6 +1231,19 @@ resourcestring
       'Shown as %0:s uses them: this contest states its own value for some ' +
       'of these. Station defaults: %1:s.';
    SStationContestNoteItem = '%0:s %1:s';
+   (* AFTER A SAVE THAT CHANGED THE STATION while a contest log is open whose
+     contest would now choose another exchange (issue 535, uOpenLogExchange).
+     %0:s the names of the values changed (RC_CALLSIGN, the two below,
+     StationFactCaption) joined by ', '; %1:s the contest's name. File >
+     Open Log does nothing for the log that is open, so it is not offered. *)
+   SOpenLogKeepsExchange =
+      'You changed: %0:s.' + sLineBreak + sLineBreak +
+      'The open log (%1:s) still uses its original exchange. To use the ' +
+      'new one, close TR4W and start it again with this log.' + sLineBreak +
+      sLineBreak +
+      'Contacts already logged do not change.';
+   SStationCountry = 'Country';
+   SStationContinent = 'Continent';
    SStationCorrectLine = '%0:s: %1:d QSO(s) sent %2:s, now %3:s';
    SStationCorrectBody =
       'QSOs already logged in this contest sent the old values:' + sLineBreak +
@@ -1373,6 +1390,14 @@ resourcestring
    SParkStateRefused =
       '%s is not a US state or a Canadian province. Enter its two-letter code, ' +
       'e.g. GA or ON.';
+   (* THE PARKS OF A LOG ALREADY OPEN (uParkPickerForm, issue 524): the window's
+     title, the line above its buttons, and the hint of the "..." button that
+     opens it from Tools > This contest's values. *)
+   SParkPickerTitle = 'Parks of this log';
+   SParkPickerNewContactsOnly =
+      'New contacts only. Contacts already logged keep the parks they were ' +
+      'logged with.';
+   SParkPickerOpenHint = 'Choose the parks and the state from the park list';
    (* ASKED ONCE, of an activator with no park list. *)
    SParkListOffer =
       'TR4W has no list of the POTA parks. With it you can search for a park ' +
@@ -1736,6 +1761,12 @@ resourcestring
      captions of that cell (WK3 v31, CAT, YCCC, DTR, RTS) are protocol and
      signal names and are not translated. *)
    SCWMethodNone = 'CW: none';
+
+   (* A CW MESSAGE FOR THE INACTIVE RADIO THAT CANNOT BE KEYED THERE (issue 546):
+     no open keyer port with DTR or RTS set to CW, or the two radios are keyed
+     in different ways. Nothing was sent on either radio. %s is the radio's
+     name. ON THE NOTICE LINE, so keep it short. *)
+   SCWNotSentRadioCannotBeKeyed = 'CW not sent: %s cannot be keyed';
 
    (* ------------------------------------ Preferences, Online scoring - *)
 
@@ -2147,7 +2178,7 @@ resourcestring
    (* THE RADIO PANEL'S ACTIVE-RADIO LABEL (uRadioPanelForm, 2026-11-22): shown
      on the ACTIVE radio's panel only, beside its cyan tint -- the station's
      choice of radio, never the rig's VFO A/B. One row the panel's full width
-     (185 px at the smallest size), so a longer word fits; keep it one word.
+     (95 px at the smallest size), so a longer word fits; keep it one word.
      The second string is the name the label gives assistive technology
      (AccessibleName). *)
    SRadioPanelActive = 'Active';
@@ -2631,6 +2662,17 @@ resourcestring
       not know: the word is skipped and nothing of it is sent. %0:s is the
       word, without its braces. *)
    SMessageUnknownWordSkipped = 'The message names {%0:s}, which TR4W does not know. It was skipped and not sent.';
+   (* {INACTIVE} or {INACTIVE_SWAP} after some text (issue 545): in a box when
+      the message is saved, which is refused, and on the status line when such
+      a message is sent, where the word is skipped. %0:s is the word, without
+      its braces. *)
+   SMessageRadioWordNotFirst =
+      '{%0:s} chooses the radio for the whole message, so it must be at the start, before any text.';
+   (* On the status line when a message for the inactive radio is not sent
+      because two radio mode is off. The end is the way to the setting, as in
+      the Alt-R notice (TC_ALTRCOMMANDDISABLED). *)
+   SMessageNeedsTwoRadioMode =
+      'Message not sent: the inactive radio needs two radio mode: Preferences > Operating > Two Radio Mode';
    (* $ (a greeting and the name) and % (the name) in a CW message send the
       other station's name only when Say Hi is on (Preferences). Shown in a
       box when a message holding one is SAVED while Say Hi is off; the message
@@ -2894,8 +2936,8 @@ resourcestring
    SWizContinent         = 'Continent:';
    SWizPostal            = 'Postal code:';
    (* On the wizard's station page, whether or not a lookup was made. *)
-   SWizLookupCredit      = 'Online lookup provided by hamdb.org';
-   SWizCallbookFilled    = 'Some details were filled in from the callbook (hamdb.org). Please check them.';
+   SWizLookupCredit      = 'Online lookup provided by HamDB.org';
+   SWizCallbookFilled    = 'Some details were filled in from the callbook (HamDB.org). Please check them.';
    SWizCallRequired      ='Enter your callsign to continue.';
    (* %s is the callsign as typed.  Queried, never refused: special-event and
      unusual calls are real (the Preferences Station page asks the same). *)
@@ -3113,6 +3155,13 @@ resourcestring
       spots by the beam heading (issue 82). *)
    SBandMapCenterOnRadio  = 'Center on radio frequency';
    SBandMapSortByBeam     = 'Sort by beam heading';
+   (* THE BAND MAP'S TWO INACTIVE-RADIO ITEMS (issue 544). The first tunes the
+      inactive radio to the spot under the pointer, once, and names its call
+      (%s); with no usable spot it has no call to name. The second is the switch
+      QSY INACTIVE RADIO, which decides what a double-click tunes. *)
+   SBandMapTuneInactive       = 'Tune inactive radio to %s';
+   SBandMapTuneInactiveNoSpot = 'Tune inactive radio to the selected spot';
+   SBandMapDoubleClickInactive = 'Double-click tunes the inactive radio';
    (* THE TEXT SIZE SUBMENU on the same menu: BAND MAP SIZE stepped up or
       down, or put back to its default. *)
    SBandMapTextSize       = 'Text size';
@@ -3141,6 +3190,7 @@ resourcestring
    SMenuSelfSpot              = 'Self-spot';
    SSelfSpotSent              = 'Self-spot sent: %0:s on %1:s.';
    SSelfSpotNotAllowed        = 'Self-spot refused: this contest''s rules do not allow spotting yourself. Nothing sent.';
+   SSelfSpotNotInCategory     = 'Self-spot refused: this contest allows it only for assisted and multi-operator entries, and this log''s category is neither. Nothing sent.';
    SSelfSpotSearchAndPounce   = 'Self-spot refused: not in Search & Pounce mode. Nothing sent.';
    SSelfSpotNoCall            = 'Self-spot refused: there is no station call set. Nothing sent.';
    SSelfSpotNoFrequency       = 'Self-spot refused: the radio has not reported a frequency. Nothing sent.';
@@ -3151,6 +3201,15 @@ resourcestring
    (* PASSING THE MIC (issue 508): Control -> Swap operator logs in the
      operator who was logged in before the current one. *)
    SMenuSwapOperator          = 'Swap operator';
+
+   (* A clicked spot that would put both radios on one band. %0 the radio the
+     click tunes, %1 the band ('40 m'), %2 the radio that is there. *)
+   SInBandLockoutRefused      =
+      'Not tuned: radio %0:d would move to %1:s, where radio %2:d is. In Band Lockout is on.';
+
+   (* The keyer editor's choices for the WinKeyer key port wired to a radio. *)
+   SWinKeyerPortNumber        = 'Port %d';
+   SWinKeyerNotResponding     = 'The WinKeyer is not responding. The CW may not have been sent.';
 
    (* THE STANDING POTA REMINDER (issue 507): shown on the main window, in a
      contest that offers the park tools, for as long as it is open. Ctrl-T is
@@ -3361,6 +3420,41 @@ resourcestring
    SSearchListNoneFree        = 'No match. You can type your own.';
    (* A park typed in the exchange, or pointed at (issue 515). *)
    SParkNotInParkList         = '%s is not in the park list.';
+   (* Preferences > Colors (issue 408). SColorsFunctionKeysMiddle is the row of
+     the keys F5 to F8; the row of the others is RC_FKEYS, "Function keys".
+     SColorsInDark heads a second sample column, on macOS and Linux (NY4I's
+     wording): the same colors as they look with the window's dark mode on. *)
+   SColorsFunctionKeysMiddle  = 'Function keys F5 to F8';
+   SColorsInDark              = 'In Dark (macOS/Linux)';
+
+   (* A radio's server accepted the connection and closed it with a reason
+     (issue 539). The first is the radio's status panel, a bounded condition;
+     the second is the notice, "<radio>: " in front, and %s is the server's own
+     text, as sent. *)
+   SRadioLinkClosedByServer    = 'Closed by server';
+   SRadioLinkClosedByServerWhy = 'the server closed the connection: %s';
+
+   (* THE TOOLTIPS OF THE MAIN WINDOW'S BOXES, and the radio window's TX box
+     (issue 549). The boxes not named here use a string that was there already:
+     see TTR4WMainForm.SetElementHints. *)
+   SHintTransmit               =
+      'Red: radio 1 is keyed. Yellow: radio 2 is keyed. INH: that radio is set not to transmit.';
+   SHintRadioTransmit          = 'Red: this radio transmits. INH: it is set not to transmit.';
+   SHintCWMethod               = 'How CW is keyed';
+   SHintCurrentOperator        = 'Current Operator - Click to change';
+   SHintSentExchange           = 'The exchange you send to the other station';
+   SHintComputerID             = 'Computer ID';
+   SHintWSJTX                  = 'Green: WSJT-X is connected. Red: TR4W hears nothing from WSJT-X.';
+   SHintCQQSOs                 = 'QSOs made in CQ mode';
+   SHintSPQSOs                 = 'QSOs made in search and pounce mode';
+   SHintRate                   = 'Rate over the last 10 minutes';
+   SHintSinceFirstEntry        = 'Time since your first entry';
+   SHintSinceLastQSO           = 'Time since the last QSO';
+   SHintLocalTime              = 'Local time at the station you are working';
+   SHintQSOsWithStation        = 'QSOs with this station';
+   SHintMaster                 = 'The call is in the Super Check Partial file';
+   SHintNewMult                = 'A new multiplier';
+   SHintWorkedBefore           = 'Worked before: a dupe';
 
 implementation
 

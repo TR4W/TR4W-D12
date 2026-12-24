@@ -81,6 +81,7 @@ type
       FWS:            TWebSocketClient;
       FRxBuffer:      string;      // partial command remainder between frames
       FReady:         boolean;     // server sent `ready;`
+      FHeardServer:   boolean;     // the server has sent anything on this link
       FCWBuffer:      string;      // text accumulated by BufferCW
       FModulations:   TStringList; // what THIS server said it supports
       // Driver-local liveness clock.  The base's FLastValidResponse is
@@ -115,6 +116,10 @@ type
       // WebSocket callbacks (raised on the WS reader thread).
       procedure WSText(const Text: string);
       procedure WSDisconnected;
+      // The server's close frame, with the code and text it carried.
+      procedure WSPeerClose(Code: integer; const Text: string);
+      // First command heard on this link: says "connected" once.
+      procedure NoteServerTalking;
       // Any frame at all, a PONG included (reader thread): the server is alive.
       procedure WSFrameHeard;
       // Declares the silence limit and restarts the silence clock.  Connect
@@ -344,6 +349,7 @@ begin
    FWS := TWebSocketClient.Create;
    FWS.OnTextMessage  := WSText;
    FWS.OnDisconnected := WSDisconnected;
+   FWS.OnPeerClose    := WSPeerClose;
    FWS.OnFrame        := WSFrameHeard;
 end;
 
@@ -353,6 +359,7 @@ begin
       begin
       FWS.OnTextMessage  := nil;
       FWS.OnDisconnected := nil;
+      FWS.OnPeerClose    := nil;
       FWS.OnFrame        := nil;
       FreeAndNil(FWS);
       end;
@@ -364,6 +371,7 @@ function TTCIRadio.Connect: integer;
 begin
    Result := 0;
    FReady := False;
+   FHeardServer := False;
    FRxBuffer := '';
 
    if radioAddress = '' then
@@ -373,7 +381,9 @@ begin
       Exit;
       end;
 
-   logger.Info('[TCI] connecting to ws://%s:%d/', [radioAddress, radioPort]);
+   (* Debug: a server that refuses every try would make this a line a second;
+     the polling thread reports a refusal once per reason (issue 539). *)
+   logger.Debug('[TCI] connecting to ws://%s:%d/', [radioAddress, radioPort]);
    if not FWS.Connect(radioAddress, radioPort, '/') then
       begin
       logger.Error('[TCI] WebSocket connect failed: %s', [FWS.LastError]);
@@ -477,7 +487,51 @@ procedure TTCIRadio.WSDisconnected;
 begin
    FReady := False;
    FWeEnabledSplit := False;   // link gone -- any split we owned is not ours now
-   logger.Info('[TCI] WebSocket link dropped');
+   if FHeardServer then
+      begin
+      logger.Info('[TCI] WebSocket link dropped');
+      end
+   else
+      begin
+      (* The server never said a word: this is a refused try, reported once per
+        reason by the polling thread -- not a drop worth a line every second. *)
+      logger.Debug('[TCI] WebSocket link closed before the server spoke');
+      end;
+end;
+
+(* THE SERVER SENT A CLOSE FRAME (reader thread). Before `ready;` it is a
+  REFUSAL: the reason goes to the base for the polling thread to report and the
+  retry wait to grow on (issue 539). After `ready;` it is an ordinary end of a
+  good session, which retries at the normal pace -- logged, not reported. The
+  server's own text is shown as sent; with no text the code stands in. *)
+procedure TTCIRadio.WSPeerClose(Code: integer; const Text: string);
+var
+   reason: string;
+begin
+   logger.Debug('[TCI] server closed the connection: code %d, text "%s"', [Code, Text]);
+   if FReady then
+      begin
+      logger.Info('[TCI] server closed the connection (code %d) "%s"', [Code, Text]);
+      Exit;
+      end;
+   reason := Text;
+   if reason = '' then
+      begin
+      reason := Format('code %d', [Code]);
+      end;
+   NoteLinkRefusal(reason);
+end;
+
+(* "Connected" at Info is for a server that has begun to talk, not for a bare
+  socket: a server with no session answers 101 and closes at once (issue 539). *)
+procedure TTCIRadio.NoteServerTalking;
+begin
+   if FHeardServer then
+      begin
+      Exit;
+      end;
+   FHeardServer := True;
+   logger.Info('[TCI] connected: the server at %s:%d is talking', [radioAddress, radioPort]);
 end;
 
 procedure TTCIRadio.WSFrameHeard;
@@ -506,6 +560,10 @@ var
    i: integer;
    ch: Char;
 begin
+   if Text <> '' then
+      begin
+      NoteServerTalking;
+      end;
    // Frames do not align with commands: one frame may carry several `...;`
    // commands, or half of one.  Keep the remainder.
    FRxBuffer := FRxBuffer + Text;
@@ -621,6 +679,7 @@ begin
    // ---- no-argument forms -------------------------------------------------
    if name = 'ready' then
       begin
+      NoteServerTalking;
       FReady := True;
       logger.Info('[TCI] server ready -- init burst complete');
       Exit;
