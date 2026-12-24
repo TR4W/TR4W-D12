@@ -12,6 +12,7 @@ class StageTests(unittest.TestCase):
    def fixture(self, root):
       exe = make_pair(root)
       (root / "cacert.pem").write_text("test certificate file", encoding="utf-8")
+      (root / "sqlite3.dll").write_bytes(b"test library")
       (root / "help").mkdir()
       (root / "help" / "help_en.po").write_text("test help", encoding="utf-8")
       return exe
@@ -22,6 +23,14 @@ class StageTests(unittest.TestCase):
          exe = self.fixture(root)
          (root / "test.dbg").write_bytes(b"different compiler run")
          with self.assertRaisesRegex(RuntimeError, "symbols"):
+            stage(exe, root / "output")
+
+   def test_a_program_without_its_libraries_is_refused(self):
+      with tempfile.TemporaryDirectory() as temporary:
+         root = Path(temporary)
+         exe = self.fixture(root)
+         (root / "sqlite3.dll").unlink()
+         with self.assertRaisesRegex(RuntimeError, "copy the DLLs"):
             stage(exe, root / "output")
 
    def test_existing_snapshot_cannot_silently_mix_runtime_versions(self):

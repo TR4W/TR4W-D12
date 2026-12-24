@@ -165,6 +165,11 @@ is listed by TR4W although the adapter is unplugged** (2026-12-24; it held a liv
 a port is there. tr4w.log says `Created WinKeyer thread` for an ATTEMPT to open and `Created WK thread` only once it is open. In a POTA
 log Ctrl+Enter with a park already in the exchange logs the contact.
 
+Sixth part, exe c6f9c7bd: `adif-florida`, `adif-rttyru` (issue 562; both FAIL on findings). **To test a COPY of an exe, copy the
+DLLs and `cacert.pem` beside it too, and give `--exe` an absolute path.** The guest's folder is named by the exe's hash and is used
+again as it is, so what was missing the first time stays missing. **Type a control contact** next to an imported one, on a band
+that the contest uses: it shows at once whether the import or the contest is at fault.
+
 ## Reporting
 
 Hand back: which cases ran, exe SHA256, exit codes, per case pass/fail with the assertion that failed,

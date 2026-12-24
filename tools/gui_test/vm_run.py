@@ -81,7 +81,7 @@ def main():
        str(source / "bench_parks398.py"), str(source / "bench_specialcalls.py"),
        str(source / "save_checks.py"), str(source / "prefs_run.py"), str(source / "bench_prefs_save.py"),
        str(source / "bench_ss_refused.py"), str(source / "bench_park_checks.py"), str(source / "bench_keyer_editor.py"),
-       str(source / "bench_open_log.py"), str(source / "bench_party_exchange.py"), str(source / "bench_park_owner.py"), str(source / "bench_dx_party.py"), str(source / "bench_initial_exchange.py"),
+       str(source / "bench_open_log.py"), str(source / "bench_party_exchange.py"), str(source / "bench_adif_dx.py"), str(source / "bench_park_owner.py"), str(source / "bench_dx_party.py"), str(source / "bench_initial_exchange.py"),
        str(source / "bench_log_parks.py"), str(source / "bench_bandmap_color.py"),
        str(source / "bench_pending.py"),
        str(source / "bench_full_disk.py"), str(source / "full_disk_volume.py"),

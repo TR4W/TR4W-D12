@@ -41,6 +41,8 @@ def stage(exe, output):
    app = destination / "app"
    app.mkdir(parents=True, exist_ok=True)
    inputs = [exe, debug, exe.parent / "cacert.pem"] + list(exe.parent.glob("*.dll"))
+   if not (exe.parent / "sqlite3.dll").is_file():
+      raise RuntimeError("No sqlite3.dll beside " + str(exe) + ": copy the DLLs with the program")
    helps = sorted(HELP_SOURCE.glob("help_*.po"))
    if not any(path.name == "help_en.po" for path in helps):
       raise RuntimeError("No help_en.po in " + str(HELP_SOURCE) + ": every tooltip would be empty")
