@@ -62,6 +62,7 @@ type
       procedure Test_SouthAfrica_ZS6;
       procedure Test_Zones_W1_England_Japan;
       procedure Test_UnknownCountryIndex;
+      procedure Test_TheFeedNamesTheNewestCountryFile;
       procedure Test_EnforcedCallAgainstTheRealCountryFile;
 
       (* THE CHARACTERISATION NET.
@@ -114,7 +115,8 @@ implementation
 
 uses
    SysUtils, VC, uCTYDAT, utils_text,
-   uCallSignRoutines;   (* ENFORCE VALID CALLSIGN's country-file half, issue 180 *)
+   uCallSignRoutines,
+   uCTYUpdate            (* ParseCTYRSS *);   (* ENFORCE VALID CALLSIGN's country-file half, issue 180 *)
 
 // ---------------------------------------------------------------------------
 // Load helper -- loads the shipped cty.dat once, relative to the test EXE.
@@ -1138,6 +1140,54 @@ begin
                'the suite is left as it was');
 end;
 
+(* THE FEED OF country-files.com AS IT STOOD ON 2026-12-24, shortened: the DX4WIN
+  post had gone up after CTY-3641's. TR4W read the first post only, found no
+  version in it, and said nothing of the new country file. *)
+procedure TCTYDATTests.Test_TheFeedNamesTheNewestCountryFile;
+const
+   HEAD = '<?xml version="1.0"?><rss><channel><title>Amateur Radio Country Files</title>' +
+          '<description>Jim Reisert AD1C</description>';
+   FOOT = '</channel></rss>';
+
+   function Post(const aTitle, aText: string): string;
+   begin
+      Result := #9'<item>'#10#9#9'<title>' + aTitle + '</title>'#10 +
+                #9#9'<description><![CDATA[' + aText + ']]></description>'#10'</item>'#10;
+   end;
+
+var
+   dx4win, newest, older, big: string;
+
+   procedure CheckFeed(const aPosts: string; aDate, aNumber: integer; const aWhat: string);
+   var
+      date, number: integer;
+   begin
+      CheckTrue(ParseCTYRSS(HEAD + aPosts + FOOT, date, number) = (aDate > 0), aWhat + ': found');
+      CheckEquals(aDate, date, aWhat + ': the date');
+      CheckEquals(aNumber, number, aWhat + ': the number');
+   end;
+
+begin
+   BeginTest('Test_TheFeedNamesTheNewestCountryFile');
+   dx4win := Post('DX4WIN.CTY #26.40 &#8211; 24 December 2026',
+                  'Version entity is Czech Republic, OK Entities: 402');
+   newest := Post('CTY-3641 &#8211; 24 December 2026',
+                  'VER20261224, Version entity is Mali, TZ Download: [ CTY-3641 &#124; CT8 ]');
+   older  := Post('CTY-3640 &#8211; 21 December 2026',
+                  'VER20261221, Version entity is Azores, CU Download: [ CTY-3640 ]');
+   big    := Post('Big CTY &#8211; 25 December 2026',
+                  'VER20261225, Version entity is Mali, TZ [download] CTY-3650');
+
+   CheckFeed(dx4win + newest + big + older, 20261224, 3641, 'the DX4WIN post is first');
+   CheckFeed(newest + dx4win + older, 20261224, 3641, 'the country file is first');
+   CheckFeed(older + newest, 20261224, 3641, 'the newest, whatever the order');
+   CheckFeed(big + older, 20261221, 3640, 'Big CTY is another file');
+   CheckFeed(dx4win + big, 0, 0, 'no country file named');
+   CheckFeed('', 0, 0, 'an empty feed');
+   CheckFeed(Post('CTY-3642 &#8211; 26 December 2026', 'no version in the text') + newest,
+             20261224, 3641, 'a post with no version is passed over');
+end;
+
 procedure TCTYDATTests.RunAllTests;
 begin
    Test_LoadCtyDat;
@@ -1151,6 +1201,7 @@ begin
    Test_SouthAfrica_ZS6;
    Test_Zones_W1_England_Japan;
    Test_UnknownCountryIndex;
+   Test_TheFeedNamesTheNewestCountryFile;
    Test_EnforcedCallAgainstTheRealCountryFile;
 
    Test_Rule_USCallAreasShareOneCountry;

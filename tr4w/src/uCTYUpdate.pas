@@ -67,6 +67,17 @@ function LoadCountryFileFrom(const aPath: string): boolean;
 // one place a freshly downloaded file is adopted, so startup and the setup
 // wizard cannot drift apart on what "adopted" means.
 
+function ParseCTYRSS(const AXML: string;
+   out ALatestDate, ANumericBuild: integer): boolean;
+// The newest CTY.DAT that the feed of country-files.com announces: its date
+// (VER20261224 -> 20261224) and its number (CTY-3641 -> 3641, for the log).
+// False when the feed names none.
+//
+// THE POST IS FOUND BY ITS TITLE, NOT BY ITS PLACE. The first post was read, and
+// on 2026-12-24 that was the DX4WIN one, put up five minutes after CTY-3641: the
+// check failed and the operator was told nothing. The posts of the other files
+// (Big CTY, N3FJP, DX4WIN) are not about cty.dat.
+
 function GetInstalledCTYVersion: integer;
 // Scans the installed CTY.DAT for the embedded =VER\d{8} version marker
 // and returns the date as an integer (e.g. 20260414), or 0 if not found.
@@ -123,76 +134,71 @@ begin
    Result := StrToIntDef(Digits, 0);
 end;
 
-// ---------------------------------------------------------------------------
-// ParseCTYRSS
-//
-// Extracts version info from the RSS feed XML. Locates the first
-// <item><description> block and scans it for:
-//   VER\d{8}  — date version integer (e.g. 20251218)
-//   CTY-\d+   — numeric build (e.g. 3615, for log display only)
-//
-// No XML library is needed: the WordPress RSS structure is predictable.
-// Returns True if a valid date version was found.
-// ---------------------------------------------------------------------------
+(* The text between aOpen and aClose in aText; '' when there is none. *)
+function TextBetween(const aText, aOpen, aClose: string): string;
+var
+   start, stop: integer;
+begin
+   Result := '';
+   start := Pos(aOpen, aText);
+   if start = 0 then
+      begin
+      Exit;
+      end;
+   Result := Copy(aText, start + Length(aOpen), Length(aText));
+   stop := Pos(aClose, Result);
+   if stop > 0 then
+      begin
+      SetLength(Result, stop - 1);
+      end;
+end;
 
+// No XML library is needed: the WordPress RSS structure is predictable.
 function ParseCTYRSS(const AXML: string;
    out ALatestDate, ANumericBuild: integer): boolean;
+const
+   CTY_POST = 'CTY-';
 var
-   P, I:  integer;
-   Sub:   string;
-   Digits: string;
+   rest, item, title, digits: string;
+   start, i, date: integer;
 begin
-   Result        := False;
    ALatestDate   := 0;
    ANumericBuild := 0;
 
-   // Narrow to the substring starting at the first <item>
-   P := Pos('<item>', AXML);
-   if P = 0 then
+   rest := AXML;
+   start := Pos('<item>', rest);
+   while start > 0 do
       begin
-      Exit;
-      end;
-   Sub := Copy(AXML, P, Length(AXML));
-
-   // Find <description> within that item
-   P := Pos('<description>', Sub);
-   if P = 0 then
-      begin
-      Exit;
-      end;
-   Inc(P, Length('<description>'));
-   Sub := Copy(Sub, P, Length(Sub));
-
-   // Trim at closing tag so we don't scan into the next item
-   P := Pos('</description>', Sub);
-   if P > 0 then
-      begin
-      Sub := Copy(Sub, 1, P - 1);
-      end;
-
-   // Extract VER\d{8} date
-   ALatestDate := ParseVERDate(Sub);
-   if ALatestDate = 0 then
-      begin
-      Exit;
-      end;
-
-   // Extract CTY-\d+ numeric build (for log display only)
-   P := Pos('CTY-', Sub);
-   if P > 0 then
-      begin
-      Inc(P, 4);  // advance past 'CTY-'
-      Digits := '';
-      I := P;
-      while (I <= Length(Sub)) and (Sub[I] in ['0'..'9']) do
+      rest := Copy(rest, start + Length('<item>'), Length(rest));
+      item := rest;
+      start := Pos('</item>', item);
+      if start > 0 then
          begin
-         Digits := Digits + Sub[I];
-         Inc(I);
+         SetLength(item, start - 1);
          end;
-      ANumericBuild := StrToIntDef(Digits, 0);
+
+      title := Trim(TextBetween(item, '<title>', '</title>'));
+      if Pos(CTY_POST, title) = 1 then
+         begin
+         date := ParseVERDate(TextBetween(item, '<description>', '</description>'));
+         if date > ALatestDate then
+            begin
+            ALatestDate := date;
+            digits := '';
+            i := Length(CTY_POST) + 1;
+            while (i <= Length(title)) and (title[i] in ['0'..'9']) do
+               begin
+               digits := digits + title[i];
+               Inc(i);
+               end;
+            ANumericBuild := StrToIntDef(digits, 0);
+            end;
+         end;
+
+      start := Pos('<item>', rest);
       end;
 
-   Result := True;
+   Result := ALatestDate > 0;
 end;
 
 // ---------------------------------------------------------------------------
@@ -323,7 +329,8 @@ begin
       end
    else
       begin
-      logger.Warn('[CTYUpdate] Failed to parse RSS feed');
+      logger.Warn('[CTYUpdate] The feed names no CTY.DAT version (%d characters read)',
+                  [Length(rssXml)]);
       end;
 end;
 
