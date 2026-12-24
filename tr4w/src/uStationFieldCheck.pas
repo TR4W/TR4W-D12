@@ -394,7 +394,9 @@ end;
   own two-letter postal codes (PR, VI, GU, AS, MP): LooksLikeAState leaves
   them out because a POTA hunter's state never needed them, but an operator
   there types his own code into this field, and refusing it would be the
-  "invalid entry" this check exists to avoid. *)
+  "invalid entry" this check exists to avoid. AND DX, which New Contest takes
+  as MY STATE from a station outside the US and Canada in a QSO party: refused
+  here, it kept such a station from saving anything on the Station page. *)
 const
    US_TERRITORY_CODES: array[0..4] of string = ('PR', 'VI', 'GU', 'AS', 'MP');
 
@@ -410,7 +412,7 @@ begin
       Exit;
       end;
    code := UpperCase(aText);
-   if LooksLikeAState(code) then
+   if (code = 'DX') or LooksLikeAState(code) then
       begin
       Exit;
       end;

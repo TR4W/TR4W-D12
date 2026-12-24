@@ -112,6 +112,7 @@ type
       procedure WriteNameAndState; override;
       procedure WriteRSTQSONumber; override;
       procedure WriteRSTStateOrQSONumber; override;
+      procedure WriteRSTLocation(const aLocation: string); override;
       procedure WriteRSTZone(aStateAfterZone: boolean); override;
       procedure WriteRSTStateOrZone(aStateAfterZone: boolean); override;
    end;
@@ -143,6 +144,14 @@ begin
       begin
       Text := 'state ' + FState;
       end;
+end;
+
+(* A QSO party's DX entrant (issue 481). The location may be a macro that is
+  filled in as the message is sent; its text is then the same for every
+  country, and so is the choice. *)
+procedure TExchangeSetNoted.WriteRSTLocation(const aLocation: string);
+begin
+   Text := 'location ' + aLocation;
 end;
 
 procedure TExchangeSetNoted.WriteRSTZone(aStateAfterZone: boolean);

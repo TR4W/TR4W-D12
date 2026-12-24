@@ -320,6 +320,8 @@ begin
                          'AB', 'BC', 'MB', 'NB', 'NL', 'NS', 'NT', 'NU',
                          'PE', 'QC', 'SK', 'YT',
                          'PR', 'VI', 'GU', 'AS', 'MP']);
+   (* What a DX station states in a QSO party, as New Contest takes it. *)
+   Accepted('MY STATE', ['DX', 'dx']);
    (* Not two letters: a QTH of another kind, accepted as typed. *)
    Accepted('MY STATE', ['EL88', 'Pinellas', 'okh', 'MOW', '123', 'A1', 'A']);
    (* MY QTH is the same setting under its second name. *)

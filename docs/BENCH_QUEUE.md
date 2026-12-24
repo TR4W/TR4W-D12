@@ -87,27 +87,27 @@ Photographed on a virtual display with a dark theme written for it. Not seen on 
 
 ## Added 2026-12-23 -- THE OPEN LOG KEEPS ITS EXCHANGE (issue 535; settings-config)
 
-- [ ] **ARRL 160 log open, MY COUNTRY clear and a US callsign that is the station's own** (not one New Contest stated for this log). In Preferences > Station change the callsign to a DX one and Save: ONE box names Callsign, says the log keeps its exchange, and says to close TR4W and start it again. Save again: nothing. Put the callsign back and Save: nothing. Change it to the DX one, restart on the log: the DX exchange is in use and the contacts already logged are as they were. The Setup Wizard's result page says the same after the same change.
+- [ ] **ARRL 160 log open, MY COUNTRY clear and a US callsign that is the station's own** (not one New Contest stated for this log). In Preferences > Station change the callsign to a DX one and Save: ONE box names Callsign, says the log keeps its exchange, and says to close TR4W and start it again. Save again: nothing. Put the callsign back and Save: nothing. Change it to the DX one, restart on the log: the DX exchange is in use and the contacts already logged are as they were. The Setup Wizard's result page says the same after the same change. -- GUI suite, Windows VM at 96 DPI, 2026-12-24, exe 68063e55: the boxes, the silence on a second Save and on going back, the restart both ways and the wizard are as said. NOT RIGHT: the log does not keep its exchange for what it TAKES. `599 DL` from a German station, taken before, is refused straight after the change; NY4I to decide.
 
 ## Added 2026-12-23 -- PARKS OF THIS LOG (issue 524; lcl-ui)
 
 Tools > This contest's values, in a POTA log. The rules are unit tested; the windows were only drawn off the screen.
 
-- [ ] **The "..." buttons**: one at the end of the Park cell and one at the end of the State cell, there before the cell is clicked. Both open "Parks of this log" with the parks and the state the grid shows. Make the window narrow and scroll the grid sideways: each button goes and comes with its cell.
-- [ ] **Type in the Park cell**, then press its button without leaving the cell: the picker has what you typed. What is no park stands in the Add box.
-- [ ] **Choose a park of another state, OK**: both cells change, "Follow the station" is cleared on the State row, and nothing is saved until OK in This contest's values, which asks as before. Cancel or Escape changes neither cell.
-- [ ] **The list of matches**: type part of a name: eight rows show under the box. Choosing one fills the box; Enter or Add adds it; Enter with the box empty is OK.
-- [ ] **Remove every park, OK**: the Park cell is empty and the State cell is as it was.
-- [ ] **New Contest, POTA, Activator**: as before. Its state row and its note now come from the same code.
+- [x] **The "..." buttons**: one at the end of the Park cell and one at the end of the State cell, there before the cell is clicked. Both open "Parks of this log" with the parks and the state the grid shows. Make the window narrow and scroll the grid sideways: each button goes and comes with its cell. -- GUI suite, Windows VM at 96 DPI, 2026-12-24, exe 68063e55.
+- [x] **Type in the Park cell**, then press its button without leaving the cell: the picker has what you typed. What is no park stands in the Add box. -- GUI suite, Windows VM at 96 DPI, 2026-12-24, exe 68063e55.
+- [x] **Choose a park of another state, OK**: both cells change, "Follow the station" is cleared on the State row, and nothing is saved until OK in This contest's values, which asks as before. Cancel or Escape changes neither cell. -- GUI suite, Windows VM at 96 DPI, 2026-12-24, exe 68063e55.
+- [x] **The list of matches**: type part of a name: eight rows show under the box. Choosing one fills the box; Enter or Add adds it; Enter with the box empty is OK. -- GUI suite, Windows VM at 96 DPI, 2026-12-24, exe 68063e55.
+- [x] **Remove every park, OK**: the Park cell is empty and the State cell is as it was. -- GUI suite, Windows VM at 96 DPI, 2026-12-24, exe 68063e55.
+- [x] **New Contest, POTA, Activator**: as before. Its state row and its note now come from the same code. -- GUI suite, Windows VM at 96 DPI, 2026-12-24, exe 68063e55 (the cases parks-list, -create, -state, -prefill and park-setup).
 - [ ] **Linux and macOS**: the buttons stand over the grid, the state row is between the chosen parks and the search, and at 150% nothing is cut.
 
 ## Added 2026-12-23 -- WHAT A DX STATION SENDS IN A QSO PARTY (issue 481; contest-factory, cw-keying)
 
-- [ ] **We are the DX station**: a German call, New Contest, Texas QSO Party. The CQ and S&P exchanges in Alt-P hold `5NN {MY_DXCC_PREFIX}`. On CW the radio or side tone sends `5NN DL`. Change the callsign to a Puerto Rico one: it sends `KP4`, with the message untouched.
-- [ ] **The macro in the list**: Alt-P, List of commands: `MY_DXCC_PREFIX` is there, and choosing it puts `{MY_DXCC_PREFIX}` in the message.
-- [ ] **We are in the state**: a Texas station works DL1ABC. Erase the prefilled `DL`, type `599 DX`, Enter: the log shows `DL`. `599 F` is logged as `F`; `599 ZZZ` is refused and says what a DX station sends.
-- [ ] **California, in state**: `123 DX`, `123 DL` and `123` from DL1ABC are all taken; `123 ZZZ` is refused.
-- [ ] **Virginia, in state**: `12 DX` and `12` from DL1ABC are taken; `12 DL` is refused.
+- [ ] **We are the DX station**: a German call, New Contest, Texas QSO Party. The CQ and S&P exchanges in Alt-P hold `5NN {MY_DXCC_PREFIX}`. On CW the radio or side tone sends `5NN DL`. Change the callsign to a Puerto Rico one: it sends `KP4`, with the message untouched. -- GUI suite, Windows VM at 96 DPI, 2026-12-24, exe 68063e55: the Texas log could not be created, TR4W crashed (issue 555, fixed after this run; to be run again). A Florida log: the messages, `5NN DL` and `5NN KP4` keyed, by `tr4w.log`; nobody heard it.
+- [x] **The macro in the list**: Alt-P, List of commands: `MY_DXCC_PREFIX` is there, and choosing it puts `{MY_DXCC_PREFIX}` in the message. -- GUI suite, Windows VM at 96 DPI, 2026-12-24, exe 68063e55.
+- [x] **We are in the state**: a Texas station works DL1ABC. Erase the prefilled `DL`, type `599 DX`, Enter: the log shows `DL`. `599 F` is logged as `F`; `599 ZZZ` is refused and says what a DX station sends. -- GUI suite, Windows VM at 96 DPI, 2026-12-24, exe 68063e55. The log holds the received exchange as the sent one there (issue 557).
+- [x] **California, in state**: `123 DX`, `123 DL` and `123` from DL1ABC are all taken; `123 ZZZ` is refused. -- GUI suite, Windows VM at 96 DPI, 2026-12-24, exe 68063e55.
+- [x] **Virginia, in state**: `12 DX` and `12` from DL1ABC are taken; `12 DL` is refused. -- GUI suite, Windows VM at 96 DPI, 2026-12-24, exe 68063e55. The log holds the received exchange as the sent one there (issue 557).
 
 ## Added 2026-12-23 -- STEREO PIN AT START-UP ON A YCCC BOX (issue 487; cw-keying)
 
@@ -122,7 +122,7 @@ Tools > This contest's values, in a POTA log. The rules are unit tested; the win
 - [ ] **ALERT COLOR**: choose another one in Preferences > Colors and Save: a disconnected radio's name on the main window changes at once. Restart: it is kept, and New Contest's refusal box and frame are in it too. Is white or black text on it readable? -- GUI suite, Windows VM at 96 DPI, 2026-12-24, exe b83bba59: a disconnected radio's name changes at Save and is kept after a restart. New Contest's refusal box in that color, and whether text on it is readable, were not judged.
 - [x] **AUTO QSO NUMBER DECREMENT**: switch it: the star before the QSO number comes and goes at Save. -- GUI suite, Windows VM at 96 DPI, 2026-12-24, exe b83bba59.
 - [ ] **N1MM log listener**: with JTDX or JTAlert, tick the box and Save: a QSO it logs arrives with no restart. Another Save of something else does not disconnect it. An address that is not this computer's is named on the status line. -- GUI suite, Windows VM at 96 DPI, 2026-12-24, exe b83bba59: the listener opens, moves and closes at Save, another Save keeps the link, and an address that is not this computer's is named. JTDX or JTAlert itself, and a logged QSO, were not tried.
-- [ ] **Band map colors**: change one with the band map open and no new spots coming in: the map is redrawn at Save.
+- [x] **Band map colors**: change one with the band map open and no new spots coming in: the map is redrawn at Save. -- GUI suite, Windows VM at 96 DPI, 2026-12-24, exe 68063e55: two changes.
 
 ## Added 2026-12-23 -- SETTINGS THAT NOW APPLY AT SAVE (issue 487; settings-config, integrations)
 
@@ -704,6 +704,8 @@ Run with fldigi as the engine, in Digital mode. NOT RUN. **The MMTTY half has it
   without reopening the log; tr4w.log has one `[FCONTEST] INITIAL EXCHANGE SOURCE = NAME` line. (4) Close
   and reopen the log: still NAME. (5) CUSTOM with a CUSTOM INITIAL EXCHANGE STRING such as `NAME QTH`.
   The contest matrix must run before release (it should move no contest: the default is untouched).
+  -- GUI suite, Windows VM at 96 DPI, 2026-12-24, exe 68063e55: steps (1) to (5), in a Texas log. In (5) the call used has a name and no
+  QTH in TRMASTER.DTA, so only the name was filled in. OPEN: the contest matrix.
 
 - [ ] **K4 band display outside the band setting (#412, 2026-11-30).** Unit tests play the log's
   sequence with no radio. **NY4I, 2026-11-30: verified on the K4, "works as I expected"; the numbered

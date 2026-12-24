@@ -1625,6 +1625,11 @@ begin
          Note(Said('DL1AAA', 'FL'), byCountry, countryCount);
          Note(Said('N4AAA', 'FL'), byCall, callCount);
          Note(Said('NY4I', 'GA'), byState, stateCount);
+         (* A DX entrant, with no state and with the DX that New Contest takes:
+           every contest answers. The Texas QSO Party raised an abstract method
+           error here, and TR4W could not create that log. *)
+         Said('DL1AAA', '');
+         Said('DL1AAA', 'DX');
          end;
       WriteLn('   535 US to DX: ', countryCount, ' of ', total, ':', byCountry);
       WriteLn('   535 US to US: ', callCount, ' of ', total, ':', byCall);

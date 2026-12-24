@@ -1213,6 +1213,16 @@ page, This contest's values, the setup wizard. What a contest SENDS and scores i
   the loggers' notice in `ApplyNow`) and the Setup Wizard's result page; This
   contest's values has its own "takes effect" column. **Only a restart reopens
   the log**: File > Open Log answers "already open" for the open one.
+  - **A new abstract method on `TExchangeMessageWriters` needs an arm in
+    `TExchangeSetNoted` there too.** FPC compiles a class that lacks one, and
+    `FoundContest` then raises: a DX station could not create a Texas QSO Party
+    log (2026-12-24). `Test_WhichContestsKeepAnExchange` walks every contest as
+    a DX entrant now.
+  - **The notice is not true of what the log TAKES** (issue 535, open):
+    `ActiveContest` refreshes the station on every request.
+- **MY STATE may be `DX`** (`uStationFieldCheck.IsAcceptableState`): New Contest
+  takes it from a DX entrant in a QSO party, and a field that fails its check
+  stops the whole Station page from being saved.
 
 ## A saved change reaches live state by ONE of three routes (issue 487, 2026-12-23)
 
