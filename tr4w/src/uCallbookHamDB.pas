@@ -163,5 +163,5 @@ begin
 end;
 
 initialization
-   RegisterCallbookProvider('hamdb', 'HamDB (hamdb.org)', False, THamDBProvider);
+   RegisterCallbookProvider('hamdb', 'HamDB (HamDB.org)', False, THamDBProvider);
 end.

@@ -3134,3 +3134,14 @@ msgctxt "TC_HELP_DISPLAY_MAC_APPEARANCE"
 msgid "Light or dark windows on macOS: LIGHT (the default), DARK, or SYSTEM, which follows the Mac. A change applies as soon as it is saved. Windows and Linux ignore it."
 msgstr ""
 
+#. Config command: KEYER EDITOR RADIO 1 KEY PORT
+#, fuzzy
+msgctxt "TC_HELP_KEYER_EDITOR_RADIO_1_KEY_PORT"
+msgid "The WinKeyer key port that is wired to radio 1. Port 1 unless you change it."
+msgstr ""
+
+#. Config command: KEYER EDITOR RADIO 2 KEY PORT
+#, fuzzy
+msgctxt "TC_HELP_KEYER_EDITOR_RADIO_2_KEY_PORT"
+msgid "The WinKeyer key port that is wired to radio 2. Port 2 unless you change it."
+msgstr ""

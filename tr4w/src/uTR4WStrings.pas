@@ -46,7 +46,6 @@ resourcestring
    TC_FREQ_ZERO                          = 'ERROR: Invalid Frequency logged';
    TC_FREQ_OFF                           = 'SHOW FREQUENCY IN LOG is turned off';
    TC_CHECKCALLSIGN                      = 'Check callsign';
-   TC_2RADIO_WARN                        = 'ERROR: 2 Radios on single band';
    TC_FREQUENCYFORCALLINKHZ              = 'frequency for %s in kHz';
    TC_RADIO1                             = 'Radio 1';
    TC_RADIO2                             = 'Radio 2';

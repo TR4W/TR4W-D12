@@ -97,6 +97,13 @@ procedure wkReadThreadProc1;
 procedure wkAddCWMessageToInternalBuffer(Msg: Str160);
 procedure wkAddCharToHostBuffer(c: AnsiChar);
 procedure wkSetKeyerOutput(r: RadioPtr);
+(* DOES THE STATION KEY aRadio BY THE WINKEYER? The profile's CW output for its
+  slot says so (uRadioConfigApply.ApplyKeyersForProfile). An open WinKeyer keyed
+  both radios, whatever the second one's CW output was (NY4I, 2026-12-24).
+  Without a profile: both, as it always was. *)
+function wkKeysRadio(aRadio: RadioPtr): boolean;
+(* The WinKeyer started or stopped keying aRadio.  Reader thread. *)
+procedure wkMarkBusyRadio(const aBusy: boolean; aRadio: RadioPtr);
 function wkSendNextByteFromHostBuffer: boolean;
 procedure wkSwapTune;
 //procedure wkSetLeadInTail;
@@ -160,6 +167,12 @@ type
       assumed before a managed type was put in it. *)
     wksWinKey2PortName: string;
     {01}wksWinKey2Enable  : boolean;
+    (* The key port, 1 or 2, each radio is keyed by. *)
+    wksRadio1KeyPort      : integer;
+    wksRadio2KeyPort      : integer;
+    (* Whether the WinKeyer keys that radio at all -- see wkKeysRadio. *)
+    wksKeysRadio1         : boolean;
+    wksKeysRadio2         : boolean;
     {01}wksAutospace      : boolean;
     {01}wksCTSpacing      : boolean;
 
@@ -241,10 +254,18 @@ const
   wkCMD_SETWINKEYER2MODE                = $0E;
   wkCMD_LOADDEFAULTS                    = $0F;
   wkCMD_NULLIMM                         = $13;
+  wkCMD_GETSTATUS                       = $15;
   wkCMD_SETDITDAHRATIO                  = $17;
   wkCMD_PTTONOFF                        = $18;
   wkCMD_CHANGESPEEDBUFFERED             = #$1C;
   SizeOfHostBuffer                      = 512;
+
+  (* THE SPEED POT RUNS FROM wkMINWPM TO wkMINWPM + wkWPMRANGE. A pot byte is
+    the speed less the minimum, in SIX BITS, so the range may not pass 63: a
+    larger value sets the bit that marks a status byte. The keyer was given 2
+    and 99 and its answers were read with 10 (NY4I, 2026-12-24). *)
+  wkMINWPM                              = 10;
+  wkWPMRANGE                            = 40;
 
 //  wk_STATUS_BYTE_START                  = 196;
 //  wk_STATUS_BYTE_END                    = 192;
@@ -306,8 +327,8 @@ var
     vlWeight:            $32;
     vlLeadInTime:        0;
     vlTailTime:          0;
-    vlMinWPM:            2;
-    vlWPMRange:          99;
+    vlMinWPM:            wkMINWPM;
+    vlWPMRange:          wkWPMRANGE;
     vl1stExtension:      0;
     vlKeyCompensation:   0;
     vlFarnsworthWPM:     $12;
@@ -319,6 +340,10 @@ var
     wksWinKey2Port:      NoPort;
     wksWinKey2PortName:  '';
     wksWinKey2Enable:    False;
+    wksRadio1KeyPort:    1;
+    wksRadio2KeyPort:    2;
+    wksKeysRadio1:       True;
+    wksKeysRadio2:       True;
 
     wksAutospace:        False;
     wksCTSpacing:        False;
@@ -330,10 +355,6 @@ var
     );
 
     //0F 02 5D 06 32 00 00 05 5E 00 00 12 32 32 06 FF   07 15
-
-const
-  wkMINWPM                              = 10;
-  wkWPMRANGE                            = 40;
 
 procedure wkSendAdminCommand(const aCommand: TwkAdminCommand);
 
@@ -347,13 +368,20 @@ type
   by accident; this states it (P12, 2026-10-18). Pinned by uTestWinKeyWire. *)
 function wkValueListBytes(const aList: TwkValueList): TwkValueListWire;
 
+(* THE PIN CONFIGURATION BYTE: bit 0 PTT, bit 1 sidetone, bit 2 key port 1,
+  bit 3 key port 2. aKeyPort is 1 or 2. *)
+function wkPinConfigurationByte(const aKeyPort: integer;
+                                const aPTT, aSidetone: boolean): Byte;
+
 implementation
 
 
 uses
    uPortAddress,   // SerialDeviceName -- the one port-name rule
    uSettingsModel, // Settings.Cq.AutoDelay
+   uAppStrings,    // SWinKeyerNotResponding
    uAppTimers,   (* StartAppTimer / StopAppTimer -- LCL TTimers, not SetTimer *)
+  uTXInhibitView,   (* NoteTransmitChanged *)
   uMainForm,   { the main window's elements are LCL controls }
   uKeyerState, { the keyer's state. This unit runs on read threads and must not
                  name a control -- see wkDispayState and wkOpen }
@@ -399,6 +427,28 @@ var
     main thread write freely from then on. *)
   wkHandshaking      : Boolean = False;
   wkHandshakeThread  : TThreadID;
+
+   (* THE POT SETS THE SPEED, in the keyer itself: it was given speed 0. TR4W is
+     told each position and sends nothing back. It answered every one with a
+     fixed speed, 120 in one turn of the knob, and the keyer then sent no more
+     CW; a program that leaves the pot in control had no such trouble on the
+     same keyer (NY4I, 2026-12-24). wkPotSpeed is the last position, in WPM. *)
+   wkPotInControl: boolean = False;
+   wkPotSpeed: integer = 0;
+
+   (* No CW goes to the keyer before this tick: it is clearing its buffer. *)
+   wkHoldCWUntil: QWord = 0;
+
+   (* When CW went to an idle keyer that has not answered yet; 0 = not waiting. *)
+   wkCWSentAt: QWord = 0;
+
+const
+   (* Five bytes at 1200 baud take 42 ms, and N1MM Logger+ waits 50 ms after a
+     clear before it sends more. *)
+   WK_CLEAR_HOLD_MS = 100;
+
+   (* A keyer that is well reports busy within about 50 ms. *)
+   WK_NO_ANSWER_MS = 2000;
 
 (* CLOSE THE PORT AND FREE ITS OBJECT -- the second half of a stop, and what a
   start does first with a port a timed-out stop left behind. Only when no
@@ -621,11 +671,18 @@ begin
 //          if WinKeySettings.wksKeyerMode = kmBugMode then TempInteger := TempInteger + 48;
 
   WinKeySettings.wksValueList.vlSpeedinWPM := ActiveRadioPtr.SpeedMemory;
+  wkPotInControl := not WinKeySettings.wksIgnoreSpeedSpot;
+  wkPotSpeed := 0;
+  wkCWSentAt := 0;
+  if wkPotInControl then
+     begin
+     WinKeySettings.wksValueList.vlSpeedinWPM := 0;   (* the pot sets it *)
+     end;
   (* WHAT THE KEYER IS GIVEN AT OPEN, AND IN WHAT TERMS (issue 428): a tester
     saw the keyer go to 60 wpm after a settings edit. The speed here is the
     radio's SpeedMemory; the pot's range is the value list's, while the pot
-    byte is read back below with wkMINWPM, a different minimum. *)
-  logger.Info('[WinKey] open: load-defaults speed=%d WPM (radio SpeedMemory), pot min=%d range=%d, ' +
+    byte is read back below with the same minimum, wkMINWPM. *)
+  logger.Info('[WinKey] open: load-defaults speed=%d WPM (0: the pot sets it), pot min=%d range=%d, ' +
               'ignore speed pot=%s',
               [Integer(WinKeySettings.wksValueList.vlSpeedinWPM),
                Integer(WinKeySettings.wksValueList.vlMinWPM),
@@ -769,6 +826,11 @@ var
    // byte counters each fail on their own.
    wkCWOutstanding: boolean = False;
 
+   (* THE RADIO ON THE KEY PORT NOW SELECTED (wkSetKeyerOutput), and the one
+     marked as transmitting while the WinKeyer is busy, nil when none is. *)
+   wkOutputRadio: RadioPtr = nil;
+   wkBusyRadio: RadioPtr = nil;
+
 // ---- Diagnostic timing (task #22) -------------------------------------------
 // The function-key -> CW latency trace (2026-07-31) showed ~370 ms elapsing
 // inside the WinKeyer calls below while CW was going by CAT.  The gaps between
@@ -875,6 +937,13 @@ end;
 procedure wkSetSpeed(Speed: integer);
 begin
   if not wkPortOpen then Exit;
+  if wkPotInControl and (Speed = wkPotSpeed) then
+     begin
+     wkCWSpeed := Speed;      (* the keyer is at this speed already *)
+     Exit;
+     end;
+  (* A fixed speed takes the pot out of control, until the pot is next turned. *)
+  wkPotInControl := False;
   (* RECORDED ONLY WHEN IT WENT OUT: a write refused during the open (the
     handshake gate) or one that failed must not leave wkCWSpeed claiming a
     speed the keyer was never given. *)
@@ -943,6 +1012,35 @@ begin
    Result := wkCWOutstanding or (wkWaitingBytesInWK > 0) or (wkWaitingBytesInHost > 0);
 end;
 
+(* CW WENT OUT, SO AN ANSWER IS DUE. Not for a space or a buffered command, which
+  may key nothing, nor while the keyer is busy already. *)
+procedure wkNoteCWSent(const aChar: AnsiChar);
+begin
+   if (aChar > ' ') and (not wkBUSY) and (wkCWSentAt = 0) then
+      begin
+      wkCWSentAt := GetTickCount64;
+      end;
+end;
+
+(* THE OPERATOR IS TOLD WHEN THE KEYER DOES NOT ANSWER, once for each message: a
+  silent one looked like a message that had been sent. Reader thread;
+  QuickDisplay marshals itself. *)
+procedure wkCheckForNoAnswer;
+begin
+   if (wkCWSentAt <> 0) and (GetTickCount64 - wkCWSentAt > WK_NO_ANSWER_MS) then
+      begin
+      wkCWSentAt := 0;
+      logger.Error('[WinKey] CW was sent to the keyer and it reported nothing within %d ms; port: %s',
+                   [WK_NO_ANSWER_MS, WinKeyPort.DriverState]);
+      QuickDisplay(SWinKeyerNotResponding);
+      (* IS IT THERE AT ALL? A keyer in host mode answers the status request with
+        a status byte; one that restarted answers only the echo test, with $55. *)
+      wkSendByte(wkCMD_GETSTATUS);
+      wkSendAdminCommand(wkECHOTEST);
+      wkSendByte(wkECHOTESTBYTE);
+      end;
+end;
+
 procedure wkSendCWChar(c: AnsiChar);
 begin
    // The direct (autosend) CW path.  Goes out immediately rather than through
@@ -950,6 +1048,7 @@ begin
    // flush would decline to clear a device that is actively keying.
    wkCWOutstanding := True;
    wkSendByte(Ord(c));
+   wkNoteCWSent(c);
 end;
 
 procedure wkClearBuffer;            // 4.36.13 GM0GAV
@@ -959,6 +1058,8 @@ begin
   if not wkPortOpen then Exit;
   wkWriteMsAccum := 0;
   t0 := wkPerfNow;
+  wkHoldCWUntil := GetTickCount64 + WK_CLEAR_HOLD_MS;
+  wkCWSentAt := 0;
   wkSendByte(wkCMD_CLEARBUFFER);
 //  wkHostBufferIndex := 0;
 
@@ -1039,6 +1140,26 @@ begin
   BackToInactiveRadioAfterQSO;
 end;
 
+(* THE RADIO BEING KEYED IS THE ONE THAT TRANSMITS. The active radio was marked,
+  so a message sent on the inactive one showed the wrong radio on the air
+  (NY4I, 2026-12-24). The same radio is unmarked at the end: a swap during the
+  message must not leave it marked. Reader thread. *)
+procedure wkMarkBusyRadio(const aBusy: boolean; aRadio: RadioPtr);
+begin
+  if aBusy and (wkBusyRadio = nil) and (aRadio <> nil) then
+     begin
+     wkBusyRadio := aRadio;
+     wkBusyRadio^.tPTTStatus := PTT_ON;
+     NoteTransmitChanged;
+     end
+  else if (not aBusy) and (wkBusyRadio <> nil) then
+     begin
+     wkBusyRadio^.tPTTStatus := PTT_OFF;
+     wkBusyRadio := nil;
+     NoteTransmitChanged;
+     end;
+end;
+
 function wkReadThreadProc(aParameter: Pointer): DWORD; stdcall;
 label
   1, 2;
@@ -1096,8 +1217,14 @@ begin
 
 {$IFEND}
 
-            ActiveRadioPtr.tPTTStatus := PTTStatusType(wkBUSY);
-            logger.debug('PTTStatus=WKBUSY');
+            if wkBUSY then
+               begin
+               wkCWSentAt := 0;
+               end;
+            wkMarkBusyRadio(wkBUSY, wkOutputRadio);
+            logger.Debug('[WinKey] status byte $%s: busy=%s break-in=%s buffer 2/3 full=%s',
+                         [IntToHex(wkThreadReadBuffer[i], 2), BoolToStr(wkBUSY, True),
+                          BoolToStr(wkBREAKIN, True), BoolToStr(wkXOFF, True)]);
             // logger.debug('Exiting ParametersOkay early: ExchangeString=<%s>',[ExchangeString]);
 
             SendStationStatus(sstPTT);
@@ -1142,7 +1269,13 @@ begin
                            BoolToStr(WinKeySettings.wksIgnoreSpeedSpot, True)]);
               if not WinKeySettings.wksIgnoreSpeedSpot then
                  begin
-                 SetSpeed(wkThreadReadBuffer[i] - 128 + wkMINWPM);
+                 (* A speed set by hand is over: the knob was turned since. *)
+                 if not wkPotInControl then
+                    begin
+                    wkPotInControl := wkSendTwoBytes(wkCMD_SETWPMSPEED, 0) = 2;
+                    end;
+                 wkPotSpeed := wkThreadReadBuffer[i] - 128 + wkMINWPM;
+                 SetSpeed(wkPotSpeed);
                  (* A READ THREAD: the readout is drawn on the main thread
                    (issue #108) -- DisplayCodeSpeed assigns a caption. *)
                  RequestMainThreadJob(mtCodeSpeedDisplay);
@@ -1151,6 +1284,8 @@ begin
             else
             begin
 
+              wkCWSentAt := 0;
+              logger.Trace('[WinKey] echo byte $%s', [IntToHex(wkThreadReadBuffer[i], 2)]);
               begin
                 if wkWaitingBytesInWK > 0 then
                    begin
@@ -1162,10 +1297,13 @@ begin
 {$IFEND}
             end;
         end;
+      wkCheckForNoAnswer;
 
     end;
   end;
   finally
+     (* Nobody is left to hear the end of a message it was closed during. *)
+     wkMarkBusyRadio(False, nil);
      wkReaderRunning := False;
   end;
 end;
@@ -1322,6 +1460,10 @@ procedure wkAddCWMessageToInternalBuffer(Msg: Str160);
 
   procedure CheckSpeedChange;
   begin
+    if (wkSpeedUp <> 0) or (wkSpeedDown <> 0) then
+       begin
+       wkPotInControl := False;
+       end;
     if wkSpeedUp <> 0 then
        begin
        wkCWSpeed := round(wkCWSpeed * (1 + (0.06 * wkSpeedUp)));
@@ -1374,24 +1516,65 @@ begin
   CheckSpeedChange;
 end;
 
+function wkKeysRadio(aRadio: RadioPtr): boolean;
+begin
+  if aRadio = @Radio2 then
+     begin
+     Result := WinKeySettings.wksKeysRadio2;
+     end
+  else
+     begin
+     Result := WinKeySettings.wksKeysRadio1;
+     end;
+end;
+
+function wkPinConfigurationByte(const aKeyPort: integer;
+                                const aPTT, aSidetone: boolean): Byte;
+const
+  WK_PIN_PTT                            = 1;
+  WK_PIN_SIDETONE                       = 2;
+  WK_PIN_KEY_PORT_1                     = 4;
+  WK_PIN_KEY_PORT_2                     = 8;
+begin
+  if aKeyPort = 2 then
+     begin
+     Result := WK_PIN_KEY_PORT_2;
+     end
+  else
+     begin
+     Result := WK_PIN_KEY_PORT_1;
+     end;
+  if aPTT then
+     begin
+     Result := Result or WK_PIN_PTT;
+     end;
+  if aSidetone then
+     begin
+     Result := Result or WK_PIN_SIDETONE;
+     end;
+end;
+
 procedure wkSetKeyerOutput(r: RadioPtr);
 var
   TempByte                              : Byte;
   t0                                    : Int64;
-const
-  WK_RADIO_ONE                          = 4;
-  WK_RADIO_TWO                          = 8;
-  WK_CW_MODE                            = 1;
+  keyPort                               : integer;
 begin
-  if not wkPortOpen then Exit;
-  if r = @Radio1 then TempByte := WK_RADIO_ONE else TempByte := WK_RADIO_TWO;
-  if r.ModeMemory <> Phone then
+  if not wkPortOpen then
      begin
-     TempByte := TempByte + WK_CW_MODE;
+     Exit;
      end;
-
- // if r = RadioOne then TempByte := 4 {+ 1} else TempByte := 8 {+ 1};
-  TempByte := TempByte + Byte(WinKeySettings.wksSideTEnable) * 2;
+  wkOutputRadio := r;
+  if r = @Radio1 then
+     begin
+     keyPort := WinKeySettings.wksRadio1KeyPort;
+     end
+  else
+     begin
+     keyPort := WinKeySettings.wksRadio2KeyPort;
+     end;
+  TempByte := wkPinConfigurationByte(keyPort, r.ModeMemory <> Phone,
+                                     WinKeySettings.wksSideTEnable);
 
   // The device already holds this pin configuration, so re-sending it buys
   // nothing.  There are three call sites (LogCW.SetUpToSendOnActiveRadio,
@@ -1553,6 +1736,10 @@ var
 begin
   Result := False;
   if wkWaitingBytesInHost <= 0 then Exit;
+  if GetTickCount64 < wkHoldCWUntil then
+     begin
+     Exit;
+     end;
 
   BytesSendNow := 0;
   while BytesSendNow < 5 do
@@ -1565,6 +1752,7 @@ begin
                   Ord(wkInternalCWBuffer[wkHostBufferSendIndex]),
                   IntToHex(Ord(wkInternalCWBuffer[wkHostBufferSendIndex]), 2)]);
     wkSendByte(Ord(wkInternalCWBuffer[wkHostBufferSendIndex]));
+    wkNoteCWSent(wkInternalCWBuffer[wkHostBufferSendIndex]);
 
 
     if wkWaitingBytesInHost > 0 then

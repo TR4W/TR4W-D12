@@ -123,6 +123,12 @@ type
       (* THE DOMESTIC FILE -- see TContestBase.UsesDomesticFile (M11 S6). *)
       function UsesDomesticFile: boolean; override;
    public
+      (* SELF-SPOTTING, issue 188 -- see TContestBase.AllowsSelfSpotting. *)
+      function AllowsSelfSpotting: boolean; override;
+      function AllowsSelfSpottingIn(aAssisted: tCategoryAssisted;
+                                    aOperator: tCategoryOperator): boolean; override;
+      function SelfSpotMinimumMinutes: integer; override;
+   public
       (* WHAT THE EXCHANGE CARRIES -- see TContestBase.ExchangeCarriesDomesticQTH
          and its neighbours (M11 S9d). *)
       function ExchangeCarriesDomesticQTH: boolean; override;
@@ -356,6 +362,31 @@ end;
 function TContestCanadaDay.UsesDomesticFile: boolean;
 begin
    Result := True;
+end;
+
+(* RAC's 2026 rules (https://www.rac.ca/mivahih/2026/06/RAC_CanadaDayContestRules_2026.pdf):
+   "Self-spotting is permitted for assisted and multi-operator entries.
+   Self-spotting and requesting other operators to spot your station by any
+   means for unassisted entries is prohibited." It was prohibited for every
+   category through 2024. *)
+function TContestCanadaDay.AllowsSelfSpotting: boolean;
+begin
+   Result := True;
+end;
+
+(* A category the log does not state is neither, so it is refused. *)
+function TContestCanadaDay.AllowsSelfSpottingIn(aAssisted: tCategoryAssisted;
+   aOperator: tCategoryOperator): boolean;
+begin
+   Result := (aAssisted = caASSISTED) or (aOperator = coMULTIOP);
+end;
+
+(* TEN MINUTES IS NOT THE SPONSOR'S NUMBER: the rules state no interval. It is
+   the community minimum NY4I gave for issue 188, as Sweepstakes states it
+   (TContestARRLSSBase.SelfSpotMinimumMinutes). *)
+function TContestCanadaDay.SelfSpotMinimumMinutes: integer;
+begin
+   Result := 10;
 end;
 
 (* THE LOG GRID'S COLUMNS -- see TContestBase.LogColumns (NY4I,

@@ -134,7 +134,7 @@ uses
    uWindowTable,       (* tr4w_WindowsArray -- the band map "exists" *)
    uDXSpotParse,       (* ParseDXSpotLine *)
    uAppStrings,        (* STXInhibitedStatus, STXInhibitedIndicator *)
-   uRadioState,        (* RadioState.PTTOn -- what the bridge paints from *)
+   uRadioState,        (* RadioState.KeyedRadio -- what the bridge paints from *)
    uStateBridge,       (* InstallStateBridge -- the PTT indicator's painter *)
    uTXInhibitView,     (* ReviewTXInhibit, ResetTXInhibitAlerts -- issue #97 *)
    uTestLogCapture,    (* TCaptureAppender *)
@@ -3262,7 +3262,9 @@ var
    keep: ILogAppender;
    savedLevel: TLogLevel;
    savedStatus1: RadioStatusRecord;
+   savedStatus2: RadioStatusRecord;
    savedDisc1: boolean;
+   savedDisc2: boolean;
    savedPTT1: PTTStatusType;
    sentence: string;
    probe: TBitmap;
@@ -3280,7 +3282,6 @@ var
          end;
       (* What ProcessFilteredStatus and PTTStatusChanged do with TXOn. *)
       Radio1.tPTTStatus := PTT_ON;
-      RadioState.PTTOn := True;
       ReviewTXInhibit;
       RefreshMainWindowElementColors;
    end;
@@ -3289,7 +3290,6 @@ var
    begin
       SetSettledTXState(@Radio1, False, True, REASON);
       Radio1.tPTTStatus := PTT_OFF;
-      RadioState.PTTOn := False;
       ReviewTXInhibit;
       RefreshMainWindowElementColors;
    end;
@@ -3308,6 +3308,8 @@ begin
    sentence := Format(STXInhibitedStatus, [REASON]);
    savedStatus1 := ReadRadioStatus(@Radio1);
    savedDisc1 := Radio1.RadioDisconnected;
+   savedStatus2 := ReadRadioStatus(@Radio2);
+   savedDisc2 := Radio2.RadioDisconnected;
    savedPTT1 := Radio1.tPTTStatus;
 
    capture := TCaptureAppender.Create('tx-inhibit');
@@ -3323,9 +3325,8 @@ begin
       KeyUp(True);
       CheckEquals(STXInhibitedIndicator, pnl.Caption,
                   'the PTT indicator says the key-up is inhibited');
-      CheckTrue(PTTIndicatorBack = AlertColor,
-                'its background is the alert role, not radio 1''s TX red');
-      CheckEquals(tr4wColorsArray[AlertColor], pnl.Color, 'and the panel is painted so');
+      CheckTrue(PTTIndicatorBack = trRed, 'on radio 1''s color');
+      CheckEquals(tr4wColorsArray[trRed], pnl.Color, 'and the panel is painted so');
       CheckTrue(DrainUntilStatus(stoRadio1, sentence, 2000),
                 'radio 1''s status panel says "' + sentence + '", got "' +
                 StatusText(stoRadio1) + '"');
@@ -3370,6 +3371,21 @@ begin
       CheckEquals(2, CountTXInhibitWarnings(capture), 'and nothing logged');
       Unkey;
 
+      (* THE INACTIVE RADIO IS KEYED (issue 549): yellow, inhibited or not. *)
+      Radio2.RadioDisconnected := False;
+      SetSettledTXState(@Radio2, True, True, REASON);
+      ReviewTXInhibit;
+      CheckEquals(STXInhibitedIndicator, pnl.Caption, 'radio 2 keyed in TX test: INH');
+      CheckTrue(PTTIndicatorBack = trYellow, 'on radio 2''s color');
+      SetSettledTXState(@Radio2, True, False, '');
+      ReviewTXInhibit;
+      CheckEquals(SDigitalTxCaption, pnl.Caption, 'radio 2 transmits: TX');
+      CheckTrue(PTTIndicatorBack = trYellow, 'on yellow');
+      CheckEquals(tr4wColorsArray[trYellow], pnl.Color, 'and the panel is painted so');
+      SetSettledTXState(@Radio2, False, False, '');
+      ReviewTXInhibit;
+      CheckTrue(PTTIndicatorBack = TWindows[mwePTTStatus].mweBackG, 'and unkeyed');
+
       (* THE SENTENCE FITS radio 1's panel at the narrow strip width. *)
       probe := TBitmap.Create;
       try
@@ -3389,8 +3405,10 @@ begin
       SetSettledTXState(@Radio1, savedStatus1.TXOn, savedStatus1.TXInhibited,
                         string(savedStatus1.TXInhibitReason));
       Radio1.RadioDisconnected := savedDisc1;
+      SetSettledTXState(@Radio2, savedStatus2.TXOn, savedStatus2.TXInhibited,
+                        string(savedStatus2.TXInhibitReason));
+      Radio2.RadioDisconnected := savedDisc2;
       Radio1.tPTTStatus := savedPTT1;
-      RadioState.PTTOn := False;
       ResetTXInhibitAlerts;
       Drain;
    end;
@@ -3399,12 +3417,12 @@ end;
 (* ISSUE 549: a tooltip on every box that shows a bare word or number. *)
 procedure TStatusAndNoticeTests.Test_TheBoxesSayWhatTheyAre;
 const
-   BOXES: array[0..18] of TMainWindowElement =
+   BOXES: array[0..19] of TMainWindowElement =
       (mwePTTStatus, mweWinKey, mweOpMode, mweInsert, mweCurrentOperator,
        mweComputerID, mweCodeSpeed, mweQSONumber, mweLocator, mweCQQSOCounter,
        mweSPQSOCounter, mweRate, mweOnAirTimeCounter, mweLastQSOTime,
        mweLocalTime, mweQSOsWithThisStation, mweMasterStatus, mweNewMultStatus,
-       mweQSOB4Status);
+       mweQSOB4Status, mweWSJTX);
 var
    i: integer;
    box: TPanel;
@@ -3418,6 +3436,12 @@ begin
       CheckTrue((box <> nil) and box.ShowHint and (box.Hint <> ''),
                 string(TWindows[BOXES[i]].mweName) + ' has a tooltip');
       end;
+   CheckEquals('Current Operator - Click to change',
+               string(TR4WMainForm.pnlCurrentOperator.Hint), 'and what a click does');
+   ShowSentExchange('5NN TOM FL');
+   CheckEquals('The exchange you send to the other station',
+               string(TR4WMainForm.pnlSentExchange.Hint), 'not the exchange over again');
+   ShowSentExchange('');
 
    savedMode := OpMode;
    try
@@ -3542,13 +3566,13 @@ begin
       DisplayCurrentStatus(other);
       CheckTrue(other^.tPTTStatus = PTT_OFF, 'back in receive');
       CheckTrue(ActiveRadioPtr^.tPTTStatus = PTT_ON, 'the active one still transmits');
-      PublishActivePTT;
-      CheckTrue(RadioState.PTTOn, 'and the main window says so');
+      ReviewTXInhibit;
+      CheckTrue(RadioState.KeyedRadio <> 0, 'and the main window says so');
    finally
       ActiveRadioPtr^.tPTTStatus := saved[1];
       other^.tPTTStatus := saved[2];
       other^.CurrentStatus.TXOn := savedTX;
-      PublishActivePTT;
+      ReviewTXInhibit;
    end;
 end;
 

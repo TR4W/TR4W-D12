@@ -305,15 +305,14 @@ begin
    // stated once for this keyer and the WinKeyer.  uTestCWKeyer pins the
    // routing both ways.
    radio := KeyerOutputRadioPtr;
-   (* A STATION THAT KEYS ITS RADIOS IN TWO WAYS (issue 546): the active radio
-     by CAT, the other one not. ActiveCWKeyer goes by the ACTIVE radio, so a
-     message for the other one comes here, and CWByCATSend drops it without a
-     word. *)
+   (* The radio a message is for is asked before it comes here
+     (uCWKeyerBase.MessageCWKeyer); what is left is a radio set for CW BY CAT
+     with no driver, where CWByCATSend drops the text without a word. *)
    if (radio <> ActiveRadioPtr) and (not CATCanKey(radio)) then
       begin
       if (Msg <> '') and (Msg <> CWByCATBufferTerminator) then
          begin
-         RefuseCWForRadio(radio, 'the active radio is keyed by CAT and this one is not');
+         RefuseCWForRadio(radio, 'it is set for CW by CAT and cannot be keyed by CAT now');
          end;
       Exit;
       end;
@@ -344,7 +343,10 @@ end;
 
 function TCWKeyerCAT.StillBeingSent: boolean;
 begin
-   Result := ActiveRadioPtr.CWByCAT_Sending;
+   (* The radio of the message as well: one sent on the inactive radio was never
+     seen as being sent. *)
+   Result := ActiveRadioPtr.CWByCAT_Sending or
+             KeyerOutputRadioPtr.CWByCAT_Sending;
 end;
 
 function TCWKeyerCAT.DeleteLastChar: boolean;

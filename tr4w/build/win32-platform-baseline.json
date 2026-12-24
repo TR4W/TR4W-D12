@@ -6,7 +6,7 @@
     "thread.Create":  0,
     "thread.Event":  18,
     "window.Query":  0,
-    "serial.CommAPI":  6,
+    "serial.CommAPI":  7,
     "registry":  10,
     "audio.MMSystem":  0,
     "lpt.inpout32":  0,

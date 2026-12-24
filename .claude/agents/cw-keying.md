@@ -325,7 +325,7 @@ the WinKeyer's own `Active`/`SetIdentity`, and `uKeyerState.NoteKeyingMayHaveCha
 (nil-safe; any thread) from `LogCW.InitializeKeyer`/`UnInitializeKeyer`, both
 exits of `CheckAndInitializePorts_ForThisRadio` (Reset Radio Ports, profile
 apply -- which is the only route CW BY CAT changes by), the SO2R swap in
-`logsubs1` beside `NoteActiveRadioChanged`, and `YCCCOpen`/`YCCCClose`. **A new
+`logsubs1` beside `NoteTransmitChanged`, and `YCCCOpen`/`YCCCClose`. **A new
 input to `ActiveCWKeyer` must ring it too.** Pinned in `uTestCWKeyer`
 (`Test_CWKeyingLineIsOneRule`, `Test_EachKeyerNamesItsMethod`,
 `Test_CPUKeyerMethodNamesItsLine`); the cell itself is bench.
@@ -436,7 +436,7 @@ answers nil when `CATCanKey` says `CWByCATSend` will send nothing. The CPU
 keyer follows the swap too since issue 546 (next section), and answers nil when
 the inactive radio cannot be keyed. The YCCC
 box keys its own TX radio (`uYCCCSO2R.YCCCTxRadio`). `LogCW.KeyedRadioPtr` asks
-`ActiveCWKeyer`. `uTestCWKeyer` pins each adapter both ways and the CAT routing.
+`MessageCWKeyer`. `uTestCWKeyer` pins each adapter both ways and the CAT routing.
 
 **`SendStringAndStop` sends its CAT terminator through `KeyerCAT.SendString`**
 (fixed 2026-10-26): it sent it to `ActiveRadioPtr` while the text went to the
@@ -483,20 +483,61 @@ with no reason given.
   (`CPUKeyerRefusalReason`, `uCWKeyerBase.RefuseCWForRadio`: a Warn and one notice
   per message). For the ACTIVE radio nothing is refused: the thread runs and keys
   nothing, as before.
-- **Two kinds of keyer in one station.** `ActiveCWKeyer` goes by the ACTIVE radio.
-  Where the other one is keyed another way (DTR and CAT, WinKeyer and CAT), its
-  message is refused with the same notice. Choosing the keyer by the radio of the
-  message is an open design question: `StillBeingSent`, the terminator gates and
-  the end-of-message jobs all ask the active radio.
+- **Two kinds of keyer in one station**: see "The radio of the message decides the
+  keyer" (issue 550). An adapter handed text for a radio it cannot key still refuses.
 - **The invert flag is the keyed radio's** (`RadioKeyingIsInverted`). The one global
   that held the last radio's flag is gone.
 - **Not changed, and the same mistake**: the YCCC box (a message for the inactive
   radio is keyed on the box's TX radio), voice messages and digital (`PTTOn` /
-  `PTTOff` are the active radio's), and `SetSpeed`, which sends the inactive radio's
-  speed to the ACTIVE radio when that one has CW SPEED SYNC.
+  `PTTOff` are the active radio's).
 - Pinned by `uTestCPUKeyerTwoRadios`: the shipped thread on two recording ports
   (`TSerialPort.GetIsOpen` is virtual for it), with a check that no two radios were
   ever on at once.
+
+## The radio of the message decides the keyer (issue 550, 2026-12-24)
+
+An open WinKeyer keyed BOTH radios whatever the profile said, and `ActiveCWKeyer` chose
+for the inactive radio by the active one. NY4I: "make that work as it logically should
+... CWByCAT factors in here as well".
+
+- **`uCWKeyerBase.CWKeyerFor(radio)`** is the precedence, asked of ONE radio: its CW BY
+  CAT, the WinKeyer if `uWinKey.wkKeysRadio` (the profile's CW output of that slot,
+  `ApplyKeyersForProfile` -> `SetWinKeyerRadios`; both without a profile), YCCC, CPU.
+  `ActiveCWKeyer` is it for the active radio (typed text, the method cell);
+  **`MessageCWKeyer` is it for `KeyerOutputRadioPtr`, and everything that SENDS or asks
+  about a message uses that one**: `AddStringToBuffer`, `KeyedRadioPtr`,
+  `CWStillBeingSent` (which asks the active keyer too when it is another one).
+- **The CAT terminator** goes by `LogCW.MessageGoesByCAT`, never by the parameterless
+  `IsCWByCATActive`: that one is the ACTIVE radio's, and the other radio's text would
+  stay in its buffer.
+- **PTT**: `PTTOn` and `PTTOffByPresentState` ask `wkKeysRadio` before `wkTurnPTT`. An
+  open WinKeyer took PTT for a radio it does not key.
+- **Speed**: `SetSpeed` syncs the KEYED radio, and `SetUpToSendOn*Radio` sets
+  `KeyersSwapped` BEFORE it. A swap to a radio with CW SPEED SYNC gives the keyers its
+  speed too (`SetSpeedOfKeyers`); they kept the other radio's. The WinKeyer ignores the
+  speed of a radio it does not key.
+- **`wkMarkBusyRadio`** marks the radio on the selected key port as transmitting and
+  unmarks the same one; it marked `ActiveRadioPtr`.
+- **Key ports**: `TKeyerDefinition.WKRadio1KeyPort` / `WKRadio2KeyPort` (1 and 2 unless
+  stated; anything else in the file reads as the default) -> `wkPinConfigurationByte`.
+- Tried by NY4I on two K4s: WinKeyer with DTR, CAT with DTR. Pinned for all nine pairs
+  by `Test_TheRadioOfTheMessageDecidesTheKeyer`.
+
+## The WinKeyer's pot, and a keyer that does not answer (issue 551, 2026-12-24)
+
+- **The pot sets the speed IN THE KEYER** (speed 0 in the value list, and `02 00` after a
+  speed set by hand). `wkPotInControl` / `wkPotSpeed`: a `wkSetSpeed` of what the pot
+  already gives sends nothing. TR4W answered every reading with a fixed speed.
+- **`wkMINWPM` + `wkWPMRANGE` are what the keyer is told AND how its byte is read**; six
+  bits, so the range may not pass 63. It was told 2 + 99 and read with 10.
+- **100 ms without CW after a clear** (`wkHoldCWUntil`), waited for by the reader thread.
+- **No busy status and no echo within 2 s of CW sent to an idle keyer** is said on the
+  notice line, and the log gets `TSerialPort.DriverState`, a status request and the echo
+  test: a keyer that restarted answers only the echo (`$55`).
+- **THE SILENCE ITSELF IS NOT EXPLAINED.** A WK3 stopped answering after a pot turn, with
+  no byte sent between the good message and the lost one, then never again. The same bytes
+  worked from two scripts and through `TSerialPort` (`bench_winkeyer`). Do not call it
+  fixed. In the failed runs the pot's readings were jittery.
 
 ## What raised PTT is what drops it (issue 547, 2026-12-23)
 

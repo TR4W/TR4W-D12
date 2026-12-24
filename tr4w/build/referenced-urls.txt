@@ -214,6 +214,8 @@ https://www.qsl.net/sterling/VA_QSO_Party/2027_VQP/2027_VQP_Main.html | doc | he
 https://www.qsl.net/wvqp/2026rules.pdf | doc | head | uContestWestVirginiaQP | contest schedule source (Q99)
 https://www.rac.ca/contesting-results/ | doc | head | uContestCanadaWinter | contest schedule source (Q99)
 https://www.rac.ca/rac-canada-day-contest-rules-2026/ | doc | head | uContestCanadaDay | contest schedule source (Q99)
+https://www.rac.ca/mivahih/2026/06/RAC_CanadaDayContestRules_2026.pdf | doc | head | uContestCanadaDay | 2026 rules, self-spotting (issue 188)
+https://www.rac.ca/mivahih/2026/10/RAC_CanadaWinterContestRules_2026.pdf | doc | head | uContestCanadaWinter | 2026 rules, self-spotting (issue 188)
 https://www.radiosport.yu1srs.org.rs/HFTeslaMemorial/index.php/rules | doc | head | uContestTesla | contest schedule source (Q99)
 https://www.ranv.org/vtqso.html | doc | head | uContestVermontQP | contest schedule source (Q99)
 https://www.rsgbcc.org/hf/rules/2026/r160m.shtml | doc | head | uContestRSGB18 | contest schedule source (Q99)

@@ -121,6 +121,8 @@ var
 
 // The active keyer, re-evaluated PER CALL (no cached selection, no hooks):
 //   CW-by-CAT -> WinKeyer -> YCCC -> CPU
+// The first two are asked of the ACTIVE RADIO: CW BY CAT, and the CW output its
+// profile slot names (uWinKey.wkKeysRadio).
 // This pins today's AddStringToBuffer precedence and resolves the two hard
 // correctness points by construction:
 // - WinKeyer async open: wkActive only goes True once wkOpen (on its worker
@@ -130,6 +132,17 @@ var
 //   rcCWByCAT capability), so radio swaps and model changes need no
 //   re-selection events.
 function ActiveCWKeyer: TCWKeyer;
+
+(* THE KEYER OF ONE RADIO, by the same precedence. aRadio's own CW BY CAT and the
+  CW output of its profile slot decide, so the two radios of a station may be
+  keyed in two ways. *)
+function CWKeyerFor(const aRadio: RadioPtr): TCWKeyer;
+
+(* THE KEYER OF THE MESSAGE BEING SENT: that of the radio the message is for
+  (LogCW.KeyerOutputRadioPtr), the inactive one included. The active radio's
+  keyer was asked, so a message for a radio keyed in another way was refused
+  (NY4I, 2026-12-24: "make that work as it logically should"). *)
+function MessageCWKeyer: TCWKeyer;
 
 // Set when a station PROFILE decided the keying, which makes the CW-by-CAT
 // versus hardware-keyer combination a STATEMENT rather than an ambiguity: the
@@ -166,6 +179,7 @@ uses
    uSettingsModel,   // Settings -- where retired CFGCA rows live
    SysUtils, Log4D, MainUnit, uWinKey, uYCCCSO2R, uRadioRegistry,
    LogWind,          // QuickDisplayError
+   LogCW,            // KeyerOutputRadioPtr
    uAppStrings;      // SCWNotSentRadioCannotBeKeyed
 
 var
@@ -240,13 +254,13 @@ begin
    Result := cap in FCapabilities;
 end;
 
-function ActiveCWKeyer: TCWKeyer;
+function CWKeyerFor(const aRadio: RadioPtr): TCWKeyer;
 begin
-   if IsCWByCATActive then
+   if IsCWByCATActive(aRadio) then
       begin
       Result := KeyerCAT;
       end
-   else if wkActive then
+   else if wkActive and wkKeysRadio(aRadio) then
       begin
       Result := KeyerWinKey;
       end
@@ -258,6 +272,16 @@ begin
       begin
       Result := KeyerCPU;
       end;
+end;
+
+function MessageCWKeyer: TCWKeyer;
+begin
+   Result := CWKeyerFor(KeyerOutputRadioPtr);
+end;
+
+function ActiveCWKeyer: TCWKeyer;
+begin
+   Result := CWKeyerFor(ActiveRadioPtr);
    if (Result <> LastLoggedKeyer) and (Result <> nil) then
       begin
       LastLoggedKeyer := Result;

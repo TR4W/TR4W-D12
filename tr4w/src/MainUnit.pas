@@ -1055,8 +1055,7 @@ uses
   uWindowSnap,       // SavedWindowSizeIsPlausible -- OpenTR4WWindow (issue 492)
   uWSJTXState,       // the state the WSJT-X indicator paints from
   uN1MMLogListener,  // N1MMLogListenerShutdown -- issue 45
-  uRadioState,      // TXInhibitAlert -- the PTT indicator's alert (issue #97)
-  uTXInhibitAlert,   // PTTIndicatorRole -- what the PTT indicator means
+  uRadioState,      // KeyedRadio -- the PTT indicator's color (issue 549)
   uTXInhibitView,    // NoteTransmitStarting / NoteTransmitEnded -- trigger 1
   uLogNote,          // NoteText / SetNoteText -- a note's text, spelled once
   uPanadapterForm,   // it is not a tw_ window, so it saves its own row
@@ -2398,36 +2397,28 @@ begin
       end;
 end;
 
-(* THE PTT INDICATOR'S BACKGROUND, from its ROLE (uTXInhibitAlert).
-
-  Transmitting is red on radio one and yellow on radio two (n4af 4.46.4) --
-  unchanged.  An inhibited key-up (issue #97) is AlertColor, the operator's
-  alert swatch and the closest thing this palette has to a role
-  (docs\COLOR_ROLES_DESIGN.md: RoleAlert, default trAlert).  On the default
-  palette that is as red as radio one's TX, so the CAPTION carries the
-  difference ('INH', uStateBridge.ApplyPTT) and the keyed radio's status panel
-  carries the sentence.  Idle is the element's own designed background. *)
+(* THE PTT INDICATOR'S COLOR SAYS WHICH RADIO IS KEYED, active or not: red for
+  radio 1 (n4af 4.46.4), yellow for radio 2, its own designed color for neither.
+  Its WORD says whether anything goes out, TX or INH (uStateBridge.ApplyPTT).
+  NY4I, 2026-12-24, issue 549: an inhibited key-up was the alert color, red by
+  default, and read as radio 1 transmitting. *)
 function PTTIndicatorBack: tr4wColors;
 var
-   pttOn: boolean;
+   keyed: integer;
 begin
-   pttOn := (ActiveRadioPtr <> nil) and (ActiveRadioPtr.tPTTStatus = PTT_ON);
-
-   case PTTIndicatorRole(pttOn, (RadioState <> nil) and RadioState.TXInhibitAlert) of
-      tirInhibited:
+   keyed := 0;
+   if RadioState <> nil then
+      begin
+      keyed := RadioState.KeyedRadio;
+      end;
+   case keyed of
+      1:
          begin
-         Result := AlertColor;
+         Result := trRed;
          end;
-      tirTransmitting:
+      2:
          begin
-         if ActiveRadio = RadioOne then
-            begin
-            Result := trRed;        // n4af 4.46.4
-            end
-         else
-            begin
-            Result := trYellow;
-            end;
+         Result := trYellow;
          end;
       else
          begin
@@ -2439,9 +2430,7 @@ end;
 function PTTIndicatorFore: tr4wColors;
 begin
    Result := TWindows[mwePTTStatus].mweColor;
-   if (ActiveRadioPtr <> nil) and (ActiveRadioPtr.tPTTStatus = PTT_ON) and
-      (ActiveRadio = RadioOne) and
-      not ((RadioState <> nil) and RadioState.TXInhibitAlert) then
+   if (RadioState <> nil) and (RadioState.KeyedRadio = 1) then
       begin
       Result := trWhite;
       end;
@@ -6328,16 +6317,14 @@ end;
   while anything is on the air: exiting unkeys the radios and stops the keyer,
   so the switch would cut an over short.
 
-  "Transmitting" is asked of BOTH radios as well as the PTT box's own source
-  (RadioState.PTTOn, the active radio) -- SO2R can have the other radio keyed,
+  "Transmitting" is asked of BOTH radios -- SO2R can have the other radio keyed,
   and a TX that WSJT-X or a TCI client started reaches tPTTStatus through the
   poll the same way. *)
 function OpenLogMayProceed: boolean;
 var
    transmitting: boolean;
 begin
-   transmitting := ((RadioState <> nil) and RadioState.PTTOn) or
-                   (Radio1.tPTTStatus = PTT_ON)               or
+   transmitting := (Radio1.tPTTStatus = PTT_ON) or
                    (Radio2.tPTTStatus = PTT_ON);
    case OpenLogRefusal(transmitting, CWStillBeingSent) of
       olrTransmitting:
@@ -7749,7 +7736,7 @@ begin
    if LastMessageForMode(ActiveMode) <> '' then
       begin
       AddStringToBuffer(LastMessageForMode(ActiveMode), CWToneNow);
-      if IsCWByCATActive or (ActiveMode = Digital) then
+      if MessageGoesByCAT or (ActiveMode = Digital) then
          begin
          AddStringToBuffer(CWByCATBufferTerminator, CWToneNow);
          end;
@@ -13496,7 +13483,8 @@ begin
 
   begin
     ActiveRadioPtr.PTTRaisedHere := True;
-    if wkTurnPTT(True) then
+    (* A radio the WinKeyer does not key has its PTT somewhere else. *)
+    if wkKeysRadio(ActiveRadioPtr) and wkTurnPTT(True) then
        begin
        GPTTHeldByWinKeyer := True;
        goto DrawPTTLabel;
@@ -13560,7 +13548,7 @@ begin
      ActiveRadioPtr^.StopSendingCW;
      goto DrawPTTLabel; // Fix this goto...Put the code below in an IF... TODO
      end;
-  if wkTurnPTT(False) then
+  if wkKeysRadio(ActiveRadioPtr) and wkTurnPTT(False) then
      begin
      GPTTHeldByWinKeyer := False;
      goto DrawPTTLabel;
@@ -13645,6 +13633,7 @@ begin
      end;
   aRadio^.tPTTStatus := PTT_ON;
   NoteTransmitStarting(aRadio);
+  NoteTransmitChanged;      (* the message may have announced the key-up already *)
   Sleep(Settings.Ptt.TurnOnDelay);
 end;
 

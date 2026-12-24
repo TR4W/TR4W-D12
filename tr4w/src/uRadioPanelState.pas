@@ -44,6 +44,14 @@ type
 function RadioPanelTransmit(const aTransmitting, aInhibited,
                             aInhibitAlert: boolean): TRadioPanelTransmit;
 
+(* Whether that box says that the radio is keyed, whether or not it radiates. *)
+function PanelTransmitIsKeyed(const aShown: TRadioPanelTransmit): boolean;
+
+(* THE MAIN WINDOW'S BOX (issue 549): the radio that is keyed, active or not, or 0.
+  Both keyed: the active one. *)
+function KeyedRadioShown(const aActiveSlot: integer;
+                         const aKeyed1, aKeyed2: boolean): integer;
+
 (* Whether the panel for aPanelSlot (1 or 2) is the active radio's, given
   aActiveSlot (1 or 2, or 0 when neither radio is active). A slot outside 1..2
   is never the active one. *)
@@ -76,6 +84,29 @@ begin
    else
       begin
       Result := rptNone;
+      end;
+end;
+
+function PanelTransmitIsKeyed(const aShown: TRadioPanelTransmit): boolean;
+begin
+   Result := aShown in [rptTransmitting, rptInhibitedKeyed];
+end;
+
+function KeyedRadioShown(const aActiveSlot: integer;
+                         const aKeyed1, aKeyed2: boolean): integer;
+begin
+   Result := 0;
+   if aKeyed1 and (not aKeyed2) then
+      begin
+      Result := 1;
+      end
+   else if aKeyed2 and (not aKeyed1) then
+      begin
+      Result := 2;
+      end
+   else if aKeyed1 and aKeyed2 then
+      begin
+      Result := aActiveSlot;
       end;
 end;
 

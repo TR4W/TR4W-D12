@@ -3150,6 +3150,12 @@ type
          SelfSpotMinimumMinutes. See uSelfSpotRule for what the answers gate. *)
       function AllowsSelfSpotting: boolean; virtual;
 
+      (* AND IN THIS ENTRY CATEGORY? For a contest whose rule names the
+         categories (the two RAC contests). THE BASE ANSWERS AllowsSelfSpotting:
+         a rule that names no category is the same for all of them. *)
+      function AllowsSelfSpottingIn(aAssisted: tCategoryAssisted;
+                                    aOperator: tCategoryOperator): boolean; virtual;
+
       (* THE LEAST NUMBER OF MINUTES BETWEEN TWO SELF-SPOTS that this contest's
          stated rule allows; the operator's interval setting is never applied
          below it. 0 where AllowsSelfSpotting is False (there is nothing to
@@ -5645,6 +5651,9 @@ function ContestUsesDomesticFile(aContest: TContestBase): boolean;
    TContestBase.AllowsSelfSpotting and SelfSpotMinimumMinutes (issue 188). nil
    answers False and 0: the classless DUMMYCONTEST states no such rule. *)
 function ContestAllowsSelfSpotting(aContest: TContestBase): boolean;
+function ContestAllowsSelfSpottingIn(aContest: TContestBase;
+                                     aAssisted: tCategoryAssisted;
+                                     aOperator: tCategoryOperator): boolean;
 function ContestSelfSpotMinimumMinutes(aContest: TContestBase): integer;
 
 (* DOES aContest HAVE A DOMESTIC MULTIPLIER AT ITS STATION? -- see
@@ -7506,6 +7515,20 @@ begin
       end;
 end;
 
+function ContestAllowsSelfSpottingIn(aContest: TContestBase;
+                                     aAssisted: tCategoryAssisted;
+                                     aOperator: tCategoryOperator): boolean;
+begin
+   if aContest = nil then
+      begin
+      Result := False;
+      end
+   else
+      begin
+      Result := aContest.AllowsSelfSpottingIn(aAssisted, aOperator);
+      end;
+end;
+
 function ContestSelfSpotMinimumMinutes(aContest: TContestBase): integer;
 begin
    if aContest = nil then
@@ -9087,6 +9110,12 @@ function TContestBase.AllowsSelfSpotting: boolean;
 begin
    (* No stated sponsor rule -- see the declaration. *)
    Result := False;
+end;
+
+function TContestBase.AllowsSelfSpottingIn(aAssisted: tCategoryAssisted;
+                                           aOperator: tCategoryOperator): boolean;
+begin
+   Result := AllowsSelfSpotting;
 end;
 
 function TContestBase.SelfSpotMinimumMinutes: integer;

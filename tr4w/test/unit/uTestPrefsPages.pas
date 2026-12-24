@@ -52,6 +52,7 @@ uses
    uOpenLogExchange,      (* RecordOpenLogExchange, TOpenLogExchangeWatch *)
    uAppStrings,           (* SOpenLogKeepsExchange *)
    Tree,                  (* CodeSpeed; first, so the units below win a shared name *)
+   LogStuff,              (* DupeInfoCall *)
    LogWind,               (* CWEnabled *)
    Log4D,
    MainUnit,              (* logger *)
@@ -1825,8 +1826,14 @@ begin
 
       (* A FUNCTION KEY, and another position's message. *)
       SetCFGCommandValue('TWO RADIO MODE', 'TRUE');
+      DupeInfoCall := 'W1AW';
+      DupeInfoCallWindowState := diNotDupe;
+      TR4WMainForm.pnlDupeInfoCall.Caption := 'W1AW OK!!';
       SetCFGCommandValue('TWO RADIO MODE', 'FALSE');
       CheckTrue(ActiveRadio = RadioOne, 'off while on radio 1: it stays there');
+      CheckEquals('', string(DupeInfoCall), 'the call for the other radio is gone');
+      CheckTrue(DupeInfoCallWindowState = diNone, 'and its color');
+      CheckEquals('', string(TR4WMainForm.pnlDupeInfoCall.Caption), 'and its box');
       SetCFGCommandValue('TWO RADIO MODE', 'TRUE');
       SwapRadios;
       SetCFGCommandValue('TWO RADIO MODE', 'FALSE');

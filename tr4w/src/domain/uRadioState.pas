@@ -36,12 +36,12 @@ http://www.gnu.org/licenses/gpl-3.0.txt
   makes wrong code work is weaker than a structure in which it cannot be
   written.
 
-  WHY THIS IS A BOOLEAN AND NOT PTTStatusType. The domain records the FACT; the
+  WHY THIS IS NOT PTTStatusType. The domain records the FACT; the
   view decides what it looks like. PTTStatusType lives in VC.pas and its
   rendering was PTTStatusString in tree.pas -- 'OFF' and 'ON ', trailing space and
   all. Neither belongs here: this layer must not know that the answer is painted
   as text, and it must not reach VC, which pulls in Windows and would fail
-  Lint-DomainPurity. The bridge in src\ui\lcl\uStateBridge.pas turns the boolean
+  Lint-DomainPurity. The bridge in src\ui\lcl\uStateBridge.pas turns the fact
   back into whatever the main window should show.
 
   NO LCL, NO WINDOWS, NO mwe* -- enforced by build\Lint-DomainPurity.ps1. }
@@ -57,29 +57,19 @@ uses
 type
    TRadioState = class(TDomainState)
    private
-      FPTTOn: boolean;
-      FTXInhibitAlert: boolean;
+      FKeyedRadio: integer;
       FTXInhibited: boolean;
-      function  GetPTTOn: boolean;
-      procedure SetPTTOn(const aValue: boolean);
-      function  GetTXInhibitAlert: boolean;
-      procedure SetTXInhibitAlert(const aValue: boolean);
+      function  GetKeyedRadio: integer;
+      procedure SetKeyedRadio(const aValue: integer);
       function  GetTXInhibited: boolean;
       procedure SetTXInhibited(const aValue: boolean);
    public
-      { Set from the radio polling thread; read from the main thread. Both go
-        through the lock, and setting it to what it already is notifies nobody --
-        the poller re-reads status continuously and must not repaint on every
-        pass. That coalescing is free here and was hand-built in uPanelUpdate
-        precisely because the transport had to do it. }
-      property PTTOn: boolean read GetPTTOn write SetPTTOn;
-      (* ISSUE #97: a key-up is under way on a radio that says it will not
-        radiate.  Set on the main thread by uTXInhibitView, which owns WHEN
-        (uTXInhibitAlert decides); the bridge decides what the PTT indicator
-        looks like.  Same coalescing as PTTOn. *)
-      property TXInhibitAlert: boolean read GetTXInhibitAlert write SetTXInhibitAlert;
-      (* THE ACTIVE RADIO SAYS IT WILL NOT RADIATE, keyed or not.  Set by
-        uTXInhibitView; the indicator reads INH without the alert colour. *)
+      (* THE RADIO THAT IS KEYED (issue 549): 1 or 2, active or not, 0 for neither.
+        Setting it to what it already is notifies nobody. uTXInhibitView sets
+        both, on the main thread. *)
+      property KeyedRadio: integer read GetKeyedRadio write SetKeyedRadio;
+      (* THAT RADIO SAYS IT WILL NOT RADIATE, or the active one when neither is
+        keyed: the box says INH. *)
       property TXInhibited: boolean read GetTXInhibited write SetTXInhibited;
    end;
 
@@ -91,59 +81,30 @@ var
 
 implementation
 
-function TRadioState.GetPTTOn: boolean;
+function TRadioState.GetKeyedRadio: integer;
 begin
    Lock;
    try
-      Result := FPTTOn;
+      Result := FKeyedRadio;
    finally
       Unlock;
    end;
 end;
 
-procedure TRadioState.SetPTTOn(const aValue: boolean);
+procedure TRadioState.SetKeyedRadio(const aValue: integer);
 var
    changed: boolean;
 begin
    Lock;
    try
-      changed := FPTTOn <> aValue;
-      FPTTOn := aValue;
+      changed := FKeyedRadio <> aValue;
+      FKeyedRadio := aValue;
    finally
       Unlock;
    end;
 
    // OUTSIDE THE LOCK. See TDomainState.NotifyChanged -- a subscriber that
    // called back into the state while the lock was held would deadlock.
-   if changed then
-      begin
-      NotifyChanged;
-      end;
-end;
-
-function TRadioState.GetTXInhibitAlert: boolean;
-begin
-   Lock;
-   try
-      Result := FTXInhibitAlert;
-   finally
-      Unlock;
-   end;
-end;
-
-procedure TRadioState.SetTXInhibitAlert(const aValue: boolean);
-var
-   changed: boolean;
-begin
-   Lock;
-   try
-      changed := FTXInhibitAlert <> aValue;
-      FTXInhibitAlert := aValue;
-   finally
-      Unlock;
-   end;
-
-   (* Outside the lock, as SetPTTOn does. *)
    if changed then
       begin
       NotifyChanged;
@@ -172,7 +133,7 @@ begin
       Unlock;
    end;
 
-   (* Outside the lock, as SetPTTOn does. *)
+   (* Outside the lock, as SetKeyedRadio does. *)
    if changed then
       begin
       NotifyChanged;

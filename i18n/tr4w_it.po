@@ -101,15 +101,6 @@ msgctxt "TC_CHECKCALLSIGN"
 msgid "Check callsign"
 msgstr "Controlla il nominativo"
 
-# 2026-10-19: term from the EU DX Contest rules, Italian edition (EUDXCC, https://www.eudx-contest.com/regolamento/): 'su singolo gruppo' -> 'sulla stessa banda', s.2 'Bande', 'sulla stessa banda' (gruppo = group). Previous text: "ERROR: 2 Radio su singolo gruppo"
-#. Section: General
-#: utr4wstrings:tc_2radio_warn
-#: tr4w/src/lang/tr4w_consts_eng.pas:18
-#: utr4wstrings.tc_2radio_warn
-msgctxt "TC_2RADIO_WARN"
-msgid "ERROR: 2 Radios on single band"
-msgstr "ERRORE: 2 radio sulla stessa banda"
-
 #. Section: General
 #: utr4wstrings:tc_frequencyforcallinkhz
 #: tr4w/src/lang/tr4w_consts_eng.pas:19
@@ -10198,12 +10189,12 @@ msgid "off"
 msgstr "spento"
 
 #: uappstrings.swizcallbookfilled
-msgid "Some details were filled in from the callbook (hamdb.org). Please check them."
-msgstr "Alcuni dati sono stati presi dal callbook (hamdb.org). Controllali."
+msgid "Some details were filled in from the callbook (HamDB.org). Please check them."
+msgstr "Alcuni dati sono stati presi dal callbook (HamDB.org). Controllali."
 
 #: uappstrings.swizlookupcredit
 #, fuzzy
-msgid "Online lookup provided by hamdb.org"
+msgid "Online lookup provided by HamDB.org"
 msgstr ""
 
 #: uappstrings.sincompleteinstallhint
@@ -14357,7 +14348,7 @@ msgstr ""
 
 #: uappstrings.shinttransmit
 #, fuzzy
-msgid "Red (yellow for radio 2): the active radio transmits. INH: it is set not to transmit."
+msgid "Red: radio 1 is keyed. Yellow: radio 2 is keyed. INH: that radio is set not to transmit."
 msgstr ""
 
 #: uappstrings.shintradiotransmit
@@ -14418,5 +14409,50 @@ msgstr ""
 #: uappstrings.shintworkedbefore
 #, fuzzy
 msgid "Worked before: a dupe"
+msgstr ""
+
+#: uappstrings.shintcurrentoperator
+#, fuzzy
+msgid "Current Operator - Click to change"
+msgstr ""
+
+#: uappstrings.shintwsjtx
+#, fuzzy
+msgid "Green: WSJT-X is connected. Red: TR4W hears nothing from WSJT-X."
+msgstr ""
+
+#: uappstrings.shintsentexchange
+#, fuzzy
+msgid "The exchange you send to the other station"
+msgstr ""
+
+#: uappstrings.sselfspotnotincategory
+#, fuzzy
+msgid "Self-spot refused: this contest allows it only for assisted and multi-operator entries, and this log's category is neither. Nothing sent."
+msgstr ""
+
+#: uappstrings.swinkeyerportnumber
+#, fuzzy
+msgid "Port %d"
+msgstr ""
+
+#: tfrmkeyeredit.lblwkradio1keyport.caption
+#, fuzzy
+msgid "Radio 1 key port"
+msgstr ""
+
+#: tfrmkeyeredit.lblwkradio2keyport.caption
+#, fuzzy
+msgid "Radio 2 key port"
+msgstr ""
+
+#: uappstrings.swinkeyernotresponding
+#, fuzzy
+msgid "The WinKeyer is not responding. The CW may not have been sent."
+msgstr ""
+
+#: uappstrings.sinbandlockoutrefused
+#, fuzzy
+msgid "Not tuned: radio %0:d would move to %1:s, where radio %2:d is. In Band Lockout is on."
 msgstr ""
 

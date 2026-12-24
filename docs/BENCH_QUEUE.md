@@ -1,10 +1,27 @@
 # Bench queue — what is waiting for a real run
 
+## Added 2026-12-24 -- EACH RADIO KEYED BY ITS OWN CW OUTPUT; WINKEYER KEY PORTS (issue 550; cw-keying)
+
+- [x] **WinKeyer on radio 1, DTR on radio 2**: F1 and `{INACTIVE}`, both ways round, the method box, Escape. "that all looks good" -- NY4I, 2026-12-24, Windows, two K4s. The log also has CAT on radio 1 with DTR on radio 2.
+- [ ] **Key port 2 of a WinKeyer.** Both radios on one WinKeyer, port 1 and port 2: each message on its own radio; then the two ports exchanged in the keyer's settings. (The port on NY4I's unit is shorted.)
+- [ ] **WinKeyer on one radio and CAT on the other**, both ways round: F1, `{INACTIVE}`, Escape in the middle, and each radio at its own speed.
+- [ ] **PTT.** Radio 2 by DTR with RTS = PTT, WinKeyer on radio 1: RTS goes up and down with a message on radio 2, and nothing is left on.
+
+## Added 2026-12-24 -- THE WINKEYER'S SPEED POT, AND A KEYER THAT DOES NOT ANSWER (issue 551; cw-keying)
+
+- [x] **Pot turned between and during messages; messages interrupted.** "no issues with winkeyer. The speed display when I turned the pot was much smoother" and "interrupting messages works fine" -- NY4I, 2026-12-24, WK3 v31.
+- [ ] **If "The WinKeyer is not responding" ever shows**: wait three seconds, keep `tr4w.log`, note the time. The cause of the silence is not known.
+- [ ] **A speed set by hand, then the pot.** Set a speed from the keyboard, send, turn the pot: it takes over again.
+
+## Added 2026-12-24 -- SELF-SPOTTING IN THE RAC CONTESTS (issue 188; dx-cluster)
+
+- [ ] **The refusal by category.** In a RAC Winter log, Control > Self-spot with the category not assisted: it is refused, and the notice fits the status line. Assisted, on a live cluster in CQ mode: a real spot goes out.
+
 ## Added 2026-12-23 -- THE TX BOX IN EACH RADIO WINDOW, AND TOOLTIPS (issue 549; lcl-ui)
 
 - [x] **The TX boxes, two K4s keyed by DTR.** "tx boxes are good" -- NY4I, 2026-12-23, Windows. The log: the active radio keyed with nothing inhibited, then the inactive one keyed while in TX test mode (INH).
-- [ ] **Radio 2 transmitting while it is the inactive radio, not in TX test.** Its window alone turns red; the main window's box stays as the active radio is.
-- [ ] **Alt-R while transmitting.** The main window's box goes to the state of the radio that is now active.
+- [ ] **Radio 2 transmitting while it is the inactive radio, not in TX test.** Its window alone turns red, and the main window's box says TX on yellow.
+- [ ] **Alt-R while transmitting.** The main window's box keeps the color of the radio that transmits.
 - [ ] **Tooltips.** Point at each box at the bottom of the main window and at the TX box in a radio window: each says what it is. In S&P the mode box says "Search & pounce mode", with one &.
 
 ## Added 2026-12-23 -- MESSAGES FOR THE INACTIVE RADIO: {INACTIVE} AND {INACTIVE_SWAP} (issue 545; cw-keying)
@@ -12,7 +29,7 @@
 Tested with stand-in radios only. Two real radios, two radio mode on, both in CW, low power. After each press look at which radio transmits, which is active, CQ or S&P, and the call and exchange boxes.
 
 - [ ] **Each row of "Messages for two radios"** in the user guide (station/cw-messages.md), put on spare keys.
-- [ ] **By keyer.** CW by CAT and a WinKeyer should key the other radio. Read from the code, a DTR/RTS keyer still keys the ACTIVE radio's line, and a YCCC box the radio it was last switched to.
+- [ ] **By keyer.** CW by CAT, a WinKeyer and a DTR/RTS keyer key the other radio (issues 546 and 550). Read from the code, a YCCC box still keys the radio it was last switched to.
 - [ ] **`{INACTIVE_SWAP}CQ \`, then a call.** Type it while the CQ goes out, and after it ended, then Enter; once with auto-send on. Reading the code, auto-send after the CQ has ended may swap twice.
 - [ ] **The two radios in different modes** (one CW, one SSB): `{INACTIVE}` takes the other radio's mode for the message. Does the main window go back to the active radio's mode?
 - [ ] **Two radio mode off**: the key sends nothing on either radio, a CW message going out goes on, and the notice is readable to its end on the status line. Start Auto-CQ on such a key: it does not start.
@@ -37,7 +54,7 @@ Tested with stand-in radios only. Two real radios, two radio mode on, both in CW
 - [ ] **One after the other.** Start a long message on radio 1 and, while it is sent, press the function key for radio 2. Radio 1 stops and is back in receive, then radio 2 starts. Never both. The same from radio 2 to radio 1. How long is the pause (it is what is left of one element), and does the window feel stuck?
 - [ ] **Escape** in the middle of a message on radio 2: key and PTT go down on radio 2 at once. Again with radio 1 in SSB. Again with Alt-R instead of Escape, and with Reset Radio Ports, a change of station profile, and closing TR4W in the middle of a message.
 - [ ] **A radio that cannot be keyed.** Take radio 2's keyer port out of its settings (or pull its cable before the start) and send it a message: nothing is keyed on either radio, and the notice line says `CW not sent: <name> cannot be keyed`, once per message.
-- [ ] **Speed and weight.** Different speeds on the two radios: each message at its own radio's speed. With CW SPEED SYNC on for radio 1, does radio 1 get radio 2's speed? (It is expected to; not part of this change.)
+- [ ] **Speed and weight.** Different speeds on the two radios: each message at its own radio's speed. With CW SPEED SYNC on for radio 1, radio 1 keeps its own speed (issue 550).
 - [ ] **A keyer on the CAT port** (DTR and RTS of the port the radio is polled on), as radio 2: the first two items again, and radio 2's frequency keeps following while it is keyed.
 - [ ] **Typed text after a message for radio 2**: auto-send of a callsign, the CW window and a QTC go to radio 1.
 - [ ] **One radio, two radio mode off**: F1, a chain of messages, Escape, auto-CQ, auto-send: as before.

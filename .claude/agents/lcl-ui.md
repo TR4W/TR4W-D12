@@ -436,15 +436,18 @@ column; it asks `ContestCreditsBand` for real bands only -- a contest's
 `UsesBand(AllBands)` answers False, so asking it for the All column blanks it.
 
 **The PTT box has ONE color rule and ONE caption rule** (issues 97 and 549).
-It ALWAYS says `TX` (`SDigitalTxCaption`), or `INH` (`STXInhibitedIndicator`)
-when the radio is set not to transmit; the COLOR says whether it transmits.
-It said OFF and ON until 2026-12-23, and nothing said what was off. Color:
-`MainUnit.PTTIndicatorBack` and `PTTIndicatorFore`, from
-`uTXInhibitAlert.PTTIndicatorRole` (idle / transmitting / inhibited). Caption
-and color are both written by `uStateBridge.ApplyPTT`, because a key-up changes
-the color without changing the caption, and a caption change is what brings the
-sweep. The box is about the ACTIVE radio only (`uRadioPolling.PublishActivePTT`,
-also called at a radio swap).
+**The COLOR says WHICH radio is keyed, active or not: red = radio 1 (white
+text), yellow = radio 2. The WORD says whether anything goes out: `TX`
+(`SDigitalTxCaption`) or `INH` (`STXInhibitedIndicator`).** With neither keyed it
+is the word of the active radio, in no color; with both, the active one. The Alert
+Color is NOT used here (NY4I, 2026-12-24: an inhibited radio 2 showed red, which
+read as radio 1); it is in the radio windows' boxes. `uTXInhibitView.PublishIndicator`
+decides (`uRadioPanelState.KeyedRadioShown`) and writes `RadioState.KeyedRadio`
+(0/1/2) and `TXInhibited`, on the main thread; anything that changes a radio's PTT
+or the active radio calls `NoteTransmitChanged` (any thread). Color:
+`MainUnit.PTTIndicatorBack` and `PTTIndicatorFore`. Caption and color are both
+written by `uStateBridge.ApplyPTT`, because a key-up changes the color without
+changing the caption, and a caption change is what brings the sweep.
 
 **Each radio window has its own TX box** (`uRadioPanelForm.pnlTransmit`, issue
 549), about ITS radio, active or not. What it shows is `RadioPanelTransmit`
@@ -460,9 +463,7 @@ tooltip for a DISABLED control, so the CW method and speed have none outside CW.
 The PTT box is THREE cells wide, so the sentence `TX INHIBITED: <reason>` goes
 on the keyed radio's status panel. `uTXInhibitView` owns when, on the main thread only
 (the `mtTXInhibitAlert` job); it clears only a status text it posted, by asking
-`CurrentStatusText`. On the default palette `AlertColor` (trAlert) is the same
-red as radio one's TX, so the caption, not the colour, is the distinguishing
-signal there. NY4I confirmed the `INH` display on his K4 (2026-10-26).
+`CurrentStatusText`. NY4I confirmed the `INH` display on his K4 (2026-10-26).
 `uTXInhibitView`'s triggers sit inside `PTTOn` and `AddStringToBuffer`, so
 they catch everything and never raise; the status sentence is built by
 `TXInhibitedStatusText`, which falls back to the English if a (shipped, fuzzy)

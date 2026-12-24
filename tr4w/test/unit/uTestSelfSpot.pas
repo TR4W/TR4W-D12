@@ -25,6 +25,8 @@ type
    TSelfSpotTests = class(TTestCase)
    protected
       procedure Test_ContestThatDoesNotAllowNeverSends;
+      procedure Test_ACategoryTheContestExcludesNeverSends;
+      procedure Test_RACAsksTheEntryCategory;
       procedure Test_SearchAndPounceNeverSends;
       procedure Test_NoCallNoFrequencyNoLinkRefuse;
       procedure Test_FirstSpotGoesByEveryTrigger;
@@ -46,6 +48,7 @@ implementation
 
 uses
    SysUtils, DateUtils,
+   uSettingsModel,            (* the Cabrillo categories *)
    VC,                        (* NoContest *)
    uSelfSpotRule,
    uContestBase,
@@ -57,6 +60,8 @@ uses
    uContestMinnesotaQP,
    uContestOntarioQP,
    uContestAtlanticCanadaQP,
+   uContestCanadaWinter,
+   uContestCanadaDay,
    uTestRegisteredContests;   (* ContestsToWalk *)
 
 function Noon: TDateTime;
@@ -75,7 +80,7 @@ function Ask(aTrigger: TSelfSpotTrigger; aSetting, aMinimum: integer;
              aHaveLast: boolean; aLastFreq, aFreq: integer;
              const aNow: TDateTime): TSelfSpotVerdict;
 begin
-   Result := SelfSpotVerdictFor(aTrigger, True, aMinimum, aSetting,
+   Result := SelfSpotVerdictFor(aTrigger, True, True, aMinimum, aSetting,
                                 False, True, aFreq, True,
                                 aHaveLast, Noon, aNow, aLastFreq);
 end;
@@ -88,9 +93,58 @@ begin
    for t := Low(TSelfSpotTrigger) to High(TSelfSpotTrigger) do
       begin
       CheckEquals(Ord(ssvContestDoesNotAllow),
-                  Ord(SelfSpotVerdictFor(t, False, 0, 10, False, True,
+                  Ord(SelfSpotVerdictFor(t, False, True, 0, 10, False, True,
                                          14025000, True, False, Noon, Noon, 0)),
                   'a contest that does not allow it refuses every trigger');
+      end;
+end;
+
+procedure TSelfSpotTests.Test_ACategoryTheContestExcludesNeverSends;
+var
+   t: TSelfSpotTrigger;
+begin
+   BeginTest('Test_ACategoryTheContestExcludesNeverSends');
+   for t := Low(TSelfSpotTrigger) to High(TSelfSpotTrigger) do
+      begin
+      CheckEquals(Ord(ssvCategoryDoesNotAllow),
+                  Ord(SelfSpotVerdictFor(t, True, False, 10, 10, False, True,
+                                         14025000, True, False, Noon, Noon, 0)),
+                  'the contest allows it, this category does not');
+      end;
+end;
+
+(* RAC, 2026: "permitted for assisted and multi-operator entries". Every other
+  contest that allows it allows it in every category. *)
+procedure TSelfSpotTests.Test_RACAsksTheEntryCategory;
+var
+   all: TContestIdentityList;
+   a: tCategoryAssisted;
+   o: tCategoryOperator;
+   k: integer;
+   expected: boolean;
+begin
+   BeginTest('Test_RACAsksTheEntryCategory');
+   all := ContestsToWalk;
+   for k := 0 to High(all) do
+      begin
+      for a := Low(tCategoryAssisted) to High(tCategoryAssisted) do
+         begin
+         for o := Low(tCategoryOperator) to High(tCategoryOperator) do
+            begin
+            if (all[k].ClassType = TContestCanadaWinter) or
+               (all[k].ClassType = TContestCanadaDay)    then
+               begin
+               expected := (a = caASSISTED) or (o = coMULTIOP);
+               end
+            else
+               begin
+               expected := all[k].AllowsSelfSpotting;
+               end;
+            CheckTrue(expected = all[k].AllowsSelfSpottingIn(a, o),
+                      all[k].DisplayName + ', "' + tCategoryAssistedSA[a]
+                      + '" "' + tCategoryOperatorSA[o] + '"');
+            end;
+         end;
       end;
 end;
 
@@ -102,7 +156,7 @@ begin
    for t := Low(TSelfSpotTrigger) to High(TSelfSpotTrigger) do
       begin
       CheckEquals(Ord(ssvSearchAndPounce),
-                  Ord(SelfSpotVerdictFor(t, True, 10, 10, True, True,
+                  Ord(SelfSpotVerdictFor(t, True, True, 10, 10, True, True,
                                          14025000, True, False, Noon, Noon, 0)),
                   'S&P refuses every trigger');
       end;
@@ -112,15 +166,15 @@ procedure TSelfSpotTests.Test_NoCallNoFrequencyNoLinkRefuse;
 begin
    BeginTest('Test_NoCallNoFrequencyNoLinkRefuse');
    CheckEquals(Ord(ssvNoCall),
-               Ord(SelfSpotVerdictFor(sstMenu, True, 10, 10, False, False,
+               Ord(SelfSpotVerdictFor(sstMenu, True, True, 10, 10, False, False,
                                       14025000, True, False, Noon, Noon, 0)),
                'no call');
    CheckEquals(Ord(ssvNoFrequency),
-               Ord(SelfSpotVerdictFor(sstMenu, True, 10, 10, False, True,
+               Ord(SelfSpotVerdictFor(sstMenu, True, True, 10, 10, False, True,
                                       0, True, False, Noon, Noon, 0)),
                'no frequency');
    CheckEquals(Ord(ssvNoLink),
-               Ord(SelfSpotVerdictFor(sstMenu, True, 10, 10, False, True,
+               Ord(SelfSpotVerdictFor(sstMenu, True, True, 10, 10, False, True,
                                       14025000, False, False, Noon, Noon, 0)),
                'no cluster and no network: the spot would be dropped silently');
 end;
@@ -215,11 +269,11 @@ procedure TSelfSpotTests.Test_RefusalOrderNamesTheMostBasicReasonFirst;
 begin
    BeginTest('Test_RefusalOrderNamesTheMostBasicReasonFirst');
    CheckEquals(Ord(ssvContestDoesNotAllow),
-               Ord(SelfSpotVerdictFor(sstMacro, False, 0, 10, True, False,
+               Ord(SelfSpotVerdictFor(sstMacro, False, True, 0, 10, True, False,
                                       0, False, True, Noon, Noon, 14025000)),
                'the contest says no before S&P, call, frequency or link do');
    CheckEquals(Ord(ssvSearchAndPounce),
-               Ord(SelfSpotVerdictFor(sstMacro, True, 10, 10, True, False,
+               Ord(SelfSpotVerdictFor(sstMacro, True, True, 10, 10, True, False,
                                       0, False, True, Noon, Noon, 14025000)),
                'S&P before the rest');
 end;
@@ -248,15 +302,15 @@ begin
    end;
 end;
 
-(* THE EXACT SET, each from its sponsor's text: Sweepstakes, and five QSO
-   parties whose rules permit self-spotting and state no interval -- their ten
+(* THE EXACT SET, each from its sponsor's text: Sweepstakes, the two RAC
+   contests (by category, above) and five QSO parties whose rules permit self-spotting and state no interval -- their ten
    minutes is the community minimum Sweepstakes states. *)
 procedure TSelfSpotTests.Test_OnlyTheNamedContestsAllowItAndAtTenMinutes;
 const
-   ALLOWED: array[0..6] of TContestClass = (
+   ALLOWED: array[0..8] of TContestClass = (
       TContestARRLSSCW, TContestARRLSSSSB, TContestColoradoQP,
       TContestVirginiaQP, TContestMinnesotaQP, TContestOntarioQP,
-      TContestAtlanticCanadaQP);
+      TContestAtlanticCanadaQP, TContestCanadaWinter, TContestCanadaDay);
 var
    all: TContestIdentityList;
    seen: array[Low(ALLOWED)..High(ALLOWED)] of integer;
@@ -308,12 +362,15 @@ procedure TSelfSpotTests.Test_ANilContestAnswersNo;
 begin
    BeginTest('Test_ANilContestAnswersNo');
    CheckFalse(ContestAllowsSelfSpotting(nil), 'the classless contest');
+   CheckFalse(ContestAllowsSelfSpottingIn(nil, caASSISTED, coMULTIOP), 'in any category');
    CheckEquals(0, ContestSelfSpotMinimumMinutes(nil), 'no minimum');
 end;
 
 procedure TSelfSpotTests.RunAllTests;
 begin
    Test_ContestThatDoesNotAllowNeverSends;
+   Test_ACategoryTheContestExcludesNeverSends;
+   Test_RACAsksTheEntryCategory;
    Test_SearchAndPounceNeverSends;
    Test_NoCallNoFrequencyNoLinkRefuse;
    Test_FirstSpotGoesByEveryTrigger;

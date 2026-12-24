@@ -123,6 +123,7 @@ uses
      already call. They are here for ApplySavedCWEnable, ApplySavedCodeSpeed
      and SetStereoPinState only. *)
    LogCW,
+   uDupesheet,     (* ClearAltD *)
    LogSubs1,       (* SwapActiveRadio *)
    LogK1EA,        (* ActiveRadio *)
    LogSubs2,
@@ -584,6 +585,13 @@ begin
       if not Settings.So2r.TwoRadioMode then
          begin
          ReturnKeyersToActiveRadio;
+         (* AND THE CALL WAITING FOR THE OTHER RADIO GOES, box and all: the
+           space bar would still have swapped radios to it. *)
+         if (DupeInfoCall <> '') or (DupeInfoCallWindowState <> diNone) then
+            begin
+            tClearDupeInfoCall;
+            ClearAltD;
+            end;
          end;
       Exit;
       end;

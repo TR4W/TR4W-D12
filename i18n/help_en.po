@@ -2705,3 +2705,13 @@ msgstr "Values: Up to eight letters, digits and decimal points. The power class 
 msgctxt "TC_HELP_MY_PREFECTURE"
 msgid "Values: Up to three digits, or a two-letter code. The JARL prefecture number you send in the ALL JA, JIDX and KCJ exchanges (101 to 114 for a Hokkaido subprefecture). It has nothing to do with MY STATE. A contest may state its own value; this is the default."
 msgstr "Values: Up to three digits, or a two-letter code. The JARL prefecture number you send in the ALL JA, JIDX and KCJ exchanges (101 to 114 for a Hokkaido subprefecture). It has nothing to do with MY STATE. A contest may state its own value; this is the default."
+
+#. Config command: KEYER EDITOR RADIO 1 KEY PORT
+msgctxt "TC_HELP_KEYER_EDITOR_RADIO_1_KEY_PORT"
+msgid "The WinKeyer key port that is wired to radio 1. Port 1 unless you change it."
+msgstr "The WinKeyer key port that is wired to radio 1. Port 1 unless you change it."
+
+#. Config command: KEYER EDITOR RADIO 2 KEY PORT
+msgctxt "TC_HELP_KEYER_EDITOR_RADIO_2_KEY_PORT"
+msgid "The WinKeyer key port that is wired to radio 2. Port 2 unless you change it."
+msgstr "The WinKeyer key port that is wired to radio 2. Port 2 unless you change it."

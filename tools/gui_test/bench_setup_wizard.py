@@ -214,7 +214,7 @@ SPEED_SYNC = "Keep the radio's CW speed in step with TR4W"
 SHOW_DETAILS = "Show details"
 # uAppStrings.SWizCallbookFilled. A TLabel: no window, so not read by the
 # driver -- judged from callbook-1.png / callbook-2.png and recorded in facts.
-CALLBOOK_NOTE = "Some details were filled in from the callbook (hamdb.org). Please check them."
+CALLBOOK_NOTE = "Some details were filled in from the callbook (HamDB.org). Please check them."
 
 
 # ---------------------------------------------------------------- helpers ----

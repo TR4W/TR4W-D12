@@ -103,7 +103,7 @@ uses
   uMainForm,   { the main window's elements are LCL controls }
   uRadioPanelForm,   { RadioPanelsRefreshActive -- the panels are forms }
   uRadioPolling,
-  uTXInhibitView,   (* NoteActiveRadioChanged *)
+  uTXInhibitView,   (* NoteTransmitChanged *)
   uKeyerState,      (* KeyingMayHaveChanged -- the CW method follows the swap *)
   uRadioRegistry,   // the rc* capability members (re-exported for using units)
   LOGSUBS2,
@@ -759,8 +759,7 @@ begin
 
   SetUpToSendOnActiveRadio; // 4.62.1  issue 278 remove 4.54.2 comment on this line
   DisplayRadio(ActiveRadio);
-  NoteActiveRadioChanged;
-  PublishActivePTT;
+  NoteTransmitChanged;
   (* A new active radio may key by another method (CW-by-CAT is per radio,
     and the CPU keyer drives the active radio's line). *)
   NoteKeyingMayHaveChanged;

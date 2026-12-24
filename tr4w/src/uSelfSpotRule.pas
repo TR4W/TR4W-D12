@@ -45,6 +45,7 @@ type
    TSelfSpotVerdict = (
       ssvSend,                 (* go ahead *)
       ssvContestDoesNotAllow,  (* the contest class says no, or there is none *)
+      ssvCategoryDoesNotAllow, (* the contest says no to this entry category *)
       ssvSearchAndPounce,      (* S&P mode: the station is not running *)
       ssvNoCall,               (* the station has no call to spot *)
       ssvNoFrequency,          (* the radio has not reported a frequency *)
@@ -77,6 +78,7 @@ function SelfSpotEffectiveMinutes(aSettingMinutes,
 (* MAY THE STATION SPOT ITSELF NOW? Pure: every input is a parameter.
 
     aContestAllows, aContestMinimumMinutes  the contest class's two answers
+    aCategoryAllows                         its answer for the log's category
     aSettingMinutes                         CLUSTER SELF SPOT INTERVAL
     aSearchAndPounce                        the operating mode is S&P
     aHaveCall                               the station has a call
@@ -85,7 +87,7 @@ function SelfSpotEffectiveMinutes(aSettingMinutes,
     aHaveLast, aLastStamp, aLastFreqHz      the last self-spot SENT, if any
     aNow                                    both stamps are UTC *)
 function SelfSpotVerdictFor(aTrigger: TSelfSpotTrigger;
-                            aContestAllows: boolean;
+                            aContestAllows, aCategoryAllows: boolean;
                             aContestMinimumMinutes, aSettingMinutes: integer;
                             aSearchAndPounce, aHaveCall: boolean;
                             aFreqHz: integer;
@@ -126,7 +128,7 @@ begin
 end;
 
 function SelfSpotVerdictFor(aTrigger: TSelfSpotTrigger;
-                            aContestAllows: boolean;
+                            aContestAllows, aCategoryAllows: boolean;
                             aContestMinimumMinutes, aSettingMinutes: integer;
                             aSearchAndPounce, aHaveCall: boolean;
                             aFreqHz: integer;
@@ -140,6 +142,11 @@ begin
    if not aContestAllows then
       begin
       Result := ssvContestDoesNotAllow;
+      Exit;
+      end;
+   if not aCategoryAllows then
+      begin
+      Result := ssvCategoryDoesNotAllow;
       Exit;
       end;
    if aSearchAndPounce then

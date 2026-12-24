@@ -86,6 +86,10 @@ type
       edtWKComp: TEdit;
       lblWKSwitchpoint: TLabel;
       edtWKSwitchpoint: TEdit;
+      lblWKRadio1KeyPort: TLabel;
+      cbxWKRadio1KeyPort: TSearchBox;
+      lblWKRadio2KeyPort: TLabel;
+      cbxWKRadio2KeyPort: TSearchBox;
       chkWKAutospace: TCheckBox;
       chkWKCTSpacing: TCheckBox;
       chkWKIgnoreSpeedPot: TCheckBox;
@@ -149,6 +153,7 @@ uses
    Dialogs,
    uLCLFormHelpers,
    uLCLTranslate,
+   uAppStrings,
    uKeyerConfigApply,   // KeyerModeSpellings / SidetoneSpellings -- one vocabulary
    uPortAddress,        // DeviceNameFromStoredPort -- reads a pre-ruling SERIAL n
    uAppPaths,           // HelpDir -- where the help catalogues are
@@ -216,6 +221,8 @@ begin
       HintFromHelp(edtWKTail,               lblWKTail,        'WK TAIL TIME');
       HintFromHelp(edtWKComp,               lblWKComp,        'WK KEYER COMPENSATION');
       HintFromHelp(edtWKFirstExt,           lblWKFirstExt,    'WK FIRST EXTENSION');
+      HintFromHelp(cbxWKRadio1KeyPort, lblWKRadio1KeyPort, 'KEYER EDITOR RADIO 1 KEY PORT');
+      HintFromHelp(cbxWKRadio2KeyPort, lblWKRadio2KeyPort, 'KEYER EDITOR RADIO 2 KEY PORT');
       HintFromHelp(chkWKAutospace,          nil,              'WK AUTOSPACE');
       HintFromHelp(chkWKCTSpacing,          nil,              'WK CT SPACING');
       HintFromHelp(chkWKIgnoreSpeedPot,     nil,              'WK IGNORE SPEED POT');
@@ -240,10 +247,24 @@ begin
       end;
 end;
 
+procedure FillKeyPortCombo(const aCombo: TSearchBox);
+var
+   port: integer;
+begin
+   ClearComboItems(aCombo);
+   for port := 1 to 2 do
+      begin
+      AddComboItem(aCombo, UnicodeFormat(SWinKeyerPortNumber, [port]), IntToStr(port));
+      end;
+end;
+
 procedure TfrmKeyerEdit.PopulateWinKeyCombos;
 var
    v: string;
 begin
+   FillKeyPortCombo(cbxWKRadio1KeyPort);
+   FillKeyPortCombo(cbxWKRadio2KeyPort);
+
    // DECLARED BUT NEVER FILLED until 2026-08-21: both of these were read from
    // and selected into, and nothing ever put an item in them, so keyer mode and
    // sidetone frequency were permanently blank and could not be set at all
@@ -360,6 +381,8 @@ begin
    edtWKFirstExt.Text     := NumText(FKeyer.WKFirstExtension);
    edtWKComp.Text         := NumText(FKeyer.WKKeyerCompensation);
    edtWKSwitchpoint.Text  := NumText(FKeyer.WKPaddleSwitchpoint);
+   SelectByTag(cbxWKRadio1KeyPort, IntToStr(FKeyer.WKRadio1KeyPort));
+   SelectByTag(cbxWKRadio2KeyPort, IntToStr(FKeyer.WKRadio2KeyPort));
 
    chkWKAutospace.Checked          := FKeyer.WKAutospace;
    chkWKCTSpacing.Checked          := FKeyer.WKCTSpacing;
@@ -414,6 +437,8 @@ begin
    FKeyer.WKFirstExtension     := StrToIntDef(Trim(edtWKFirstExt.Text), 0);
    FKeyer.WKKeyerCompensation  := StrToIntDef(Trim(edtWKComp.Text), 0);
    FKeyer.WKPaddleSwitchpoint  := StrToIntDef(Trim(edtWKSwitchpoint.Text), 0);
+   FKeyer.WKRadio1KeyPort      := StrToIntDef(AnsiString(SelectedTag(cbxWKRadio1KeyPort)), 1);
+   FKeyer.WKRadio2KeyPort      := StrToIntDef(AnsiString(SelectedTag(cbxWKRadio2KeyPort)), 2);
 
    FKeyer.WKAutospace          := chkWKAutospace.Checked;
    FKeyer.WKCTSpacing          := chkWKCTSpacing.Checked;

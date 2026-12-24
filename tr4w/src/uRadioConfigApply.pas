@@ -2599,8 +2599,11 @@ var
    keyerDef: TKeyerDefinition;
    winKeyer: TKeyerDefinition;
    keyerErr: string;
+   keys: array[1..2] of boolean;
 begin
    winKeyer := nil;
+   keys[1] := False;
+   keys[2] := False;
 
    for slot := 1 to 2 do
       begin
@@ -2614,6 +2617,7 @@ begin
          begin
          Continue;
          end;
+      keys[slot] := True;
 
       // TR4W has ONE WinKeyer: a single WinKeySettings, a single port, a single
       // thread.  Two slots naming two DIFFERENT WinKeyers cannot both be
@@ -2643,6 +2647,7 @@ begin
    // configured -- enabling a keyer we failed to set up would start its thread
    // against a port we never validated.
    SetWinKeyerEnabled(winKeyer <> nil);
+   SetWinKeyerRadios(keys[1], keys[2]);
 
    // A profile STATED the CW output for each slot, so the CW-by-CAT versus
    // hardware-keyer combination is no longer an ambiguity to warn about: the
@@ -2652,8 +2657,11 @@ begin
 
    if winKeyer <> nil then
       begin
-      logger.Info('[Keyer] profile "%s" uses WinKeyer "%s" on %s',
-                  [aProfile.Name, winKeyer.Name, winKeyer.Port]);
+      logger.Info('[Keyer] profile "%s" uses WinKeyer "%s" on %s; ' +
+                  'keys radio 1: %s (key port %d), radio 2: %s (key port %d)',
+                  [aProfile.Name, winKeyer.Name, winKeyer.Port,
+                   BoolToStr(keys[1], True), winKeyer.WKRadio1KeyPort,
+                   BoolToStr(keys[2], True), winKeyer.WKRadio2KeyPort]);
       end;
 end;
 

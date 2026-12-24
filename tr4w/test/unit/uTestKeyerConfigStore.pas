@@ -62,6 +62,7 @@ type
       procedure Test_SameAsDetectsEveryFieldIncludingName;
       procedure Test_CloneIsIndependent;
       procedure Test_DisplaySummaryNamesTheTransport;
+      procedure Test_KeyPortForEachRadio;
    public
       procedure RunAllTests; override;
    end;
@@ -93,6 +94,8 @@ begin
    Result.WKFirstExtension     := 6;
    Result.WKKeyerCompensation  := 9;
    Result.WKPaddleSwitchpoint  := 33;
+   Result.WKRadio1KeyPort      := 2;
+   Result.WKRadio2KeyPort      := 1;
 end;
 
 procedure TKeyerConfigStoreTests.CheckKeyersMatch(const aExpected, aActual: TKeyerDefinition);
@@ -116,6 +119,8 @@ begin
    CheckEquals(aExpected.WKFirstExtension, aActual.WKFirstExtension, 'WKFirstExtension');
    CheckEquals(aExpected.WKKeyerCompensation, aActual.WKKeyerCompensation, 'WKKeyerCompensation');
    CheckEquals(aExpected.WKPaddleSwitchpoint, aActual.WKPaddleSwitchpoint, 'WKPaddleSwitchpoint');
+   CheckEquals(aExpected.WKRadio1KeyPort, aActual.WKRadio1KeyPort, 'WKRadio1KeyPort');
+   CheckEquals(aExpected.WKRadio2KeyPort, aActual.WKRadio2KeyPort, 'WKRadio2KeyPort');
 end;
 
 { ------------------------------------------------------------------ JSON -- }
@@ -532,8 +537,44 @@ end;
 { ------------------------------------------------------------------ run --- }
 
 
+procedure TKeyerConfigStoreTests.Test_KeyPortForEachRadio;
+var
+   store: TKeyerConfigStore;
+   json: TJSONArray;
+   row: TJSONObject;
+begin
+   BeginTest('Test_KeyPortForEachRadio');
+   store := TKeyerConfigStore.Create;
+   json := nil;
+   try
+      store.AddKeyer('New', kkWinKeyer);
+      CheckEquals(1, store.Keyer(0).WKRadio1KeyPort, 'a new keyer: radio 1 on port 1');
+      CheckEquals(2, store.Keyer(0).WKRadio2KeyPort, 'a new keyer: radio 2 on port 2');
+
+      (* A file from before the setting, then one naming ports that do not exist. *)
+      json := TJSONArray.Create;
+      row := TJSONObject.Create;
+      row.AddPair('name', 'Old');
+      json.AddElement(row);
+      row := TJSONObject.Create;
+      row.AddPair('name', 'Bad');
+      row.AddPair('wkRadio1KeyPort', TJSONNumber.Create(3));
+      row.AddPair('wkRadio2KeyPort', TJSONNumber.Create(0));
+      json.AddElement(row);
+      store.FromJSON(json);
+      CheckEquals(1, store.Keyer(0).WKRadio1KeyPort, 'an older file: radio 1 on port 1');
+      CheckEquals(2, store.Keyer(0).WKRadio2KeyPort, 'an older file: radio 2 on port 2');
+      CheckEquals(1, store.Keyer(1).WKRadio1KeyPort, 'no port 3: the default');
+      CheckEquals(2, store.Keyer(1).WKRadio2KeyPort, 'no port 0: the default');
+   finally
+      json.Free;
+      store.Free;
+   end;
+end;
+
 procedure TKeyerConfigStoreTests.RunAllTests;
 begin
+   Test_KeyPortForEachRadio;
    Test_RoundTripsEveryField;
    Test_RoundTripsEveryKind;
    Test_FromJSONOfEmptyArrayYieldsEmptyStore;

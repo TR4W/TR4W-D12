@@ -883,8 +883,9 @@ begin
    end;
 end;
 
-(* ActiveCWKeyer goes by the ACTIVE radio. Where the other radio is keyed in
-  another way the message is refused and said so -- never keyed here. *)
+(* AN ADAPTER HANDED TEXT FOR A RADIO IT CANNOT KEY refuses it and says so, and
+  never keys the active radio instead. The facade asks the radio of the message
+  first (uCWKeyerBase.MessageCWKeyer, uTestCWKeyer); this is what is left. *)
 procedure TCPUKeyerTwoRadiosTests.Test_TwoKindsOfKeyerRefuseTheOtherRadio;
 var
    fx: TTwoPorts;

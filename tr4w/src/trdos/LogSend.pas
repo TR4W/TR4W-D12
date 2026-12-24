@@ -668,7 +668,7 @@ begin
      CAT.  It was CW-by-CAT only, so with CW by CAT off nothing was ever sent
      to fldigi (found on the first bench, 2026-12-13): every unit test had
      sent the marker by hand. *)
-   if (IsCWByCATActive) or (ActiveMode = Digital) then
+   if MessageGoesByCAT or (ActiveMode = Digital) then
       begin
       AddStringToBuffer(CWByCATBufferTerminator,CWToneNow); // Flushes the buffer when the $242 is passed to SendCW - by only By CAT
       end;

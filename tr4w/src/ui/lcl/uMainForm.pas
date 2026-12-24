@@ -3004,9 +3004,11 @@ procedure TTR4WMainForm.SetElementHints;
 begin
    SetPanelHint(pnlPTTStatus, uAppStrings.SHintTransmit);
    SetPanelHint(pnlWinKey, uAppStrings.SHintCWMethod);
+   SetPanelHint(pnlWSJTX, uAppStrings.SHintWSJTX);
+   SetPanelHint(pnlSentExchange, uAppStrings.SHintSentExchange);
    SetPanelHint(pnlCodeSpeed, uTR4WStrings.RC_CWSPEED);
    SetPanelHint(pnlInsert, uTR4WStrings.RC_TOGGLEINSERT);
-   SetPanelHint(pnlCurrentOperator, uAppStrings.SMenuSwapOperator);
+   SetPanelHint(pnlCurrentOperator, uAppStrings.SHintCurrentOperator);
    SetPanelHint(pnlComputerID, uAppStrings.SHintComputerID);
    SetPanelHint(pnlQSONumber, uTR4WStrings.RC_AI_QSONUMBER);
    SetPanelHint(pnlLocator, uAppStrings.SEditQSOMyGrid);
@@ -5113,12 +5115,10 @@ begin
       begin
       panel.Visible := False;
       panel.Caption := '';
-      panel.Hint := '';
       Exit;
       end;
 
    panel.Caption := LclText(aText);
-   panel.Hint := LclText(aText);
    panel.Visible := True;
 end;
 

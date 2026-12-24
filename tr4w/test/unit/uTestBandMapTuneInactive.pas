@@ -103,6 +103,10 @@ begin
    CheckFalse(InBandLockoutRefuses(True, True, Band40, Band20, Band15, Band20),
               'a third band is free');
    (* The active radio's own tune is asked against the inactive radio's band. *)
+   CheckEquals('Not tuned: radio 2 would move to 40 m, where radio 1 is. In Band Lockout is on.',
+               InBandLockoutText(2, Band40), 'and what the operator is told');
+   CheckEquals('Not tuned: radio 1 would move to 222, where radio 2 is. In Band Lockout is on.',
+               InBandLockoutText(1, Band222), 'a band that is not named in meters');
    CheckTrue(InBandLockoutRefuses(True, False, Band40, Band20, Band40, Band40),
              'active radio onto the inactive radio''s band');
 end;

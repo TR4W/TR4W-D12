@@ -75,8 +75,6 @@ function BeginPolling(aParameter: Pointer): DWORD; stdcall;   (* a RadioPtr; see
 procedure DisplayCurrentStatus(rig: RadioPtr);
 procedure ProcessFilteredStatus(rig: RadioPtr);
 procedure PTTStatusChanged;
-(* The main window's PTT box: the ACTIVE radio's state, also after a swap. *)
-procedure PublishActivePTT;
 procedure SendRadioInfoToUDP(rig: RadioPtr);
 
 type
@@ -145,6 +143,8 @@ function  RadioLinkRefusalNotice(const aRadioName, aReason: string): string;
 implementation
 
 uses
+   (* FIRST, so every unit after it wins a name they share. *)
+   uTXInhibitView,     (* NoteTransmitChanged *)
    uN1MMMode,       // N1MMModeName -- the mode name RadioInfo sends
    (* SetCharBuffer / CharBufferText -- a fixed AnsiChar buffer written
      and read through its OWN bounds, replacing StrPCopy and
@@ -1912,17 +1912,9 @@ begin
    //
    // Setting it to what it already is notifies nobody, so the poller re-reading
    // status on every pass costs nothing.
-   PublishActivePTT;
+   NoteTransmitChanged;
 
    SendStationStatus(sstPTT);
-end;
-
-procedure PublishActivePTT;
-begin
-   if RadioState <> nil then
-      begin
-      RadioState.PTTOn := ActiveRadioPtr.tPTTStatus = PTT_ON;
-      end;
 end;
 
 procedure SendRadioInfoToUDP(rig: RadioPtr);

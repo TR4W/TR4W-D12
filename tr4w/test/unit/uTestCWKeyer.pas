@@ -20,6 +20,7 @@ uses
   uConfigValues,
    SysUtils, uTR4WTestFramework, uCWKeyerBase, uWinKey, uYCCCSO2R,
    LogRadio, LogCW,
+   uKeyerConfigApply,   (* SetWinKeyerRadios *)
    Tree,       // CodeSpeed
    LogWind,    // CWEnabled, DisplayedCodeSpeed
    MainUnit,   // CWByCATBufferTerminator
@@ -30,6 +31,7 @@ type
    protected
       procedure Test_SelectionPrecedence;
       procedure Test_WinKeyerAsyncFallback;
+      procedure Test_TheRadioOfTheMessageDecidesTheKeyer;
       procedure Test_CATNeedsCapabilityAndConfig;
       procedure Test_CapabilityPins;
       procedure Test_FacadeSendRouting;
@@ -77,7 +79,7 @@ uses
    uSettingsModel,      (* Settings.Ptt *)
    uCrashLog,           (* InstallCrashLog -- the main thread on record *)
    uPanelUpdate,        (* CurrentStatusText -- what the status panel was given *)
-   uRadioState,         (* TXInhibitAlert -- what the PTT indicator paints from *)
+   uRadioState,         (* KeyedRadio -- what the PTT indicator paints from *)
    uTXInhibitView,      (* TXInhibitAlertOf, ResetTXInhibitAlerts *)
    uTestLogCapture,     (* TCaptureAppender *)
    uTestTXInhibitAlert, (* SetSettledTXState *)
@@ -188,10 +190,26 @@ begin
       wkActive := True;
       CheckTrue(ActiveCWKeyer = KeyerWinKey, 'WinKeyer open outranks YCCC');
 
+      (* The profile's CW output for the active radio's slot is not the WinKeyer:
+        an open one keyed that radio all the same (NY4I, 2026-12-24). *)
+      SetWinKeyerRadios(ActiveRadioPtr <> @Radio1, ActiveRadioPtr <> @Radio2);
+      CheckTrue(ActiveCWKeyer = KeyerYCCC, 'the WinKeyer does not key this radio');
+      ycccActive := False;
+      CheckTrue(ActiveCWKeyer = KeyerCPU, 'its own keyer port does');
+      SetWinKeyerRadios(ActiveRadioPtr = @Radio1, ActiveRadioPtr = @Radio2);
+      CheckTrue(ActiveCWKeyer = KeyerWinKey, 'the other radio''s output does not matter');
+      KeyersSwapped := True;
+      CheckTrue(MessageCWKeyer = KeyerCPU,
+                'a message for the other radio is not keyed by the WinKeyer');
+      KeyersSwapped := False;
+      SetWinKeyerRadios(True, True);
+
       Radio1.CWByCAT := True;
       Radio1.RadioModel := K3;   // has rcCWByCAT
       CheckTrue(ActiveCWKeyer = KeyerCAT, 'eligible CW-by-CAT outranks everything');
    finally
+      KeyersSwapped := False;
+      SetWinKeyerRadios(True, True);
       wkActive := savedWkActive;
       ycccActive := savedYccc;
       Radio1.CWByCAT := savedCWByCAT;
@@ -441,6 +459,106 @@ begin
    end;
 end;
 
+(* A STATION WITH TWO KINDS OF KEYER: the radio a message is for decides which one
+  sends it, whichever radio is active (NY4I, 2026-12-24). Every pair of the three,
+  both ways round. *)
+procedure TCWKeyerTests.Test_TheRadioOfTheMessageDecidesTheKeyer;
+type
+   TOutput = (outCAT, outWK, outPort);
+const
+   TAG: array[TOutput] of string = ('CAT', 'WK', 'CPU');
+var
+   saved: TSavedKeyers;
+   spyCAT, spyWK, spyYCCC, spyCPU: TSpyKeyer;
+   savedWk: LongBool;
+   savedYccc, savedEnabled, savedPtt, savedSwapped: boolean;
+   savedCAT: array[1..2] of boolean;
+   savedModel: array[1..2] of InterfacedRadioType;
+   savedMode: ModeType;
+   one, two, mine, other: TOutput;
+   swapped: boolean;
+   what: string;
+begin
+   BeginTest('the radio a message is for decides the keyer');
+   saved := InstallSpies(spyCAT, spyWK, spyYCCC, spyCPU);
+   savedWk := wkActive;
+   savedYccc := ycccActive;
+   savedEnabled := CWEnabled;
+   savedPtt := Settings.Ptt.Enable;
+   savedSwapped := KeyersSwapped;
+   savedMode := ActiveMode;
+   savedCAT[1] := Radio1.CWByCAT;
+   savedCAT[2] := Radio2.CWByCAT;
+   savedModel[1] := Radio1.RadioModel;
+   savedModel[2] := Radio2.RadioModel;
+   try
+      Settings.Ptt.Enable := False;
+      CWEnabled := True;
+      ActiveMode := CW;
+      wkActive := True;
+      ycccActive := False;
+      Radio1.RadioModel := K3;
+      Radio2.RadioModel := K3;
+      for one := Low(TOutput) to High(TOutput) do
+         begin
+         for two := Low(TOutput) to High(TOutput) do
+            begin
+            Radio1.CWByCAT := one = outCAT;
+            Radio2.CWByCAT := two = outCAT;
+            SetWinKeyerRadios(one = outWK, two = outWK);
+            mine := one;
+            other := two;
+            if ActiveRadioPtr = @Radio2 then
+               begin
+               mine := two;
+               other := one;
+               end;
+            for swapped := False to True do
+               begin
+               KeyersSwapped := swapped;
+               what := 'active ' + TAG[mine] + ', inactive ' + TAG[other];
+               SpyLog := '';
+               AddStringToBuffer('E', 0);
+               if swapped then
+                  begin
+                  CheckEquals(TAG[other] + '.SendString(E,0);', SpyLog, what + ': for the inactive one');
+                  CheckTrue(MessageGoesByCAT = (other = outCAT), what + ': needs the CAT marker');
+                  end
+               else
+                  begin
+                  CheckEquals(TAG[mine] + '.SendString(E,0);', SpyLog, what + ': for the active one');
+                  CheckTrue(MessageGoesByCAT = (mine = outCAT), what + ': needs the CAT marker');
+                  end;
+               end;
+
+            (* Still being sent on the inactive radio is still being sent. *)
+            spyCAT.BusyResult := other = outCAT;
+            spyWK.BusyResult := other = outWK;
+            spyCPU.BusyResult := other = outPort;
+            KeyersSwapped := True;
+            CheckTrue(CWStillBeingSent, what + ': the inactive one''s message is busy');
+            spyCAT.BusyResult := False;
+            spyWK.BusyResult := False;
+            spyCPU.BusyResult := False;
+            CheckFalse(CWStillBeingSent, what + ': and then over');
+            end;
+         end;
+   finally
+      SetWinKeyerRadios(True, True);
+      Settings.Ptt.Enable := savedPtt;
+      wkActive := savedWk;
+      ycccActive := savedYccc;
+      Radio1.CWByCAT := savedCAT[1];
+      Radio2.CWByCAT := savedCAT[2];
+      Radio1.RadioModel := savedModel[1];
+      Radio2.RadioModel := savedModel[2];
+      KeyersSwapped := savedSwapped;
+      CWEnabled := savedEnabled;
+      ActiveMode := savedMode;
+      RestoreKeyers(saved, spyCAT, spyWK, spyYCCC, spyCPU);
+   end;
+end;
+
 procedure TCWKeyerTests.Test_FacadeBusyAndDeleteRouting;
 var
    saved: TSavedKeyers;
@@ -648,7 +766,8 @@ begin
       CheckTrue(TXInhibitAlertOf(@Radio1).Showing,
                 'the alert is up the moment the message is handed over -- not ' +
                 'behind the radio''s TX report');
-      CheckTrue(RadioState.TXInhibitAlert, 'and the PTT indicator is told');
+      CheckTrue(RadioState.TXInhibited, 'and the PTT indicator is told');
+      CheckEquals(1, RadioState.KeyedRadio, 'that radio 1 is keyed');
       CheckEquals('TX INHIBITED: ' + REASON, CurrentStatusText(stoRadio1),
                   'radio 1''s status panel carries the sentence');
       CheckEquals(1, TXInhibitWarnings(capture), 'one Warn line for the key-up');
@@ -671,6 +790,7 @@ begin
       CheckFalse(TXInhibitAlertOf(@Radio1).Showing, 'radio 1 is not the one keyed');
       CheckTrue(TXInhibitAlertOf(@Radio2).Showing,
                 'the radio checked is the one the keyer keys');
+      CheckEquals(2, RadioState.KeyedRadio, 'and the main window names it');
       CheckEquals('TX INHIBITED: ' + REASON, CurrentStatusText(stoRadio2),
                   'on radio 2''s status panel');
       CheckEquals(1, TXInhibitWarnings(capture), 'one Warn line');
@@ -682,7 +802,7 @@ begin
       SetSettledTXState(@Radio2, False, False, '');
       AddStringToBuffer('TEST', 700);
       CheckFalse(TXInhibitAlertOf(@Radio1).Showing, 'not inhibited: no alert');
-      CheckFalse(RadioState.TXInhibitAlert, 'and the indicator is not told');
+      CheckFalse(RadioState.TXInhibited, 'and the indicator is not told');
       CheckEquals(0, TXInhibitWarnings(capture), 'and nothing is logged');
 
       (* A DOWN LINK IS NOT BELIEVED: the slot still says inhibited from the
@@ -1041,18 +1161,12 @@ var
    savedLevel: TLogLevel;
    raised: string;
 
-   function Faults: integer;
-   var
-      i: integer;
+   (* A fault logged since the last time this was asked. Not a count: one PTT
+     change may ask for more than one review. *)
+   function FaultLogged: boolean;
    begin
-      Result := 0;
-      for i := 0 to capture.Lines.Count - 1 do
-         begin
-         if Pos('keying carries on', capture.Lines[i]) > 0 then
-            begin
-            Inc(Result);
-            end;
-         end;
+      Result := Pos('keying carries on', capture.Lines.Text) > 0;
+      capture.Lines.Clear;
    end;
 
 begin
@@ -1088,7 +1202,7 @@ begin
       CheckEquals('', raised, 'PTTOn must not raise a TX-inhibit fault');
       CheckEquals('Transmit;', fx.Rec1.Log, 'the radio was keyed');
       CheckTrue(Radio1.tPTTStatus = PTT_ON, 'and PTT is on');
-      CheckEquals(1, Faults, 'the fault is logged at Error');
+      CheckTrue(FaultLogged, 'the fault is logged at Error');
 
       raised := '';
       try
@@ -1102,7 +1216,7 @@ begin
       CheckEquals('', raised, 'PTTOff must not raise a TX-inhibit fault');
       CheckEquals('Transmit;Receive;', fx.Rec1.Log, 'the radio was unkeyed');
       CheckTrue(Radio1.tPTTStatus = PTT_OFF, 'and PTT is off');
-      CheckEquals(2, Faults, 'that fault is logged too');
+      CheckTrue(FaultLogged, 'that fault is logged too');
 
       (* CW through the facade, on a spy keyer. *)
       ActiveMode := CW;
@@ -1120,7 +1234,7 @@ begin
          end;
          CheckEquals('', raised, 'AddStringToBuffer must not raise a TX-inhibit fault');
          CheckEquals('CPU.SendString(CQ,700);', SpyLog, 'and the CW was still sent');
-         CheckEquals(3, Faults, 'with the fault logged');
+         CheckTrue(FaultLogged, 'with the fault logged');
       finally
          RestoreKeyers(saved, spyCAT, spyWK, spyYCCC, spyCPU);
       end;
@@ -1809,6 +1923,7 @@ procedure TCWKeyerTests.RunAllTests;
 begin
    Test_SelectionPrecedence;
    Test_WinKeyerAsyncFallback;
+   Test_TheRadioOfTheMessageDecidesTheKeyer;
    Test_CATNeedsCapabilityAndConfig;
    Test_CapabilityPins;
    Test_FacadeSendRouting;

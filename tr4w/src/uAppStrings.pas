@@ -2936,8 +2936,8 @@ resourcestring
    SWizContinent         = 'Continent:';
    SWizPostal            = 'Postal code:';
    (* On the wizard's station page, whether or not a lookup was made. *)
-   SWizLookupCredit      = 'Online lookup provided by hamdb.org';
-   SWizCallbookFilled    = 'Some details were filled in from the callbook (hamdb.org). Please check them.';
+   SWizLookupCredit      = 'Online lookup provided by HamDB.org';
+   SWizCallbookFilled    = 'Some details were filled in from the callbook (HamDB.org). Please check them.';
    SWizCallRequired      ='Enter your callsign to continue.';
    (* %s is the callsign as typed.  Queried, never refused: special-event and
      unusual calls are real (the Preferences Station page asks the same). *)
@@ -3190,6 +3190,7 @@ resourcestring
    SMenuSelfSpot              = 'Self-spot';
    SSelfSpotSent              = 'Self-spot sent: %0:s on %1:s.';
    SSelfSpotNotAllowed        = 'Self-spot refused: this contest''s rules do not allow spotting yourself. Nothing sent.';
+   SSelfSpotNotInCategory     = 'Self-spot refused: this contest allows it only for assisted and multi-operator entries, and this log''s category is neither. Nothing sent.';
    SSelfSpotSearchAndPounce   = 'Self-spot refused: not in Search & Pounce mode. Nothing sent.';
    SSelfSpotNoCall            = 'Self-spot refused: there is no station call set. Nothing sent.';
    SSelfSpotNoFrequency       = 'Self-spot refused: the radio has not reported a frequency. Nothing sent.';
@@ -3200,6 +3201,15 @@ resourcestring
    (* PASSING THE MIC (issue 508): Control -> Swap operator logs in the
      operator who was logged in before the current one. *)
    SMenuSwapOperator          = 'Swap operator';
+
+   (* A clicked spot that would put both radios on one band. %0 the radio the
+     click tunes, %1 the band ('40 m'), %2 the radio that is there. *)
+   SInBandLockoutRefused      =
+      'Not tuned: radio %0:d would move to %1:s, where radio %2:d is. In Band Lockout is on.';
+
+   (* The keyer editor's choices for the WinKeyer key port wired to a radio. *)
+   SWinKeyerPortNumber        = 'Port %d';
+   SWinKeyerNotResponding     = 'The WinKeyer is not responding. The CW may not have been sent.';
 
    (* THE STANDING POTA REMINDER (issue 507): shown on the main window, in a
      contest that offers the park tools, for as long as it is open. Ctrl-T is
@@ -3428,10 +3438,13 @@ resourcestring
      (issue 549). The boxes not named here use a string that was there already:
      see TTR4WMainForm.SetElementHints. *)
    SHintTransmit               =
-      'Red (yellow for radio 2): the active radio transmits. INH: it is set not to transmit.';
+      'Red: radio 1 is keyed. Yellow: radio 2 is keyed. INH: that radio is set not to transmit.';
    SHintRadioTransmit          = 'Red: this radio transmits. INH: it is set not to transmit.';
    SHintCWMethod               = 'How CW is keyed';
+   SHintCurrentOperator        = 'Current Operator - Click to change';
+   SHintSentExchange           = 'The exchange you send to the other station';
    SHintComputerID             = 'Computer ID';
+   SHintWSJTX                  = 'Green: WSJT-X is connected. Red: TR4W hears nothing from WSJT-X.';
    SHintCQQSOs                 = 'QSOs made in CQ mode';
    SHintSPQSOs                 = 'QSOs made in search and pounce mode';
    SHintRate                   = 'Rate over the last 10 minutes';

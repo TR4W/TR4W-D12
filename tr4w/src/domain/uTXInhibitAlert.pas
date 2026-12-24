@@ -54,12 +54,6 @@ unit uTXInhibitAlert;
 interface
 
 type
-   (* WHAT THE PTT INDICATOR MEANS, as a role rather than a colour -- the view
-     picks the colour (docs\COLOR_ROLES_DESIGN.md).  tirInhibited wins over
-     tirTransmitting: an inhibited key-up is the one the operator must not
-     mistake for an ordinary one. *)
-   TTXIndicatorRole = (tirIdle, tirTransmitting, tirInhibited);
-
    TTXInhibitAlert = class(TObject)
    private
       FProgramKeyed: boolean;     (* TR4W keyed, and the key-up is not over *)
@@ -108,10 +102,6 @@ type
       property BeepEnabled: boolean read FBeepEnabled write FBeepEnabled;
    end;
 
-(* THE PTT INDICATOR'S ROLE.  aPTTOn is the indicator's own PTT state;
-  aInhibitAlert is whether any radio's alert is Showing. *)
-function PTTIndicatorRole(const aPTTOn, aInhibitAlert: boolean): TTXIndicatorRole;
-
 (* THE STATUS SENTENCE FROM A FORMAT AND THE RADIO'S WORDS -- and it cannot
   raise.  aFormat is STXInhibitedStatus, a TRANSLATABLE format string, and
   unreviewed translations ship (Make-LanguageRes embeds fuzzy entries), so a
@@ -125,22 +115,6 @@ implementation
 uses
    SysUtils,
    uAppStrings;    (* STXInhibitedStatus *)
-
-function PTTIndicatorRole(const aPTTOn, aInhibitAlert: boolean): TTXIndicatorRole;
-begin
-   if aInhibitAlert then
-      begin
-      Result := tirInhibited;
-      end
-   else if aPTTOn then
-      begin
-      Result := tirTransmitting;
-      end
-   else
-      begin
-      Result := tirIdle;
-      end;
-end;
 
 const
    (* The English of STXInhibitedStatus, for a translation that cannot be used.

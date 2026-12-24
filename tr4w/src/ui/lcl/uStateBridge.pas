@@ -246,12 +246,10 @@ begin
      value to be decided, and the Win32 ratchet counts them -- it went 65 to 66
      on the first draft of this, which was the right complaint about the wrong
      thing: the surface had not grown, the same write had been spelt twice. }
-   (* ISSUE #97 FIRST: a key-up the radio says will not radiate.  The box is
-     three cells wide, so it says INH; the keyed radio's status panel carries
-     "TX INHIBITED: <reason>" (uTXInhibitView).  The caption change is also
-     what repaints the colour -- TElementPanel reports it and the sweep runs
-     MainUnit.PTTIndicatorBack, the one rule for this box. *)
-   if RadioState.TXInhibitAlert or RadioState.TXInhibited then
+   (* INH: the keyed radio, or the active one when neither is keyed, says that it
+     will not radiate (issue 97). The keyed radio's status panel says why
+     (uTXInhibitView). *)
+   if RadioState.TXInhibited then
       begin
       caption := STXInhibitedIndicator;
       end

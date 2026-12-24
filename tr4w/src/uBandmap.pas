@@ -47,6 +47,7 @@ uses
   LOGSUBS1,
   Tree
   ,
+  uAppStrings,   (* SInBandLockoutRefused *)
   uTR4WStrings;
 
 {
@@ -127,6 +128,11 @@ function InactiveTuneItemEnabled(aTwoRadioMode, aBothRadiosTuned, aSpotChosen,
 function InBandLockoutRefuses(aHeld, aTuneIsInactive: boolean;
                               aInactiveBandMemory, aActiveBand, aEntryBand,
                               aOtherBand: BandType): boolean;
+
+(* WHAT THE OPERATOR IS TOLD THEN. It said "ERROR: 2 Radios on single band" of
+  two radios that were not, because the click had been refused (NY4I,
+  2026-12-24). *)
+function InBandLockoutText(aTunedRadio: integer; aBand: BandType): string;
 
 (* PURE: is this tune the inactive radio's? It decides which radio the in-band
   lockout checks and whether the call stays out of the call window. *)
@@ -236,6 +242,18 @@ begin
              (not aSpotIsMarker);
 end;
 
+function InBandLockoutText(aTunedRadio: integer; aBand: BandType): string;
+var
+   band: string;
+begin
+   band := string(BandStringsArrayWithOutSpaces[aBand]);
+   if aBand in [Band160..Band2] then
+      begin
+      band := band + ' m';
+      end;
+   Result := UnicodeFormat(SInBandLockoutRefused, [aTunedRadio, band, 3 - aTunedRadio]);
+end;
+
 function InBandLockoutRefuses(aHeld, aTuneIsInactive: boolean;
                               aInactiveBandMemory, aActiveBand, aEntryBand,
                               aOtherBand: BandType): boolean;
@@ -274,6 +292,7 @@ var
   named: boolean;
   forInactive: boolean;
   heldCheckIsInactive: boolean;
+  tunedRadio: integer;
 const
   MAX_QZB_OFFSET = 30;
 begin
@@ -366,7 +385,12 @@ begin
                           InActiveRadioPtr.BandMemory, ActiveBand, EntryBand,
                           otherBand) then
      begin
-     QuickDisplay(TC_2radio_warn);
+     tunedRadio := 1;
+     if (ActiveRadio = RadioTwo) <> heldCheckIsInactive then
+        begin
+        tunedRadio := 2;
+        end;
+     QuickDisplay(InBandLockoutText(tunedRadio, EntryBand));
      aRefused := True;
      exit;
      end;

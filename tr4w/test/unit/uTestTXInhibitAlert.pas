@@ -42,7 +42,6 @@ type
       procedure Test_ProgramUnkeyEndsIt;
       procedure Test_WaitExpiry_EndsOnlyAnUnconfirmedKeyUp;
       procedure Test_BeepOnlyWhenEnabled_AndOnlyWithTheWarning;
-      procedure Test_PTTIndicatorRole;
       procedure Test_ABadTranslationFallsBackToEnglish;
    public
       procedure RunAllTests; override;
@@ -343,17 +342,6 @@ begin
    end;
 end;
 
-procedure TTXInhibitAlertTests.Test_PTTIndicatorRole;
-begin
-   BeginTest('PTT indicator role: idle, transmitting, inhibited');
-   CheckTrue(PTTIndicatorRole(False, False) = tirIdle, 'off, no alert: idle');
-   CheckTrue(PTTIndicatorRole(True, False) = tirTransmitting, 'on, no alert: transmitting');
-   CheckTrue(PTTIndicatorRole(True, True) = tirInhibited, 'on, alert: inhibited');
-   CheckTrue(PTTIndicatorRole(False, True) = tirInhibited,
-             'alert before the PTT state catches up: inhibited -- trigger 1 is not ' +
-             'behind the radio''s report');
-end;
-
 (* STXInhibitedStatus IS A TRANSLATABLE FORMAT, and unreviewed translations
   ship.  One that will not take the reason must not raise on the keying path:
   the sentence falls back to the English.  And the English fallback is the
@@ -393,7 +381,6 @@ begin
    Test_ProgramUnkeyEndsIt;
    Test_WaitExpiry_EndsOnlyAnUnconfirmedKeyUp;
    Test_BeepOnlyWhenEnabled_AndOnlyWithTheWarning;
-   Test_PTTIndicatorRole;
    Test_ABadTranslationFallsBackToEnglish;
 end;
 

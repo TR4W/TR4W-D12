@@ -233,7 +233,10 @@ You own how spots reach TR4W and how they are shown.
   source** -- Sweepstakes (CW and SSB, on the family base), whose
   comment says the rules text does NOT state an interval or name self-spotting, and
   the Colorado, Virginia, Minnesota, Ontario and Atlantic Canada QSO Parties
-  (2026-12-20), whose rules permit it and state no interval.
+  (2026-12-20), whose rules permit it and state no interval, and the two RAC contests
+  (2026-12-24), whose 2026 rules permit it "for assisted and multi-operator entries":
+  `AllowsSelfSpottingIn(assisted, operator)` answers for the log's category, and a
+  category that is not set is refused (`ssvCategoryDoesNotAllow`).
   The interval in force is `max(CLUSTER SELF SPOT INTERVAL, contest minimum)` for
   EVERY trigger; the 300 Hz move is asked of the two MANUAL triggers only (the auto
   trigger exists to repeat on one frequency); never in S&P. **THE TRAP:**
