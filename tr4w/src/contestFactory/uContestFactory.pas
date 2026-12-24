@@ -100,8 +100,24 @@ function CurrentQSOPointOverrides: TQSOPointOverrides;
   globals are read into a TStationContext. ActiveContest hands it to the
   scoring object on every request; since M7a (2026-10-02) FCONTEST hands it to
   TContestBase.DescribeSession and LogCfg to CQExchangeDefault, so a contest's
-  set-up reads the same snapshot its scoring does. *)
+  set-up reads the same snapshot its scoring does.
+
+  WHILE THE OPEN LOG KEEPS ITS EXCHANGE (HoldOpenLogStation, issue 535) the
+  callsign, the country and the continent are those the log was opened with. *)
 function CurrentStation: TStationContext;
+
+(* THE SAME WITH NOTHING HELD: the station as the settings have it. For what a
+  QSO records of the station, and for what the next start would choose. *)
+function StationInSettings: TStationContext;
+
+(* THE OPEN LOG GOES ON AS THE STATION IT WAS OPENED WITH, until it is opened
+  again (issue 535; NY4I, 2026-12-24). A contest that chooses its exchange by
+  country took the new country at the next QSO, with the exchange, the domestic
+  file and the messages still the old ones. uOpenLogExchange decides when; only
+  the values that follow the callsign are held, and only for the contest's
+  rules. *)
+procedure HoldOpenLogStation(const aStation: TStationContext);
+procedure ReleaseOpenLogStation;
 
 (* MY ITU ZONE AS THIS SESSION HAS IT -- issue 222: the stated MY ITU ZONE,
   else the ITU zone CTY.DAT gives MY CALL, else 0 (unknown). The ONE answer
@@ -393,7 +409,7 @@ begin
    Take(Settings.Qso.PointsDxPhone, Result.DXPhone);
 end;
 
-function CurrentStation: TStationContext;
+function StationInSettings: TStationContext;
 var
    code: integer;
 begin
@@ -458,6 +474,36 @@ begin
       end;
 end;
 
+var
+   GStationHeld: boolean = False;
+   GHeldCall: string = '';
+   GHeldCountry: CallString = '';
+   GHeldContinent: ContinentType = UnknownContinent;
+
+procedure HoldOpenLogStation(const aStation: TStationContext);
+begin
+   GHeldCall := aStation.MyCall;
+   GHeldCountry := aStation.MyCountry;
+   GHeldContinent := aStation.MyContinent;
+   GStationHeld := True;
+end;
+
+procedure ReleaseOpenLogStation;
+begin
+   GStationHeld := False;
+end;
+
+function CurrentStation: TStationContext;
+begin
+   Result := StationInSettings;
+   if GStationHeld then
+      begin
+      Result.MyCall := GHeldCall;
+      Result.MyCountry := GHeldCountry;
+      Result.MyContinent := GHeldContinent;
+      end;
+end;
+
 function ActiveContest(aContest: TContestHandle): TContestBase;
 var
    cls: TContestClass;
@@ -469,7 +515,8 @@ begin
          begin
          (* Refreshed on every request, not only when the contest changes: MY
             CALL can be edited mid-contest and everything derived from it moves
-            with it. *)
+            with it -- unless that would change the exchange of the open log
+            (HoldOpenLogStation). *)
          Result.SetStation(CurrentStation);
          end;
       Exit;

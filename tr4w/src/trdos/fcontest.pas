@@ -203,7 +203,7 @@ uses
    uInitialExchangeSource,
    uDomFileKeys,       // FoundMyStateInDomFile's reading rule
    uRoverState,        // RoverState -- SentPlaceNow
-   uOpenLogExchange,   (* RecordOpenLogExchange (issue 535) *)
+   uOpenLogExchange,   (* Forget-, RecordOpenLogExchange (issue 535) *)
    SysUtils,      // ExtractFilePath/ExtractFileName -- see SetUpFileNames
    uConfigValues, LogGrid,
   LogStuff,
@@ -1159,6 +1159,8 @@ var
   // i,j                                   : integer;
   // k                                     : str10;
 begin
+  ForgetOpenLogExchange;
+
   CTY.ctyCountryMode := ARRLCountryMode;
 
   NoMultMarineMobile := False;

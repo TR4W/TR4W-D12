@@ -4083,8 +4083,8 @@ end;
 
   THE VALUES SCORING SEES, read where scoring reads them: the contest's
   override if it stated one, else the station's (Settings.My.Resolved*, design
-  7.12), and country, continent and MY CQ ZONE from the same station context
-  a contest class is handed (uContestFactory.CurrentStation). So a rescore
+  7.12), and country, continent and MY CQ ZONE from the station context a
+  contest class is handed (uContestFactory.StationInSettings). So a rescore
   that later reads the record sees what the live entry saw.
 
   my_state IS MY STATE, the place -- ADIF MY_STATE, the primary subdivision we
@@ -4105,7 +4105,9 @@ var
    station: uContestBase.TStationContext;
    fact: TStationFact;
 begin
-   station := uContestFactory.CurrentStation;
+   (* AS THE SETTINGS HAVE IT, like the callsign below: what a contest's rules
+     are held to while the open log keeps its exchange is not where we are. *)
+   station := uContestFactory.StationInSettings;
 
    Result := NotCapturedMyFacts;
    Result.Source := mfsLogged;

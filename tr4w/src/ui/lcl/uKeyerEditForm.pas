@@ -354,6 +354,8 @@ procedure TfrmKeyerEdit.LoadFromKeyer;
          end;
    end;
 
+var
+   sidetone: string;
 begin
    if FKeyer = nil then
       begin
@@ -372,7 +374,15 @@ begin
    SelectStoredPort(cbxPort, FKeyer.Port);
 
    SelectByTag(cbxWKKeyerMode, FKeyer.WKKeyerMode);
-   SelectByTag(cbxWKSidetone,  FKeyer.WKSidetoneFrequency);
+   (* NONE CHOSEN: the keyer's own when TR4W has read it, else an empty box.
+     Never the first row, SelectByTag's fallback: that is 4000 Hz, and OK saved
+     it (NY4I, 2026-12-24). *)
+   sidetone := FKeyer.WKSidetoneFrequency;
+   if Trim(sidetone) = '' then
+      begin
+      sidetone := OwnSidetoneSpelling(FKeyer.Port);
+      end;
+   cbxWKSidetone.SelectValue(sidetone);
 
    edtWKWeight.Text       := NumText(FKeyer.WKWeight);
    edtWKLeadIn.Text       := NumText(FKeyer.WKLeadInTime);

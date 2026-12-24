@@ -825,6 +825,8 @@ end;
 function SetupDetailLines(const aRadio: TRadioDefinition;
                           const aKeyer: TKeyerDefinition;
                           const aCluster: TClusterDefinition): string;
+var
+   sidetone: string;
 begin
    Result := '';
 
@@ -867,9 +869,13 @@ begin
 
    if aKeyer <> nil then
       begin
+      sidetone := aKeyer.WKSidetoneFrequency;
+      if sidetone = '' then
+         begin
+         sidetone := '-';      (* none chosen: the keyer's own *)
+         end;
       AddReportLine(Result, UnicodeFormat(SWizDetKeyerMode,
-                                          [aKeyer.WKKeyerMode,
-                                           aKeyer.WKSidetoneFrequency]));
+                                          [aKeyer.WKKeyerMode, sidetone]));
       end;
 
    if aCluster <> nil then

@@ -27,6 +27,12 @@ http://www.gnu.org/licenses/gpl-3.0.txt
   state, CQ WW's CW messages by its zone. A Save that changes the station later
   leaves that choice in force until TR4W is started again on the log.
 
+  AND THE LOG GOES ON TAKING THAT EXCHANGE (NY4I, 2026-12-24). The contest reads
+  the station again at every QSO, so a new callsign changed what it took at once
+  and the notice was not true. HoldOrReleaseStation keeps the callsign, country
+  and continent the log was opened with in force for the contest's rules while
+  the choice would differ (uContestFactory.HoldOpenLogStation).
+
   NO LIST OF CONTESTS AND NO CONTEST BY NAME. ExchangeChoiceNow asks a fresh
   object of the open contest's class what it would choose for the station as it
   is, and writes the answer down as text. It assigns nothing. FoundContest
@@ -60,6 +66,13 @@ function ExchangeChoiceNow: string;
   calls it. *)
 procedure RecordOpenLogExchange;
 
+(* NOTHING IS IN FORCE: FoundContest's first act, so that a contest is always
+  set up for the station as it is. *)
+procedure ForgetOpenLogExchange;
+
+(* THE CALLSIGN, COUNTRY OR CONTINENT CHANGED (uSettingsEffects). *)
+procedure HoldOrReleaseStation;
+
 type
    (* Created before the station's values are written, asked after. *)
    TOpenLogExchangeWatch = class
@@ -89,13 +102,14 @@ uses
    uStationFactRecord,  (* StationFactCaption *)
    uContestBase,
    uContestRegistry,    (* ContestClassFor, ContestIdentity *)
-   uContestFactory,     (* CurrentStation, SessionZoneTextSent *)
+   uContestFactory,     (* StationInSettings, HoldOpenLogStation *)
    FCONTEST,            (* FoundMyStateInDomFile *)
    PostUnit;            (* Contest *)
 
 var
    GInForce: string = '';
    GInForceFor: TContestHandle;
+   GOpenedWith: TStationContext;   (* the station GInForce was chosen for *)
 
 type
    (* WHICH OF THE ENGINE'S DEFAULT MESSAGE SETS THE CONTEST ASKS FOR, with the
@@ -252,7 +266,7 @@ begin
    try
       (* As FoundContest's head leaves it: the state before the contest says
         what it sends in its place, and the in-state answer taken again. *)
-      station := CurrentStation;
+      station := StationInSettings;
       station.MyState := Settings.My.ResolvedState;
       station.InHostState := obj.IsUSQSOParty and FoundMyStateInDomFile;
       obj.SetStation(station);
@@ -311,8 +325,29 @@ end;
 
 procedure RecordOpenLogExchange;
 begin
+   ReleaseOpenLogStation;
    GInForce := ExchangeChoiceNow;
    GInForceFor := Contest;
+   GOpenedWith := StationInSettings;
+end;
+
+procedure ForgetOpenLogExchange;
+begin
+   ReleaseOpenLogStation;
+   GInForce := '';
+end;
+
+procedure HoldOrReleaseStation;
+begin
+   if (GInForce <> '') and (GInForceFor = Contest) and
+      (ExchangeChoiceNow <> GInForce)              then
+      begin
+      HoldOpenLogStation(GOpenedWith);
+      end
+   else
+      begin
+      ReleaseOpenLogStation;
+      end;
 end;
 
 (* A FACT IN FORCE, AS SOMETHING THE OPERATOR STATED: a zone the callsign gave

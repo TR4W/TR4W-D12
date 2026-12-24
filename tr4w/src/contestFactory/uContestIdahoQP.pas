@@ -505,7 +505,10 @@ begin
 end;
 
 (* The sponsor, rule 7.C: "DX stations (including KH2/KP4, etc.) send your
-   DXCC prefix/country" (Idaho QSO Party Rules.txt:117). *)
+   DXCC prefix/country"; Idaho stations their county, W/VE their state or
+   province (Idaho QSO Party Rules.txt:112-117). Those two had no default
+   (issue 557). The report is no longer asked for but "is perfect", and the
+   Cabrillo line holds it. *)
 function TContestIdahoQP.GetDXExchangeRule: TDXExchangeRule;
 begin
    Result := dxrPrefix;
@@ -513,11 +516,7 @@ end;
 
 function TContestIdahoQP.CQExchangeDefault(const aStation: TStationContext): string;
 begin
-   Result := '';
-   if EntrantSendsPrefix(aStation.MyState, aStation.MyCountry) then
-      begin
-      Result := ' 5NN ' + MessageLocation(aStation);
-      end;
+   Result := ' 5NN ' + MessageLocation(aStation);
 end;
 
 function TContestIdahoQP.GetInStateDomesticFileName: string;

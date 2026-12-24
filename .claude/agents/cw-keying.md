@@ -534,6 +534,13 @@ for the inactive radio by the active one. NY4I: "make that work as it logically 
 - **No busy status and no echo within 2 s of CW sent to an idle keyer** is said on the
   notice line, and the log gets `TSerialPort.DriverState`, a status request and the echo
   test: a keyer that restarted answers only the echo (`$55`).
+- **NO SIDETONE CHOSEN MEANS THE KEYER'S OWN** (NY4I, 2026-12-24). The editor showed
+  the first row, 4000 Hz, for an empty setting and OK saved it; it shows an empty box
+  or what TR4W read. `uWinKey.wkReadOwnSidetone` runs once per port and start, on the
+  open thread, for a WinKeyer 3 only: `Get Values` (00 07) answers 0 there, so the
+  memory dump (00 0C) is read with the host closed. Its layout is NOT in K1EL's
+  datasheet; it is off a firmware 31 keyer by WK Console (288 bytes, byte 2 =
+  62500 / Hz, bit 7 of byte 14 = second user). Not yet run on NY4I's keyer.
 - **THE SILENCE ITSELF IS NOT EXPLAINED.** A WK3 stopped answering after a pot turn, with
   no byte sent between the good message and the lost one, then never again. The same bytes
   worked from two scripts and through `TSerialPort` (`bench_winkeyer`). Do not call it

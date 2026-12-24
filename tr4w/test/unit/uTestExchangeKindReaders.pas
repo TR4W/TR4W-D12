@@ -356,10 +356,15 @@ begin
          end;
       end;
 
-   (* FIVE PARTIES: inside the host state none; outside it the
-      state-or-serial. *)
-   if aContest in [SEVENQP, ArizonaQsoParty, NEWENGLANDQSO, SALMONRUN,
-                   TEXASQSOPARTY] then
+   (* THREE PARTIES: inside the host state none (their CQExchangeDefault has
+      it); outside it the state-or-serial. Arizona and Texas, which had none at
+      all there, write the same set on both sides (issue 557). *)
+   if aContest in [ArizonaQsoParty, TEXASQSOPARTY] then
+      begin
+      Result := 'RSTStateOrQSONumber';
+      Exit;
+      end;
+   if aContest in [SEVENQP, NEWENGLANDQSO, SALMONRUN] then
       begin
       if aStation = psHost then
          begin
@@ -519,8 +524,10 @@ begin
             messages) and KEEP their default exchange messages, which are
             pinned in Test_EveryContestWritesItsPinnedExchangeMessages.
             AND A DX ENTRANT OF FOUR PARTIES (issue 481) sends the location its
-            sponsor asks for, not a serial number; pinned there too. *)
-         if (not ((c in [TENNESSEEQSOPARTY, WISCONSINQSOPARTY]) and (s = psHost))) and
+            sponsor asks for, not a serial number; pinned there too.
+            AND ARIZONA AND TEXAS IN STATE (issue 557), which had none. *)
+         if (not ((c in [TENNESSEEQSOPARTY, WISCONSINQSOPARTY, ArizonaQsoParty,
+                         TEXASQSOPARTY]) and (s = psHost)))                      and
             (not ((c in [ArizonaQsoParty, SALMONRUN, TEXASQSOPARTY, NEWENGLANDQSO]) and
                   (s in [psDX, psPA, psJA])))                                      then
             begin

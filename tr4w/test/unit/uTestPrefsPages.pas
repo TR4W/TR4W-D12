@@ -50,6 +50,7 @@ uses
    uContestRegistry,      (* ContestHandleOf *)
    uContestSession,
    uOpenLogExchange,      (* RecordOpenLogExchange, TOpenLogExchangeWatch *)
+   uLogStore,             (* LogStoreCurrentMyFacts *)
    uAppStrings,           (* SOpenLogKeepsExchange *)
    Tree,                  (* CodeSpeed; first, so the units below win a shared name *)
    LogStuff,              (* DupeInfoCall *)
@@ -1349,6 +1350,9 @@ var
 
 begin
    BeginTest('Test_AClearedCountryIsTheCallsigns');
+   (* No exchange is on record here, so nothing is held (issue 535): what is
+     tested is the station a contest is handed. *)
+   ForgetOpenLogExchange;
    CheckTrue(ctyLoadInCountryFile(ExtractFilePath(ParamStr(0)) + '..' + PathDelim + '..' +
              PathDelim + 'target' + PathDelim + 'cty.dat', False, False, True),
              'the country file loads');
@@ -1445,6 +1449,14 @@ var
       CheckEquals(aExpected, GBoxes, aWhen);
    end;
 
+   (* THE CONTEST'S RULE AT THE NEXT QSO: a US station takes DX countries, a DX
+     station does not. It followed a new callsign at once, so a German station's
+     '599 DL' was refused straight after a Save that promised otherwise. *)
+   procedure Rules(aAsUS: boolean; const aWhen: string);
+   begin
+      CheckTrue(ActiveContest(Contest).HasDXMultiplier = aAsUS, aWhen);
+   end;
+
 begin
    BeginTest('Test_ASaveSaysTheOpenLogKeepsItsExchange');
    CheckTrue(ctyLoadInCountryFile(ExtractFilePath(ParamStr(0)) + '..' + PathDelim + '..' +
@@ -1475,28 +1487,41 @@ begin
       Contest := ContestHandleOf(ARRL160);
       ReleaseActiveContest;
       RecordOpenLogExchange;
+      Rules(True, 'opened by a US station');
 
       bench.Form.edtMyName.Text := 'ONE';
       SaveAndSee('', 'a name the contest does not use');
       bench.Form.edtMyCall.Text := 'K1ABC';
       SaveAndSee('', 'another US callsign: the same exchange');
+      CheckEquals('K1ABC', CurrentStation.MyCall, 'the rules have the new callsign');
 
       bench.Form.edtMyCall.Text := 'DL1AAA';
       SaveAndSee(Expected('Callsign'), 'a DX callsign');
+      Rules(True, 'and the log takes what it took');
+      CheckEquals('DL', my.Country, 'the station itself has moved');
+      CheckEquals('DL', string(AnsiString(LogStoreCurrentMyFacts.Country)), 'and a QSO records that');
       bench.Form.edtMyName.Text := 'TWO';
       SaveAndSee('', 'said once: the next Save changed nothing of it');
       bench.Form.edtMyCall.Text := 'G3ABC';
       SaveAndSee('', 'another DX callsign: the next start is as it was');
       bench.Form.edtMyCall.Text := 'NY4I';
       SaveAndSee('', 'back to the station the log was opened with');
+      Rules(True, 'back');
+      CheckEquals('NY4I', CurrentStation.MyCall, 'nothing is held');
 
       bench.Form.edtMyCountry.Text := 'DL';
       SaveAndSee(Expected('Country'), 'a typed country');
 
+      Rules(True, 'a typed country: the log takes what it took');
+
       (* Started again on this log: the DX exchange is in force. *)
+      ForgetOpenLogExchange;
+      CheckEquals('DL', string(CurrentStation.MyCountry), 'a contest is set up for the station as it is');
       RecordOpenLogExchange;
+      Rules(False, 'opened by a DX station');
       bench.Form.edtMyCountry.Text := '';
       SaveAndSee(Expected('Country'), 'the other way: DX to US');
+      Rules(False, 'and it goes on taking a DX station''s exchange');
       bench.Form.edtMyCountry.Text := 'DL';
       SaveAndSee('', 'and back');
 
@@ -1514,7 +1539,7 @@ begin
       InstallTokenEffects;
       Settings.OnChanged := oldChanged;
       bench.Free;
-      RecordOpenLogExchange;
+      ForgetOpenLogExchange;
       ClearContestCFGCommands;
       live.Restore;
       live.Free;
@@ -1654,7 +1679,7 @@ begin
       InstallTokenEffects;
       Settings.OnChanged := oldChanged;
       ReleaseActiveContest;
-      RecordOpenLogExchange;
+      ForgetOpenLogExchange;
       live.Restore;
       live.Free;
       MyContinent := oldContinent;

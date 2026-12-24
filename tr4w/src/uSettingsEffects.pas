@@ -136,6 +136,7 @@ uses
    uContestBase,   (* ContestCountryMode -- the CONTEST arm's country
                      list, the contest's answer since M11 S4 *)
    uContestFactory, (* ActiveContest -- the same *)
+   uOpenLogExchange, (* HoldOrReleaseStation *)
    LogDupe,        // SingleBand
    uCTYDAT,        (* CTY.ctyCountryMode -- which country list CTY.DAT
                      resolves against, set by the CONTEST arm *)
@@ -603,6 +604,14 @@ begin
         looked up and an unstated one is derived. Passing the callsign is
         what it needs to derive FROM. *)
       RecalculateMyCountryContinentAndZoneNew(UTF8Encode(Settings.My.Call));
+      end;
+
+   (* The open log goes on taking the exchange it was opened with (issue 535).
+     After the country and the continent are what they will be. *)
+   if UnicodeSameText(aPath, MY_COUNTRY) or UnicodeSameText(aPath, MY_CALL)
+      or UnicodeSameText(aPath, MY_CONTINENT) then
+      begin
+      HoldOrReleaseStation;
       end;
 
 

@@ -327,21 +327,16 @@ end;
 
 procedure TContestArizonaQP.WriteDefaultExchangeMessages(aMessages: TExchangeMessageWriters);
 begin
-   (* The station test the parse format chooses by: an entrant inside
-      the host state receives the domestic-or-DX exchange and gets no
-      default messages (the old `case` had no arm for its shape). *)
-   if not Station.InHostState then
+   (* "RS(T) and 3-letter county", the others their state; a DX entrant its
+      prefix (issue 481). In state the messages held the county and no report
+      (issue 557). *)
+   if EntrantSendsPrefix(Station.MyState, Station.MyCountry) then
       begin
-      if EntrantSendsPrefix(Station.MyState, Station.MyCountry) then
-         begin
-         (* A DX entrant sends its prefix; it was given a serial number, which
-            the sponsor does not use (issue 481). *)
-         aMessages.WriteRSTLocation(MessageLocation(Station));
-         end
-      else
-         begin
-         aMessages.WriteRSTStateOrQSONumber;
-         end;
+      aMessages.WriteRSTLocation(MessageLocation(Station));
+      end
+   else
+      begin
+      aMessages.WriteRSTStateOrQSONumber;
       end;
 end;
 
@@ -462,8 +457,6 @@ procedure TContestArizonaQP.DescribeSession(const aStation: TStationContext;
 begin
    aSession.SetCQMemory(CW, smkF1, 'CQ AZ \ \ AZ');
    aSession.SetCQMemory(CW, smkF2, 'CQ^AZ CQ^AZ \ \ AZQP');
-   aSession.CQExchangeCW := aStation.MyState;
-   aSession.SPExchangeCW := aStation.MyState;
    aSession.QSLCW := '73 \/AZ ';
 
    (* BOTH SIDES OF THE STATE LINE, STATED (inventory D8). The trait is the

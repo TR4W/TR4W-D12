@@ -53,6 +53,7 @@ type
       procedure Test_CaliforniaInState;
       procedure Test_VirginiaInStateTakesDXOrNothing;
       procedure Test_ADXEntrantsMessagesSendThePrefix;
+      procedure Test_EveryPartyHasADefaultExchange;
       procedure Test_TheMacroKeysTheOwnPrefix;
       procedure Test_MinnesotaLocationIsDX;
       procedure Test_VirginiaDXEntrantSendsDX;
@@ -695,6 +696,88 @@ begin
    CheckEquals('state or number', MessageOf('NEWEQP', EntrantIn('K', 'KS')), 'New England: a US entrant');
 end;
 
+(* ISSUE 557. A party with no default exchange keyed nothing, and its log kept
+  the received exchange as the sent one: Texas in state; Idaho, Pennsylvania and
+  Virginia everywhere. EVERY STATE QSO PARTY, inside its state, outside it and
+  from DX, has one that holds our own location. *)
+procedure TDXStationExchangeTests.Test_EveryPartyHasADefaultExchange;
+
+   (* The three places FoundContest and LogCfg take it from, in their order. *)
+   function MessageOf(aHandle: TContestHandle; const aStation: TStationContext): string;
+   var
+      party: TContestBase;
+      writers: TNotingWriters;
+      session: TSessionDefaults;
+   begin
+      party := Make(aHandle, aStation);
+      writers := TNotingWriters.Create;
+      session := TSessionDefaults.Create;
+      try
+         ContestSetUpDefaultExchangeMessages(party, writers);
+         Result := writers.Text;
+         if Result = 'state or number' then
+            begin
+            Result := ' 5NN ' + aStation.MyState;
+            end;
+         if Result = 'name' then
+            begin
+            Result := ' TOM ' + aStation.MyState;
+            end;
+         if Result = '' then
+            begin
+            party.DescribeSession(aStation, session);
+            Result := session.CQExchangeCW;
+            end;
+         if Result = '' then
+            begin
+            Result := party.CQExchangeDefault(aStation);
+            end;
+      finally
+         session.Free;
+         writers.Free;
+         party.Free;
+      end;
+   end;
+
+   function Inside(const aCounty: string): TStationContext;
+   begin
+      Result := EntrantIn('K', aCounty);
+      Result.InHostState := True;
+   end;
+
+var
+   handle: TContestHandle;
+   parties: integer;
+begin
+   BeginTest('Test_EveryPartyHasADefaultExchange');
+   parties := 0;
+   for handle in KnownContests do
+      begin
+      if (ContestClassFor(handle) = nil) or
+         (not ContestIdentity(handle).IsUSQSOParty) then
+         begin
+         Continue;
+         end;
+      Inc(parties);
+      CheckTrue(Pos(' ADA', MessageOf(handle, Inside('ADA'))) > 0,
+                ContestId(handle) + ': in state, our county');
+      CheckTrue(Pos(' ZQ', MessageOf(handle, EntrantIn('K', 'ZQ'))) > 0,
+                ContestId(handle) + ': out of state, our state');
+      CheckTrue(Trim(MessageOf(handle, EntrantIn('DL', ''))) <> '',
+                ContestId(handle) + ': from DX, something');
+      end;
+   CheckTrue(parties > 40, 'the parties were walked');
+
+   CheckEquals(' # ACC', MessageOf(PartyHandle('VAQP'), Inside('ACC')), 'Virginia: number and county');
+   CheckEquals(' # KS', MessageOf(PartyHandle('VAQP'), EntrantIn('K', 'KS')), 'Virginia: a state');
+   CheckEquals(' # DX', MessageOf(PartyHandle('VAQP'), EntrantIn('DL', '')), 'Virginia: DX');
+   CheckEquals(' # ADA', MessageOf(PartyHandle('PA QSO PARTY'), Inside('ADA')), 'Pennsylvania: number and county');
+   CheckEquals(' # WCF', MessageOf(PartyHandle('PA QSO PARTY'), EntrantIn('K', 'WCF')), 'Pennsylvania: a section');
+   CheckEquals(' # DX', MessageOf(PartyHandle('PA QSO PARTY'), EntrantIn('DL', '')), 'Pennsylvania: DX');
+   CheckEquals(' 5NN ADA', MessageOf(PartyHandle('IDAHO QSO PARTY'), Inside('ADA')), 'Idaho: a county');
+   CheckEquals(' 5NN KS', MessageOf(PartyHandle('IDAHO QSO PARTY'), EntrantIn('K', 'KS')), 'Idaho: a state');
+end;
+
 procedure TDXStationExchangeTests.Test_TheMacroKeysTheOwnPrefix;
 var
    capture: TCaptureText;
@@ -823,6 +906,7 @@ begin
    Test_CaliforniaInState;
    Test_VirginiaInStateTakesDXOrNothing;
    Test_ADXEntrantsMessagesSendThePrefix;
+   Test_EveryPartyHasADefaultExchange;
    Test_TheMacroKeysTheOwnPrefix;
    Test_MinnesotaLocationIsDX;
    Test_VirginiaDXEntrantSendsDX;

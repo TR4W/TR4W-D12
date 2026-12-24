@@ -215,6 +215,9 @@ type
          See TContestBase.CallHistoryFields. *)
       function CallHistoryFields: TCallHistoryFields; override;
 
+      (* The serial number and our location. *)
+      function CQExchangeDefault(const aStation: TStationContext): string; override;
+
       (* THE SITE'S FILE STEM. See TContestBase.CallHistorySiteName. *)
       function CallHistorySiteName: string; override;
    public
@@ -575,6 +578,19 @@ end;
 function TContestVirginiaQP.SelfSpotMinimumMinutes: integer;
 begin
    Result := 10;
+end;
+
+(* "Exchange QSO number and QTH (Virginia County or Independent City for VA
+   stations; State, Province or "DX" for others)" (2026_VAQP_Rules.md:58).
+   There was no default, so nothing was keyed and the log kept the received
+   exchange as the sent one (issue 557). *)
+function TContestVirginiaQP.CQExchangeDefault(const aStation: TStationContext): string;
+var
+   my: TMyStationExchange;
+begin
+   my := Default(TMyStationExchange);
+   my.MyState := aStation.MyState;
+   Result := ' # ' + SentStateOrDX(my);
 end;
 
 function TContestVirginiaQP.CallHistoryFields: TCallHistoryFields;

@@ -77,6 +77,10 @@ function SeedKeyerLibraryFromLegacy(const aKeyers: TKeyerConfigStore): boolean;
 function KeyerModeSpellings: TArray<string>;
 function SidetoneSpellings: TArray<string>;
 
+(* THE SIDETONE THE KEYER ITSELF IS SET TO, as a spelling, when TR4W has read it
+  from the keyer on aStoredPort; '' when it has not. *)
+function OwnSidetoneSpelling(const aStoredPort: string): string;
+
 implementation
 
 uses
@@ -122,6 +126,17 @@ begin
    for f := Low(TWKSidetoneFrequency) to High(TWKSidetoneFrequency) do
       begin
       Result[Ord(f)] := SidetoneFrequencySA[f];
+      end;
+end;
+
+function OwnSidetoneSpelling(const aStoredPort: string): string;
+var
+   f: TWKSidetoneFrequency;
+begin
+   Result := '';
+   if wkOwnSidetone(DeviceNameFromStoredPort(aStoredPort), f) then
+      begin
+      Result := SidetoneFrequencySA[f];
       end;
 end;
 
@@ -336,7 +351,9 @@ begin
       WinKeySettings.wksKeyerMode := mode;
       end;
 
-   if Trim(aKeyer.WKSidetoneFrequency) <> '' then
+   (* None chosen: the keyer's own, read as it opens. *)
+   WinKeySettings.wksSidetoneStated := Trim(aKeyer.WKSidetoneFrequency) <> '';
+   if WinKeySettings.wksSidetoneStated then
       begin
       if not SidetoneFromString(aKeyer.WKSidetoneFrequency, freq) then
          begin

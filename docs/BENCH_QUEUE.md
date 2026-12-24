@@ -1,5 +1,19 @@
 # Bench queue — what is waiting for a real run
 
+## Added 2026-12-24 -- THE WINKEYER'S OWN SIDETONE (issue 560; cw-keying). NEVER RUN ON A KEYER
+
+- [ ] **A keyer with no sidetone chosen.** WinKeyer 3. In Preferences add a new keyer on its port: the Sidetone box is empty, not 4000. Save, use it, and wait about four seconds (once per start of TR4W). `tr4w.log` says `the keyer's own sidetone is NNN Hz (288 bytes of its memory)`. Open the keyer's settings: the box shows that value. Is it the one the keyer is set to? CW, pot and paddle work as before.
+- [ ] **Choose another and save**: that one is heard, and it is still there after a restart. TR4W does not read the keyer's memory again.
+- [ ] **A WinKeyer 2**, if there is one: opens as before, 800 Hz when none is chosen.
+
+## Added 2026-12-24 -- THE YCCC BOX STARTS IN THE SAVED STEREO STATE (issue 487; cw-keying). NEVER RUN ON A BOX
+
+- [ ] **STEREO PIN HIGH on, then start TR4W** with a YCCC box: both radios are heard at once from the start. (Read from the code: a radio swap switches stereo off in the box, as it did before.)
+
+## Added 2026-12-24 -- A DEFAULT EXCHANGE IN EVERY QSO PARTY (issue 557; contest-factory)
+
+- [ ] **On the air or side tone**, a new log each: Texas in state keys `5NN ANDE`; Virginia and Pennsylvania the serial number and the county, or the state (Pennsylvania: the section); Idaho `5NN` and the county or state; Arizona in state now has the report too. An existing log keeps the messages stored in it.
+
 ## Added 2026-12-24 -- EACH RADIO KEYED BY ITS OWN CW OUTPUT; WINKEYER KEY PORTS (issue 550; cw-keying)
 
 - [x] **WinKeyer on radio 1, DTR on radio 2**: F1 and `{INACTIVE}`, both ways round, the method box, Escape. "that all looks good" -- NY4I, 2026-12-24, Windows, two K4s. The log also has CAT on radio 1 with DTR on radio 2.
@@ -87,7 +101,7 @@ Photographed on a virtual display with a dark theme written for it. Not seen on 
 
 ## Added 2026-12-23 -- THE OPEN LOG KEEPS ITS EXCHANGE (issue 535; settings-config)
 
-- [ ] **ARRL 160 log open, MY COUNTRY clear and a US callsign that is the station's own** (not one New Contest stated for this log). In Preferences > Station change the callsign to a DX one and Save: ONE box names Callsign, says the log keeps its exchange, and says to close TR4W and start it again. Save again: nothing. Put the callsign back and Save: nothing. Change it to the DX one, restart on the log: the DX exchange is in use and the contacts already logged are as they were. The Setup Wizard's result page says the same after the same change. -- GUI suite, Windows VM at 96 DPI, 2026-12-24, exe 68063e55: the boxes, the silence on a second Save and on going back, the restart both ways and the wizard are as said. NOT RIGHT: the log does not keep its exchange for what it TAKES. `599 DL` from a German station, taken before, is refused straight after the change; NY4I to decide.
+- [ ] **ARRL 160 log open, MY COUNTRY clear and a US callsign that is the station's own** (not one New Contest stated for this log). In Preferences > Station change the callsign to a DX one and Save: ONE box names Callsign, says the log keeps its exchange, and says to close TR4W and start it again. Save again: nothing. Put the callsign back and Save: nothing. Change it to the DX one, restart on the log: the DX exchange is in use and the contacts already logged are as they were. The Setup Wizard's result page says the same after the same change. -- GUI suite, Windows VM at 96 DPI, 2026-12-24, exe 68063e55: the boxes, the silence on a second Save and on going back, the restart both ways and the wizard are as said. NOT RIGHT then: the log did not keep its exchange for what it TAKES (`599 DL` from a German station was refused straight after the change). NY4I, 2026-12-24: it must. Fixed that day; to be run again.
 
 ## Added 2026-12-23 -- PARKS OF THIS LOG (issue 524; lcl-ui)
 

@@ -195,6 +195,9 @@ type
          See TContestBase.CallHistoryFields. *)
       function CallHistoryFields: TCallHistoryFields; override;
 
+      (* The serial number and our location. *)
+      function CQExchangeDefault(const aStation: TStationContext): string; override;
+
       (* THE SITE'S FILE STEM. See TContestBase.CallHistorySiteName. *)
       function CallHistorySiteName: string; override;
    public
@@ -607,6 +610,18 @@ begin
       aArea.HostStates := HostState + ' EPA WPA';
       aArea.OutsideTakesSection := True;
       end;
+end;
+
+(* "Sequential serial number plus PA county, ARRL section, Canadian section, or
+   "DX"" (PAQSO_Rules.md:25). There was no default, so nothing was keyed and the
+   log kept the received exchange as the sent one (issue 557). *)
+function TContestPennsylvaniaQP.CQExchangeDefault(const aStation: TStationContext): string;
+var
+   my: TMyStationExchange;
+begin
+   my := Default(TMyStationExchange);
+   my.MyState := aStation.MyState;
+   Result := ' # ' + SentStateOrDX(my);
 end;
 
 function TContestPennsylvaniaQP.CallHistoryFields: TCallHistoryFields;

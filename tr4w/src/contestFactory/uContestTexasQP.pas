@@ -309,21 +309,16 @@ end;
 
 procedure TContestTexasQP.WriteDefaultExchangeMessages(aMessages: TExchangeMessageWriters);
 begin
-   (* The station test the parse format chooses by: an entrant who
-      receives the domestic-or-DX exchange gets no default messages
-      (the old `case` had no arm for its shape). *)
-   if not CountsDXMultiplier then
+   (* "Texas stations use RS/T and Texas County", the others their state; a DX
+      entrant its prefix (issue 481). In state there was no default at all, so
+      the log kept the received exchange as the sent one (issue 557). *)
+   if EntrantSendsPrefix(Station.MyState, Station.MyCountry) then
       begin
-      if EntrantSendsPrefix(Station.MyState, Station.MyCountry) then
-         begin
-         (* A DX entrant sends its prefix; it was given a serial number, which
-            the sponsor does not use (issue 481). *)
-         aMessages.WriteRSTLocation(MessageLocation(Station));
-         end
-      else
-         begin
-         aMessages.WriteRSTStateOrQSONumber;
-         end;
+      aMessages.WriteRSTLocation(MessageLocation(Station));
+      end
+   else
+      begin
+      aMessages.WriteRSTStateOrQSONumber;
       end;
 end;
 

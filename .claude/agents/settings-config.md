@@ -1218,8 +1218,17 @@ page, This contest's values, the setup wizard. What a contest SENDS and scores i
     `FoundContest` then raises: a DX station could not create a Texas QSO Party
     log (2026-12-24). `Test_WhichContestsKeepAnExchange` walks every contest as
     a DX entrant now.
-  - **The notice is not true of what the log TAKES** (issue 535, open):
-    `ActiveContest` refreshes the station on every request.
+  - **AND THE LOG GOES ON TAKING THAT EXCHANGE** (NY4I, 2026-12-24).
+    `ActiveContest` is handed the station at every request, so a new callsign
+    changed what was accepted at once. `uOpenLogExchange.HoldOrReleaseStation`
+    (called by `uSettingsEffects` for MY CALL, MY COUNTRY and MY CONTINENT) holds
+    the callsign, country and continent the log was opened with in
+    `uContestFactory.CurrentStation` while the choice would differ, and lets go
+    when it would not. Zone, grid and the rest stay live.
+    **`CurrentStation` is for a contest's rules; `StationInSettings` is where we
+    are**: what a QSO records (`LogStoreCurrentMyFacts`) and what the next start
+    would choose read the second. `FoundContest` forgets the hold as its first
+    act.
 - **MY STATE may be `DX`** (`uStationFieldCheck.IsAcceptableState`): New Contest
   takes it from a DX entrant in a QSO party, and a field that fails its check
   stops the whole Station page from being saved.

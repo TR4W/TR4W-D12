@@ -34,6 +34,8 @@ type
       procedure Test_AdminCommandsAreTheirTwoBytes;
       procedure Test_PinConfigurationNamesTheKeyPort;
       procedure Test_ThePotRangeFitsItsByte;
+      procedure Test_TheKeyersOwnSidetoneIsReadFromItsMemory;
+      procedure Test_AnUnchosenSidetoneIsNotStated;
       procedure Test_TheKeyedRadioIsMarkedNotTheActiveOne;
    public
       procedure RunAllTests; override;
@@ -44,6 +46,8 @@ implementation
 uses
    VC,           (* PTT_ON *)
    LogRadio,
+   uKeyerConfigStore,    (* TKeyerDefinition *)
+   uKeyerConfigApply,
    uWinKey;
 
 (* WHAT wkOpen WRITES FOR A VALUE LIST. Before P12 this read the record's
@@ -127,6 +131,73 @@ begin
    CheckEquals(2, WinKeySettings.wksRadio2KeyPort, 'and radio 2 port 2');
 end;
 
+(* Byte 2 is 62500 / Hz, the second user's 16 bytes on, chosen by bit 7 of byte
+  14 (see uWinKey.wkSidetoneFromMemory). *)
+procedure TWinKeyWireTests.Test_TheKeyersOwnSidetoneIsReadFromItsMemory;
+var
+   memory: TBytes;
+   f: TWKSidetoneFrequency;
+
+   function Read(const aFirst, aSecond: Byte; const aSecondInUse: boolean): string;
+   begin
+      memory[2] := aFirst;
+      memory[16 + 2] := aSecond;
+      memory[14] := $05;
+      if aSecondInUse then
+         begin
+         memory[14] := $85;
+         end;
+      Result := '';
+      if wkSidetoneFromMemory(memory, f) then
+         begin
+         Result := SidetoneFrequencySA[f];
+         end;
+   end;
+
+begin
+   BeginTest('Test_TheKeyersOwnSidetoneIsReadFromItsMemory');
+   memory := nil;
+   SetLength(memory, 288);
+   CheckEquals('800', Read(78, 125, False), '801 Hz');
+   CheckEquals('500', Read(78, 125, True), 'the second user is in use');
+   CheckEquals('4000', Read(15, 0, False), 'the highest');
+   CheckEquals('400', Read(165, 0, False), '378 Hz, the lowest');
+   CheckEquals('571', Read(104, 0, False), '600 Hz: the nearest');
+   CheckEquals('666', Read(94, 0, False), '664 Hz');
+   CheckEquals('', Read(0, 78, False), 'no sidetone there');
+   CheckEquals('', Read($FF, 78, False), 'an empty memory');
+   CheckEquals('', Read(5, 78, False), 'a WinKeyer 2 number is not one of these');
+   SetLength(memory, 31);
+   CheckFalse(wkSidetoneFromMemory(memory, f), 'too few bytes');
+   CheckFalse(wkSidetoneFromMemory([], f), 'none');
+   CheckFalse(wkOwnSidetone('COM20', f), 'no keyer was read here');
+   CheckFalse(wkOwnSidetone('', f), 'nor one with no port');
+end;
+
+procedure TWinKeyWireTests.Test_AnUnchosenSidetoneIsNotStated;
+var
+   saved: TWinKeySettings;
+   keyer: TKeyerDefinition;
+   err: string;
+begin
+   BeginTest('Test_AnUnchosenSidetoneIsNotStated');
+   saved := WinKeySettings;
+   keyer := TKeyerDefinition.Create;
+   try
+      CheckEquals('', keyer.WKSidetoneFrequency, 'a new keyer has none');
+      CheckTrue(ApplyKeyerToWinKey(keyer, err), err);
+      CheckFalse(WinKeySettings.wksSidetoneStated, 'so the keyer''s own is asked for');
+      keyer.WKSidetoneFrequency := '571';
+      CheckTrue(ApplyKeyerToWinKey(keyer, err), err);
+      CheckTrue(WinKeySettings.wksSidetoneStated, 'chosen');
+      CheckEquals(Ord(stf571), Ord(WinKeySettings.wksValueList.vlSidetoneFrequency), 'and used');
+      CheckEquals('', OwnSidetoneSpelling('COM20'), 'not read from any keyer');
+   finally
+      keyer.Free;
+      WinKeySettings := saved;
+   end;
+end;
+
 (* A message on the inactive radio marked the active one as transmitting. *)
 procedure TWinKeyWireTests.Test_TheKeyedRadioIsMarkedNotTheActiveOne;
 var
@@ -175,6 +246,8 @@ end;
 procedure TWinKeyWireTests.RunAllTests;
 begin
    Test_ThePotRangeFitsItsByte;
+   Test_TheKeyersOwnSidetoneIsReadFromItsMemory;
+   Test_AnUnchosenSidetoneIsNotStated;
    Test_TheKeyedRadioIsMarkedNotTheActiveOne;
    Test_PinConfigurationNamesTheKeyPort;
    Test_ValueListIsSixteenBytesInFieldOrder;
