@@ -2858,7 +2858,7 @@
 
 
 <h1 id="connect-fldigi-for-psk31-and-other-keyboard-modes">Connect fldigi for PSK31 and other keyboard modes<a class="headerlink" href="#connect-fldigi-for-psk31-and-other-keyboard-modes" title="Permanent link">&para;</a></h1>
-<p>TR4W can send your function-key messages through fldigi, so you can work PSK31 and the other keyboard modes from the logging window. <strong>This first version has not yet been tried against a real fldigi, so treat it as a preview and report what you see.</strong></p>
+<p>TR4W can send your function-key messages through fldigi, so you can work PSK31 and other keyboard modes from the logging window. A real fldigi session confirmed that <strong>Esc</strong> stopped transmission; it was not a complete on-air or end-to-end qualification. That session also exposed a resend problem that was fixed for the published 5.1.26 release. See <a href="https://github.com/TR4W/TR4W-D12/issues/463">issue 463</a> and the 5.1.24 Digital-mode entry in <code>RELEASE_NOTES.md</code>.</p>
 <p>FT8 and FT4 are different: WSJT-X runs those modes, and TR4W accepts its logged contacts. See <a href="wsjtx.html">Connect WSJT-X</a>.</p>
 <h2 id="what-tr4w-does-and-what-fldigi-does">What TR4W does, and what fldigi does<a class="headerlink" href="#what-tr4w-does-and-what-fldigi-does" title="Permanent link">&para;</a></h2>
 <ul>
@@ -2880,6 +2880,7 @@
 <li>Send with the F-keys as you do for CW. TR4W ends each message so fldigi returns to receive by itself.</li>
 <li>Press <strong>Esc</strong> to stop at once. fldigi stops transmitting and drops anything waiting.</li>
 </ol>
+<p>In 5.1.26 and later, press <strong>Ctrl+=</strong> to resend the last Digital message, as in CW. The earlier fldigi test found that this shortcut failed; <a href="https://github.com/TR4W/TR4W-D12/issues/463">issue 463</a> is closed, and the current key handler accepts Digital mode.</p>
 <p>In digital modes the speed setting does not apply. Two options are on the same page: <strong>Send cut numbers in digital modes</strong> (off by default) and <strong>Leading zero character in digital modes</strong> (<code>0</code> by default).</p>
 <h2 id="if-fldigi-is-not-running">If fldigi is not running<a class="headerlink" href="#if-fldigi-is-not-running" title="Permanent link">&para;</a></h2>
 <p>When fldigi stops answering, TR4W shows a status message and does not send. It checks again every couple of seconds and tells you when fldigi answers again. A message you sent while it was down is not queued.</p>

@@ -808,6 +808,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#where-logs-exports-and-reports-go" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Where logs, exports and reports go
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#example-directory-trees" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2786,6 +2797,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#where-logs-exports-and-reports-go" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Where logs, exports and reports go
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#example-directory-trees" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2894,6 +2916,27 @@
 <td><code>~/tr4w/</code></td>
 </tr>
 <tr>
+<td>Contest logs</td>
+<td><code>databases</code> in the contest root</td>
+<td>the same</td>
+<td>the same</td>
+<td>the same</td>
+</tr>
+<tr>
+<td>ADIF, Cabrillo and other exports</td>
+<td><code>exports</code> in the contest root</td>
+<td>the same</td>
+<td>the same</td>
+<td>the same</td>
+</tr>
+<tr>
+<td>Reports</td>
+<td><code>reports</code> in the contest root</td>
+<td>the same</td>
+<td>the same</td>
+<td>the same</td>
+</tr>
+<tr>
 <td>Shipped reference data</td>
 <td>Working folder</td>
 <td>Working folder</td>
@@ -2911,6 +2954,10 @@
 </table>
 <p>TR4W 5.1.0 also uses the per-user location when a Windows working folder elsewhere refuses writes. It reports the redirect at startup. If you launch from a custom shortcut, check its <strong>Start in</strong> folder and the reported paths.</p>
 <p>On Linux, <code>XDG_CONFIG_HOME</code> and <code>XDG_STATE_HOME</code> override the <code>.config</code> and <code>.local/state</code> bases. A <code>--settings &lt;path&gt;</code> launch option selects a different settings file and also relocates downloaded data beside that file. Opening a contest elsewhere does not imply that the station settings moved with it.</p>
+<h2 id="where-logs-exports-and-reports-go">Where logs, exports and reports go<a class="headerlink" href="#where-logs-exports-and-reports-go" title="Permanent link">&para;</a></h2>
+<p>A new contest's log goes in the <strong>databases</strong> folder of the contest root. An export goes in <strong>exports</strong> and a report in <strong>reports</strong>. TR4W makes each folder the first time it needs it.</p>
+<p>Nothing moves by itself. A log made by an earlier version stays in the contest root, is still listed in the Open window, and opens as before. Its new exports and reports go in the new folders. If you open a log from any other folder, its exports and reports are written beside it.</p>
+<p>To tidy up, choose <strong>File → Move Older Logs...</strong>. TR4W lists the logs it would move from the contest root to <strong>databases</strong>, and any it cannot move with the reason, and asks before it moves anything. It never replaces a file and never moves the open log or a log that was not closed properly. Old exports and reports are left where they are.</p>
 <p>Local log snapshots are stored in a <strong>backup</strong> subfolder of the writable settings directory. <strong>BACKUP DESTINATION</strong> adds an optional background copy. See <a href="../log/backup.html">Back up your log</a>. Passwords and API keys in the OS credential store are separate from the settings file.</p>
 <h2 id="example-directory-trees">Example directory trees<a class="headerlink" href="#example-directory-trees" title="Permanent link">&para;</a></h2>
 <p>These examples use <code>practice.db</code> as an illustrative contest filename. You can open a contest elsewhere; these show the default roots. Downloaded files appear after you obtain them, and SQLite companion files need not always be present.</p>
@@ -2927,17 +2974,23 @@
 ├── dom\                shipped domestic multiplier definitions
 ├── CTY.DAT              shipped fallback, if packaged
 ├── TRMASTER.DTA         shipped fallback, if packaged
-├── practice.db          contest database
-├── practice.db-wal      SQLite companion, when present
-├── practice.db-shm      SQLite companion, when present
+├── databases\
+│   ├── practice.db      contest database
+│   ├── practice.db-wal  SQLite companion, when present
+│   └── practice.db-shm  SQLite companion, when present
+├── exports\             ADIF, Cabrillo and other exports
+├── reports\             reports
 └── tr4w.log             diagnostic log
 </code></pre></div>
 </div>
 <div class="tabbed-block">
 <div class="highlight"><pre><span></span><code>~/tr4w/
-├── practice.db
-├── practice.db-wal      when present
-└── practice.db-shm      when present
+├── databases/
+│   ├── practice.db
+│   ├── practice.db-wal  when present
+│   └── practice.db-shm  when present
+├── exports/
+└── reports/
 ~/Library/Application Support/TR4W/
 ├── tr4w.json
 ├── CTY.DAT
@@ -2952,9 +3005,12 @@
 </div>
 <div class="tabbed-block">
 <div class="highlight"><pre><span></span><code>~/tr4w/
-├── practice.db
-├── practice.db-wal      when present
-└── practice.db-shm      when present
+├── databases/
+│   ├── practice.db
+│   ├── practice.db-wal  when present
+│   └── practice.db-shm  when present
+├── exports/
+└── reports/
 ~/.config/tr4w/
 ├── tr4w.json
 ├── CTY.DAT
@@ -3031,7 +3087,7 @@
 <p>For a live contest backup, use <a href="../log/backup.html">TR4W's snapshot procedure</a>. For an archive, close the application and preserve the contest files, relevant settings, and custom reference data.</p>
 <details class="info">
 <summary>Source check</summary>
-<p>Paths and precedence: uAppPaths.pas (<code>tr4w/src/uAppPaths.pas</code>). DOM handling: <code>trdos/logdom.pas</code>. Export names: <code>trdos/postunit.pas</code> and the corpus README. The Linux installation document's older “beside the binary” contest location is superseded by <code>ContestDir</code>.</p>
+<p>Paths and precedence: uAppPaths.pas (<code>tr4w/src/uAppPaths.pas</code>). DOM handling: <code>trdos/logdom.pas</code>. Export names: <code>trdos/postunit.pas</code> and the corpus README. The Linux installation document's older “beside the binary” contest location is superseded by <code>DatabasesDir</code>. Moving older logs: <code>src/domain/uLogMove.pas</code>.</p>
 </details>
 
 

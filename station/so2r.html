@@ -2798,15 +2798,22 @@
 <ol>
 <li>Configure and test each <a href="radio.html">radio connection</a> separately. Open both <a href="../operating/radio-windows.html">radio panels</a> and check frequency, mode, and active-radio indication.</li>
 <li>Configure the intended <a href="cw.html">CW keyer</a> and station switching hardware. Verify which radio is keyed and which audio you hear for each selection. A successful CAT connection does not establish correct transmit routing.</li>
-<li>Open <strong>Ctrl+J → Operating → Two Radio Mode</strong> and enable <strong>Two radio mode</strong>. The earlier SO2R tips also recommend <strong>ALT-D BUFFER ENABLE</strong> and <strong>TUNE ALT-D ENABLE</strong> for an inactive-radio search workflow; configure these to suit your operation.</li>
-<li>Test <strong>Alt+R</strong> to swap radios. Confirm the active highlight and logging band/mode, then swap back.</li>
+<li>Open <strong>Ctrl+J → Operating → Two Radio Mode</strong> and enable <strong>Two radio mode</strong>, or tick <strong>SO2R enabled</strong> in the station profile you are using, then Save. They are one setting: ticking either ticks the other. Each station profile keeps its own, and activating a profile turns two radio mode on or off to match. The earlier SO2R tips also recommend <strong>ALT-D BUFFER ENABLE</strong> and <strong>TUNE ALT-D ENABLE</strong> for an inactive-radio search workflow; configure these to suit your operation.</li>
+<li>Test <strong>Alt+R</strong> to swap radios. Confirm the active highlight and logging band/mode, then swap back. If TR4W says that swapping radios needs two radio mode, the setting in step 3 is off.</li>
 <li>Rehearse a complete contact on each radio in a practice log before adding automation.</li>
 </ol>
 <h2 id="use-the-inactive-radio">Use the inactive radio<a class="headerlink" href="#use-the-inactive-radio" title="Permanent link">&para;</a></h2>
 <p><strong>Alt+D</strong> invokes dupe checking on the inactive radio. Use it to investigate a call while retaining the running-radio context. The Alt-D buffer and tuning option support bringing spotted calls into this workflow. Check the displayed radio and contact before completing the QSO; <strong>Alt+R</strong> is the explicit swap action.</p>
 <p>For a band map focused on the search radio, review <strong>SO2R DISPLAY</strong>, disable <strong>ALL BANDS</strong> if appropriate, and configure <strong>QSY INACTIVE RADIO</strong>. See <a href="../operating/bandmap.html">band map operation</a> for the actual filters and tuning behavior. Verify a spot selection tunes the intended radio before using it during a run.</p>
 <h2 id="add-message-automation-gradually">Add message automation gradually<a class="headerlink" href="#add-message-automation-gradually" title="Permanent link">&para;</a></h2>
-<p>Program ordinary CQ and exchange messages first, then add inactive-radio sending or radio-swap commands through the <a href="cw-messages.html">message editor</a>. The earlier wiki warns that combining inactive-radio transmission with a focus switch while entering the running radio's exchange can associate that contact with the other radio. Finish or deliberately preserve the current contact before changing context.</p>
+<p>Program ordinary CQ and exchange messages first, then add inactive-radio sending or radio-swap commands through the <a href="cw-messages.html">message editor</a>. Three to begin with:</p>
+<ul>
+<li><code>{INACTIVE}CQ \</code> calls CQ on the other radio while you copy a long exchange on this one.</li>
+<li><code>{INACTIVE}5NN #</code> repeats the exchange on the other radio while you keep running on this one.</li>
+<li><code>{SWAPRADIOS}</code> moves you to the other radio, as <strong>Alt+R</strong> does.</li>
+</ul>
+<p>The rest are in <a href="cw-messages.html#messages-for-two-radios">Messages for two radios</a>. They need two radio mode; with it off, a message for the inactive radio is not sent and TR4W says why.</p>
+<p>The earlier wiki warns that combining inactive-radio transmission with a focus switch while entering the running radio's exchange can associate that contact with the other radio. Finish or deliberately preserve the current contact before changing context.</p>
 <p>Practice stopping messages with <strong>Esc</strong>, recovering from a mistaken swap, and checking the logged band/mode. The old recommendation to use WinKey is an operating suggestion, not a requirement that every SO2R installation use that hardware: the current application also has CAT and YCCC sending paths. Their availability and routing depend on the configured hardware and driver.</p>
 <details class="info">
 <summary>Source check</summary>

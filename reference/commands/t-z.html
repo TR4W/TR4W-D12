@@ -3261,7 +3261,7 @@
 
 
 <h1 id="commands-tz">Commands T–Z<a class="headerlink" href="#commands-tz" title="Permanent link">&para;</a></h1>
-<p>Setting metadata was extracted from TR4W 5.1.0. The English help accompanying each setting may still need operator review. <a href="index.html">Read the reference conventions</a> before editing settings.</p>
+<p>Setting metadata was extracted from TR4W 5.1.26. The English help accompanying each setting may still need operator review. <a href="index.html">Read the reference conventions</a> before editing settings.</p>
 <h2 id="telnet-console-lines">TELNET CONSOLE LINES<a class="headerlink" href="#telnet-console-lines" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
@@ -3335,7 +3335,6 @@
 <p>Model path: <code>Settings.Telnet.Server</code>. Source type: <code>string</code>.</p>
 <p>Settings model (<code>tr4w/src/uSettingsModel.pas</code>) · Inventory (<code>tr4w/docs/SETTINGS_INVENTORY.md</code>) · Current English help (<code>i18n/help_en.po</code>)</p>
 <p>This exact name appears in the v4.01 manual contents.</p>
-<p>Historical help default: sk3w.se:8000. This is not a verified current default.</p>
 </details>
 <h2 id="ten-minute-rule">TEN MINUTE RULE<a class="headerlink" href="#ten-minute-rule" title="Permanent link">&para;</a></h2>
 <table>
@@ -3373,7 +3372,6 @@
 <p>Model path: <code>Settings.Operating.TenMinuteRule</code>. Source type: <code>TenMinuteRuleType</code>.</p>
 <p>Settings model (<code>tr4w/src/uSettingsModel.pas</code>) · Inventory (<code>tr4w/docs/SETTINGS_INVENTORY.md</code>) · Current English help (<code>i18n/help_en.po</code>)</p>
 <p>This exact name appears in the v4.01 manual contents.</p>
-<p>Historical help default: NONE. This is not a verified current default.</p>
 </details>
 <h2 id="tune-alt-d-enable">TUNE ALT-D ENABLE<a class="headerlink" href="#tune-alt-d-enable" title="Permanent link">&para;</a></h2>
 <table>
@@ -3411,7 +3409,6 @@
 <p>Model path: <code>Settings.Operating.TuneAltDEnable</code>. Source type: <code>boolean</code>.</p>
 <p>Settings model (<code>tr4w/src/uSettingsModel.pas</code>) · Inventory (<code>tr4w/docs/SETTINGS_INVENTORY.md</code>) · Current English help (<code>i18n/help_en.po</code>)</p>
 <p>This exact name appears in the v4.01 manual contents.</p>
-<p>Historical help default: FALSE. This is not a verified current default.</p>
 </details>
 <h2 id="tune-with-dits">TUNE WITH DITS<a class="headerlink" href="#tune-with-dits" title="Permanent link">&para;</a></h2>
 <table>
@@ -3442,7 +3439,7 @@
 </table>
 <div class="admonition quote">
 <p class="admonition-title">English settings help</p>
-<p>If this parameter is TRUE, TR4W sends a string of dits at 75 WPM when you press Ctrl-Left-Shift, instead of a solid carrier. (Not yet implemented.)</p>
+<p>This retained setting currently has no effect. TR4W does not send a 75 WPM dit string when TUNE WITH DITS is enabled.</p>
 </div>
 <details class="info">
 <summary>Evidence and historical context</summary>
@@ -3486,7 +3483,6 @@
 <p>Model path: <code>Settings.So2r.TwoRadioMode</code>. Source type: <code>boolean</code>.</p>
 <p>Settings model (<code>tr4w/src/uSettingsModel.pas</code>) · Inventory (<code>tr4w/docs/SETTINGS_INVENTORY.md</code>) · Current English help (<code>i18n/help_en.po</code>)</p>
 <p>This exact name appears in the v4.01 manual contents.</p>
-<p>Historical help default: FALSE. This is not a verified current default.</p>
 </details>
 <h2 id="unknown-country-file-enable">UNKNOWN COUNTRY FILE ENABLE<a class="headerlink" href="#unknown-country-file-enable" title="Permanent link">&para;</a></h2>
 <table>
@@ -3524,7 +3520,6 @@
 <p>Model path: <code>Settings.UnknownCountryFile.Enable</code>. Source type: <code>boolean</code>.</p>
 <p>Settings model (<code>tr4w/src/uSettingsModel.pas</code>) · Inventory (<code>tr4w/docs/SETTINGS_INVENTORY.md</code>) · Current English help (<code>i18n/help_en.po</code>)</p>
 <p>This exact name appears in the v4.01 manual contents.</p>
-<p>Historical help default: FALSE. This is not a verified current default.</p>
 </details>
 <h2 id="unknown-country-file-name">UNKNOWN COUNTRY FILE NAME<a class="headerlink" href="#unknown-country-file-name" title="Permanent link">&para;</a></h2>
 <table>
@@ -3562,7 +3557,6 @@
 <p>Model path: <code>Settings.UnknownCountryFile.Name</code>. Source type: <code>string</code>.</p>
 <p>Settings model (<code>tr4w/src/uSettingsModel.pas</code>) · Inventory (<code>tr4w/docs/SETTINGS_INVENTORY.md</code>) · Current English help (<code>i18n/help_en.po</code>)</p>
 <p>This exact name appears in the v4.01 manual contents.</p>
-<p>Historical help default: UNKNOWN.CTY. This is not a verified current default.</p>
 </details>
 <h2 id="update-restart-file-enable">UPDATE RESTART FILE ENABLE<a class="headerlink" href="#update-restart-file-enable" title="Permanent link">&para;</a></h2>
 <table>
@@ -3600,7 +3594,6 @@
 <p>Model path: <code>Settings.Log.UpdateRestartFile</code>. Source type: <code>boolean</code>.</p>
 <p>Settings model (<code>tr4w/src/uSettingsModel.pas</code>) · Inventory (<code>tr4w/docs/SETTINGS_INVENTORY.md</code>) · Current English help (<code>i18n/help_en.po</code>)</p>
 <p>This exact name was not found in the extracted v4.01 contents; that does not establish when the feature was introduced.</p>
-<p>Historical help default: FALSE. This is not a verified current default.</p>
 </details>
 <h2 id="use-call-history-file">USE CALL HISTORY FILE<a class="headerlink" href="#use-call-history-file" title="Permanent link">&para;</a></h2>
 <table>
@@ -3675,7 +3668,6 @@
 <p>Model path: <code>Settings.Dvk.UseRecordedSigns</code>. Source type: <code>boolean</code>.</p>
 <p>Settings model (<code>tr4w/src/uSettingsModel.pas</code>) · Inventory (<code>tr4w/docs/SETTINGS_INVENTORY.md</code>) · Current English help (<code>i18n/help_en.po</code>)</p>
 <p>This exact name appears in the v4.01 manual contents.</p>
-<p>Historical help default: FALSE. This is not a verified current default.</p>
 </details>
 <h2 id="user-info-shown">USER INFO SHOWN<a class="headerlink" href="#user-info-shown" title="Permanent link">&para;</a></h2>
 <table>
@@ -3713,7 +3705,6 @@
 <p>Model path: <code>Settings.MainWindow.UserInfoShown</code>. Source type: <code>UserInfoType</code>.</p>
 <p>Settings model (<code>tr4w/src/uSettingsModel.pas</code>) · Inventory (<code>tr4w/docs/SETTINGS_INVENTORY.md</code>) · Current English help (<code>i18n/help_en.po</code>)</p>
 <p>This exact name appears in the v4.01 manual contents.</p>
-<p>Historical help default: NONE. This is not a verified current default.</p>
 </details>
 <h2 id="vhf-band-enable">VHF BAND ENABLE<a class="headerlink" href="#vhf-band-enable" title="Permanent link">&para;</a></h2>
 <table>
@@ -3751,7 +3742,6 @@
 <p>Model path: <code>Settings.Bands.VhfEnabled</code>. Source type: <code>boolean</code>.</p>
 <p>Settings model (<code>tr4w/src/uSettingsModel.pas</code>) · Inventory (<code>tr4w/docs/SETTINGS_INVENTORY.md</code>) · Current English help (<code>i18n/help_en.po</code>)</p>
 <p>This exact name appears in the v4.01 manual contents.</p>
-<p>Historical help default: FALSE. This is not a verified current default.</p>
 </details>
 <h2 id="wait-for-strength">WAIT FOR STRENGTH<a class="headerlink" href="#wait-for-strength" title="Permanent link">&para;</a></h2>
 <table>
@@ -3789,7 +3779,6 @@
 <p>Model path: <code>Settings.So2r.WaitForStrength</code>. Source type: <code>boolean</code>.</p>
 <p>Settings model (<code>tr4w/src/uSettingsModel.pas</code>) · Inventory (<code>tr4w/docs/SETTINGS_INVENTORY.md</code>) · Current English help (<code>i18n/help_en.po</code>)</p>
 <p>This exact name appears in the v4.01 manual contents.</p>
-<p>Historical help default: TRUE. This is not a verified current default.</p>
 </details>
 <h2 id="wake-up-time-out">WAKE UP TIME OUT<a class="headerlink" href="#wake-up-time-out" title="Permanent link">&para;</a></h2>
 <table>
@@ -3827,7 +3816,6 @@
 <p>Model path: <code>Settings.Operating.WakeUpTimeOut</code>. Source type: <code>TWakeUpTimeOut</code>.</p>
 <p>Settings model (<code>tr4w/src/uSettingsModel.pas</code>) · Inventory (<code>tr4w/docs/SETTINGS_INVENTORY.md</code>) · Current English help (<code>i18n/help_en.po</code>)</p>
 <p>This exact name appears in the v4.01 manual contents.</p>
-<p>Historical help default: 0. This is not a verified current default.</p>
 </details>
 <h2 id="warc-band-enable">WARC BAND ENABLE<a class="headerlink" href="#warc-band-enable" title="Permanent link">&para;</a></h2>
 <table>
@@ -3865,7 +3853,6 @@
 <p>Model path: <code>Settings.Bands.WarcEnabled</code>. Source type: <code>boolean</code>.</p>
 <p>Settings model (<code>tr4w/src/uSettingsModel.pas</code>) · Inventory (<code>tr4w/docs/SETTINGS_INVENTORY.md</code>) · Current English help (<code>i18n/help_en.po</code>)</p>
 <p>This exact name appears in the v4.01 manual contents.</p>
-<p>Historical help default: FALSE. This is not a verified current default.</p>
 </details>
 <h2 id="weight">WEIGHT<a class="headerlink" href="#weight" title="Permanent link">&para;</a></h2>
 <table>
@@ -3903,7 +3890,6 @@
 <p>Model path: <code>Settings.Cw.Weight</code>. Source type: <code>double</code>.</p>
 <p>Settings model (<code>tr4w/src/uSettingsModel.pas</code>) · Inventory (<code>tr4w/docs/SETTINGS_INVENTORY.md</code>) · Current English help (<code>i18n/help_en.po</code>)</p>
 <p>This exact name appears in the v4.01 manual contents.</p>
-<p>Historical help default: 1.00. This is not a verified current default.</p>
 </details>
 <h2 id="wildcard-partials">WILDCARD PARTIALS<a class="headerlink" href="#wildcard-partials" title="Permanent link">&para;</a></h2>
 <table>
@@ -3941,7 +3927,6 @@
 <p>Model path: <code>Settings.CallWindow.WildcardPartials</code>. Source type: <code>boolean</code>.</p>
 <p>Settings model (<code>tr4w/src/uSettingsModel.pas</code>) · Inventory (<code>tr4w/docs/SETTINGS_INVENTORY.md</code>) · Current English help (<code>i18n/help_en.po</code>)</p>
 <p>This exact name appears in the v4.01 manual contents.</p>
-<p>Historical help default: TRUE. This is not a verified current default.</p>
 </details>
 <h2 id="wsjt-x-broadcast-port">WSJT-X BROADCAST PORT<a class="headerlink" href="#wsjt-x-broadcast-port" title="Permanent link">&para;</a></h2>
 <table>
@@ -3977,7 +3962,6 @@
 <p>Model path: <code>Settings.Wsjtx.BroadcastPort</code>. Source type: <code>TWsjtxPort</code>.</p>
 <p>Settings model (<code>tr4w/src/uSettingsModel.pas</code>) · Inventory (<code>tr4w/docs/SETTINGS_INVENTORY.md</code>) · Current English help (<code>i18n/help_en.po</code>)</p>
 <p>This exact name was not found in the extracted v4.01 contents; that does not establish when the feature was introduced.</p>
-<p>Historical help default: 2237. This is not a verified current default.</p>
 </details>
 <h2 id="wsjt-x-enabled">WSJT-X ENABLED<a class="headerlink" href="#wsjt-x-enabled" title="Permanent link">&para;</a></h2>
 <table>
@@ -4013,7 +3997,6 @@
 <p>Model path: <code>Settings.Wsjtx.Enabled</code>. Source type: <code>boolean</code>.</p>
 <p>Settings model (<code>tr4w/src/uSettingsModel.pas</code>) · Inventory (<code>tr4w/docs/SETTINGS_INVENTORY.md</code>) · Current English help (<code>i18n/help_en.po</code>)</p>
 <p>This exact name was not found in the extracted v4.01 contents; that does not establish when the feature was introduced.</p>
-<p>Historical help default: TRUE. This is not a verified current default.</p>
 </details>
 <h2 id="wsjt-x-multicast-group">WSJT-X MULTICAST GROUP<a class="headerlink" href="#wsjt-x-multicast-group" title="Permanent link">&para;</a></h2>
 <table>
@@ -4084,7 +4067,6 @@
 <p>Model path: <code>Settings.Wsjtx.RadioControlEnabled</code>. Source type: <code>boolean</code>.</p>
 <p>Settings model (<code>tr4w/src/uSettingsModel.pas</code>) · Inventory (<code>tr4w/docs/SETTINGS_INVENTORY.md</code>) · Current English help (<code>i18n/help_en.po</code>)</p>
 <p>This exact name was not found in the extracted v4.01 contents; that does not establish when the feature was introduced.</p>
-<p>Historical help default: FALSE. This is not a verified current default.</p>
 </details>
 <h2 id="wsjt-x-send-highlights">WSJT-X SEND HIGHLIGHTS<a class="headerlink" href="#wsjt-x-send-highlights" title="Permanent link">&para;</a></h2>
 <table>
@@ -4120,7 +4102,6 @@
 <p>Model path: <code>Settings.Wsjtx.SendHighlights</code>. Source type: <code>boolean</code>.</p>
 <p>Settings model (<code>tr4w/src/uSettingsModel.pas</code>) · Inventory (<code>tr4w/docs/SETTINGS_INVENTORY.md</code>) · Current English help (<code>i18n/help_en.po</code>)</p>
 <p>This exact name was not found in the extracted v4.01 contents; that does not establish when the feature was introduced.</p>
-<p>Historical help default: TRUE. This is not a verified current default.</p>
 </details>
 <h2 id="yccc-so2r-enable">YCCC SO2R ENABLE<a class="headerlink" href="#yccc-so2r-enable" title="Permanent link">&para;</a></h2>
 <table>
@@ -4158,7 +4139,6 @@
 <p>Model path: <code>Settings.Yccc.So2rEnable</code>. Source type: <code>boolean</code>.</p>
 <p>Settings model (<code>tr4w/src/uSettingsModel.pas</code>) · Inventory (<code>tr4w/docs/SETTINGS_INVENTORY.md</code>) · Current English help (<code>i18n/help_en.po</code>)</p>
 <p>This exact name was not found in the extracted v4.01 contents; that does not establish when the feature was introduced.</p>
-<p>Historical help default: FALSE. This is not a verified current default.</p>
 </details>
 
 

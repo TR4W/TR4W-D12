@@ -2858,8 +2858,12 @@
 <td>5.0.37 plus source through <code>48806af1</code>, November 8, 2026</td>
 </tr>
 <tr>
-<td>Current guide and regenerated reference</td>
-<td><code>v5.1.0</code>, commit <code>4a0707be141d12c48327358c23deeddd2f0af0b7</code>, November 22, 2026</td>
+<td>November 22 guide review and language reference</td>
+<td><code>v5.1.0</code>, commit <code>4a0707be141d12c48327358c23deeddd2f0af0b7</code></td>
+</tr>
+<tr>
+<td>Command, radio and contest references</td>
+<td>Regenerated from the development tree on December 19 and refreshed from the current checkout on December 23, 2026; each generated page names its source revision</td>
 </tr>
 <tr>
 <td>Getting started and installation downloads</td>
@@ -2867,7 +2871,7 @@
 </tr>
 <tr>
 <td>Operating pages added December 18</td>
-<td><code>RELEASE_NOTES.md</code> for 5.1.14 to 5.1.22 (source through <code>9912b0be3</code>). Screenshots are from a development build reporting 5.1.19; still to do: a published 5.1.22 build, real fldigi with received Digital text, and the Convert now offer.</td>
+<td><code>RELEASE_NOTES.md</code> for 5.1.14 to 5.1.22 (source through <code>9912b0be3</code>). Screenshots are from a development build reporting 5.1.19; still to do: a published-release check, received Digital text capture, and the Convert now offer. A separate <a href="https://github.com/TR4W/TR4W-D12/issues/463">real fldigi observation</a> covered Escape and an earlier Ctrl+= failure, fixed for 5.1.26; it did not cover the complete workflow.</td>
 </tr>
 <tr>
 <td>TR4W wiki</td>
@@ -2930,8 +2934,8 @@
 </tr>
 <tr>
 <td>POTA</td>
-<td><code>uPOTAParks.pas</code>, <code>MainUnit.pas</code>, <code>trdos/logstuff.pas</code>, <code>trdos/postunit.pas</code>; wiki POTA page</td>
-<td>Park entry, repeat action, multiple parks, and ADIF in a running build</td>
+<td><code>uPOTAParks.pas</code>, <code>MainUnit.pas</code>, <code>trdos/logstuff.pas</code>, <code>uContestPOTA.pas</code>, <code>uADIF.pas</code>; wiki POTA page; POTA's activator, hunter and submission guides; <a href="https://forums.ham2k.com/t/my-sig-info-my-pota-ref/1922">November 2026 POTA_REF uploader update</a></td>
+<td>Current-build activator/hunter screenshots; live pota.app upload, multi-park submission and mic passing remain operator checks</td>
 </tr>
 <tr>
 <td>Keyboard essentials</td>
@@ -2945,8 +2949,8 @@
 </tr>
 <tr>
 <td>Export</td>
-<td><code>uMenu.pas</code>, <code>MainUnit.pas</code>, <code>trdos/postunit.pas</code>, <code>uADIF.pas</code></td>
-<td>Export dialogs, output comparison, and receiver acceptance</td>
+<td><code>uMenu.pas</code>, <code>MainUnit.pas</code>, <code>trdos/postunit.pas</code>, <code>uADIF.pas</code>; Windows ADIF/Cabrillo GUI runs in <code>docs/GUI_BENCH_RESULTS.md</code></td>
+<td>Other contest exports and receiving-service acceptance; no sponsor upload in the GUI runs</td>
 </tr>
 <tr>
 <td>About TR4W</td>
@@ -3042,7 +3046,7 @@
 <li>The wiki's INI-oriented setup needs reconciliation with the current settings store.</li>
 <li>The local keyboard inventory dates from April 2026. The selected keyboard page now uses the current accelerator table; a full context-sensitive key audit remains open.</li>
 <li>Proposal files such as <code>NETWORK_LOG_AUTO_SYNC.md</code> describe intended changes, not proof of implemented behavior.</li>
-<li>Backup and export now have source-checked procedures. Hands-on migration, backup, recovery, and export checks remain open.</li>
+<li>Backup and export have source-checked procedures. Windows GUI runs exercised ADIF and Cabrillo exports from disposable logs (see <code>docs/GUI_BENCH_RESULTS.md</code>, "CW Open exports and remaining multipliers"). Representative 4.x migration, backup and recovery rehearsals, other contest exports, and receiving-service acceptance remain open.</li>
 <li>Language review policy changed after the translator guide: this testing build includes fuzzy UI text unless built with <code>-ReviewedOnly</code>.</li>
 <li>Current path code places native Unix contest files in <code>~/tr4w</code>; the older Linux installation paragraph locating them beside the binary is stale.</li>
 </ul>

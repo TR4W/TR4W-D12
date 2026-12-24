@@ -1309,10 +1309,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#unreviewed-translations-in-this-preview" class="md-nav__link">
+  <a href="#unreviewed-translations-in-the-default-build" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Unreviewed translations in this preview
+        Unreviewed translations in the default build
       
     </span>
   </a>
@@ -2808,10 +2808,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#unreviewed-translations-in-this-preview" class="md-nav__link">
+  <a href="#unreviewed-translations-in-the-default-build" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Unreviewed translations in this preview
+        Unreviewed translations in the default build
       
     </span>
   </a>
@@ -2876,12 +2876,12 @@
 <h2 id="embedded-catalogues-and-overrides">Embedded catalogues and overrides<a class="headerlink" href="#embedded-catalogues-and-overrides" title="Permanent link">&para;</a></h2>
 <p>The program carries language catalogues in its resources, so routine language selection does not require a separate translated executable. A <code>languages/&lt;code&gt;/tr4w.po</code> file under the application's <a href="../start/files.html#default-locations">shipped-data root</a> takes precedence over the embedded catalogue. The loader resolves it through <code>DataFilePath</code>; “beside the executable” is only accurate for layouts where that is the data root. Use a test installation when trying an override, rather than modifying a signed application bundle.</p>
 <p>An override can therefore explain why two installations of the same build show different wording. Include any override and the selected language when reporting a translation problem.</p>
-<h2 id="unreviewed-translations-in-this-preview">Unreviewed translations in this preview<a class="headerlink" href="#unreviewed-translations-in-this-preview" title="Permanent link">&para;</a></h2>
+<h2 id="unreviewed-translations-in-the-default-build">Unreviewed translations in the default build<a class="headerlink" href="#unreviewed-translations-in-the-default-build" title="Permanent link">&para;</a></h2>
 <div class="admonition note">
 <p class="admonition-title">Current testing policy differs from the older translator guide</p>
 <p>The current resource build includes unreviewed/fuzzy entries for testing by default. It removes their fuzzy markers from the embedded copy so the runtime loader will display them; source <code>.po</code> files retain those review markers. The build option <code>Make-LanguageRes.ps1 -ReviewedOnly</code> excludes fuzzy entries.</p>
 </div>
-<p>Consequently, text appearing in this preview is not proof that a translator has approved it. Older documentation saying that unreviewed strings can never appear is out of date for this snapshot. Missing translations can leave English visible alongside translated text.</p>
+<p>Consequently, translated text appearing in the program is not proof that a translator has approved it. Older documentation saying that unreviewed strings can never appear is out of date for the default build. Missing translations can leave English visible alongside translated text.</p>
 <h2 id="help-improve-a-translation">Help improve a translation<a class="headerlink" href="#help-improve-a-translation" title="Permanent link">&para;</a></h2>
 <p>Work on the appropriate <code>.po</code> catalogue: <code>tr4w_&lt;code&gt;.po</code> for the interface, or <code>help_&lt;code&gt;.po</code> for configuration help. Review contesting terms in their actual context—especially dupe, multiplier, exchange, run, S&amp;P, and spot. Preserve formatting placeholders such as <code>%s</code>, <code>%d</code>, and <code>%.2f</code>, including their types and order; they are filled by the program. Menu Alt+letter mnemonics have been removed in 5.0.37; assigned command shortcuts remain. Do not add menu shortcut markers expecting the old behavior. Test translated control text, assigned shortcuts, and layout in the application. Review the text in the application before marking a translation reviewed. See the <a href="../reference/languages.html">language and review-status table</a> for the catalogue names and command-line language codes.</p>
 <p>For a useful report, include the TR4W version, OS, selected language, window/control, the displayed wording, and a proposed correction. A screenshot helps identify clipped text and ambiguous context. This MkDocs prototype is currently English; application localization does not automatically translate these pages.</p>

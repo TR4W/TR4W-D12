@@ -1592,6 +1592,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#special-calls" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Special calls
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#why-a-spot-might-disappear" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2797,6 +2808,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#special-calls" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Special calls
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#why-a-spot-might-disappear" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2841,7 +2863,7 @@
 <p>Open <strong>Band map</strong> from the Windows menu. Connect a <a href="dxcluster.html">DX cluster</a> or use another configured spot source. Select a spot to inspect it; double-clicking invokes the tune-to-spot action.</p>
 <p><img alt="40 m band map showing frequency and call pairs, with N4ZZ selected and K1TTT outlined as the closest spot to the radio" src="../assets/v5.1.0/bandmap.png" /></p>
 <p>Each row shows a frequency in kHz and a spotted callsign. In this practice feed, the blue selection is <strong>N4ZZ</strong> on <strong>7020.0 kHz</strong>. On the bottom line you can read its age, country and beam heading, and the spotting station. The outline around <strong>K1TTT</strong> marks the spot nearest the radio's <strong>7025.0 kHz</strong> frequency.</p>
-<p>In a two-radio setup, double-click behavior can target the inactive radio when the corresponding SO2R setting is enabled and both radios have frequency information. The context menu also offers <strong>Send spot to inactive radio</strong>. Verify which radio moves before relying on this during a contest.</p>
+<p>In a two-radio setup, double-click behavior can target the inactive radio when the corresponding SO2R setting is enabled and both radios have frequency information. Two items on the right-click menu sit side by side. <strong>Tune inactive radio to</strong> (followed by the call of the spot under the pointer) tunes the inactive radio to that spot once, whatever the switch below says; it is grayed without two radio mode, without a frequency on both radios, or on a CQ or NEW marker. <strong>Double-click tunes the inactive radio</strong> is the switch (the setting QSY INACTIVE RADIO) that decides what a double-click does. Either way the active radio does not move and the operator stays in CQ on it. Verify which radio moves before relying on this during a contest.</p>
 <p>Tuning to a spot does not complete or log a contact. Confirm the station's callsign and exchange on the air.</p>
 <h2 id="worked-multiplier-target">Worked-multiplier target<a class="headerlink" href="#worked-multiplier-target" title="Permanent link">&para;</a></h2>
 <p>Open <strong>Ctrl+J → Operating → Band Map → Window and tuning</strong> for the <strong>Workings of a multiplier before its spot shows no M</strong> setting.</p>
@@ -2909,7 +2931,14 @@
 <p><strong>BAND MAP DISPLAY LIMIT</strong> caps how many spots can display within the available space. The map follows the active radio's band and mode. The nearest spot has an outline, and a spot within the guard band uses the VFO marker color for its frequency. Set the spot, selection and marker colors in <strong>Preferences → Appearance → Colors</strong>.</p>
 <p>Enable <strong>BAND MAP CLICK GOES TO EXCHANGE</strong> if you want a single click to move keyboard focus to the exchange field. Its default is off.</p>
 <p>Spot decay limits how long entries remain useful. <a href="../reference/commands/a-d.html#band-map-decay-time">BAND MAP DECAY TIME</a> is used as minutes by the display's age calculation. A station can leave the frequency before the spot expires.</p>
+<h2 id="special-calls">Special calls<a class="headerlink" href="#special-calls" title="Permanent link">&para;</a></h2>
+<p>Keep a list of stations you always want to notice: a friend, a club station. Their call is drawn on a field of the <strong>BAND MAP SPECIAL CALL COLOR</strong> (magenta unless you change it on the Colors page), with a small star after it. The same station is picked out in the DX cluster window. The text is black or white, whichever reads better over the color, and a special call does not fade as it ages. Dupe and multiplier flags are untouched: they still show in the flag box beside the call.</p>
+<p><strong>To add or remove one quickly,</strong> right-click a spot in the band map (or a spot line in the DX cluster window) and choose <strong>Add ... to special calls</strong> or <strong>Remove ... from special calls</strong>. <strong>To manage the list,</strong> open <strong>Preferences → DX Cluster → Special calls</strong>. Type a call, and a short note if you like, then press <strong>Add</strong> or Enter. To change a note or remove a station, choose its row in the list first. An entry that is not a callsign is not kept, and the message under the boxes says why.</p>
+<p><strong>To read a note,</strong> rest the mouse on the marked call in either window. Right-clicking it also shows the call and its note.</p>
+<p>A listed call matches the station however it is written: <code>N4AF</code> also picks out <code>N4AF/P</code> and <code>VE3/N4AF</code>, but not a longer call that merely contains it. There are no wildcards. The list is empty until you add to it.</p>
+<p>Switch on <strong>BAND MAP SPECIAL CALL BONUS STATIONS</strong> (off by default) and a QSO party's bonus stations, the ones the contest itself names, are marked the same way until a contact on that spot's band and mode would add no more bonus.</p>
 <h2 id="why-a-spot-might-disappear">Why a spot might disappear<a class="headerlink" href="#why-a-spot-might-disappear" title="Permanent link">&para;</a></h2>
+<p>When the map has no spot to show but some are held back, it says how many and why: a filter, named as in Preferences, or spots in the cluster's <code>SH/DX</code> reply that are older than BAND MAP DECAY TIME. The cluster window still lists those old spots.</p>
 <p>Check band/mode filters, the mult-only filter, dupe visibility, and age before diagnosing a connection failure. A contact you just logged can change how its spot is classified. Compare the raw cluster console with the filtered map to separate reception from display.</p>
 <h2 id="how-the-display-stays-separate-from-the-data">How the display stays separate from the data<a class="headerlink" href="#how-the-display-stays-separate-from-the-data" title="Permanent link">&para;</a></h2>
 <p>The spot list owns the spot data; the LCL form owns selection, filtering, and painting. The view requests refreshes through a small interface, with refresh work coalesced by the timer rather than treating every incoming spot as a separate full redraw. This keeps the display and incoming-data processing distinct.</p>

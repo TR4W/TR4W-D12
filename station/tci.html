@@ -1130,10 +1130,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#what-the-server-does-not-provide" class="md-nav__link">
+  <a href="#audio-and-cw-limits-of-tr4ws-tci-server" class="md-nav__link">
     <span class="md-ellipsis">
       
-        What the server does not provide
+        Audio and CW limits of TR4W's TCI server
       
     </span>
   </a>
@@ -2775,10 +2775,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#what-the-server-does-not-provide" class="md-nav__link">
+  <a href="#audio-and-cw-limits-of-tr4ws-tci-server" class="md-nav__link">
     <span class="md-ellipsis">
       
-        What the server does not provide
+        Audio and CW limits of TR4W's TCI server
       
     </span>
   </a>
@@ -2856,8 +2856,9 @@
 <li>Verify frequency and mode control before testing PTT. Set <strong>Stop transmitting after:</strong> to the transmit limit appropriate for your test.</li>
 </ol>
 <p>By default, the server listens on the local computer (<code>127.0.0.1</code>). <strong>Also listen on the network (other computers can connect)</strong> changes that scope. The form warns that this is an unauthenticated control socket: a reachable client can move the VFO and key the transmitter. Leave network listening off when all clients run locally.</p>
-<h2 id="what-the-server-does-not-provide">What the server does not provide<a class="headerlink" href="#what-the-server-does-not-provide" title="Permanent link">&para;</a></h2>
-<p>The server does not emit audio or IQ streams; clients still need their own audio path. Its handlers also identify <code>cw_msg</code> and CW-speed requests as unimplemented in this snapshot. Do not infer server support from capabilities of the separate native TCI radio driver.</p>
+<h2 id="audio-and-cw-limits-of-tr4ws-tci-server">Audio and CW limits of TR4W's TCI server<a class="headerlink" href="#audio-and-cw-limits-of-tr4ws-tci-server" title="Permanent link">&para;</a></h2>
+<p>TR4W's TCI server provides radio control but does not send audio or IQ streams. A client needs its own audio path. The server answers a request for the current CW speed, but it logs and ignores <code>cw_msg</code> text and requests to <strong>change</strong> CW speed sent by a connected client. Those two incoming commands do not key CW or change the speed.</p>
+<p>When TR4W connects <strong>to</strong> a TCI radio application using its native TCI driver, it can send CW through that application's <code>cw_macros</code> command. That is a separate connection direction from another client sending CW commands to TR4W's server.</p>
 <h2 id="tci-and-wsjt-x">TCI and WSJT-X<a class="headerlink" href="#tci-and-wsjt-x" title="Permanent link">&para;</a></h2>
 <p><a href="wsjtx.html">WSJT-X UDP integration</a> carries decoded-call, highlight, and logged-QSO information. TCI concerns a radio-control connection. Configuring one does not automatically configure the other. Confirm which radio-control interfaces your particular client build actually offers.</p>
 <details class="info">

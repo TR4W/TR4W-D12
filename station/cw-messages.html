@@ -1222,6 +1222,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Message commands">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#messages-for-two-radios" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Messages for two radios
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
     </ul>
@@ -2772,6 +2789,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Message commands">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#messages-for-two-radios" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Messages for two radios
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
     </ul>
@@ -2884,9 +2918,64 @@
 </tbody>
 </table>
 <p>If a required pass frequency cannot be resolved, TR4W displays the reason and skips sending the message. Check the radio and the <a href="so2r.html">SO2R workflow</a> before testing a command that changes radio focus.</p>
+<h3 id="messages-for-two-radios">Messages for two radios<a class="headerlink" href="#messages-for-two-radios" title="Permanent link">&para;</a></h3>
+<p>These need <a href="so2r.html">two radio mode</a>. The active radio is the one you are working with; the inactive radio is the other one.</p>
+<table>
+<thead>
+<tr>
+<th>Message text</th>
+<th>Effect</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>{INACTIVE}CQ \</code></td>
+<td>Call CQ on the inactive radio. The active radio stays active.</td>
+</tr>
+<tr>
+<td><code>{INACTIVE}{SAPMODE}\</code></td>
+<td>Send your call on the inactive radio and change to search and pounce.</td>
+</tr>
+<tr>
+<td><code>{INACTIVE}5NN #</code></td>
+<td>Send the exchange, or repeat it, on the inactive radio.</td>
+</tr>
+<tr>
+<td><code>{INACTIVE_SWAP}CQ \</code></td>
+<td>Call CQ on the inactive radio, and make that radio active when you answer a caller in CQ mode: type the call and press <strong>Enter</strong>. If the CQ is still going out, typing stops it and swaps.</td>
+</tr>
+<tr>
+<td><code>{SWAPRADIOS}</code></td>
+<td>Swap the active and the inactive radio. Nothing is sent.</td>
+</tr>
+<tr>
+<td><code>{SWAPRADIOS}{SAPMODE}\</code></td>
+<td>Swap, change to search and pounce, and send your call on the radio that is now active.</td>
+</tr>
+<tr>
+<td><code>{SWAPRADIOS}{CQMODE}CQ \</code></td>
+<td>Swap, change to CQ mode, and call CQ on the radio that is now active.</td>
+</tr>
+<tr>
+<td><code>{SWAPRADIOS}CQ TEST \</code></td>
+<td>Call CQ on the two radios in turn: each press swaps and calls. A swap ends an automatic CQ, so press the key for each call.</td>
+</tr>
+<tr>
+<td><code>{EXCHANGERADIOS}</code></td>
+<td>Trade the frequencies and modes of the two radios. The active radio stays active. Both radios must report their frequency. This one works without two radio mode.</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><code>{INACTIVE}</code> and <code>{INACTIVE_SWAP}</code> go at the start, before any text. A command may stand on either side of them. The editor refuses a message with one of them after text.</li>
+<li>Commands run before any text is sent, wherever they stand in the message.</li>
+<li>With two radio mode off, a message for the inactive radio is not sent and its commands do not run; TR4W tells you where to turn the mode on. This differs from TR4W 4.x, which sent it on the active radio.</li>
+<li>The old codes <code>&lt;01&gt;</code> and <code>&lt;02&gt;</code> still work. TR4W writes them as <code>{INACTIVE}</code> and <code>{INACTIVE_SWAP}</code> when it loads the message, unless the longer word would not leave room for the whole message.</li>
+<li>Try each message at low power first, and check that the radio you mean is the one that transmits.</li>
+</ul>
 <details class="info">
 <summary>Source check</summary>
-<p>Earlier wiki SO2R tips and reference manual message concepts. Current chooser/editor: <code>uProgramMessageForm</code>, <code>uEditMessageForm</code> (<code>SaveToConfig</code>), and <code>uMessagesListForm</code>; expansions: <code>trdos/logsend.pas</code>; stopping: <code>MainUnit.Escape_proc</code>. These examples have been checked against code, not transmitted on a radio.</p>
+<p>Earlier wiki SO2R tips and reference manual message concepts. Current chooser/editor: <code>uProgramMessageForm</code>, <code>uEditMessageForm</code> (<code>SaveToConfig</code>), and <code>uMessagesListForm</code>; expansions: <code>trdos/logsend.pas</code>; two-radio messages: <code>trdos/logsubs1.pas</code> (<code>SendCrypticMessage</code>, <code>SwapRadios</code>) and <code>uProcessCommand.scEXCHANGERADIOS</code>; stopping: <code>MainUnit.Escape_proc</code>. These examples have been checked against code, not transmitted on a radio.</p>
 </details>
 
 

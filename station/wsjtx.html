@@ -2824,7 +2824,7 @@
 <li>In WSJT-X's <strong>Settings → Reporting</strong>, set the UDP server destination and port. For both apps on one computer, the destination is typically <code>127.0.0.1</code>. Leave <strong>Multicast group</strong> blank in TR4W.</li>
 <li>For a shared multicast setup, match the group and port in both apps and select the outgoing interface in WSJT-X.</li>
 <li>For highlighting, check <strong>Send callsign highlighting to WSJT-X</strong> in TR4W and <strong>Accept UDP requests</strong> in WSJT-X.</li>
-<li>Save Preferences. Restart TR4W after enabling WSJT-X or changing the broadcast port.</li>
+<li>Save Preferences. TR4W listens on the port at once, with no restart. If it cannot open the port, the main window's status line says so.</li>
 </ol>
 <h2 id="verify-both-directions">Verify both directions<a class="headerlink" href="#verify-both-directions" title="Permanent link">&para;</a></h2>
 <p>Confirm that decoded calls receive the expected highlighting. Then, when you complete and confirm a QSO in WSJT-X, check that it appears once in TR4W with the expected call, band, mode, and exchange.</p>

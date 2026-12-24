@@ -2843,7 +2843,7 @@
 <li>Open the contest you want to export.</li>
 <li>Choose <strong>File → Export → ADIF</strong>.</li>
 <li>Review the generated file in the preview. The exporter uses the log's filename with an <code>.ADI</code> extension.</li>
-<li>Check representative contacts for callsign, date/time, band, mode, reports, and exchange. For POTA, also check <a href="../operating/pota.html#check-the-adif-before-upload">your park and worked-park fields</a>.</li>
+<li>Check representative contacts for callsign, date/time, band, mode, reports, and exchange. For POTA, also check <a href="../operating/pota.html#check-the-pota-fields">your park and worked-park fields</a>.</li>
 <li>Use that file with the receiving application and compare its import report with what you expected to transfer.</li>
 </ol>
 <p>The exporter filters records through the program's QSO-validity check. Investigate unexpected omissions rather than assuming every database record must appear in an export. Preserve a separate copy of any export you want to retain before generating a new one at the same path.</p>
@@ -2858,7 +2858,7 @@
 <p><img alt="Cabrillo Station information dialog with entry category, operators, club, and contact fields" src="../assets/v5.1.0/Update%20Cabrillo%20Fields.png" /></p>
 <p>Generating a file does not submit it to the sponsor. Retain the submitted file and the sponsor's receipt when you complete that step.</p>
 <h2 id="current-export-details">Current export details<a class="headerlink" href="#current-export-details" title="Permanent link">&para;</a></h2>
-<p>ADIF, Cabrillo, and CSV files are written beside the contest database using its basename and the appropriate extension. Check the preview path before replacing an earlier export. Station facts saved with individual QSOs are used for their applicable exported station/location fields.</p>
+<p>ADIF, Cabrillo, and CSV files are written to the <code>exports</code> folder using the contest database's basename and the appropriate extension. If you opened a log from a folder of your own, they are written beside that log. See <a href="../start/files.html#where-logs-exports-and-reports-go">Files and folders</a>. Check the preview path before replacing an earlier export. Station facts saved with individual QSOs are used for their applicable exported station/location fields.</p>
 <p>ADIF includes the worked station's <code>DXCC</code> when it writes <code>STATE</code>. In a contest where the other station sends a Maidenhead grid, <code>STATE</code> is written when that grid lies in exactly one state or province of the station's own country (the 50 states and DC, or a Canadian province; the grid list is the ARRL's VUCC list); a grid that straddles two or more of them, or a call from any other country, gets no <code>STATE</code>. JTTY and FT2 use <code>MODE=MFSK</code> with their respective <code>SUBMODE</code> under ADIF 3.1.8. Older TR4W JTTY records remain importable.</p>
 <p>ADIF exports a set of linked county-line or rover rows as one contact. For two counties, check <code>USACA_COUNTIES</code> for the worked station and <code>MY_USACA_COUNTIES</code> for your own locations, as applicable. A longer county list uses TR4W extension fields. Check how the receiving application reads those fields. Vermont's separate <code>-ft.adi</code> is written when the log contains contacts assigned to that export.</p>
 <p>Hawaii rover logs can produce a Cabrillo file per activation. In an unsplit rover export, the header <code>CALLSIGN</code> is your base call. Inspect the sent call and place on the individual QSO lines. Review <code>CATEGORY-STATION</code> or an overlay where the contest offers one.</p>
@@ -2867,12 +2867,12 @@
 <li>The file belongs to the intended contest and station.</li>
 <li>Date/time, frequency or band, mode, and exchanges look right in early and late contacts.</li>
 <li>Category and station information match your intended entry.</li>
-<li>A multi-park contact has the expected separate park entries.</li>
+<li>A POTA contact with several worked parks has the intended <code>POTA_REF</code> list; see <a href="../operating/pota.html#work-a-station-at-multiple-parks">the N-fer export check</a>.</li>
 <li>The receiving application or sponsor accepts the format without unexplained omissions.</li>
 </ul>
 <details class="info">
 <summary>Source check</summary>
-<p>Menu structure: <code>uMenu.pas</code>. Dispatch: <code>MainUnit.pas</code> (<code>menu_adif</code> and <code>menu_cabrillo</code>). ADIF naming, filtering, and preview: <code>ExportToADIF</code> in <code>trdos/postunit.pas</code>. General ADIF fields: <code>uADIF.pas</code>. This draft has not exercised export dialogs or a sponsor's upload service.</p>
+<p>Menu structure: <code>uMenu.pas</code>. Dispatch: <code>MainUnit.pas</code> (<code>menu_adif</code> and <code>menu_cabrillo</code>). ADIF naming, filtering, and preview: <code>ExportToADIF</code> in <code>trdos/postunit.pas</code>. General ADIF fields: <code>uADIF.pas</code>. The Windows GUI runs recorded in <code>docs/GUI_BENCH_RESULTS.md</code> ("CW Open exports and remaining multipliers") exercised ADIF and Cabrillo commands, the generated-file viewers, and Cabrillo's station summary on disposable logs. They did not submit a file to a sponsor or verify every contest's export.</p>
 </details>
 
 
