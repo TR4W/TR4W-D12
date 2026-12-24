@@ -24,6 +24,10 @@ param(
 
 $ErrorActionPreference = 'Stop'
 
+# BEFORE ANYTHING IS TOUCHED: the exe of a running TR4W cannot be replaced.
+. (Join-Path $PSScriptRoot 'Assert-Tr4wClosed.ps1')
+if (-not (Test-Tr4wClosed 'Build-App')) { exit 3 }
+
 . (Join-Path $PSScriptRoot 'Find-Toolchain.ps1')
 . (Join-Path $PSScriptRoot 'Get-SearchPaths.ps1')
 . (Join-Path $PSScriptRoot 'Build-Manifest.ps1')

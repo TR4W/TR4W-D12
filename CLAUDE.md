@@ -2,21 +2,38 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-## MANDATORY: IS TR4W RUNNING? LOOK. NEVER ASK NY4I.
+## MANDATORY: START THE BUILD. NEVER ASK NY4I WHETHER TR4W IS OPEN.
 
-NY4I, 2026-12-24, asked yet again when he would be away "with TR4W closed": *"all you have to do is
-check if it is running rather than make an assumption."*
+NY4I, 2026-12-24, after dozens of such questions: *"all you have to do is check if it is running
+rather than make an assumption"*, and *"let build script be your trigger"*.
 
-`Get-Process tr4w, tr4w_fpc -ErrorAction SilentlyContinue`, in the same step as the build or the test
-run it is for.
+**The scripts look.** `Build-App.ps1` and `FullBuild.ps1` stop with **exit code 3** and "TR4W IS OPEN" before
+they touch anything (`build/Assert-Tr4wClosed.ps1`); the corpus, the ADIF round trip and the contest matrix
+refuse the same way (`test/tr4w-not-running.sh`). So:
 
-- **Not running: go ahead** with work that is approved. Do not ask whether it is closed, when it will be
-  closed, or when he will be away.
-- **Running (`tr4w_fpc` is his): then, and only then, ask him to close it.** `tr4w` may be your own test run.
-- **"No tests until I am done" is a different thing**: that holds until he says so, running or not.
+- **Work that is approved: run it.** Do not ask whether TR4W is closed, when it will be, or when he will be away.
+- **Only when a script says that TR4W is open, ask him to close it.** Never build to another place instead.
+- **"No tests until I am done" is a different thing**: that holds until he says so, open or not.
 
-**It is a hook, not only a rule:** `.claude/hooks/tr4w-running.py` (tests in `test-tr4w-running.py`) puts the
-answer beside every message he sends, and refuses to end a turn that asks him while TR4W is closed.
+## MANDATORY: SOLVE IT INSIDE-OUT
+
+NY4I's name for it, 2026-12-24: *"You look at the core step you do and how you can let it handle itself,
+rather than advance items prior to launching it."*
+
+When something keeps going wrong AROUND a step, do not put another step in front of it. Go to the step
+itself and ask: **what does it need, and can it see to that alone?**
+
+1. Name the core step (the build, the test run, the save, the export).
+2. Let it check its own condition, first, before it touches anything.
+3. Let it stop with one plain sentence that says what is wrong and what to do.
+4. Then just run it. No question, reminder or check list before it.
+
+The example is the section above. The outside-in tries, each one more thing to remember or maintain: asking
+him, a note, a hook that matched wording, a second model that read every reply. The inside-out one: four lines
+in the build script. It holds for the program too: a routine that refuses a bad value needs no caller that
+remembers to check.
+
+**Not everything can move inside.** An approval, a preference and what a person saw or heard are his to give.
 
 > **Scope note.** This is the **single** guide for the repository — a former second copy at
 > `tr4w/CLAUDE.md` was folded in here on 2026-08-04, because two files that both described the build

@@ -69,6 +69,10 @@ $ErrorActionPreference = 'Stop'
 $TR4W_DIR    = $PSScriptRoot
 $BUILD_DIR   = Join-Path $TR4W_DIR 'build'
 
+# HERE AS WELL AS IN Build-App.ps1, which runs only after ten minutes of tests.
+. (Join-Path $BUILD_DIR 'Assert-Tr4wClosed.ps1')
+if (-not (Test-Tr4wClosed 'FullBuild')) { exit 3 }
+
 # Windows TR4W is x86_64-win64 only; Get-StagingDir.ps1 names it once.
 . (Join-Path $BUILD_DIR 'Get-StagingDir.ps1')
 $Cpu = $script:Tr4wCpu
