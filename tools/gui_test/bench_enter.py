@@ -169,8 +169,10 @@ K4_CASES = {
 CASES.update(K4_CASES)
 
 
-# The radio the live groups use (k4_fixture.py, K4D-278).
-K4_ADDRESS = ("192.168.73.108", 9200)
+# The radio of the run's own settings (prepare_settings), and the simulator that
+# answers for it when that is this computer. The gate asks no other address.
+K4_ADDRESS = None
+SIM = None
 
 
 class K4Gate:
@@ -237,15 +239,21 @@ def send_keys(keys, **options):
    _send_keys(keys, **options)
 
 
-def prepare_settings(run_folder, phase=""):
+def prepare_settings(run_folder, phase="", output=None):
    """Before launch: trace level, so the auto-send key trace and the K4's
-   wire replies are written. Only the k4 groups may carry a radio."""
+   wire replies are written. Only the k4 groups may carry a radio; with one at
+   127.0.0.1 the simulated K4 (k4_sim.py) is started, its frames in OUTPUT."""
+   global K4_ADDRESS, SIM
    path = run_folder / "tr4w.json"
    settings = json.loads(path.read_text(encoding="utf-8-sig"))
    if phase.startswith("bench-enter-k4-"):
       radios = settings.get("radios") or []
       if len(radios) != 1 or radios[0].get("registryId") != "K4" or settings.get("keyers"):
          raise RuntimeError("K4 groups need exactly one K4 radio and no keyer (k4_fixture.py)")
+      K4_ADDRESS = (radios[0]["ipAddress"], int(radios[0]["tcpPort"]))
+      if K4_ADDRESS[0] == "127.0.0.1":
+         from k4_sim import K4Sim
+         SIM = K4Sim(K4_ADDRESS[1], output / "k4sim-frames.jsonl")
    elif settings.get("radios") or settings.get("keyers"):
       raise RuntimeError("Plain Enter needs a fixture with no radio and no keyer")
    settings.setdefault("settings", {}).setdefault("Log", {})["DebugLevel"] = "llTrace"
@@ -553,7 +561,11 @@ def check(app, main, root, run_name, output, journal, phase):
    if len(databases) != 1:
       raise RuntimeError("Expected one contest log in " + str(run))
    changes, keys, cases = CASES[group]
-   observer = Observer(app, main, databases[0], run / "tr4w.log", output, group, journal)
+   if SIM is None:
+      observer = Observer(app, main, databases[0], run / "tr4w.log", output, group, journal)
+   else:
+      from bench_arrl10 import SimObserver
+      observer = SimObserver(app, main, databases[0], run / "tr4w.log", output, group, journal, record=SIM.record_path)
    global GATE
    GATE = K4Gate(root, run_name, main, journal) if group in K4_CASES else None
    try:
@@ -582,7 +594,10 @@ def check(app, main, root, run_name, output, journal, phase):
          time.sleep(1.0)
          observer.facts["final_escape"] = observer.log_slice()
       observer.save()
-   return {"passed": True, "failures": [], "note": "Observation only; facts in enter-" + group + ".json"}
+   # CW typed while the link is down is never sent, so a dropped link is no observation.
+   dropped = 0 if SIM is None else observer.log.read_bytes().count(b"treating the link as down")
+   failures = ["TR4W dropped the link to the simulated K4 " + str(dropped) + " times"] if dropped else []
+   return {"passed": not failures, "failures": failures, "note": "Observation only; facts in enter-" + group + ".json"}
 
 
 def run_txon(observer, label):

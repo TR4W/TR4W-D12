@@ -9,7 +9,7 @@ def entry_fields(main):
    return fields
 
 
-def open_contact_editor(app, main, journal):
+def qso_grid(main):
    # The QSO grid is the wide drawn window directly ABOVE the entry panel (the
    # one wide window holding the call and exchange Edits); the totals area
    # above the grid is wide and edit-free too. A height cap (once < 250)
@@ -23,7 +23,12 @@ def open_contact_editor(app, main, journal):
       and abs(control.rectangle().bottom - panels[0].rectangle().top) <= 2]
    if len(grids) != 1:
       raise RuntimeError("Visible QSO grid is not unique: " + repr([str(control.rectangle()) for control in wide]))
-   journal.perform("double-click the sole test contact", lambda: grids[0].double_click_input(coords=(300, 30)))
+   return grids[0]
+
+
+def open_contact_editor(app, main, journal):
+   grid = qso_grid(main)
+   journal.perform("double-click the sole test contact", lambda: grid.double_click_input(coords=(300, 30)))
    editor = app.window(title="Edit QSO")
    editor.wait("visible enabled", timeout=10)
    return editor

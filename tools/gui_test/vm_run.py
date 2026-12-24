@@ -79,6 +79,8 @@ def main():
        str(source / "bench_enter.py"), str(source / "bench_mcd_prefill.py"), str(source / "bench_arrl10.py"), str(source / "k4_sim.py"),
        str(source / "bench_county_host.py"),
        str(source / "bench_parks398.py"), str(source / "bench_specialcalls.py"),
+       str(source / "save_checks.py"), str(source / "prefs_run.py"), str(source / "bench_prefs_save.py"),
+       str(source / "bench_ss_refused.py"), str(source / "bench_park_checks.py"), str(source / "bench_keyer_editor.py"),
        str(source / "bench_pending.py"),
        str(source / "bench_full_disk.py"), str(source / "full_disk_volume.py"),
        str(source / "bench_setup_wizard.py"),

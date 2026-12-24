@@ -3,7 +3,7 @@
 from pywinauto import Application
 
 
-def choose_contest(window, search, journal):
+def choose_contest(window, search, journal, station="W1AW"):
    edits = [control for control in window.descendants(class_name="Edit") if control.is_visible()]
    find = min(edits, key=lambda control: control.rectangle().left)
    call = min([control for control in edits if control.rectangle().left > find.rectangle().left],
@@ -14,7 +14,7 @@ def choose_contest(window, search, journal):
       raise RuntimeError("Contest search list is not unique")
    journal.perform("focus contest results", lists[0].set_focus)
    journal.perform("select first matching contest", lambda: lists[0].type_keys("{HOME}"))
-   journal.perform("enter practice station call", lambda: call.set_edit_text("W1AW"))
+   journal.perform("enter practice station call", lambda: call.set_edit_text(station))
    journal.perform("leave callsign field", lambda: call.type_keys("{TAB}"))
    return sorted([control for control in window.descendants(class_name="Edit")
       if control.is_visible() and control.handle not in {find.handle, call.handle}],

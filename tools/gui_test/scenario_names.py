@@ -24,6 +24,15 @@ SCENARIOS = (
    "bench-parks-list", "bench-parks-create", "bench-parks-state", "bench-parks-nolist", "bench-parks-prefill",
    # Special calls: Preferences list, band map, cluster console (bench_specialcalls.py).
    "bench-special-light", "bench-special-dark", "bench-special-leftover", "bench-special-follow",
+   # Save, Cancel and refused values in Preferences (bench_prefs_save.py).
+   "bench-save-apply", "bench-save-refused", "bench-save-country",
+   "bench-save-zones-cwopen", "bench-save-zones-cqww",
+   "bench-save-listeners", "bench-save-star", "bench-save-qtc", "bench-save-alert",
+   "bench-keyer-editor",
+   # Issue 509 (bench_ss_refused.py).
+   "bench-ss-refused",
+   # Issues 502, 503, 512, 516, 500 (bench_park_checks.py).
+   "bench-parkcheck-setup", "bench-parkcheck-values", "bench-parkcheck-spot",
    "bench-fldigi-rx",
    # Issue 311: a volume filled to the last byte (bench_full_disk.py).
    "bench-full-disk",

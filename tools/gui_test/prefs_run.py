@@ -1,0 +1,251 @@
+"""One TR4W run that opens Preferences, types, presses its buttons and reads what
+the program did: the boxes it put up, the main window, tr4w.json. Shared by
+bench_prefs_save, bench_ss_refused and bench_park_checks.
+
+A step that fails is recorded and the next one still runs, from a clean start:
+stray boxes are dismissed and Preferences is canceled without saving.
+"""
+
+import json
+import time
+
+from PIL import ImageGrab
+import win32gui
+from pywinauto.controls.hwndwrapper import HwndWrapper
+
+from bench_entry_errors import notice_controls
+from bench_mcd_ok import contest_list
+from bench_parks398 import Job, created_main, expect
+from bench_preferences import search_control
+from bench_specialcalls import OWNED
+from contest_forms import choose_contest, dismiss_grid_prompt, set_field
+from contest_logs import logs_in
+from input_checks import keys_for
+from input_ui import dismiss, new_windows, owned_windows, window_body
+from save_checks import differences, look_up, speed_in
+from session import capture, close_normally, launch
+
+STARTUP_TITLE = r".*Open configuration file or start a new contest"
+
+
+class PrefsRun(Job):
+   def __init__(self, root, run_name, output, journal):
+      super().__init__(root, run_name, output, journal)
+      self.root, self.run_name = root, run_name
+      self.settings, self.log = self.run / "tr4w.json", self.run / "tr4w.log"
+      self.app = self.main = self.prefs = None
+      self.readiness = ""
+
+   # -- the settings file -------------------------------------------------
+   def data(self):
+      return json.loads(self.settings.read_text(encoding="utf-8-sig"))
+
+   def seed(self, change):
+      """CHANGE(data) applied to tr4w.json; before a launch only."""
+      data = self.data()
+      change(data)
+      self.settings.write_text(json.dumps(data, indent=3), encoding="utf-8")
+
+   def stored(self, *path):
+      return look_up(self.data(), "settings", *path)
+
+   def expect_unchanged(self, before, when):
+      """tr4w.json holds what it held in BEFORE (data()); both are kept if not.
+      Where the windows stand is not a setting and is stored as they open."""
+      after = self.data()
+      changed = [path for path in differences(before, after) if path.split(".")[0] != "windows"]
+      if changed:
+         for name, data in (("before", before), ("after", after)):
+            (self.output / ("settings-" + name + ".json")).write_text(json.dumps(data, indent=3), encoding="utf-8")
+      expect(not changed, when + " tr4w.json changed: " + repr(changed))
+
+   # -- the program ---------------------------------------------------------
+   def start(self, contest):
+      self.app = self.journal.perform("launch", lambda: launch(self.root, self.run_name, contest))
+      OWNED["pid"] = self.app.process   # bench_specialcalls' clicks and keys go to this program only
+      (self.run / "bench-workflow.json").write_text(json.dumps({"pid": self.app.process}), encoding="utf-8")
+
+   def open_log(self):
+      """Start on the run's one contest log."""
+      databases = logs_in(self.run)
+      if len(databases) != 1:
+         raise RuntimeError("Not one contest log: " + repr(databases))
+      self.start(databases[0].name)
+      self.take_main()
+      return self.main.window_text()
+
+   def take_main(self, may_warn=False):
+      """The main window, and the startup prompts answered. "TR4W is missing
+      information it needs" is kept in readiness where the case MAY_WARN, and
+      is an unexpected prompt anywhere else."""
+      self.main = created_main(self, self.app)
+      self.readiness = ""
+      if may_warn:
+         time.sleep(1.0)
+         for handle, (kind, _) in owned_windows(self.app.process).items():
+            body = window_body(self.app, handle) if kind == "#32770" else ""
+            if "missing information it needs" in body:
+               self.readiness = body
+               ImageGrab.grab().save(self.output / "readiness.png")
+               dismiss(self.app, handle, self.journal, ("OK",))
+      dismiss_grid_prompt(self.app, self.journal)
+      self.main.wait("enabled", timeout=10)
+
+   def new_contest(self):
+      self.start(None)
+      self.startup = self.app.window(title_re=STARTUP_TITLE)
+      self.journal.perform("wait for New Contest", lambda: self.startup.wait("visible", timeout=30))
+
+   def create_log(self, name, call, values=(), may_warn=False):
+      """Start with no log and create one of contest NAME for CALL."""
+      self.new_contest()
+      fields = choose_contest(self.startup, name, self.journal, call)
+      listing = contest_list(self.startup)
+      rows = listing.item_texts()
+      chosen = [rows[index] for index in listing.selected_indices() if 0 <= index < len(rows)]
+      if len(chosen) != 1 or not chosen[0].strip().startswith(name):
+         raise RuntimeError("Chosen for " + name + ": " + repr(chosen))
+      if len(fields) < len(values):
+         raise RuntimeError(name + " has " + str(len(fields)) + " rows for " + repr(values))
+      for field, value in zip(fields, values):
+         set_field(field, value, self.journal)
+      time.sleep(0.5)
+      capture(self.startup, self.output / "new-contest.png")
+      ok = self.startup.child_window(title_re="&?OK", class_name="Button")
+      expect(ok.is_enabled(), "OK is disabled for a new " + name + " log")
+      self.journal.perform("create the log", ok.click_input)
+      self.take_main(may_warn)
+      return self.main.window_text()
+
+   def close(self):
+      close_normally(self.app, self.main, self.journal)
+      self.prefs = None
+
+   # -- the main window -----------------------------------------------------
+   def texts(self):
+      return {c.handle: c.window_text() for c in self.main.descendants() if c.is_visible() and c.window_text().strip()}
+
+   def speed(self):
+      return speed_in(self.texts().values())
+
+   def wait_text(self, needle, timeout=5):
+      """A visible control of the main window whose text holds NEEDLE."""
+      deadline = time.monotonic() + timeout
+      while time.monotonic() < deadline:
+         found = notice_controls(self.main, needle)
+         if found:
+            return found[0].window_text()
+         time.sleep(0.2)
+      raise AssertionError("The main window never showed " + repr(needle) + ": " + repr(list(self.texts().values())))
+
+   # -- Preferences -----------------------------------------------------------
+   def open(self):
+      self.journal.perform("open Preferences", lambda: self.main.type_keys("^j"))
+      # The "Save your changes" question has the same title, so bind the handle.
+      prefs = self.app.window(title="TR4W Preferences", class_name="Window", visible_only=True)
+      prefs.wait("visible enabled", timeout=10)
+      self.prefs = self.app.window(handle=prefs.handle)
+      return self.prefs
+
+   def is_open(self):
+      return self.prefs is not None and bool(win32gui.IsWindowVisible(self.prefs.handle))
+
+   def find(self, term):
+      """TERM's control, reached by the search box as an operator does."""
+      return search_control(self.prefs, term, self.output, self.journal)
+
+   def value(self, term):
+      return self.find(term)[1]["value"]
+
+   def type_over(self, control, text):
+      """TEXT typed key by key over what CONTROL holds."""
+      box = HwndWrapper(control.handle)
+      box.set_focus()
+      self.journal.perform("type " + repr(text), lambda: box.type_keys("{HOME}+{END}{DEL}" + keys_for(text),
+         with_spaces=True, pause=0.02))
+      if box.window_text() != text:
+         raise RuntimeError("The box took " + repr(box.window_text()) + " for " + repr(text))
+
+   def type_in(self, term, text):
+      control, _ = self.find(term)
+      self.type_over(control, text)
+      return control
+
+   def tick(self, term, wanted):
+      control, seen = self.find(term)
+      expect(seen["kind"] == "check", term + " is not a check box")
+      if bool(seen["value"]) != wanted:
+         self.journal.perform("toggle " + term, control.click_input)
+      expect(bool(control.get_check_state()) == wanted, term + " did not change")
+
+   def press(self, caption, answer="OK", wait=2.5):
+      """Press a button of Preferences. Every box the program puts up is read,
+      captured and answered; their texts, in order."""
+      pid, handle, boxes = self.app.process, self.prefs.handle, []
+      known = set(owned_windows(pid))
+      self.journal.perform("press " + caption, self.prefs.child_window(title=caption, class_name="Button").click_input)
+      deadline = time.monotonic() + wait
+      while time.monotonic() < deadline:
+         for box in new_windows(pid, known):
+            boxes.append(window_body(self.app, box))
+            ImageGrab.grab().save(self.output / ("box-%d-%d.png" % (len(list(self.output.glob("box-*.png"))), len(boxes))))
+            dismiss(self.app, box, self.journal, (answer, "OK", "No", "Cancel"))
+            deadline = time.monotonic() + wait
+         if not win32gui.IsWindowVisible(handle):
+            break
+         time.sleep(0.15)
+      return boxes
+
+   def save_prefs(self, close=False, notice=None):
+      """Save (and close): nothing may be said, or one box that holds NOTICE,
+      and the window obeys."""
+      boxes = self.press("Save and close" if close else "Save")
+      wanted = 0 if notice is None else 1
+      expect(len(boxes) == wanted and all(notice in box for box in boxes),
+         "Save said: " + repr(boxes) + ("" if notice is None else ", not one box with " + repr(notice)))
+      expect(self.is_open() != close, "After Save the window is " + ("still open" if close else "closed"))
+
+   def cancel(self):
+      """Cancel, answering No to "Save your changes"; what was asked."""
+      boxes = self.press("Cancel", "No")
+      expect(not self.is_open(), "Cancel left Preferences open: " + repr(boxes))
+      return boxes
+
+   # -- steps -------------------------------------------------------------------
+   def step(self, name, action):
+      super().step(name, action)
+      if not self.steps[name]["ok"]:
+         self.recover(name)
+      return self.steps[name]["ok"]
+
+   def recover(self, name):
+      try:
+         ImageGrab.grab().save(self.output / ("failed-" + name + ".png"))
+         if self.app is None or not self.app.is_process_running():
+            return
+         for handle, (kind, _) in owned_windows(self.app.process).items():
+            if kind == "#32770":
+               dismiss(self.app, handle, self.journal, ("No", "Cancel", "OK"))
+         if self.is_open():
+            self.press("Cancel", "No")
+      except Exception as error:
+         self.steps[name]["recover_error"] = repr(error)
+
+   def finish(self):
+      """The run's result; the program is closed normally if it still runs."""
+      if self.app is not None and self.app.is_process_running() and self.main is not None:
+         self.step("close", self.close)
+      self.save()
+      return {"passed": not self.failures, "failures": self.failures,
+         "pid": None if self.app is None else self.app.process, "note": "facts.json"}
+
+
+def guarded(run, action):
+   """ACTION() then the result; the program never outlives the case."""
+   try:
+      action()
+      return run.finish()
+   finally:
+      run.save()
+      if run.app is not None and run.app.is_process_running():
+         run.app.kill()

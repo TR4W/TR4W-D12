@@ -36,6 +36,22 @@ def run(root, run_name, phase):
       # Issue 398, the park list; launches itself (bench_parks398.py).
       from bench_parks398 import run as run_parks
       return run_parks(root, run_name, output, journal, phase)
+   if phase.startswith("bench-save-"):
+      # Save, Cancel and refused values in Preferences; launches itself (bench_prefs_save.py).
+      from bench_prefs_save import run as run_save
+      return run_save(root, run_name, output, journal, phase)
+   if phase == "bench-keyer-editor":
+      # Preferences and the setup wizard, both canceled (bench_keyer_editor.py; issue 550).
+      from bench_keyer_editor import run as run_keyer_editor
+      return run_keyer_editor(root, run_name, output, journal, phase)
+   if phase == "bench-ss-refused":
+      # Creates its own Sweepstakes log (bench_ss_refused.py; issue 509).
+      from bench_ss_refused import run as run_ss_refused
+      return run_ss_refused(root, run_name, output, journal, phase)
+   if phase.startswith("bench-parkcheck-"):
+      # Creates its own POTA logs (bench_park_checks.py).
+      from bench_park_checks import run as run_park_checks
+      return run_park_checks(root, run_name, output, journal, phase)
    if phase.startswith("bench-special-"):
       # Special calls with a 127.0.0.1 mock cluster; launches itself (bench_specialcalls.py).
       from bench_specialcalls import run as run_special
@@ -90,7 +106,7 @@ def run(root, run_name, phase):
       database = databases[0].name
    if phase.startswith("bench-enter-"):
       from bench_enter import prepare_settings
-      prepare_settings(root / "runs" / run_name, phase)
+      prepare_settings(root / "runs" / run_name, phase, output)
    app = journal.perform("launch isolated current-main build", lambda: launch(root, run_name, database))
    state = root / "runs" / run_name / "bench-workflow.json"
    state.write_text(json.dumps({"pid": app.process}), encoding="utf-8")
