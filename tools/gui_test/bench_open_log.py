@@ -10,6 +10,11 @@
                       warns of nothing; issue 554: a second start on the saved
                       settings does not call parkListOfferShown unknown.
 
+   bench-sp-enter-texas
+                      one contact in search and pounce in the Texas QSO Party, from
+                      Florida, exchange 599 ANDE: logged once, and TR4W goes on
+                      answering.
+
 THE LOG'S CALLSIGN. Every log New Contest makes states MY CALL, and a log that
 states it keeps it whatever the station becomes (NY4I, 2026-11-15). Issue 535 is
 about a log that does not, so that row is taken out of the closed log.
@@ -28,6 +33,7 @@ from bench_setup_wizard import button, field_by_caption, next_page, result_memo,
 from contest_logs import logs_in
 from fixture_data import contact_digest, contacts
 from prefs_run import PrefsRun, guarded
+from qso_entry import entry_fields
 from session import capture, select_menu
 
 HOME, ELSEWHERE = "NY4I", "DL/NY4I"
@@ -38,6 +44,21 @@ WORKED = ("DL/W1AW", "599 DL")
 
 def seed_station(data):
    data["settings"]["My"].update({"Call": HOME, "MainCallsign": HOME})
+
+
+def section_given(run):
+   def tick_section(startup):
+      box = [c for c in startup.descendants(class_name="Button") if c.is_visible()
+         and "ARRL/RAC section" in c.window_text()]
+      if len(box) != 1:
+         raise RuntimeError("The section box is not unique")
+      if box[0].get_check_state() != 1:
+         run.journal.perform("tick the section box", box[0].click_input)
+         time.sleep(0.6)
+      find, call, shown = edits(startup)
+      field, = [c for c in shown if c.handle not in (find.handle, call.handle)]
+      type_into(field, "WCF", run.journal, "section")
+   return tick_section
 
 
 def log_steps(run):
@@ -58,20 +79,8 @@ def log_steps(run):
       if gone != 1:
          raise RuntimeError("The log had no row MY CALL")
 
-   def tick_section(startup):
-      box = [c for c in startup.descendants(class_name="Button") if c.is_visible()
-         and "ARRL/RAC section" in c.window_text()]
-      if len(box) != 1:
-         raise RuntimeError("The section box is not unique")
-      if box[0].get_check_state() != 1:
-         run.journal.perform("tick the section box", box[0].click_input)
-         time.sleep(0.6)
-      find, call, shown = edits(startup)
-      field, = [c for c in shown if c.handle not in (find.handle, call.handle)]
-      type_into(field, "WCF", run.journal, "section")
-
    def start():
-      title = run.create_log("ARRL 160-Meter Contest", HOME, prepare=tick_section)
+      title = run.create_log("ARRL 160-Meter Contest", HOME, prepare=section_given(run))
       seen = {"title": title, "sent": run.sent_exchange()}
       for call, text in (("W1AW", "599 CT"), WORKED):
          seen[call] = run.offer(call, text)
@@ -181,6 +190,29 @@ def log_steps(run):
       run.step("wizard", wizard)
 
 
+def sp_steps(run):
+   def one_contact():
+      call, exchange = entry_fields(run.main)
+      call.click_input()
+      run.journal.perform("Tab to search and pounce", lambda: call.type_keys("{TAB}"))
+      time.sleep(0.8)
+      call.click_input()
+      call.type_keys("W1AW{ENTER}")
+      time.sleep(1.5)
+      exchange.click_input()
+      exchange.type_keys("{END}{BACKSPACE 20}599{SPACE}ANDE")
+      run.journal.perform("Enter", lambda: exchange.type_keys("{ENTER}"))
+      time.sleep(2.0)
+      rows = [(row["callsign"], row["exchange_received"]) for row in contacts(run.database())]
+      run.facts["logged"] = rows
+      run.expect_answering("Enter on 599 ANDE in search and pounce")
+      expect(rows == [("W1AW", "599 ANDE")], "Logged: " + repr(rows))
+      return rows
+
+   if run.step("start", lambda: run.create_log("Texas QSO Party", HOME, ("FL",), may_warn=True)):
+      run.step("one-contact", one_contact)
+
+
 def field_day_steps(run):
    def created():
       title = run.create_log("ARRL Field Day", HOME, ("2A", "WCF"), may_warn=True)
@@ -204,7 +236,10 @@ def field_day_steps(run):
       run.step("second-start", second_start)
 
 
+STEPS = {"bench-openlog160": log_steps, "bench-fieldday": field_day_steps, "bench-sp-enter-texas": sp_steps}
+
+
 def run(root, run_name, output, journal, phase):
    job = PrefsRun(root, run_name, output, journal)
    job.seed(seed_station)
-   return guarded(job, lambda: (log_steps if phase == "bench-openlog160" else field_day_steps)(job))
+   return guarded(job, lambda: STEPS[phase](job))

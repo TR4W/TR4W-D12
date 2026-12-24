@@ -36,7 +36,7 @@ def run(root, run_name, phase):
       # Issue 398, the park list; launches itself (bench_parks398.py).
       from bench_parks398 import run as run_parks
       return run_parks(root, run_name, output, journal, phase)
-   if phase in ("bench-openlog160", "bench-fieldday"):
+   if phase in ("bench-openlog160", "bench-fieldday", "bench-sp-enter-texas"):
       # Creates its own log (bench_open_log.py; issues 535, 553, 554).
       from bench_open_log import run as run_open_log
       return run_open_log(root, run_name, output, journal, phase)

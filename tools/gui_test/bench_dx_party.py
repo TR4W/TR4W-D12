@@ -6,6 +6,9 @@
                              list of commands offers it, and what is keyed is the
                              prefix; a Puerto Rico callsign keys KP4 with the
                              message as it was.
+   bench-dxparty-dx-arizona  the same station in the other parties whose exchanges are
+   bench-dxparty-dx-salmon   written the Texas way (issue 555: TR4W crashed): the log
+   bench-dxparty-dx-newengland  opens and the exchanges hold what a DX station sends.
    bench-dxparty-texas       we are in the state and work a German station: what is
    bench-dxparty-california  taken, what is logged, and what is refused in which
    bench-dxparty-virginia    words.
@@ -19,6 +22,7 @@ import time
 
 from bench_county import county_box, tick_in_state
 from bench_enter import ADDED
+from bench_mcd_ok import edits, ok_button, type_into
 from bench_parks398 import expect
 from bench_year_sent import select_band_mode
 from contest_logs import logs_in
@@ -48,7 +52,15 @@ PARTIES = {
    "bench-dxparty-virginia": ("Virginia QSO Party", "VA", (("12 DX", "", None), ("12", "", None),
       ("12 DL", None, ""))),
 }
-DX_ENTRANT = {"bench-dxparty-dx": "Texas QSO Party", "bench-dxparty-dx-florida": "Florida QSO Party"}
+# We are the DX station: contest, the exchange its messages must hold, and what a
+# station there sends us; without that, the log is only created.
+DX_ENTRANT = {
+   "bench-dxparty-dx": ("Texas QSO Party", EXCHANGE, "ANDE"),
+   "bench-dxparty-dx-florida": ("Florida QSO Party", EXCHANGE, "ALC"),
+   "bench-dxparty-dx-arizona": ("Arizona QSO Party", EXCHANGE, None),
+   "bench-dxparty-dx-salmon": ("Washington State Salmon Run", EXCHANGE, None),
+   "bench-dxparty-dx-newengland": ("New England QSO Party", "5NN DX", None),
+}
 BANDS = ("40", "20", "15", "80")
 
 
@@ -68,17 +80,36 @@ def other_messages(run, name):
    return seen
 
 
-def dx_steps(run, contest):
+def dx_steps(run, contest, exchange_held, county):
+   def state(startup):
+      """No state where New Contest takes that, DX where it wants one."""
+      find, call, shown = edits(startup)
+      boxes = [c for c in shown if c.handle not in (find.handle, call.handle)]
+      run.facts["state_is_asked"] = bool(boxes)
+      if not boxes:
+         return
+      box, = boxes
+      type_into(box, "", run.journal, "the state")
+      time.sleep(0.5)
+      empty = ok_button(startup).is_enabled()
+      capture(startup, run.output / "no-state.png")
+      run.facts["no_state_is_taken"] = empty
+      if exchange_held == EXCHANGE or not empty:
+         type_into(box, "DX", run.journal, "the state")
+         time.sleep(0.5)
+
    def start():
-      return run.create_log(contest, "DL/NY4I", ("DX",), may_warn=True)
+      return run.create_log(contest, "DL/NY4I", prepare=state, may_warn=True)
 
    def nothing_missing():
       expect(not run.readiness, "TR4W says at startup: " + run.readiness)
 
    def exchanges(name):
+      if not run.app.is_process_running():
+         run.open_log()
       seen = other_messages(run, name)
       wrong = {command: seen.get(command) for command in ("CQ CW EXCHANGE", "S&P CW EXCHANGE")
-         if EXCHANGE not in (seen.get(command) or "")}
+         if exchange_held not in (seen.get(command) or "")}
       expect(not wrong, "The exchanges are " + repr(wrong))
       return seen
 
@@ -95,7 +126,7 @@ def dx_steps(run, contest):
          editor.wait_not("visible", timeout=5)
          run.journal.perform("close the list", lambda: messages.type_keys("{ESC}"))
 
-   theirs = "599{SPACE}" + ("ANDE" if contest.startswith("Texas") else "ALC")
+   theirs = "599{SPACE}" + str(county)
 
    def keyed(prefix, band):
       """What Enter keys as the exchange, running and in search and pounce."""
@@ -118,6 +149,8 @@ def dx_steps(run, contest):
                run.journal.perform(mode + " Enter", lambda: entry_fields(run.main)[min(index, 1)].type_keys(key))
                time.sleep(2.0)
             seen[mode] = [match.group(1) for match in map(ADDED.search, run.new_log_lines()) if match]
+            run.facts["keyed-" + prefix + "-" + mode] = seen[mode]
+            run.expect_answering("Enter on " + theirs.replace("{SPACE}", " ") + ", " + mode)
             capture(run.main, run.output / ("keyed-" + prefix + "-" + mode + ".png"))
          run.clear_entry()
          for mode, sent in seen.items():
@@ -128,40 +161,45 @@ def dx_steps(run, contest):
 
    def forget_call():
       """The closed log states no callsign of its own, so it has the station's."""
-      run.close()
+      run.close_if_running()
       database, = logs_in(run.run)
       with closing(sqlite3.connect(database)) as connection:
          connection.execute("DELETE FROM config WHERE command = 'MY CALL'")
          connection.commit()
 
    def in_preferences():
-      """The callsign changed in Preferences > Station and saved."""
+      """The callsign changed in Preferences > Station and saved (issue 556: MY STATE
+      DX, which nobody touched, was refused there)."""
       forget_call()
       run.open_log()
       run.open()
       box, _ = run.find("MY CALL")
       run.type_over(box, "KP4/NY4I")
       said = run.press("Save and close")
-      capture(run.prefs, run.output / "preferences-kp4.png")
-      expect(not run.is_open(), "Preferences stayed open, " + repr(said) + ": " + ocr(run.output / "preferences-kp4.png"))
+      if run.is_open():
+         capture(run.prefs, run.output / "preferences-kp4.png")
+         raise AssertionError("Preferences stayed open, " + repr(said) + ": " + ocr(run.output / "preferences-kp4.png"))
+      expect(run.stored("My", "Call") == "KP4/NY4I", "Stored: " + repr(run.stored("My", "Call")))
       return said
 
-   def as_the_station():
-      """The same change made in the closed settings file, so that what is keyed can
-      be seen whatever Preferences does."""
-      forget_call()
-      run.seed(seed_call("KP4/NY4I"))
-      return run.open_log()
+   def started_again():
+      run.close_if_running()
+      title = run.open_log()
+      expect(title.endswith("KP4/NY4I"), "The log opened for " + title)
+      return title
 
    if run.step("start", start):
       run.step("nothing-missing", nothing_missing)
       run.step("default-exchanges", lambda: exchanges("exchanges-dl"))
+      if county is None:
+         return
       run.step("macro-in-the-list", macro_in_the_list)
       run.step("keyed-dl", keyed("DL", "40"))
-      run.step("another-country-in-preferences", in_preferences)
-      if run.step("another-country", as_the_station):
+      if run.step("another-country-in-preferences", in_preferences):
          run.step("keyed-kp4", keyed("KP4", "20"))
          run.step("message-untouched", lambda: exchanges("exchanges-kp4"))
+         if run.step("started-again", started_again):
+            run.step("keyed-kp4-after-a-start", keyed("KP4", "15"))
 
 
 def party_steps(run, phase):
@@ -210,4 +248,4 @@ def party_steps(run, phase):
 def run(root, run_name, output, journal, phase):
    job = PrefsRun(root, run_name, output, journal)
    job.seed(seed_call("NY4I" if phase in PARTIES else "DL/NY4I"))
-   return guarded(job, lambda: party_steps(job, phase) if phase in PARTIES else dx_steps(job, DX_ENTRANT[phase]))
+   return guarded(job, lambda: party_steps(job, phase) if phase in PARTIES else dx_steps(job, *DX_ENTRANT[phase]))

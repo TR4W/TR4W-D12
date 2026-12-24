@@ -12,6 +12,7 @@ import sqlite3
 import time
 
 from PIL import ImageGrab
+import win32con
 import win32gui
 from pywinauto.controls.hwndwrapper import HwndWrapper
 
@@ -124,6 +125,22 @@ class PrefsRun(Job):
       self.journal.perform("create the log", ok.click_input)
       self.take_main(may_warn)
       return self.main.window_text()
+
+   def expect_answering(self, after):
+      """TR4W's window takes a message within ten seconds. One that does not is
+      stopped, so that the next step can start it again."""
+      try:
+         answered = win32gui.SendMessageTimeout(self.main.handle, win32con.WM_NULL, 0, 0, win32con.SMTO_ABORTIFHUNG, 10000)
+      except win32gui.error:
+         answered = None
+      if answered is None:
+         ImageGrab.grab().save(self.output / "not-responding.png")
+         self.app.kill()
+         raise AssertionError("TR4W does not respond after " + after)
+
+   def close_if_running(self):
+      if self.app.is_process_running():
+         self.close()
 
    def close(self):
       close_normally(self.app, self.main, self.journal)

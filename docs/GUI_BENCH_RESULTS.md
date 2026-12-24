@@ -507,3 +507,30 @@ NOT COVERED:
 - Issue 391: the shipped TRMASTER.DTA has a name and no QTH for the call used, so CUSTOM with `NAME QTH` showed the name alone.
   That CUSTOM was in force is in `tr4w.log`.
 - Issue 516 at 150% scaling was not tried: nobody can sign the test user in again from here if the scaling did not go back.
+
+## A DX station in five QSO parties, 2026-12-24, third part
+
+Exe SHA-256 `a8bc3c53e0779f09699260e8b4070449a3486e3315ecda30cbc3e3198291f33c`, built from main `9c0922ecb`.
+Suites `20261224T135626-a5e873` and, with the last scripts, `20261224T140519-92b08f`. No hardware or outside service was used.
+
+| Cases | Issue | Result |
+| --- | --- | --- |
+| dx-party-dx-florida | 481, 556 | PASS. The callsign goes to KP4/NY4I in Preferences > Station and is saved; KP4 is keyed at once and after a start |
+| dx-party-dx | 555, 481 | The log opens; the exchanges, DL and KP4 keyed, the change in Preferences: right. FAIL on finding 1, in the same case |
+| dx-party-dx-arizona, dx-party-dx-salmon | 555 | PASS |
+| dx-party-dx-newengland | 555 | The log opens and the exchanges hold DX. New Contest asks for no state there. FAIL on finding 2 |
+| sp-enter-texas (new) | | FAIL on finding 1 |
+| field-day, save-country, parks-create | 553, 554, 533, 398 | PASS |
+| open-log-160 | 535 | FAIL as before; run because its script was moved about, its checks are the same |
+
+Found in the program:
+
+1. TR4W HANGS on a contact in search and pounce in the Texas QSO Party, for any station outside Texas: Tab, W1AW, Enter,
+   `599 ANDE`, Enter. The contact is logged once and TR4W never answers again; `tr4w.log` grew by 78,615 refused tries in 26
+   seconds. Seen from NY4I in Florida and from DL/NY4I, every time. At the end of `MainUnit.ReturnInSAPOpMode` the loop for
+   several QTHs puts the call and `599` back and starts over while the second word `S2` holds letters, and nothing in the loop
+   changes `S2`. It runs where `LogsSeveralQTHsFromOneEntry` is true: by the source also Arizona, New England and the
+   Salmon Run from outside, ARRL 160 for a DX station, and other contests; those were not run. A W/VE station in ARRL 160,
+   where it is false, logs `599 CT` and goes on.
+2. A new New England QSO Party log of a DX station warns that MY STATE is empty and that a serial number will be sent. New
+   Contest never asked for a state, and the messages send `5NN DX`.
