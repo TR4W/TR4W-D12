@@ -60,7 +60,8 @@ class SaveChecksTests(unittest.TestCase):
       self.assertEqual([phase for phase in run_suite.CASES.values() if phase not in SCENARIOS], [])
       sent = (Path(__file__).parent / "vm_run.py").read_text(encoding="utf-8")
       for name in ("save_checks", "prefs_run", "bench_prefs_save", "bench_ss_refused", "bench_park_checks",
-            "bench_keyer_editor"):
+            "bench_keyer_editor", "bench_open_log", "bench_dx_party", "bench_initial_exchange", "bench_log_parks",
+            "bench_bandmap_color"):
          self.assertIn('"' + name + '.py"', sent)
 
 

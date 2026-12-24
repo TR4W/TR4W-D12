@@ -93,13 +93,20 @@ What Save and a refusal do (written 2026-12-23, first run 2026-12-24; what is st
 | `save-zones-cwopen`, `save-zones-cqww` | 530 | CQ 5 and ITU 8 as opened; both follow the callsign; a typed zone is kept, an emptied one goes back; the Station default column. |
 | `save-listeners` | 487, 528 | WSJT-X port moved, off, on and taken by another program; N1MM listener on, kept by another Save, moved, refused, off. Windows' own socket list and a heartbeat from the script. |
 | `save-star`, `save-qtc`, `save-alert` | 528, 487 | The star before the QSO number; the log's QTC column; a disconnected radio's name in ALERT COLOR, also after a restart. |
-| `ss-refused` | 509 | Sweepstakes: unknown section and missing serial are named, nothing is logged, the cursor is after the wrong word. Also that nothing is said to be missing when precedence, check and section were given; that step FAILS (2026-12-24). |
+| `ss-refused` | 509 | Sweepstakes: unknown section and missing serial are named, nothing is logged, the cursor is after the wrong word. Also that nothing is said to be missing when precedence, check and section were given (issue 553). |
 | `park-setup` | 501, 502, 516, 503 | The state row's place, Tab order and gap; a park not in the state; a park not in the list; the log's file name. |
 | `park-values` | 516, 512 | The same caution in Tools > This contest's values; a park in another state refused there, a corrected one stored. |
 | `park-spot` | 500 | A double-click on a cluster console line fills the exchange with the parks in its comment. |
-| `keyer-editor` | 550 | The WinKeyer editor from Preferences and in the setup wizard: the two key ports, every input inside the group and none over another, the captions by OCR, Tab in reading order. Nothing is saved. FAILS on the edge of the group (2026-12-24). |
+| `keyer-editor` | 550 | The WinKeyer editor from Preferences and in the setup wizard: the two key ports, every input inside the group and none over another, the captions by OCR, Tab in reading order. Nothing is saved. |
+| `field-day` | 553, 554 | A new Field Day log with class and section given warns of nothing; a second start on the saved settings calls no setting unknown. |
+| `open-log-160` | 535 | An ARRL 160 log whose callsign is the station's own: one box at Save, nothing at the next Save or on the way back, the DX exchange after a restart with the contacts as they were, the same the other way round, and the Setup Wizard's result page. FAILS: the received exchange changes at once. |
+| `log-parks` | 524 | Parks of this log: the two buttons, a narrow and turned grid, what was typed, Cancel and Escape, a park of another state, the matches, every park removed. |
+| `dx-party-dx`, `dx-party-dx-florida` | 481 | We are the DX station, in the Texas and in the Florida QSO Party: the default exchanges, the word in the list of commands, what is keyed for DL and KP4 (from tr4w.log). Texas FAILS: TR4W crashes. Florida FAILS where Preferences > Station is saved. |
+| `dx-party-texas`, `-california`, `-virginia` | 481 | We are in the state and work a German station: what is taken, what is refused. The last step, what the log holds as sent, FAILS in Texas and Virginia. |
+| `initial-exchange` | 391 | INITIAL EXCHANGE SOURCE: the row, its list and tooltip, the DX prefix with CONTEST DEFAULT and NONE, NAME at once and after opening again, CUSTOM. |
+| `save-bandmap` | 528 | A band map color typed, saved, and only then on the map, twice, with no spot coming in. |
 
-`park-setup` and `park-values` need `C:\TR4W-Test\readiness\pota_parks.csv` on the guest, as `parks-*` do. Text without a window (the Station default column, the notes of New Contest) is read by OCR; colors are counted in pixels.
+`park-setup`, `park-values` and `log-parks` need `C:\TR4W-Test\readiness\pota_parks.csv` on the guest, as `parks-*` do. Text without a window (the Station default column, the notes of New Contest) is read by OCR; colors are counted in pixels.
 
 The `enter-k4-*` cases drive the K4 that `--k4-settings` names. With `fixtures/tr4w-k4sim.json` that is the simulated K4, started by the case itself, and its frames are in `k4sim-frames.jsonl`; the address comes from the run's settings and nowhere else.
 

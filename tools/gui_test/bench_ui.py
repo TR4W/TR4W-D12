@@ -36,6 +36,26 @@ def run(root, run_name, phase):
       # Issue 398, the park list; launches itself (bench_parks398.py).
       from bench_parks398 import run as run_parks
       return run_parks(root, run_name, output, journal, phase)
+   if phase in ("bench-openlog160", "bench-fieldday"):
+      # Creates its own log (bench_open_log.py; issues 535, 553, 554).
+      from bench_open_log import run as run_open_log
+      return run_open_log(root, run_name, output, journal, phase)
+   if phase.startswith("bench-dxparty-"):
+      # Creates its own QSO party log (bench_dx_party.py; issue 481).
+      from bench_dx_party import run as run_dx_party
+      return run_dx_party(root, run_name, output, journal, phase)
+   if phase == "bench-initial-exchange":
+      # Creates its own QSO party log (bench_initial_exchange.py; issue 391).
+      from bench_initial_exchange import run as run_initial_exchange
+      return run_initial_exchange(root, run_name, output, journal, phase)
+   if phase == "bench-log-parks":
+      # Creates its own POTA log (bench_log_parks.py; issue 524).
+      from bench_log_parks import run as run_log_parks
+      return run_log_parks(root, run_name, output, journal, phase)
+   if phase == "bench-save-bandmap":
+      # With a 127.0.0.1 mock cluster (bench_bandmap_color.py; issue 528).
+      from bench_bandmap_color import run as run_bandmap_color
+      return run_bandmap_color(root, run_name, output, journal, phase)
    if phase.startswith("bench-save-"):
       # Save, Cancel and refused values in Preferences; launches itself (bench_prefs_save.py).
       from bench_prefs_save import run as run_save

@@ -6,7 +6,9 @@ A step that fails is recorded and the next one still runs, from a clean start:
 stray boxes are dismissed and Preferences is canceled without saving.
 """
 
+from contextlib import closing
 import json
+import sqlite3
 import time
 
 from PIL import ImageGrab
@@ -20,8 +22,10 @@ from bench_preferences import search_control
 from bench_specialcalls import OWNED
 from contest_forms import choose_contest, dismiss_grid_prompt, set_field
 from contest_logs import logs_in
+from fixture_data import contacts
 from input_checks import keys_for
 from input_ui import dismiss, new_windows, owned_windows, window_body
+from qso_entry import entry_fields
 from save_checks import differences, look_up, speed_in
 from session import capture, close_normally, launch
 
@@ -35,6 +39,7 @@ class PrefsRun(Job):
       self.settings, self.log = self.run / "tr4w.json", self.run / "tr4w.log"
       self.app = self.main = self.prefs = None
       self.readiness = ""
+      self.log_offset = 0
 
    # -- the settings file -------------------------------------------------
    def data(self):
@@ -65,13 +70,13 @@ class PrefsRun(Job):
       OWNED["pid"] = self.app.process   # bench_specialcalls' clicks and keys go to this program only
       (self.run / "bench-workflow.json").write_text(json.dumps({"pid": self.app.process}), encoding="utf-8")
 
-   def open_log(self):
+   def open_log(self, may_warn=False):
       """Start on the run's one contest log."""
       databases = logs_in(self.run)
       if len(databases) != 1:
          raise RuntimeError("Not one contest log: " + repr(databases))
       self.start(databases[0].name)
-      self.take_main()
+      self.take_main(may_warn)
       return self.main.window_text()
 
    def take_main(self, may_warn=False):
@@ -96,8 +101,9 @@ class PrefsRun(Job):
       self.startup = self.app.window(title_re=STARTUP_TITLE)
       self.journal.perform("wait for New Contest", lambda: self.startup.wait("visible", timeout=30))
 
-   def create_log(self, name, call, values=(), may_warn=False):
-      """Start with no log and create one of contest NAME for CALL."""
+   def create_log(self, name, call, values=(), may_warn=False, prepare=None):
+      """Start with no log and create one of contest NAME for CALL; PREPARE(form)
+      fills in what VALUES, one for each box, cannot."""
       self.new_contest()
       fields = choose_contest(self.startup, name, self.journal, call)
       listing = contest_list(self.startup)
@@ -109,6 +115,8 @@ class PrefsRun(Job):
          raise RuntimeError(name + " has " + str(len(fields)) + " rows for " + repr(values))
       for field, value in zip(fields, values):
          set_field(field, value, self.journal)
+      if prepare is not None:
+         prepare(self.startup)
       time.sleep(0.5)
       capture(self.startup, self.output / "new-contest.png")
       ok = self.startup.child_window(title_re="&?OK", class_name="Button")
@@ -137,6 +145,76 @@ class PrefsRun(Job):
             return found[0].window_text()
          time.sleep(0.2)
       raise AssertionError("The main window never showed " + repr(needle) + ": " + repr(list(self.texts().values())))
+
+   def sent_exchange(self):
+      """What the main window says it sends: the text right above the call field."""
+      call = entry_fields(self.main)[0].rectangle()
+      found = [c.window_text() for c in self.main.descendants() if c.is_visible() and c.window_text().strip()
+         and abs(c.rectangle().bottom - call.top) <= 4 and c.rectangle().left < call.right and c.rectangle().right > call.left]
+      return found[0] if len(found) == 1 else repr(found)
+
+   def database(self):
+      found, = logs_in(self.run)
+      return found
+
+   def config_rows(self, *commands):
+      """{command: value} of the log's own settings, for those it holds."""
+      with closing(sqlite3.connect(self.database().resolve().as_uri() + "?mode=ro", uri=True)) as connection:
+         rows = connection.execute("SELECT command, value FROM config").fetchall()
+      return {command: value for command, value in rows if command in commands}
+
+   def take_log_line_count(self):
+      self.log_offset = self.log.stat().st_size
+
+   def new_log_lines(self):
+      """The lines of tr4w.log since take_log_line_count."""
+      with self.log.open("rb") as stream:
+         stream.seek(self.log_offset)
+         return stream.read().replace(b"\0", b"").decode("utf-8", errors="replace").splitlines()
+
+   # -- the entry fields ------------------------------------------------------
+   def clear_entry(self):
+      call, exchange = entry_fields(self.main)
+      call.click_input()
+      call.type_keys("{ESC 3}")
+      time.sleep(0.5)
+      for field in (exchange, call):
+         if field.window_text():
+            field.click_input()
+            field.type_keys("{END}" + "{BACKSPACE 40}")
+      if call.window_text() or exchange.window_text():
+         raise RuntimeError("The entry fields did not clear")
+      call.click_input()
+
+   def offer(self, call, text, name=None):
+      """CALL and the exchange TEXT typed over what TR4W filled in, then Enter, as
+      an operator does. {prefilled, logged: the new row or None, said: what the
+      main window shows that it did not before}."""
+      self.clear_entry()
+      call_field, exchange = entry_fields(self.main)
+      count = len(contacts(self.database()))
+      self.journal.perform("type " + call, lambda: call_field.type_keys(call))
+      self.journal.perform("to the exchange without CW", lambda: call_field.type_keys("^{ENTER}"))
+      time.sleep(0.8)
+      prefilled = exchange.window_text()
+      exchange.click_input()
+      exchange.type_keys("{END}" + "{BACKSPACE 40}" + keys_for(text), with_spaces=True, pause=0.02)
+      if exchange.window_text() != text:
+         raise RuntimeError("The exchange box took " + repr(exchange.window_text()) + " for " + repr(text))
+      before = set(self.texts().values())
+      self.journal.perform("Enter", lambda: exchange.type_keys("{ENTER}"))
+      time.sleep(1.5)
+      rows = contacts(self.database())
+      if len(rows) == count and not call_field.window_text():
+         time.sleep(1.5)
+         rows = contacts(self.database())
+      ImageGrab.grab().save(self.output / ("offered-" + (name or call.replace("/", "-") + "-" + text.replace(" ", "-")) + ".png"))
+      said = [value for value in self.texts().values() if value not in before]
+      logged = None
+      if len(rows) > count:
+         logged = {key: value for key, value in rows[-1].items() if value not in (None, "", 0)}
+      self.clear_entry()
+      return {"prefilled": prefilled, "logged": logged, "said": said}
 
    # -- Preferences -----------------------------------------------------------
    def open(self):
