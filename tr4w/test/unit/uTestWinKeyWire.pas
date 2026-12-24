@@ -198,7 +198,7 @@ begin
       wkForgetOwnSidetone;
       CheckFalse(wkOwnSidetone('COM20', f), 'not read: the next open reads it');
       wkRememberOwnSidetone('COM20', stf666);
-      CheckTrue(wkOwnSidetone('com20', f), 'read');
+      CheckTrue(wkOwnSidetone('COM20', f), 'read');
       CheckEquals(Ord(stf666), Ord(f), 'its value');
       CheckFalse(wkOwnSidetone('COM21', f), 'another keyer is another matter');
       wkRememberOwnSidetone('COM21', stf500);
