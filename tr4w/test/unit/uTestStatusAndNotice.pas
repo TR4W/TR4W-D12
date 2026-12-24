@@ -94,6 +94,9 @@ type
       procedure Test_TheSweepstakesPrefillTakesTheSerialInFront;
       procedure Test_TypingACallNeverChangesASpotsM;
       procedure Test_AnInhibitedKeyUpTurnsThePTTIndicator;
+      procedure Test_EachRadioWindowShowsItsOwnTransmit;
+      procedure Test_APolledTransmitBelongsToItsRadio;
+      procedure Test_TheBoxesSayWhatTheyAre;
       procedure Test_ARadioSpeedChangeIsDrawnOnTheMainThread;
       procedure Test_TheCodeSpeedCellIsGreyInDigital;
       procedure Test_ANoticeFromAWorkerThreadIsHandedOverWhole;
@@ -124,7 +127,7 @@ uses
    ExtCtrls,           (* TPanel -- MainElement's type *)
    StdCtrls,           (* TEdit -- the exchange box a prefill is typed into *)
    Log4D,              (* TLogLevel, ILogAppender *)
-   Tree,               (* PTTStatusString -- the indicator's ordinary text *)
+   Tree,               (* CodeSpeed *)
    MainUnit,           (* logger, PTTIndicatorBack, RefreshMainWindowElementColors *)
    uSpots,             (* SpotsList -- the needs strip reads a spot's section *)
    uTelnet,            (* tCreateAndAddNewSpot -- the first Enter's own spot *)
@@ -136,6 +139,7 @@ uses
    uTXInhibitView,     (* ReviewTXInhibit, ResetTXInhibitAlerts -- issue #97 *)
    uTestLogCapture,    (* TCaptureAppender *)
    uTestTXInhibitAlert, (* SetSettledTXState *)
+   uRadioPanelForm,     (* the transmit box, issue 549 *)
    uFactoryRadioBase,  (* TFactoryRadioBase -- the speed-reporting probe, #108 *)
    LogDom,             (* DomQTHTable -- issue 207's domestic table *)
    ZoneCont,           (* DomesticCountries -- issue 207 *)
@@ -3355,11 +3359,12 @@ begin
       (* TX TEST OFF while receiving: OFF again. *)
       SetSettledTXState(@Radio1, False, False, '');
       ReviewTXInhibit;
-      CheckEquals(PTTStatusString[PTT_OFF], pnl.Caption, 'not inhibited, idle: OFF');
+      CheckEquals(SDigitalTxCaption, pnl.Caption, 'not inhibited, idle: TX');
 
       (* NOT INHIBITED: an ordinary key-up looks as it always has. *)
       KeyUp(False);
-      CheckEquals(PTTStatusString[PTT_ON], pnl.Caption, 'not inhibited: the ordinary ON');
+      CheckEquals(SDigitalTxCaption, pnl.Caption, 'not inhibited, keyed: TX');
+      CheckTrue(PTTIndicatorFore = trWhite, 'in white');
       CheckTrue(PTTIndicatorBack = trRed, 'on radio 1''s ordinary TX colour');
       CheckEquals('', StatusText(stoRadio1), 'nothing on the status panel');
       CheckEquals(2, CountTXInhibitWarnings(capture), 'and nothing logged');
@@ -3388,6 +3393,162 @@ begin
       RadioState.PTTOn := False;
       ResetTXInhibitAlerts;
       Drain;
+   end;
+end;
+
+(* ISSUE 549: a tooltip on every box that shows a bare word or number. *)
+procedure TStatusAndNoticeTests.Test_TheBoxesSayWhatTheyAre;
+const
+   BOXES: array[0..18] of TMainWindowElement =
+      (mwePTTStatus, mweWinKey, mweOpMode, mweInsert, mweCurrentOperator,
+       mweComputerID, mweCodeSpeed, mweQSONumber, mweLocator, mweCQQSOCounter,
+       mweSPQSOCounter, mweRate, mweOnAirTimeCounter, mweLastQSOTime,
+       mweLocalTime, mweQSOsWithThisStation, mweMasterStatus, mweNewMultStatus,
+       mweQSOB4Status);
+var
+   i: integer;
+   box: TPanel;
+   savedMode: OpModeType;
+begin
+   BeginTest('Test_TheBoxesSayWhatTheyAre');
+   EnsureMainForm;
+   for i := Low(BOXES) to High(BOXES) do
+      begin
+      box := MainElement(BOXES[i]);
+      CheckTrue((box <> nil) and box.ShowHint and (box.Hint <> ''),
+                string(TWindows[BOXES[i]].mweName) + ' has a tooltip');
+      end;
+
+   savedMode := OpMode;
+   try
+      SetOpMode(SearchAndPounceOpMode);
+      CheckEquals('Search & pounce mode', string(TR4WMainForm.pnlOpMode.Hint),
+                  'one &, as a tooltip shows it');
+      SetOpMode(CQOpMode);
+      CheckEquals('CQ Mode', string(TR4WMainForm.pnlOpMode.Hint), 'CQ');
+   finally
+      SetOpMode(savedMode);
+   end;
+end;
+
+(* ISSUE 549: each radio's own window says that it transmits, active or not. *)
+procedure TStatusAndNoticeTests.Test_EachRadioWindowShowsItsOwnTransmit;
+var
+   forms: array[1..2] of TfrmRadioPanel;
+   saved: array[1..2] of RadioStatusRecord;
+   savedDown: array[1..2] of boolean;
+   i: integer;
+
+   function RadioOf(const aSlot: integer): RadioPtr;
+   begin
+      Result := @Radio1;
+      if aSlot = 2 then
+         begin
+         Result := @Radio2;
+         end;
+   end;
+
+   (* The words, and a star where the box has a color of its own. *)
+   function Box(const aForm: TfrmRadioPanel): string;
+   begin
+      Result := string(aForm.pnlTransmit.Caption);
+      if not aForm.pnlTransmit.ParentColor then
+         begin
+         Result := Result + '*';
+         end;
+   end;
+
+   function Boxes: string;
+   begin
+      forms[1].SyncTransmit;
+      forms[2].SyncTransmit;
+      Result := Box(forms[1]) + '|' + Box(forms[2]);
+   end;
+
+begin
+   BeginTest('Test_EachRadioWindowShowsItsOwnTransmit');
+   ResetTXInhibitAlerts;
+   for i := 1 to 2 do
+      begin
+      saved[i] := ReadRadioStatus(RadioOf(i));
+      savedDown[i] := RadioOf(i)^.RadioDisconnected;
+      RadioOf(i)^.RadioDisconnected := False;
+      SetSettledTXState(RadioOf(i), False, False, '');
+      forms[i] := TfrmRadioPanel.Create(nil);
+      forms[i].Slot := i;
+      end;
+   try
+      CheckEquals('TX|TX', Boxes, 'both receive');
+      CheckEquals(SHintRadioTransmit, string(forms[2].pnlTransmit.Hint), 'its tooltip');
+      CheckTrue(forms[2].pnlTransmit.ShowHint, 'and it is shown');
+
+      SetSettledTXState(@Radio2, True, False, '');
+      CheckEquals('TX|TX*', Boxes, 'radio 2 transmits: its window alone says so');
+      CheckEquals(clWhite, forms[2].pnlTransmit.Font.Color, 'white on red');
+
+      SetSettledTXState(@Radio2, False, True, 'TX test mode');
+      CheckEquals('TX|INH', Boxes, 'inhibited, not keyed');
+
+      SetSettledTXState(@Radio2, True, True, 'TX test mode');
+      CheckEquals('TX|INH*', Boxes, 'keyed while inhibited');
+
+      Radio2.RadioDisconnected := True;
+      CheckEquals('TX|TX', Boxes, 'a link that is down is not believed');
+      Radio2.RadioDisconnected := False;
+      SetSettledTXState(@Radio2, False, False, '');
+
+      Radio1.PTTHeldLine := cklRTS;
+      CheckEquals('TX*|TX', Boxes, 'a PTT line TR4W holds, before any report');
+      Radio1.PTTHeldLine := cklNone;
+      CheckEquals('TX|TX', Boxes, 'and dropped');
+   finally
+      Radio1.PTTHeldLine := cklNone;
+      for i := 1 to 2 do
+         begin
+         forms[i].Free;
+         RadioOf(i)^.RadioDisconnected := savedDown[i];
+         SetSettledTXState(RadioOf(i), saved[i].TXOn, saved[i].TXInhibited,
+                           saved[i].TXInhibitReason);
+         end;
+      ResetTXInhibitAlerts;
+   end;
+end;
+
+(* A radio's TX is its own, never the active radio's. *)
+procedure TStatusAndNoticeTests.Test_APolledTransmitBelongsToItsRadio;
+var
+   saved: array[1..2] of PTTStatusType;
+   savedTX: boolean;
+   other: RadioPtr;
+begin
+   BeginTest('Test_APolledTransmitBelongsToItsRadio');
+   other := @Radio2;
+   if ActiveRadioPtr = @Radio2 then
+      begin
+      other := @Radio1;
+      end;
+   saved[1] := ActiveRadioPtr^.tPTTStatus;
+   saved[2] := other^.tPTTStatus;
+   savedTX := other^.CurrentStatus.TXOn;
+   try
+      ActiveRadioPtr^.tPTTStatus := PTT_OFF;
+      other^.CurrentStatus.TXOn := True;
+      DisplayCurrentStatus(other);
+      CheckTrue(other^.tPTTStatus = PTT_ON, 'the radio that reported TX');
+      CheckTrue(ActiveRadioPtr^.tPTTStatus = PTT_OFF, 'and not the active one');
+
+      ActiveRadioPtr^.tPTTStatus := PTT_ON;
+      other^.CurrentStatus.TXOn := False;
+      DisplayCurrentStatus(other);
+      CheckTrue(other^.tPTTStatus = PTT_OFF, 'back in receive');
+      CheckTrue(ActiveRadioPtr^.tPTTStatus = PTT_ON, 'the active one still transmits');
+      PublishActivePTT;
+      CheckTrue(RadioState.PTTOn, 'and the main window says so');
+   finally
+      ActiveRadioPtr^.tPTTStatus := saved[1];
+      other^.tPTTStatus := saved[2];
+      other^.CurrentStatus.TXOn := savedTX;
+      PublishActivePTT;
    end;
 end;
 
@@ -3920,6 +4081,9 @@ begin
    Test_TheSweepstakesPrefillTakesTheSerialInFront;
    Test_TypingACallNeverChangesASpotsM;
    Test_AnInhibitedKeyUpTurnsThePTTIndicator;
+   Test_EachRadioWindowShowsItsOwnTransmit;
+   Test_APolledTransmitBelongsToItsRadio;
+   Test_TheBoxesSayWhatTheyAre;
    Test_ARadioSpeedChangeIsDrawnOnTheMainThread;
    Test_TheCodeSpeedCellIsGreyInDigital;
    Test_ANoticeFromAWorkerThreadIsHandedOverWhole;

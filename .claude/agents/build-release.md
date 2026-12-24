@@ -512,6 +512,14 @@ commit. Format and rules: `build/ReferencedUrls.psm1`.
 
 Every agent — you are the gate they all pass through.
 
+## Unit tests on Windows run on their own desktop
+
+`uTestOwnDesktop` (first in the test program's uses list) starts the suite again on a Windows desktop
+of its own (2026-12-23). A shown test form took the keyboard, and letters NY4I typed in a mail program
+landed in a test. The first copy waits and ends with the second one's exit code. `SetThreadDesktop` was
+not enough: it moves one thread, and DDE does not cross desktops. `TR4W_TESTS_OWN_DESKTOP` in the
+environment keeps a run where it is (to watch a form, or to debug).
+
 ## Unit tests off Windows
 
 - **macOS needs no `DISPLAY`**; `headless_prefix` runs the suite there. A logged-in console session is

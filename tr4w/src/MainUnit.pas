@@ -786,6 +786,8 @@ function WSJTXIndicatorBack: tr4wColors;
 { The PTT indicator's background -- the sweep's one rule for it, named so a
   test can ask it.  See the implementation. }
 function PTTIndicatorBack: tr4wColors;
+(* ...and its text: white on radio one's red, the element's own otherwise. *)
+function PTTIndicatorFore: tr4wColors;
 
 (* aKeypadDigit is the numeric-keypad digit that sent Key, or -1 for every
   other caller: a keypad key that sends an EMPTY memory says so on the notice
@@ -899,6 +901,9 @@ procedure PTTOff;
   is outstanding there. *)
 procedure PTTOnFor(const aRadio: RadioPtr);
 procedure PTTOffFor(const aRadio: RadioPtr);
+(* TR4W holds this radio's PTT on: its line, or the WinKeyer's, or a CAT TX on a
+  radio that cannot say itself whether it transmits (one that can is asked). *)
+function PTTIsHeldOn(const aRadio: RadioPtr): boolean;
 
 procedure ResetRadioPorts;
 
@@ -2431,6 +2436,17 @@ begin
       end;
 end;
 
+function PTTIndicatorFore: tr4wColors;
+begin
+   Result := TWindows[mwePTTStatus].mweColor;
+   if (ActiveRadioPtr <> nil) and (ActiveRadioPtr.tPTTStatus = PTT_ON) and
+      (ActiveRadio = RadioOne) and
+      not ((RadioState <> nil) and RadioState.TXInhibitAlert) then
+      begin
+      Result := trWhite;
+      end;
+end;
+
 procedure RefreshMainWindowElementColors;
 const
    { Hoisted out of DrawWindows, which is the only place it used to be needed. }
@@ -2462,6 +2478,7 @@ begin
       if (e = mwePTTStatus) and (ActiveRadioPtr <> nil) then
          begin
          back := PTTIndicatorBack;
+         fore := PTTIndicatorFore;
          end;
 
       if e = mweWSJTX then
@@ -2522,6 +2539,7 @@ begin
   OpMode2 := OperationMode;
   SearchAndPounceMode := OpMode = SearchAndPounceOpMode;
   TR4WMainForm.pnlOpMode.Caption := LclText(OpModeString[OperationMode]);
+  TR4WMainForm.ShowOpModeHint(OperationMode);
   if OperationMode = CQOpMode then
      begin
      EditingCallsignSent := False;
@@ -13628,6 +13646,22 @@ begin
   aRadio^.tPTTStatus := PTT_ON;
   NoteTransmitStarting(aRadio);
   Sleep(Settings.Ptt.TurnOnDelay);
+end;
+
+function PTTIsHeldOn(const aRadio: RadioPtr): boolean;
+begin
+  Result := False;
+  if aRadio = nil then
+     begin
+     Exit;
+     end;
+  Result := (aRadio^.PTTHeldLine <> cklNone) or
+            (GPTTHeldByWinKeyer and aRadio^.PTTRaisedHere);
+  if (not Result) and aRadio^.CATPTTKeyed then
+     begin
+     Result := (aRadio^.tFactoryObject <> nil) and
+               (not aRadio^.tFactoryObject.Supports(rcReadTXStatus));
+     end;
 end;
 
 procedure PTTOffFor(const aRadio: RadioPtr);

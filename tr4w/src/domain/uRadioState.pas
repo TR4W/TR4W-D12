@@ -38,7 +38,7 @@ http://www.gnu.org/licenses/gpl-3.0.txt
 
   WHY THIS IS A BOOLEAN AND NOT PTTStatusType. The domain records the FACT; the
   view decides what it looks like. PTTStatusType lives in VC.pas and its
-  rendering is PTTStatusString in tree.pas -- 'OFF' and 'ON ', trailing space and
+  rendering was PTTStatusString in tree.pas -- 'OFF' and 'ON ', trailing space and
   all. Neither belongs here: this layer must not know that the answer is painted
   as text, and it must not reach VC, which pulls in Windows and would fail
   Lint-DomainPurity. The bridge in src\ui\lcl\uStateBridge.pas turns the boolean

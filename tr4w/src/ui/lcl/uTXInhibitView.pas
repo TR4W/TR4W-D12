@@ -80,6 +80,7 @@ interface
 
 uses
    LogRadio,           (* RadioPtr *)
+   uRadioPanelState,   (* TRadioPanelTransmit *)
    uTXInhibitAlert;
 
 (* TRIGGER 1: TR4W is keying rig.  Any thread; on the main thread the warning is
@@ -100,6 +101,10 @@ procedure ReviewTXInhibit;
 
 (* The alert for rig's slot, for a test to ask.  Never nil. *)
 function TXInhibitAlertOf(rig: RadioPtr): TTXInhibitAlert;
+
+(* WHAT THE RADIO WINDOW'S TRANSMIT BOX SHOWS FOR rig (issue 549), active or not,
+  asked of the radio and of what TR4W holds at this moment. Main thread. *)
+function RadioTransmitShown(rig: RadioPtr): TRadioPanelTransmit;
 
 (* TEST ONLY: while True, every review raises -- the way a test proves that a
   fault here never reaches PTTOn or AddStringToBuffer.  Never set in the
@@ -123,8 +128,9 @@ uses
    uPanelUpdate,       (* PostStatusText / CurrentStatusText *)
    uRadioState,        (* TXInhibitAlert -- what the PTT indicator paints from *)
    uSettingsModel,     (* Settings.Ptt.TxInhibitBeep *)
+   uRadioPanelForm,    (* RadioPanelsSyncTransmit *)
    LogK1EA,            (* DoABeep *)
-   MainUnit;           (* logger *)
+   MainUnit;           (* logger, PTTIsHeldOn *)
 
 const
    (* HOW LONG A KEY-UP TR4W STARTED WAITS FOR THE RADIO TO SAY IT TRANSMITS.
@@ -181,6 +187,18 @@ end;
 function TXInhibitAlertOf(rig: RadioPtr): TTXInhibitAlert;
 begin
    Result := GAlerts[SlotOf(rig)];
+end;
+
+function RadioTransmitShown(rig: RadioPtr): TRadioPanelTransmit;
+var
+   linkUp: boolean;
+   reason: string;
+begin
+   linkUp := not rig^.RadioDisconnected;      (* not across a down link *)
+   Result := RadioPanelTransmit((linkUp and ReadRadioStatus(rig).TXOn) or
+                                   PTTIsHeldOn(rig),
+                                linkUp and RadioTXInhibited(rig, reason),
+                                TXInhibitAlertOf(rig).Showing);
 end;
 
 (* PRESENT ONE SLOT: the once-per-key-up warning, and the status panel. *)
@@ -273,6 +291,7 @@ begin
       RadioState.TXInhibitAlert := GAlerts[stoRadio1].Showing or
                                    GAlerts[stoRadio2].Showing;
       end;
+   RadioPanelsSyncTransmit;
 end;
 
 procedure ReviewTXInhibit;

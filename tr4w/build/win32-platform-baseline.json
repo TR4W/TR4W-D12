@@ -2,7 +2,7 @@
     "ini.Read":  0,
     "ini.Write":  0,
     "wsprintf":  0,
-    "process.Launch":  1,
+    "process.Launch":  2,
     "thread.Create":  0,
     "thread.Event":  18,
     "window.Query":  0,

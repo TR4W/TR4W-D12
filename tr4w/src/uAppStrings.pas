@@ -2178,7 +2178,7 @@ resourcestring
    (* THE RADIO PANEL'S ACTIVE-RADIO LABEL (uRadioPanelForm, 2026-11-22): shown
      on the ACTIVE radio's panel only, beside its cyan tint -- the station's
      choice of radio, never the rig's VFO A/B. One row the panel's full width
-     (185 px at the smallest size), so a longer word fits; keep it one word.
+     (95 px at the smallest size), so a longer word fits; keep it one word.
      The second string is the name the label gives assistive technology
      (AccessibleName). *)
    SRadioPanelActive = 'Active';
@@ -3423,6 +3423,25 @@ resourcestring
      text, as sent. *)
    SRadioLinkClosedByServer    = 'Closed by server';
    SRadioLinkClosedByServerWhy = 'the server closed the connection: %s';
+
+   (* THE TOOLTIPS OF THE MAIN WINDOW'S BOXES, and the radio window's TX box
+     (issue 549). The boxes not named here use a string that was there already:
+     see TTR4WMainForm.SetElementHints. *)
+   SHintTransmit               =
+      'Red (yellow for radio 2): the active radio transmits. INH: it is set not to transmit.';
+   SHintRadioTransmit          = 'Red: this radio transmits. INH: it is set not to transmit.';
+   SHintCWMethod               = 'How CW is keyed';
+   SHintComputerID             = 'Computer ID';
+   SHintCQQSOs                 = 'QSOs made in CQ mode';
+   SHintSPQSOs                 = 'QSOs made in search and pounce mode';
+   SHintRate                   = 'Rate over the last 10 minutes';
+   SHintSinceFirstEntry        = 'Time since your first entry';
+   SHintSinceLastQSO           = 'Time since the last QSO';
+   SHintLocalTime              = 'Local time at the station you are working';
+   SHintQSOsWithStation        = 'QSOs with this station';
+   SHintMaster                 = 'The call is in the Super Check Partial file';
+   SHintNewMult                = 'A new multiplier';
+   SHintWorkedBefore           = 'Worked before: a dupe';
 
 implementation
 

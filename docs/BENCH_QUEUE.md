@@ -1,5 +1,12 @@
 # Bench queue — what is waiting for a real run
 
+## Added 2026-12-23 -- THE TX BOX IN EACH RADIO WINDOW, AND TOOLTIPS (issue 549; lcl-ui)
+
+- [x] **The TX boxes, two K4s keyed by DTR.** "tx boxes are good" -- NY4I, 2026-12-23, Windows. The log: the active radio keyed with nothing inhibited, then the inactive one keyed while in TX test mode (INH).
+- [ ] **Radio 2 transmitting while it is the inactive radio, not in TX test.** Its window alone turns red; the main window's box stays as the active radio is.
+- [ ] **Alt-R while transmitting.** The main window's box goes to the state of the radio that is now active.
+- [ ] **Tooltips.** Point at each box at the bottom of the main window and at the TX box in a radio window: each says what it is. In S&P the mode box says "Search & pounce mode", with one &.
+
 ## Added 2026-12-23 -- MESSAGES FOR THE INACTIVE RADIO: {INACTIVE} AND {INACTIVE_SWAP} (issue 545; cw-keying)
 
 Tested with stand-in radios only. Two real radios, two radio mode on, both in CW, low power. After each press look at which radio transmits, which is active, CQ or S&P, and the call and exchange boxes.

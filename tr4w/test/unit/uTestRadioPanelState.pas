@@ -24,6 +24,7 @@ type
       procedure Test_NoActiveRadioShowsNoLabel;
       procedure Test_TheRigsVFOKeepsTheBold;
       procedure Test_AnUnknownVFOLeavesBothBold;
+      procedure Test_TheTransmitBox;
    public
       procedure RunAllTests; override;
    end;
@@ -71,8 +72,21 @@ begin
    CheckTrue(VFOReadoutIsBold(False, False), 'neither named: bold, as designed');
 end;
 
+(* ISSUE 549. *)
+procedure TRadioPanelStateTests.Test_TheTransmitBox;
+begin
+   BeginTest('Test_TheTransmitBox');
+   CheckTrue(RadioPanelTransmit(False, False, False) = rptNone, 'receiving');
+   CheckTrue(RadioPanelTransmit(True, False, False) = rptTransmitting, 'TX');
+   CheckTrue(RadioPanelTransmit(False, True, False) = rptInhibited, 'inhibited, not keyed');
+   CheckTrue(RadioPanelTransmit(True, True, False) = rptInhibitedKeyed, 'keyed while inhibited');
+   CheckTrue(RadioPanelTransmit(False, True, True) = rptInhibitedKeyed,
+             'keyed by TR4W before the radio reports TX');
+end;
+
 procedure TRadioPanelStateTests.RunAllTests;
 begin
+   Test_TheTransmitBox;
    Test_TheActiveLabelIsOnTheActiveRadiosPanelOnly;
    Test_ASwapMovesTheActiveLabel;
    Test_NoActiveRadioShowsNoLabel;

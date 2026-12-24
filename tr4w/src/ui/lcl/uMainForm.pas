@@ -362,12 +362,16 @@ type
       form that is only streamed -- as the unit tests do -- carries it too.
       See ApplyStatusStripFont. *)
     procedure Loaded; override;
+    procedure SetElementHints;
     procedure DrawnColorsChanged(Sender: TObject);
 
     (* THE WINDOW CHANGED SIZE: if the client now holds another scale, lay
       the window out at it. See RescaleToClient. *)
     procedure Resize; override;
   public
+    (* The CQ or S&P box's tooltip: the mode in words. SetOpMode calls it. *)
+    procedure ShowOpModeHint(const aMode: OpModeType);
+
     (* START FOLLOWING THE WIDTH (plan stage e4): MinWidth drops to the
       layout at WS_MIN, and the client is judged once at once -- which is
       also what gives a layout saved without a scale the one its restored
@@ -2983,7 +2987,56 @@ begin
    ApplyStatusStripFont(sbStatus, MainWindowLayoutWidth);
    pnlCurrentOperator.OnClick := CurrentOperatorClick;
    pnlCurrentOperator.Cursor := crHandPoint;
+   SetElementHints;
    WatchDrawingDark(Self, DrawnColorsChanged);
+end;
+
+procedure SetPanelHint(const aPanel: TElementPanel; const aHint: string);
+begin
+   aPanel.Hint := LclText(aHint);
+   aPanel.ShowHint := True;
+end;
+
+(* WHAT EACH BOX IS (issue 549). In code, not in the .lfm: the panels' blocks
+  belong to tools/gen_main_elements.py, which does not keep a ShowHint. The LCL
+  shows no tooltip for a disabled control, so the CW boxes have none outside CW. *)
+procedure TTR4WMainForm.SetElementHints;
+begin
+   SetPanelHint(pnlPTTStatus, uAppStrings.SHintTransmit);
+   SetPanelHint(pnlWinKey, uAppStrings.SHintCWMethod);
+   SetPanelHint(pnlCodeSpeed, uTR4WStrings.RC_CWSPEED);
+   SetPanelHint(pnlInsert, uTR4WStrings.RC_TOGGLEINSERT);
+   SetPanelHint(pnlCurrentOperator, uAppStrings.SMenuSwapOperator);
+   SetPanelHint(pnlComputerID, uAppStrings.SHintComputerID);
+   SetPanelHint(pnlQSONumber, uTR4WStrings.RC_AI_QSONUMBER);
+   SetPanelHint(pnlLocator, uAppStrings.SEditQSOMyGrid);
+   SetPanelHint(pnlCQQSOCounter, uAppStrings.SHintCQQSOs);
+   SetPanelHint(pnlSPQSOCounter, uAppStrings.SHintSPQSOs);
+   SetPanelHint(pnlRate, uAppStrings.SHintRate);
+   SetPanelHint(pnlOnAirTimeCounter, uAppStrings.SHintSinceFirstEntry);
+   SetPanelHint(pnlLastQSOTime, uAppStrings.SHintSinceLastQSO);
+   SetPanelHint(pnlLocalTime, uAppStrings.SHintLocalTime);
+   SetPanelHint(pnlQSOsWithThisStation, uAppStrings.SHintQSOsWithStation);
+   SetPanelHint(pnlMasterStatus, uAppStrings.SHintMaster);
+   SetPanelHint(pnlNewMultStatus, uAppStrings.SHintNewMult);
+   SetPanelHint(pnlQSOB4Status, uAppStrings.SHintWorkedBefore);
+   ShowOpModeHint(CQOpMode);      (* as the designed caption, until SetOpMode *)
+end;
+
+procedure TTR4WMainForm.ShowOpModeHint(const aMode: OpModeType);
+var
+   words: string;
+begin
+   if aMode = CQOpMode then
+      begin
+      words := uTR4WStrings.RC_CQMODE;
+      end
+   else
+      begin
+      words := uTR4WStrings.RC_SEARCHPOUNCE;
+      end;
+   (* Menu texts: && is how a menu writes one &. A tooltip shows both. *)
+   SetPanelHint(pnlOpMode, UnicodeStringReplace(words, '&&', '&', [rfReplaceAll]));
 end;
 
 (* LIGHT OR DARK (issue 408): now, as the form is loaded, and when it changes.

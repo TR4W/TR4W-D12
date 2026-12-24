@@ -101,7 +101,6 @@ uses
                      KeyingMayHaveChanged *)
    uCWKeyerBase,   // ActiveCWKeyer -- which method will actually key
    uAppStrings,    // STXInhibitedIndicator -- issue #97
-   Tree,           // PTTStatusString -- the ONE rendering of PTT_ON/PTT_OFF
    LogWind;        (* ActiveMode -- the CW method cell is grey outside CW *)
 
 type
@@ -233,14 +232,9 @@ var
    back: TColor;
    fore: TColor;
 begin
-   { THE RENDERING LIVES HERE, and it reuses PTTStatusString rather than
-     restating it. Two spellings of "PTT_ON looks like this" is how they come to
-     disagree -- the same reason ApplyWSJTX defers its colour to the one rule in
-     MainUnit instead of keeping a second copy.
-
-     Note 'ON ' carries a trailing space in that table. Preserved deliberately:
-     this is a behaviour-preserving move of WHERE the decision is made, not a
-     change to what the operator sees. }
+   (* TX ALWAYS, AND THE COLOR SAYS WHETHER (issue 549), as RIT, XIT and SPLIT do
+     in the radio window. It said OFF, and nothing said what was off (NY4I,
+     2026-12-23). *)
    (* NO FORM, NOTHING TO PAINT -- a queued apply can outlive the form (at
      shutdown, and in a test that frees it), and this writes a field of it. *)
    if (RadioState = nil) or (TR4WMainForm = nil) then
@@ -261,21 +255,16 @@ begin
       begin
       caption := STXInhibitedIndicator;
       end
-   else if RadioState.PTTOn then
-      begin
-      caption := PTTStatusString[PTT_ON];
-      end
    else
       begin
-      caption := PTTStatusString[PTT_OFF];
+      caption := SDigitalTxCaption;
       end;
 
    TR4WMainForm.pnlPTTStatus.Caption := caption;
 
-   (* THE COLOUR HERE TOO.  INH is shown both idle and keyed, so a key-up can
-     change the colour without changing the caption, and the caption was what
-     used to bring the colour sweep. *)
-   DrawnElement(mwePTTStatus, PTTIndicatorBack, TWindows[mwePTTStatus].mweColor, back, fore);
+   (* THE COLOR HERE TOO: a key-up changes it without changing the caption, and a
+     caption change is what brings the color sweep. *)
+   DrawnElement(mwePTTStatus, PTTIndicatorBack, PTTIndicatorFore, back, fore);
    SetElementColors(mwePTTStatus, back, fore);
 end;
 

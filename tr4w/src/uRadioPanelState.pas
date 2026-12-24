@@ -20,12 +20,29 @@ unit uRadioPanelState;
   regular face is narrower than the bold one the readout was designed to hold,
   so the change can only make text fit better, never worse.
 
+  THE TRANSMIT BOX (issue 549) is a third: whether THIS radio transmits, active
+  or not. RadioPanelTransmit decides it.
+
   NO LCL. uRadioPanelForm asks the controls (Enabled) and the radio pointers
   and hands the answers in; uTestRadioPanelState pins every rule. *)
 
 {$I tr4w.inc}
 
 interface
+
+type
+   TRadioPanelTransmit = (
+      rptNone,             (* receiving: TX, in the window's color *)
+      rptTransmitting,     (* TX, white on red *)
+      rptInhibited,        (* INH, in the window's color: it would not radiate *)
+      rptInhibitedKeyed    (* INH, in the alert color: keyed, and no RF *)
+      );
+
+(* What a radio's transmit box shows. aInhibited: the radio reports that it will
+  not radiate. aInhibitAlert: TR4W keyed it all the same and its alert is up,
+  which can be before the radio reports TX. *)
+function RadioPanelTransmit(const aTransmitting, aInhibited,
+                            aInhibitAlert: boolean): TRadioPanelTransmit;
 
 (* Whether the panel for aPanelSlot (1 or 2) is the active radio's, given
   aActiveSlot (1 or 2, or 0 when neither radio is active). A slot outside 1..2
@@ -40,6 +57,27 @@ function RadioPanelShowsActive(const aPanelSlot, aActiveSlot: integer): boolean;
 function VFOReadoutIsBold(const aThisVFOActive, aOtherVFOActive: boolean): boolean;
 
 implementation
+
+function RadioPanelTransmit(const aTransmitting, aInhibited,
+                            aInhibitAlert: boolean): TRadioPanelTransmit;
+begin
+   if aInhibitAlert or (aInhibited and aTransmitting) then
+      begin
+      Result := rptInhibitedKeyed;
+      end
+   else if aInhibited then
+      begin
+      Result := rptInhibited;
+      end
+   else if aTransmitting then
+      begin
+      Result := rptTransmitting;
+      end
+   else
+      begin
+      Result := rptNone;
+      end;
+end;
 
 function RadioPanelShowsActive(const aPanelSlot, aActiveSlot: integer): boolean;
 begin

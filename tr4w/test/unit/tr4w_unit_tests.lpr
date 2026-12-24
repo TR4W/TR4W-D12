@@ -59,6 +59,7 @@ uses
     they are also the cheapest place for this to be caught next time. *)
   cwstring,
 {$ENDIF}
+   uTestOwnDesktop,   (* before Interfaces -- see the unit *)
 {$IFDEF FPC}
    // The LCL is split into an interface half and a widgetset half, and linking
    // the first without the second fails with ~50 undefined WSRegisterXxx

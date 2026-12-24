@@ -760,6 +760,7 @@ begin
   SetUpToSendOnActiveRadio; // 4.62.1  issue 278 remove 4.54.2 comment on this line
   DisplayRadio(ActiveRadio);
   NoteActiveRadioChanged;
+  PublishActivePTT;
   (* A new active radio may key by another method (CW-by-CAT is per radio,
     and the CPU keyer drives the active radio's line). *)
   NoteKeyingMayHaveChanged;

@@ -3050,6 +3050,7 @@ msgstr "Зареєструватися"
 msgid "Class"
 msgstr "Класика"
 
+#: uappstrings.shintcomputerid
 #: tfrmeditqso.lblcomputerid.caption
 #, fuzzy
 msgid "Computer ID"
@@ -10980,11 +10981,6 @@ msgstr "МУЛ"
 msgid "CQ"
 msgstr "КМ"
 
-#: ttr4wmainform.pnlpttstatus.caption
-#, fuzzy
-msgid "OFF"
-msgstr "Від"
-
 #: ttr4wmainform.pnlqsob4status.caption
 #, fuzzy
 msgid "QSOB4"
@@ -14631,6 +14627,7 @@ msgid "RX"
 msgstr ""
 
 #: uappstrings.sdigitaltxcaption
+#: ttr4wmainform.pnlpttstatus.caption
 #, fuzzy
 msgid "TX"
 msgstr ""
@@ -15568,5 +15565,70 @@ msgstr ""
 #: uappstrings.sradiolinkclosedbyserverwhy
 #, fuzzy
 msgid "the server closed the connection: %s"
+msgstr ""
+
+#: uappstrings.shinttransmit
+#, fuzzy
+msgid "Red (yellow for radio 2): the active radio transmits. INH: it is set not to transmit."
+msgstr ""
+
+#: uappstrings.shintradiotransmit
+#, fuzzy
+msgid "Red: this radio transmits. INH: it is set not to transmit."
+msgstr ""
+
+#: uappstrings.shintcwmethod
+#, fuzzy
+msgid "How CW is keyed"
+msgstr ""
+
+#: uappstrings.shintcqqsos
+#, fuzzy
+msgid "QSOs made in CQ mode"
+msgstr ""
+
+#: uappstrings.shintspqsos
+#, fuzzy
+msgid "QSOs made in search and pounce mode"
+msgstr ""
+
+#: uappstrings.shintrate
+#, fuzzy
+msgid "Rate over the last 10 minutes"
+msgstr ""
+
+#: uappstrings.shintsincefirstentry
+#, fuzzy
+msgid "Time since your first entry"
+msgstr ""
+
+#: uappstrings.shintsincelastqso
+#, fuzzy
+msgid "Time since the last QSO"
+msgstr ""
+
+#: uappstrings.shintlocaltime
+#, fuzzy
+msgid "Local time at the station you are working"
+msgstr ""
+
+#: uappstrings.shintqsoswithstation
+#, fuzzy
+msgid "QSOs with this station"
+msgstr ""
+
+#: uappstrings.shintmaster
+#, fuzzy
+msgid "The call is in the Super Check Partial file"
+msgstr ""
+
+#: uappstrings.shintnewmult
+#, fuzzy
+msgid "A new multiplier"
+msgstr ""
+
+#: uappstrings.shintworkedbefore
+#, fuzzy
+msgid "Worked before: a dupe"
 msgstr ""
 

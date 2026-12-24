@@ -435,15 +435,30 @@ not add a second band filter in `uMainGrids.SetNeedBands`. The totals grid
 column; it asks `ContestCreditsBand` for real bands only -- a contest's
 `UsesBand(AllBands)` answers False, so asking it for the All column blanks it.
 
-**The PTT box has ONE colour rule and ONE caption rule** (issue #97,
-2026-10-26). Colour: `MainUnit.PTTIndicatorBack`, from
-`uTXInhibitAlert.PTTIndicatorRole` (idle / transmitting / inhibited), used by
-the sweep. Caption: `uStateBridge.ApplyPTT`, from `RadioState` (`PTTOn`,
-`TXInhibitAlert`). A caption change is what repaints the colour
-(`ElementCaptionChanged` requests the sweep) -- do not add a second colour
-write. The box is THREE cells wide, so an inhibited key-up says `INH`
-(`STXInhibitedIndicator`) and the sentence `TX INHIBITED: <reason>` goes on the
-keyed radio's status panel. `uTXInhibitView` owns when, on the main thread only
+**The PTT box has ONE color rule and ONE caption rule** (issues 97 and 549).
+It ALWAYS says `TX` (`SDigitalTxCaption`), or `INH` (`STXInhibitedIndicator`)
+when the radio is set not to transmit; the COLOR says whether it transmits.
+It said OFF and ON until 2026-12-23, and nothing said what was off. Color:
+`MainUnit.PTTIndicatorBack` and `PTTIndicatorFore`, from
+`uTXInhibitAlert.PTTIndicatorRole` (idle / transmitting / inhibited). Caption
+and color are both written by `uStateBridge.ApplyPTT`, because a key-up changes
+the color without changing the caption, and a caption change is what brings the
+sweep. The box is about the ACTIVE radio only (`uRadioPolling.PublishActivePTT`,
+also called at a radio swap).
+
+**Each radio window has its own TX box** (`uRadioPanelForm.pnlTransmit`, issue
+549), about ITS radio, active or not. What it shows is `RadioPanelTransmit`
+(`uRadioPanelState`, pure) through `uTXInhibitView.RadioTransmitShown`. A polled
+TX belongs to the radio that was polled: `DisplayCurrentStatus` once recorded it
+against the active radio.
+
+**The main window's boxes have tooltips** (issue 549), set in
+`TTR4WMainForm.SetElementHints`, not in the `.lfm`: `gen_main_elements.py` does
+not keep a `ShowHint`. The CQ or S&P box follows `SetOpMode`. The LCL shows no
+tooltip for a DISABLED control, so the CW method and speed have none outside CW.
+
+The PTT box is THREE cells wide, so the sentence `TX INHIBITED: <reason>` goes
+on the keyed radio's status panel. `uTXInhibitView` owns when, on the main thread only
 (the `mtTXInhibitAlert` job); it clears only a status text it posted, by asking
 `CurrentStatusText`. On the default palette `AlertColor` (trAlert) is the same
 red as radio one's TX, so the caption, not the colour, is the distinguishing

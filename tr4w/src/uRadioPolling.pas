@@ -75,6 +75,8 @@ function BeginPolling(aParameter: Pointer): DWORD; stdcall;   (* a RadioPtr; see
 procedure DisplayCurrentStatus(rig: RadioPtr);
 procedure ProcessFilteredStatus(rig: RadioPtr);
 procedure PTTStatusChanged;
+(* The main window's PTT box: the ACTIVE radio's state, also after a swap. *)
+procedure PublishActivePTT;
 procedure SendRadioInfoToUDP(rig: RadioPtr);
 
 type
@@ -1613,14 +1615,16 @@ begin
       end;
    //tSetWindowRedraw(h,true);
    //UpdateWindow(h);
-  // ActiveRadioPtr.tPTTStatus :=
+   (* THE RADIO THAT REPORTED IT. This wrote to the ACTIVE radio whichever one
+     was polled, so the other radio's TX showed as the active one's, and a CW
+     message for the active radio could go out with its PTT not raised. *)
    if rig.CurrentStatus.TXOn then
       begin
-      ActiveRadioPtr.tPTTStatus := PTT_ON;
+      rig.tPTTStatus := PTT_ON;
       end
    else
       begin
-      ActiveRadioPtr.tPTTStatus := PTT_OFF;
+      rig.tPTTStatus := PTT_OFF;
       end;
 
    if rig.CurrentStatus.PrevRITFreq <> rig.CurrentStatus.RITFreq then
@@ -1908,12 +1912,17 @@ begin
    //
    // Setting it to what it already is notifies nobody, so the poller re-reading
    // status on every pass costs nothing.
+   PublishActivePTT;
+
+   SendStationStatus(sstPTT);
+end;
+
+procedure PublishActivePTT;
+begin
    if RadioState <> nil then
       begin
       RadioState.PTTOn := ActiveRadioPtr.tPTTStatus = PTT_ON;
       end;
-
-   SendStationStatus(sstPTT);
 end;
 
 procedure SendRadioInfoToUDP(rig: RadioPtr);

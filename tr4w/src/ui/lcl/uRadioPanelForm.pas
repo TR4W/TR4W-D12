@@ -51,6 +51,7 @@ type
       lblStatus: TPanel;
       btnSpectrum: TButton;
       lblActive: TLabel;
+      pnlTransmit: TPanel;
       procedure HandleClose(Sender: TObject; var CloseAction: TCloseAction);
       procedure HandleResize(Sender: TObject);
       procedure SpectrumClick(Sender: TObject);
@@ -68,6 +69,8 @@ type
       procedure SpectrumTimerTick(Sender: TObject);
       procedure DrawnColorsChanged(Sender: TObject);
       procedure ApplyInk;
+   protected
+      procedure Loaded; override;
    public
       { Called once, at construction, while the form is still at its designed
         size -- see CreateTR4WRadioPanelWindow. }
@@ -80,6 +83,9 @@ type
         WM_CTLCOLORDLG did. }
       (* And the "Active" label on that panel only (uRadioPanelState). *)
       procedure SyncActiveTint;
+
+      (* The transmit box: TX or INH for THIS radio, active or not. *)
+      procedure SyncTransmit;
 
       (* The active VFO's readout keeps its designed bold and the other one
         drops to regular -- see uRadioPanelState. Asks the two readouts'
@@ -96,6 +102,9 @@ function RadioPanelForm(const aID: WindowsType): TfrmRadioPanel;
   calls that made WM_CTLCOLORDLG run again. }
 procedure RadioPanelsRefreshActive;
 
+(* Both panels' transmit boxes, as the radios are now. Main thread. *)
+procedure RadioPanelsSyncTransmit;
+
 { Open one radio's panadapter, by SLOT.  Public because the start-up restore
   must be able to reopen a window whose radio panel is not itself open.  False
   means the radio cannot supply a spectrum right now. }
@@ -109,6 +118,8 @@ uses
    (* FIRST, so nothing below is shadowed by one of uAppStrings' many names --
      a later unit in a uses list wins an identifier clash. *)
    uAppStrings,         (* SRadioPanelActive, SRadioPanelActiveName *)
+   uTXInhibitView,      (* RadioTransmitShown *)
+   uRemMultWorkState,   (* ReadableTextOn *)
    uRadioPanelState,    (* the active-radio label and VFO weight rules *)
    uDrawingDark,        (* WatchDrawingDark *)
    uDrawnColors,        (* RoleColor, DrawnFill -- light or dark, issue 408 *)
@@ -395,6 +406,10 @@ begin
          begin
          SetInk(lblStatus.Font, DrawnTextOn(lblStatus.Color, RoleColor(crErrorText)));
          end
+      else if Controls[i] = pnlTransmit then
+         begin
+         SyncTransmit;      (* its colors go with what it says *)
+         end
       else if Controls[i] is TPanel then
          begin
          SetInk(TPanel(Controls[i]).Font, DrawnTextOn(Controls[i].Color, clDefault));
@@ -402,6 +417,72 @@ begin
       else if Controls[i] is TLabel then
          begin
          SetInk(TLabel(Controls[i]).Font, DrawnTextOn(Color, clDefault));
+         end;
+      end;
+end;
+
+procedure TfrmRadioPanel.Loaded;
+begin
+   inherited Loaded;
+   pnlTransmit.Hint := SHintRadioTransmit;
+   pnlTransmit.ShowHint := True;
+end;
+
+procedure TfrmRadioPanel.SyncTransmit;
+var
+   rig: RadioPtr;
+   shown: TRadioPanelTransmit;
+   caption: TCaption;      (* 8-bit, as the resourcestrings are *)
+
+   procedure Paint(const aBack, aInk: TColor);
+   begin
+      pnlTransmit.ParentColor := False;
+      pnlTransmit.Color := aBack;
+      pnlTransmit.Font.Color := aInk;
+   end;
+
+begin
+   rig := @Radio1;
+   if FSlot = 2 then
+      begin
+      rig := @Radio2;
+      end;
+
+   caption := SDigitalTxCaption;      (* always, as RIT and SPLIT: the color says *)
+   shown := RadioTransmitShown(rig);
+   case shown of
+      rptTransmitting:
+         begin
+         Paint(DrawnFill(trRed), clWhite);
+         end;
+      rptInhibitedKeyed:
+         begin
+         caption := STXInhibitedIndicator;
+         Paint(DrawnAlertFill,
+               TColor(ReadableTextOn(longint(ColorToRGB(DrawnAlertFill)))));
+         end;
+      else
+         begin
+         if shown = rptInhibited then
+            begin
+            caption := STXInhibitedIndicator;
+            end;
+         pnlTransmit.ParentColor := True;
+         pnlTransmit.Font.Color := DrawnTextOn(Color, clDefault);
+         end;
+      end;
+   pnlTransmit.Caption := caption;
+end;
+
+procedure RadioPanelsSyncTransmit;
+var
+   i: integer;
+begin
+   for i := Low(GForms) to High(GForms) do
+      begin
+      if GForms[i] <> nil then
+         begin
+         GForms[i].SyncTransmit;
          end;
       end;
 end;
@@ -656,6 +737,8 @@ begin
    if Visible then
       begin
       UpdateSpectrumButton;
+      (* What nothing announces: a TX by CAT for WSJT-X or a TCI client. *)
+      SyncTransmit;
       end;
 end;
 
