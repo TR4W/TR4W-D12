@@ -131,6 +131,14 @@ CASES = {
    # Issue 550: the WinKeyer editor's rows, from Preferences and in the wizard
    # (bench_keyer_editor.py). Nothing is saved, no port is opened.
    "keyer-editor": "bench-keyer-editor",
+   # Issue 560: a WinKeyer with no sidetone chosen.
+   "keyer-sidetone": "bench-keyer-sidetone",
+   # Issue 557: the default exchange of the QSO parties (bench_party_exchange.py).
+   "party-exchange": "bench-party-exchange",
+   # Issue 512: whose the parks are (bench_park_owner.py). Needs the park list.
+   "park-owner": "bench-park-owner",
+   # Issue 500 on the band map (bench_park_checks.py), mock cluster on 127.0.0.1.
+   "park-spot-map": "bench-parkcheck-map",
    # Issue 535: the open ARRL 160 log keeps its exchange (bench_open_log.py).
    "open-log-160": "bench-openlog160",
    # Issues 553 and 554: a new Field Day log warns of nothing, and a second start knows its keys.
@@ -228,7 +236,7 @@ NO_DATABASE_CASES = {"wizard-switch", "wizard-preserve", "wizard-partial", "rele
    "park-setup", "park-values", "park-spot",
    "open-log-160", "field-day", "sp-enter-texas", "sp-enter-arizona", "dx-party-dx", "dx-party-dx-florida",
    "dx-party-dx-arizona", "dx-party-dx-salmon", "dx-party-dx-newengland", "dx-party-texas", "dx-party-california", "dx-party-virginia",
-   "initial-exchange", "log-parks"}
+   "initial-exchange", "log-parks", "party-exchange", "park-owner", "park-spot-map"}
 # Another settings template of tools/gui_test/fixtures: a K4 at 127.0.0.1 that
 # nobody answers for, so its name is drawn in ALERT COLOR.
 SETTINGS_TEMPLATES = {"save-alert": "tr4w-k4sim.json"}
@@ -259,10 +267,7 @@ OPT_IN_CASES = {"wizard-download", "wizard-callbook", "wizard-keyer", "wizard-ex
    "special-follow", "station-names", "county", "county-texas", "county-ky",
    # They need the guest's park list, as parks-* do.
    "park-setup", "park-values",
-   "log-parks",
-   # Not passed yet, each on a finding in the program (docs/GUI_BENCH_RESULTS.md,
-   # 2026-12-24, second and third part): in the default run once they have.
-   "open-log-160", "dx-party-dx-newengland", "dx-party-texas", "dx-party-virginia"}
+   "log-parks", "park-owner"}
 # The public cluster list the DX cluster pickers read. On Windows it is found
 # in the WORKING folder (DataFilePath), the shipped tier CTY.DAT and dom come
 # from, so it is staged into each run folder with them (prepare_fixture).

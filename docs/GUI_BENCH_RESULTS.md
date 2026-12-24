@@ -555,3 +555,46 @@ From Florida in the Texas QSO Party, after each step TR4W answered:
   `599 ANDR`: one row. TR4W keys `5NN FL` at the refused Enter and again at the corrected one.
 - `599 ANDE/ANGE`: two rows, one for each county, and the exchange keyed once.
 - The next station: one row, `DE NY4I` and `5NN FL` keyed.
+
+## Issues 535, 557, 559, 560, 500 and 512, 2026-12-24, fifth part
+
+Exe SHA-256 `a3468606cf974d0d41970e3478896224130a3fffea441745254fce537e309ae2`, built from main `20240044e`.
+Suites `20261224T195723-a95918`, `20261224T201155-ccf017` and `20261224T202622-104f2b`. No keyer, radio or outside service was used.
+
+In the first suite party-exchange, park-spot-map and park-owner FAILED, each on the script: it expected the serial number keyed
+as 1 (it is 001), pressed Ctrl+Enter with the exchange already filled in (which logs the contact), took a picture of a window that
+was not in front, and expected no `MY_SIG` for a contact with no park (see Observed). They pass in the second suite.
+
+| Cases | Issue | Result |
+| --- | --- | --- |
+| open-log-160 | 535 | PASS. The contact after the change records the station as it is: my_call DL/NY4I, my_country DL |
+| party-exchange (new) | 557 | PASS, the eight logs below |
+| dx-party-dx-newengland | 559 | PASS: as DL/NY4I no warning and `5NN DX`; as NY4I with no state the warning comes |
+| keyer-sidetone (new) | 560 | PASS |
+| park-spot-map (new), park-spot | 500 | PASS |
+| park-owner (new) | 512 | PASS, with one observation below |
+| messages, field-day, dx-party-texas, dx-party-virginia, keyer-editor, dx-party-dx-arizona | | PASS |
+
+`party-exchange`, W1AW worked as NY4I:
+
+| Log | CQ exchange | Keyed after the call | Received | Recorded as sent |
+| --- | --- | --- | --- | --- |
+| Texas, ANDE | `5NN ANDE` | `5NN ANDE` | `599 CT` | `599 ANDE` |
+| Virginia, ACC | `# ACC` | `001 ACC` | `12 CT` | `1 ACC` |
+| Virginia, from FL | `# FL` | `001 FL` | `12 ACC` | `1 FL` |
+| Pennsylvania, ADA | `# ADA` | `001 ADA` | `12 CT` | `1 ADA` |
+| Pennsylvania, from WCF | `# WCF` | `001 WCF` | `12 ADA` | `1 WCF` |
+| Idaho, ADA | `5NN ADA` | `5NN ADA` | `599 CT` | `599 ADA` |
+| Idaho, from FL | `5NN FL` | `5NN FL` | `599 ADA` | `599 FL` |
+| Arizona, APH | `5NN APH` | `5NN APH` | `599 CT` | `599 APH` |
+
+Observed: every contact of a POTA log is exported with `MY_SIG` POTA, also one with no park of ours, which then has no
+`MY_SIG_INFO` and no `MY_POTA_REF` (`TContestPOTA.EmitADIFExchangeFields` writes it first and asks nothing).
+
+NOT COVERED:
+
+- Issue 560: the keyer's own sidetone, which TR4W now reads from it. The port chosen was COM3, which TR4W lists for an adapter that
+  is not plugged in: after the wizard TR4W tried it and said that it did not open. The case refuses to run when a port is present.
+- Issue 512: a log written by 5.1.25 itself. The case marks the park row of a new log as the station's, as that version wrote it.
+  A contact so old that it recorded no station was not tried.
+- Issue 500: a call history file; a POTA log has none. The park known beforehand came from an earlier contact in the same log.

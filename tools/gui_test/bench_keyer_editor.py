@@ -7,15 +7,27 @@
                         Preferences > Hardware > CW keyers > Add, once from the
                         Keyer page of Tools > Setup Wizard.
 
-Nothing is saved: both are canceled, so no port is opened and no keyer defined.
+   bench-keyer-sidetone issue 560: no sidetone chosen shows as an empty box, stays
+                        empty and is stored as none; 666 is kept; 4000 shows where
+                        it was chosen; the wizard's page. No real port may be opened:
+                        the keyers put into the settings have ports that do not
+                        exist, and a new one gets the port TR4W lists for an adapter
+                        that is not plugged in. With a serial port present, the
+                        steps that choose one refuse to run.
+
+bench-keyer-editor saves nothing: both are canceled, so no port is opened and no keyer defined.
 The captions are drawn by the form and have no window, so they are read by OCR;
 whether one is cut off is for a person to see in editor-*.png.
 """
 
 import time
+import winreg
+
+from pywinauto.controls.win32_controls import ListBoxWrapper
 
 from bench_parks398 import expect
-from bench_setup_wizard import button, field_by_caption, next_page, station_page, tick, wait_wizard, WIZARD
+from bench_setup_wizard import (WIZARD, button, field_by_caption, has_button, next_page, result_memo, SHOW_DETAILS,
+   station_page, tick, wait_wizard)
 from input_checks import names_all
 from input_ui import ocr
 from preferences_audit import focus_info, select_page
@@ -112,6 +124,34 @@ def judge(run, window, name):
    return "as wanted"
 
 
+def hosted(run, look):
+   """LOOK(run, window, "wizard") at the Keyer page of the setup wizard, which is
+   then canceled."""
+   select_menu(run.main, ("Tools", "Setup Wizard"), run.journal)
+   wizard = wait_wizard(run.app, run.journal)
+   time.sleep(0.5)
+   facts, failures = {}, []
+   try:
+      if not field_by_caption(wizard, "Callsign:").window_text():
+         station_page(wizard, run.output, run.journal, facts, failures)
+      next_page(wizard, "Next >", run.journal)
+      for caption in ("A radio (rig control)", "A DX cluster"):
+         tick(wizard, caption, run.journal, False)
+      tick(wizard, "A WinKeyer", run.journal, True)
+      next_page(wizard, "Next >", run.journal)
+      expect(not failures, "On the way: " + repr(failures))
+      return look(run, wizard, "wizard")
+   finally:
+      if has_button(wizard, "Close"):   # the result page: it is saved
+         run.journal.perform("Close the wizard", button(wizard, "Close").click_input)
+         wizard.wait_not("visible", timeout=15)
+         return
+      run.journal.perform("Cancel the wizard", button(wizard, "Cancel").click_input)
+      question, _ = dialog_facts(run.app, WIZARD, class_name="#32770")
+      click_dialog_button(run.app, question, "Discard setup", run.journal)
+      wizard.wait_not("visible", timeout=10)
+
+
 def steps(run):
    def from_preferences():
       run.open()
@@ -135,25 +175,7 @@ def steps(run):
          run.cancel()
 
    def from_the_wizard():
-      select_menu(run.main, ("Tools", "Setup Wizard"), run.journal)
-      wizard = wait_wizard(run.app, run.journal)
-      time.sleep(0.5)
-      facts, failures = {}, []
-      try:
-         if not field_by_caption(wizard, "Callsign:").window_text():
-            station_page(wizard, run.output, run.journal, facts, failures)
-         next_page(wizard, "Next >", run.journal)
-         for caption in ("A radio (rig control)", "A DX cluster"):
-            tick(wizard, caption, run.journal, False)
-         tick(wizard, "A WinKeyer", run.journal, True)
-         next_page(wizard, "Next >", run.journal)
-         expect(not failures, "On the way: " + repr(failures))
-         return judge(run, wizard, "wizard")
-      finally:
-         run.journal.perform("Cancel the wizard", button(wizard, "Cancel").click_input)
-         question, _ = dialog_facts(run.app, WIZARD, class_name="#32770")
-         click_dialog_button(run.app, question, "Discard setup", run.journal)
-         wizard.wait_not("visible", timeout=10)
+      return hosted(run, judge)
 
    def nothing_defined():
       expect(not run.data().get("keyers"), "A keyer was stored: " + repr(run.data().get("keyers")))
@@ -164,6 +186,180 @@ def steps(run):
       run.step("nothing-stored", nothing_defined)
 
 
+def seed_keyers(data):
+   data["settings"]["My"]["Call"] = "W1AW"
+   data["keyers"] = [{"id": "{00000000-0000-0000-0000-00000000000%d}" % number, "name": name, "kind": KIND, "port": port,
+      "wkKeyerMode": "IAMBIC B", "wkSidetoneFrequency": tone, "wkRadio1KeyPort": 1, "wkRadio2KeyPort": 2}
+      for number, name, port, tone in ((1, "NONE CHOSEN", "COM77", ""), (2, "FOUR THOUSAND", "COM78", "4000"))]
+
+
+def absent_port(window):
+   """The row of the port list for an adapter that is not plugged in."""
+   try:
+      with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, r"HARDWARE\DEVICEMAP\SERIALCOMM") as key:
+         present = winreg.QueryInfoKey(key)[1]
+   except FileNotFoundError:
+      present = 0
+   if present:
+      raise RuntimeError("Windows has a serial port, and this case may open none")
+   rows = [row for row in search_boxes(window)[1].matches() if row.startswith("COM")]
+   if not rows:
+      raise RuntimeError("TR4W lists no port to choose")
+   return rows[0]
+
+
+def sidetone_steps(run):
+   def editor_from(caption):
+      control, = [c for c in run.prefs.descendants(class_name="Button") if c.is_visible() and c.window_text() == caption]
+      run.journal.perform(caption, control.click_input)
+      spec = run.app.window(title="CW keying device", class_name="Window", visible_only=True)
+      spec.wait("visible enabled", timeout=10)
+      return run.app.window(handle=spec.handle)
+
+   def edit(name):
+      select_page(run.prefs, run.log, KEYERS_PAGE)
+      listing, = [ListBoxWrapper(c.handle) for c in run.prefs.descendants(class_name="LCLListBox") if c.is_visible()]
+      rows = listing.item_texts()
+      index, = [i for i, text in enumerate(rows) if name in text]
+      rect = listing.item_rect(index)
+      listing.click_input(coords=(rect.left + 20, (rect.top + rect.bottom) // 2))
+      time.sleep(0.3)
+      return editor_from("Edit...")
+
+   def sidetone(window):
+      """The box right of Keyer mode, the first row of the group."""
+      group = box_of(group_of(window))
+      return [box for box in search_boxes(window) if group[1] <= box.rectangle().mid_point().y <= group[3]][1]
+
+   def close(window, caption):
+      run.journal.perform(caption, window.child_window(title=caption, class_name="Button").click_input)
+      answer_question(run.app, "Save your changes", run.journal, timeout=1)
+      window.wait_not("visible", timeout=10)
+
+   def stored(name):
+      return next(keyer.get("wkSidetoneFrequency") for keyer in run.data()["keyers"] if keyer["name"] == name)
+
+   def a_new_one():
+      run.open()
+      select_page(run.prefs, run.log, KEYERS_PAGE)
+      window = editor_from("Add...")
+      kind = search_boxes(window)[0]
+      if kind.window_text() != KIND:
+         kind.choose(KIND)
+      capture(window, run.output / "new-keyer.png")
+      seen = {"sidetone": sidetone(window).window_text(), "ports": search_boxes(window)[1].matches()}
+      close(window, "Cancel")
+      run.cancel()
+      expect(seen["sidetone"].strip() == "", "A new keyer shows " + repr(seen["sidetone"]))
+      return seen
+
+   def new_one_saved():
+      """Add, a name and a port, no sidetone; saved, and opened again."""
+      run.open()
+      select_page(run.prefs, run.log, KEYERS_PAGE)
+      window = editor_from("Add...")
+      kind = search_boxes(window)[0]
+      if kind.window_text() != KIND:
+         kind.choose(KIND)
+      run.type_over(plain_edits(window)[0], "ADDED")
+      port = absent_port(window)
+      search_boxes(window)[1].choose(port)
+      close(window, "Save and close")
+      run.save_prefs(close=True)
+      seen = {"port": port, "stored": stored("ADDED")}
+      expect(seen["stored"] in ("", None), "Stored: " + repr(seen["stored"]))
+      close(shown("ADDED", ""), "Cancel")
+      run.cancel()
+      return seen
+
+   def wizard_result():
+      """Create configuration with no sidetone chosen, and what the result page says."""
+      seen = {}
+
+      def look(_, window, name):
+         seen["port"] = absent_port(window)
+         search_boxes(window)[1].choose(seen["port"])
+         next_page(window, "Create configuration", run.journal)
+         time.sleep(3.0)
+         seen["result"] = result_memo(window).window_text()
+         if has_button(window, SHOW_DETAILS):
+            button(window, SHOW_DETAILS).click_input()
+            time.sleep(0.5)
+            seen["details"] = result_memo(window).window_text()
+         capture(window, run.output / "wizard-result.png")
+      hosted(run, look)
+      seen["stored"] = [(keyer["name"], keyer.get("wkSidetoneFrequency")) for keyer in run.data()["keyers"]]
+      run.facts["wizard_result"] = seen
+      lines = [line for line in seen.get("details", "").splitlines() if "sidetone" in line.lower()]
+      expect(len(lines) == 1 and "4000" not in lines[0] and "-" in lines[0], "The result page says " + repr(seen))
+      expect(dict(seen["stored"]).get("WinKeyer") in ("", None), "Stored: " + repr(seen["stored"]))
+      return seen
+
+   def shown(name, wanted):
+      run.open()
+      window = edit(name)
+      text = sidetone(window).window_text().strip()
+      capture(window, run.output / (name.lower().replace(" ", "-") + "-" + (wanted or "empty") + ".png"))
+      expect(text == wanted, name + " shows " + repr(text) + ", not " + repr(wanted))
+      return window
+
+   def stays_empty():
+      window = shown("NONE CHOSEN", "")
+      name = plain_edits(window)[0]
+      run.type_over(name, "NONE CHOSEN 2")   # a change, so that Save has something to write
+      close(window, "Save and close")
+      run.save_prefs(close=True)
+      expect(stored("NONE CHOSEN 2") in ("", None), "Stored: " + repr(stored("NONE CHOSEN 2")))
+      close(shown("NONE CHOSEN 2", ""), "Cancel")
+      run.cancel()
+      return stored("NONE CHOSEN 2")
+
+   def chosen():
+      window = shown("NONE CHOSEN 2", "")
+      box = sidetone(window)
+      seen = {"choices": box.matches()}
+      box.choose("666")
+      close(window, "Save and close")
+      run.save_prefs(close=True)
+      expect(stored("NONE CHOSEN 2") == "666", "Stored: " + repr(stored("NONE CHOSEN 2")))
+      close(shown("NONE CHOSEN 2", "666"), "Cancel")
+      run.cancel()
+      return seen
+
+   def four_thousand():
+      close(shown("FOUR THOUSAND", "4000"), "Cancel")
+      run.cancel()
+
+   def in_the_wizard():
+      seen = {}
+
+      def look(_, window, name):
+         seen["sidetone"] = sidetone(window).window_text()
+         seen["ports"] = search_boxes(window)[1].matches()
+         capture(window, run.output / "wizard-keyer.png")
+      hosted(run, look)
+      expect(seen["sidetone"].strip() == "", "The wizard's page shows " + repr(seen["sidetone"]))
+      return seen
+
+   def no_port_opened():
+      lines = [line for line in run.log.read_text(encoding="utf-8", errors="replace").splitlines()
+         if "Created WinKeyer thread" in line or "Created WK thread" in line]   # tried, and open
+      expect(not lines, "A port was tried or opened: " + repr(lines))
+
+   if run.step("start", run.open_log):
+      run.step("a-new-one", a_new_one)
+      run.step("a-new-one-saved", new_one_saved)
+      if run.step("stays-empty", stays_empty):
+         run.step("666", chosen)
+      run.step("4000-where-chosen", four_thousand)
+      run.step("wizard", in_the_wizard)
+      run.step("no-port-opened", no_port_opened)
+      run.step("wizard-result", wizard_result)   # last: TR4W then tries the port, which is absent
+
+
 def run(root, run_name, output, journal, phase):
    job = PrefsRun(root, run_name, output, journal)
+   if phase == "bench-keyer-sidetone":
+      job.seed(seed_keyers)
+      return guarded(job, lambda: sidetone_steps(job))
    return guarded(job, lambda: steps(job))

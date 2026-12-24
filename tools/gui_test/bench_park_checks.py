@@ -17,26 +17,32 @@
                            Only the console line is clicked: the band map paints
                            its own cells, and both clicks end in TuneRadioToSpot.
 
+   bench-parkcheck-map     Issue 500 on the band map: a double-click on a spot fills
+                           the exchange with its park, over another park the log
+                           knows for the station; a spot with no park leaves that
+                           one; and in CQ WW a park in the comment fills nothing.
+
 -setup and -values need the guest's pota_parks.csv, as the parks-* cases do.
 """
 
 import shutil
 import time
 
-from PIL import Image
+from PIL import Image, ImageGrab
 from pywinauto import mouse
 
 from bench_backup_mult_slides import MockCluster, PORT
 from bench_log_names import ask
 from bench_mcd_ok import ok_button
 from bench_parks398 import PARK_CSV, TWO_PARKS, choose_pota, expect, my_park, state_box, tick
+import bench_specialcalls
 from bench_specialcalls import Job as ClusterJob, seed as seed_cluster, type_keys
 from contest_logs import logs_in
 from input_checks import names_all, names_any
 from input_ui import dismiss, new_windows, ocr, owned_windows, window_body
 from preferences_audit import focus_info
 from prefs_run import PrefsRun, guarded
-from qso_entry import entry_fields
+from qso_entry import entry_fields, log_without_cw
 from save_checks import log_name, pale_yellow
 from search_box import plain_edits
 from session import capture, select_menu
@@ -338,13 +344,91 @@ def spot_steps(job, cluster):
          job.step("spot " + spot[2], click(spot, wanted))
 
 
+# In frequency order, as the band map shows them (bench_specialcalls.cells).
+MAP_SPOTS = [("W1AW", "7014.0", "NY4I", "US-3014 Garner State P"), ("W1AW", "7017.0", "NY4I/4", "US-0663 POTA"),
+   ("W1AW", "7020.0", "NY4I/6", "CQ CQ NO PARK")]
+
+
+def map_steps(job, cluster):
+   screen = ClusterJob(job.root, job.run_name, job.output, job.journal, cluster)
+   bench_specialcalls.SPOTS = MAP_SPOTS
+
+   def connected():
+      screen.app, screen.main = job.app, job.main
+      screen.connect()
+      time.sleep(2.0)
+      screen.push(MAP_SPOTS)
+
+   def pota():
+      job.new_contest()
+      choose_pota(job, job.app)
+      job.journal.perform("click OK", lambda: ok_button(job.startup).click_input())
+      job.take_main()
+      # What the log knows of two of the stations.
+      log_without_cw(job.main, "NY4I/4", "599 US-0001", job.journal)
+      log_without_cw(job.main, "NY4I/6", "599 US-0002", job.journal)
+      connected()
+      return job.main.window_text()
+
+   def cq_ww():
+      cluster.accepted.clear()
+      job.start_another()
+      title = job.create_log("CQ Worldwide DX Contest, CW", "W1AW", may_warn=True)
+      connected()
+      return title
+
+   def click(index, enter=False):
+      """What the entry fields hold after a double-click on the spot, and after the
+      first Ctrl+Enter, which fills in what is known (with a park already in the
+      exchange it would log the contact)."""
+      spot = MAP_SPOTS[index]
+      job.clear_entry()
+      cells = screen.cells()
+      job.journal.perform("double-click " + spot[2] + " on the band map", lambda: mouse.double_click(coords=cells[spot[2]]))
+      time.sleep(1.2)
+      call, exchange = entry_fields(job.main)
+      seen = {"call": call.window_text(), "exchange": exchange.window_text().strip()}
+      expect(seen["call"] == spot[2], "The call field holds " + repr(seen))
+      if enter:
+         call.set_focus()
+         call.type_keys("^{ENTER}")
+         time.sleep(0.8)
+         seen["after_enter"] = exchange.window_text().strip()
+      ImageGrab.grab().save(job.output / ("clicked-%s-%d.png" % (job.main.window_text().split()[3], index)))
+      return seen
+
+   def holds(index, park):
+      def action():
+         seen = click(index)
+         expect(seen["exchange"] == park, "The exchange holds " + repr(seen))
+         return seen
+      return action
+
+   def no_park():
+      seen = click(2, enter=True)
+      expect("US-0002" in seen["after_enter"], "The park the log knows is not filled in: " + repr(seen))
+      return seen
+
+   def nothing():
+      seen = click(0, enter=True)
+      expect("US-" not in seen["exchange"] + seen["after_enter"], "CQ WW took the park: " + repr(seen))
+      return seen
+
+   if job.step("pota", pota):
+      job.step("park-of-the-spot", holds(0, "US-3014"))
+      job.step("over-the-park-known", holds(1, "US-0663"))
+      job.step("no-park-in-the-spot", no_park)
+   if job.step("cq-ww", cq_ww):
+      job.step("another-contest", nothing)
+
+
 def run(root, run_name, output, journal, phase):
    job = PrefsRun(root, run_name, output, journal)
-   if phase == "bench-parkcheck-spot":
+   if phase in ("bench-parkcheck-spot", "bench-parkcheck-map"):
       cluster = MockCluster(PORT)
       try:
          seed_cluster(job)
-         return guarded(job, lambda: spot_steps(job, cluster))
+         return guarded(job, lambda: (spot_steps if phase == "bench-parkcheck-spot" else map_steps)(job, cluster))
       finally:
          cluster.close()
    shutil.copyfile(PARK_CSV, job.run / PARK_CSV.name)

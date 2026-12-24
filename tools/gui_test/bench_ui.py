@@ -60,7 +60,15 @@ def run(root, run_name, phase):
       # Save, Cancel and refused values in Preferences; launches itself (bench_prefs_save.py).
       from bench_prefs_save import run as run_save
       return run_save(root, run_name, output, journal, phase)
-   if phase == "bench-keyer-editor":
+   if phase == "bench-party-exchange":
+      # Creates eight QSO party logs, one after the other (bench_party_exchange.py; issue 557).
+      from bench_party_exchange import run as run_party_exchange
+      return run_party_exchange(root, run_name, output, journal, phase)
+   if phase == "bench-park-owner":
+      # Creates its own logs (bench_park_owner.py; issue 512).
+      from bench_park_owner import run as run_park_owner
+      return run_park_owner(root, run_name, output, journal, phase)
+   if phase in ("bench-keyer-editor", "bench-keyer-sidetone"):
       # Preferences and the setup wizard, both canceled (bench_keyer_editor.py; issue 550).
       from bench_keyer_editor import run as run_keyer_editor
       return run_keyer_editor(root, run_name, output, journal, phase)

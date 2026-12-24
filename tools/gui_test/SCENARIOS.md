@@ -99,16 +99,20 @@ What Save and a refusal do (written 2026-12-23, first run 2026-12-24; what is st
 | `park-spot` | 500 | A double-click on a cluster console line fills the exchange with the parks in its comment. |
 | `keyer-editor` | 550 | The WinKeyer editor from Preferences and in the setup wizard: the two key ports, every input inside the group and none over another, the captions by OCR, Tab in reading order. Nothing is saved. |
 | `field-day` | 553, 554 | A new Field Day log with class and section given warns of nothing; a second start on the saved settings calls no setting unknown. |
-| `open-log-160` | 535 | An ARRL 160 log whose callsign is the station's own: one box at Save, nothing at the next Save or on the way back, the DX exchange after a restart with the contacts as they were, the same the other way round, and the Setup Wizard's result page. FAILS: the received exchange changes at once. |
+| `open-log-160` | 535 | An ARRL 160 log whose callsign is the station's own: one box at Save, nothing at the next Save or on the way back, the DX exchange after a restart with the contacts as they were, the same the other way round, and the Setup Wizard's result page. Until the restart the log takes what it took. |
 | `log-parks` | 524 | Parks of this log: the two buttons, a narrow and turned grid, what was typed, Cancel and Escape, a park of another state, the matches, every park removed. |
 | `dx-party-dx`, `dx-party-dx-florida` | 481 | We are the DX station, in the Texas and in the Florida QSO Party: the default exchanges, the word in the list of commands, what is keyed for DL and KP4 (from tr4w.log). The callsign is changed in Preferences > Station (issue 556). |
-| `dx-party-dx-arizona`, `-salmon`, `-newengland` | 555 | The same station: the log opens, and the CQ and S&P exchanges hold `{MY_DXCC_PREFIX}`, in New England `DX`. New England FAILS: a false warning about MY STATE at startup. |
+| `dx-party-dx-arizona`, `-salmon`, `-newengland` | 555 | The same station: the log opens, and the CQ and S&P exchanges hold `{MY_DXCC_PREFIX}`, in New England `DX`. Nothing is said about MY STATE (issue 559), and in New England NY4I without one is still warned. |
+| `party-exchange` | 557 | Eight new QSO party logs: the default CQ exchange, one contact, what was keyed, and that the log holds what we sent. |
+| `keyer-sidetone` | 560 | A WinKeyer with no sidetone chosen, in Preferences and in the wizard; 666 and 4000 where chosen. The keyers' ports do not exist; only the last step, the wizard's result page, makes TR4W try one. |
+| `park-spot-map` | 500 | The same as `park-spot` on the band map, over another park the log knows, with no park, and in CQ WW. |
+| `park-owner` | 512 | A station park as 5.1.25 saved it: Winter Field Day exports none of it; a POTA log's park changed for the next contacts; a POTA log as 5.1.25 left it. |
 | `sp-enter-texas`, `sp-enter-arizona` | 558 | Search and pounce from outside the state: a contact; in Texas also a refused exchange that stays as typed and is corrected, a county line with one row for each county, and the next station. After each TR4W still answers, and what it keyed is read from tr4w.log. |
-| `dx-party-texas`, `-california`, `-virginia` | 481 | We are in the state and work a German station: what is taken, what is refused. The last step, what the log holds as sent, FAILS in Texas and Virginia. |
+| `dx-party-texas`, `-california`, `-virginia` | 481 | We are in the state and work a German station: what is taken, what is refused. The last step: the log holds as sent what we sent (issue 557). |
 | `initial-exchange` | 391 | INITIAL EXCHANGE SOURCE: the row, its list and tooltip, the DX prefix with CONTEST DEFAULT and NONE, NAME at once and after opening again, CUSTOM. |
 | `save-bandmap` | 528 | A band map color typed, saved, and only then on the map, twice, with no spot coming in. |
 
-`park-setup`, `park-values` and `log-parks` need `C:\TR4W-Test\readiness\pota_parks.csv` on the guest, as `parks-*` do. Text without a window (the Station default column, the notes of New Contest) is read by OCR; colors are counted in pixels.
+`park-setup`, `park-values`, `park-owner` and `log-parks` need `C:\TR4W-Test\readiness\pota_parks.csv` on the guest, as `parks-*` do. Text without a window (the Station default column, the notes of New Contest) is read by OCR; colors are counted in pixels.
 
 The `enter-k4-*` cases drive the K4 that `--k4-settings` names. With `fixtures/tr4w-k4sim.json` that is the simulated K4, started by the case itself, and its frames are in `k4sim-frames.jsonl`; the address comes from the run's settings and nowhere else.
 
