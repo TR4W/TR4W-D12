@@ -769,6 +769,7 @@ var
    party: TContestBase;
    engine: TQSOPartyEngine;
    rx: ContestExchange;
+   exported: string;
    parties: integer;
 
    function Tag(const aName, aValue: string): string;
@@ -820,6 +821,23 @@ begin
          rx.QTHString := 'G';
          rx.ExchString := '599 G';
          CheckExport('typed');
+
+         (* A US STATE GIVEN ONLY IN SRX_STRING IS EXPORTED. It counted in the log
+            and the record went out with no STATE. Florida stands for them. *)
+         if ContestId(h) = 'FLORIDA QSO PARTY' then
+            begin
+            rx.Clear;
+            rx.ceContest := h;
+            CheckTrue(ParseADIFRecord(Tag('CALL', 'W1AW/4') + Tag('BAND', '20m') +
+                         Tag('MODE', 'CW') + Tag('QSO_DATE', '20261105') +
+                         Tag('TIME_ON', '120000') + Tag('RST_SENT', '599') +
+                         Tag('RST_RCVD', '599') + Tag('CONTEST_ID', party.ADIFContestId) +
+                         Tag('SRX_STRING', '599 GA') + '<EOR>', rx), 'Georgia: parsed');
+            exported := UpperCase(EmitADIFContact(rx, NotCapturedMyFacts, '',
+                                     @EmitContestSpecificTailForExport, ActiveContest(h)));
+            CheckTrue(Pos('<STATE:2>GA', exported) > 0, 'Georgia out of SRX_STRING: ' + exported);
+            CheckTrue(Pos('<DXCC:3>291', exported) > 0, 'with its country');
+            end;
       finally
          engine.Free;
       end;

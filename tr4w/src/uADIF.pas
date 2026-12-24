@@ -3089,7 +3089,14 @@ begin
    // section -> state) is emitted by the PostUnit tail emitter.  See
    // Issue #1050.
    stateForQP := rules.ADIFWorkedStationState(rec);
-   if (stateForQP <> '') and (rec.QTHString <> '') then
+   (* An imported contact may have its place in DomesticQTH alone: the file gave
+      it in SRX_STRING only (issue 562). A grid there says nothing new -- of four
+      characters and more: 'GA' is a grid field too. *)
+   if (stateForQP <> '') and
+      ((rec.QTHString <> '') or
+       ((rec.DomesticQTH <> '') and
+        not ((Length(rec.DomesticQTH) >= 4) and
+             IsADIFGridSquare(string(rec.DomesticQTH))))) then
       begin
       Result := Result + EmitADIFField('STATE', stateForQP);
       (* STATE means nothing without the DXCC it is a subdivision of (issue 14). *)

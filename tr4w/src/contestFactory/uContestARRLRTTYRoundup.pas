@@ -191,6 +191,7 @@ uses
    uCabrilloExchange,
    uADIFExchange,
    SysUtils, uContestRegistry, uContestFixedPoints,
+   utils_text,          (* ValChecked *)
    (* SNewContestBox* -- the box names what is sent (issue 167). *)
    uAppStrings,
    uTR4WStrings,
@@ -222,33 +223,60 @@ begin
    aQso.QSOPoints := FixedModePoints(aQso.Mode, 1, 1, 1);
 end;
 
+(* AN IMPORTED CONTACT IS STORED AS THE TYPED ONE IS (issue 562): 599 CT is the
+   exchange, CT the QTH and its multiplier; 599 45 the exchange and 45 the
+   serial. The report and the state together were put in the QTH, and the state
+   was never looked up, so no imported state or province counted. *)
 procedure TContestARRLRTTYRoundup.ApplyADIFImport(const aTemps: TADIFRecordTemps;
                                                   const aSession: TADIFImportSession;
                                                   var aExch: ContestExchange);
 var
-   state: string;
+   place: string;
+   received: string;
+   serial: Longint;
+   code: integer;
 begin
+   received := Trim(string(aExch.ExchString));
    if (aExch.QTH.CountryID = 'K') or (aExch.QTH.CountryID = 'VE') then
       begin
-      (* The state or province field, else what was received (issue 562): a file
-         need not name the state twice. *)
-      state := Trim(aTemps.State);
-      if state = '' then
+      (* The state or province field, else what was received: a file need not
+         name the state twice. *)
+      place := UpperCase(Trim(aTemps.State));
+      if place = '' then
          begin
-         state := Trim(aTemps.VE_Prov);
+         place := UpperCase(Trim(aTemps.VE_Prov));
          end;
-      if state = '' then
+      if place <> '' then
          begin
-         state := NonNumericWords(aTemps.SRX_String);
+         ImportDomesticQTH(aSession, place, aExch);
+         end
+      else
+         begin
+         place := UpperCase(NonNumericWords(aTemps.SRX_String));
+         ImportDerivedDomesticQTH(aSession, place, aExch);
          end;
-      aExch.QTHString := ShortString(Trim(IntToStr(aExch.RSTReceived) + ' ' + state));
+      aExch.QTHString := ShortString(place);
+      received := place;
       end
    else
       begin
-      aExch.QTHString := IntToStr(aExch.RSTReceived) + ' ' +
-                         IntToStr(aExch.NumberReceived);
+      aExch.QTHString := '';
+      (* No SRX field: the number out of SRX_STRING. *)
+      if (aExch.NumberReceived < 0) or
+         (aExch.NumberReceived = $FFFF) then
+         begin
+         ValChecked(received, serial, code);
+         if (code = 0) and (serial >= 0) and (serial < $FFFF) then
+            begin
+            aExch.NumberReceived := serial;
+            end;
+         end
+      else
+         begin
+         received := IntToStr(aExch.NumberReceived);
+         end;
       end;
-   aExch.ExchString := aExch.QTHString;
+   aExch.ExchString := ShortString(Trim(IntToStr(aExch.RSTReceived) + ' ' + received));
 end;
 
 (* THE NEW CONTEST DIALOG'S CATEGORY-MODE -- see

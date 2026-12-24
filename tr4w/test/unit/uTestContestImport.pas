@@ -423,14 +423,15 @@ begin
    x.QTH.CountryID := 'K';
    x.RSTReceived := 599;
    Interpret(ARRL_RTTY_ROUNDUP, t, x);
-   CheckEquals('599 FL', string(x.QTHString), 'US: the report and the state');
+   CheckEquals('FL', string(x.QTHString), 'US: the state is the QTH, as typed');
+   CheckEquals('FL', string(x.DomesticQTH), 'and the domestic QTH, which counts');
    CheckEquals('599 FL', string(x.ExchString), 'US: the exchange string');
 
    x := NewExch(ARRL_RTTY_ROUNDUP);
    x.QTH.CountryID := 'VE';
    x.RSTReceived := 599;
    Interpret(ARRL_RTTY_ROUNDUP, t, x);
-   CheckEquals('599 FL', string(x.QTHString), 'Canada: the same');
+   CheckEquals('599 FL', string(x.ExchString), 'Canada: the same');
 
    (* NO STATE FIELD (issue 562): the exchange itself has it. *)
    t := NoTemps;
@@ -440,6 +441,8 @@ begin
    x.RSTReceived := 599;
    Interpret(ARRL_RTTY_ROUNDUP, t, x);
    CheckEquals('599 CT', string(x.ExchString), 'US: the state out of SRX_STRING');
+   CheckEquals('CT', string(x.QTHString), 'its QTH');
+   CheckEquals('CT', string(x.DomesticQTH), 'and it counts');
    t.SRX_String := 'ON';
    t.VE_Prov := '';
    x := NewExch(ARRL_RTTY_ROUNDUP);
@@ -467,8 +470,24 @@ begin
    x.RSTReceived := 599;
    x.NumberReceived := 45;
    Interpret(ARRL_RTTY_ROUNDUP, t, x);
-   CheckEquals('599 45', string(x.QTHString), 'DX: the report and the serial');
+   CheckEquals('', string(x.QTHString), 'DX: a serial number is no QTH');
+   CheckEquals('', string(x.DomesticQTH), 'nor a domestic one');
    CheckEquals('599 45', string(x.ExchString), 'DX: the exchange string');
+
+   x := NewExch(ARRL_RTTY_ROUNDUP);
+   x.QTH.CountryID := 'DL';
+   x.RSTReceived := 599;
+   x.NumberReceived := -1;
+   x.ExchString := '46';
+   Interpret(ARRL_RTTY_ROUNDUP, NoTemps, x);
+   CheckEquals('599 46', string(x.ExchString), 'DX: the serial out of SRX_STRING');
+   CheckEquals(46, x.NumberReceived, 'is the number received');
+   x := NewExch(ARRL_RTTY_ROUNDUP);
+   x.QTH.CountryID := 'DL';
+   x.RSTReceived := 599;
+   x.NumberReceived := -1;
+   Interpret(ARRL_RTTY_ROUNDUP, NoTemps, x);
+   CheckEquals('599', string(x.ExchString), 'DX: nothing said, and no -1');
 end;
 
 procedure TContestImportTests.Test_CWOpsAge;
