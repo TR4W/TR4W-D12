@@ -451,3 +451,59 @@ What the first run corrected in the scripts, none of it a finding in the program
 
 NOT CHECKED by any case: the red and yellow of the main window's TX box with two radios keyed, the TX box of the radio
 windows, the tooltips of the main window's boxes, and the In Band Lockout notice.
+
+## The fixes seen, and five more bench items, 2026-12-24, second part
+
+Exe SHA-256 `68063e55fc8c1148e07678f67cae1128257fc786fa609a84e48bca6aa2b211ee`, built from main `36ee515ed`.
+Suite `20261224T130147-c2bd3f`. No radio, keyer, sound or outside service was used.
+
+| Cases | Issue | Result |
+| --- | --- | --- |
+| ss-refused, field-day | 509, 553 | PASS: no false warning for Sweepstakes or Field Day |
+| field-day | 554 | PASS: the second start names no unknown setting |
+| keyer-editor | 550 | PASS: nothing over the edge of the group; the top row stands clear of the group's caption (read from the picture) |
+| open-log-160 | 535 | FAIL: finding 2. Every message comes as the item says, both ways round, and the restart is right |
+| log-parks | 524 | PASS: all items but Linux and macOS. "New Contest as before" is parks-list, -create, -state, -prefill and park-setup |
+| dx-party-dx | 481 | FAIL: finding 1, TR4W crashes |
+| dx-party-dx-florida | 481 | FAIL in Preferences: finding 3. The exchanges, the list of commands, DL and KP4 keyed, the message untouched: right |
+| dx-party-california | 481 | PASS |
+| dx-party-texas, dx-party-virginia | 481 | Every item of issue 481 PASS; FAIL on finding 4, which is beside it |
+| initial-exchange | 391 | PASS, steps 1 to 5 |
+| save-bandmap | 528 | PASS |
+| save-apply, save-refused, save-country, save-listeners, park-*, messages, edit-qso | | PASS again, their shared scripts having changed |
+
+Found in the program:
+
+1. TR4W CRASHES when a DX station makes a Texas QSO Party log: a callsign outside the USA and Canada, MY STATE DX, OK. The log
+   says `unhandled EAbstractError ... Abstract method called` in `TContestTexasQP.WriteDefaultExchangeMessages`, called from
+   `uOpenLogExchange.MessagesText`. `TExchangeSetNoted` there has no `WriteRSTLocation`, which issue 481 added to the class it
+   descends from. By the source the same call is made for a DX station in Arizona and in the Washington Salmon Run, and for one
+   in the New England QSO Party with no state; those three were not run.
+2. The open log does not keep its exchange. After the callsign is changed from a W/VE one to a DX one, the box says that the
+   ARRL 160 log "still uses its original exchange", and `599 DL` from a German station, taken before, is refused at once. The
+   other way round it is refused before and taken after. The contest asks for the station as it is now
+   each time (`uContestFactory`, `SetStation(CurrentStation)`), on purpose by its comment; the box promises more than that.
+3. Preferences > Station cannot be saved with a QSO party log open that has MY STATE DX, which New Contest asks for: "Station
+   settings not saved. State/Province: Two letters must be a US state ...", for a box nobody touched, and the new callsign is not saved.
+4. In the Texas and the Virginia QSO Party, worked from inside the state, the log holds as sent what was received
+   (`exchange_sent` is `599 F` where the main window says `5NN ANDE`). The CQ exchange message is empty in both, and what was
+   sent is rebuilt from it (`CanonicalFromCQTemplate`). By the messages no exchange is keyed there; that was not tried.
+   California is right (`1 ALAM`).
+
+Seen beside the steps:
+
+- `599 F` from DL/W1AW is stored as `F`, and the log grid's DX column shows DL, the country of the callsign.
+- California and Virginia store DL as the place for `DX`, for the prefix and for the number alone.
+- Reading the list of INITIAL EXCHANGE SOURCE chooses each row and then the first again; Cancel then asks to save.
+
+NOT COVERED:
+
+- Issue 535: the callsign box. A log made by New Contest states its callsign, and one that does keeps it whatever the station
+  becomes. For the item that row was taken out of the closed log by hand.
+- Issue 535: what is sent. It is `5NN WCF` for both callsigns, the section being this log's own, so the log does not show
+  whether it stays. That the DX exchange is in use after the restart is read from what is taken.
+- Issue 481: nobody heard anything. What is keyed is read from `tr4w.log`. KP4 was put into the closed settings file, because of
+  finding 3.
+- Issue 391: the shipped TRMASTER.DTA has a name and no QTH for the call used, so CUSTOM with `NAME QTH` showed the name alone.
+  That CUSTOM was in force is in `tr4w.log`.
+- Issue 516 at 150% scaling was not tried: nobody can sign the test user in again from here if the scaling did not go back.

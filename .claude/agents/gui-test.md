@@ -141,6 +141,18 @@ Table, evidence and findings: `docs/GUI_BENCH_RESULTS.md`, that date. What it ta
 - **After `child.set_focus()` the main window may not be the foreground window to Windows**, and `capture(focus=False)`
   refuses. Where the cursor's place matters, save the whole screen instead.
 
+Second part, exe 68063e55: `open-log-160`, `log-parks`, `dx-party-*`, `initial-exchange`, `save-bandmap`, `field-day`.
+
+- **A log made by New Contest states MY CALL**, and a log that states it keeps it: to see what the STATION'S callsign does
+  to an open log, that row has to go from the closed log first (`bench_open_log.forget_call`).
+- **`PrefsRun.offer(call, exchange)`** types over what TR4W filled in, presses Enter and returns the new row or what the
+  main window said. The same call on another band is no dupe.
+- **A crash used to block every later case**: ProcDump's exit code is not 0 after a good dump, so the runner left the crashed
+  TR4W running. The dump file decides now, and a crash is a FAIL that names the exception, not an ERROR.
+- **No case may be judged by "the box said so" alone.** Issue 535's box came exactly as asked while the thing it promised
+  was not true; typing one exchange showed it.
+- What a contest sends can be read without a radio: log level llTrace, "Adding (...) to CW Buffer" (`bench_enter.ADDED`).
+
 ## Reporting
 
 Hand back: which cases ran, exe SHA256, exit codes, per case pass/fail with the assertion that failed,
