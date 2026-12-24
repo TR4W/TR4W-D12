@@ -155,7 +155,9 @@ Second part, exe 68063e55: `open-log-160`, `log-parks`, `dx-party-*`, `initial-e
 
 Third part, exe a8bc3c53: `dx-party-dx-*` and `sp-enter-texas`. **After an Enter that logs, ask whether TR4W still answers**
 (`PrefsRun.expect_answering`): a hung TR4W still shows its last picture, its log holds what was keyed, and a step may pass on
-that. It stops a TR4W that does not answer, so that the next step can start it again.
+that. It stops a TR4W that does not answer, so that the next step can start it again. Fixed in exe 41cd6b36 (issue 558);
+both cases pass and are in the default run. `capture` waits for a window that stands still, and the clocks right after a
+contact may not let it: take the whole screen there.
 
 ## Reporting
 
