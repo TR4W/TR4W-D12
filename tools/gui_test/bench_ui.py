@@ -64,6 +64,10 @@ def run(root, run_name, phase):
       # Creates eight QSO party logs, one after the other (bench_party_exchange.py; issue 557).
       from bench_party_exchange import run as run_party_exchange
       return run_party_exchange(root, run_name, output, journal, phase)
+   if phase in ("bench-adif-florida", "bench-adif-rttyru"):
+      # Creates its own logs (bench_adif_dx.py; issue 562).
+      from bench_adif_dx import run as run_adif_dx
+      return run_adif_dx(root, run_name, output, journal, phase)
    if phase == "bench-park-owner":
       # Creates its own logs (bench_park_owner.py; issue 512).
       from bench_park_owner import run as run_park_owner

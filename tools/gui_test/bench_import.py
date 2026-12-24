@@ -2,6 +2,7 @@
 
 import json
 import time
+from pywinauto.findwindows import ElementNotFoundError
 from pywinauto.timings import wait_until
 
 from adif_fixtures import write_contacts
@@ -22,7 +23,7 @@ def import_file(app, main, path, database, output, journal, bad=False, own_answe
       if notice.exists(timeout=0):
          try:
             text = notice_text(app, notice)
-         except LookupError:
+         except (LookupError, ElementNotFoundError):   # it closed meanwhile, as the file dialog does
             continue
          notices.append(text)
          if "Append imported QSOs to current log" in text:

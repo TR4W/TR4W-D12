@@ -598,3 +598,53 @@ NOT COVERED:
 - Issue 512: a log written by 5.1.25 itself. The case marks the park row of a new log as the station's, as that version wrote it.
   A contact so old that it recorded no station was not tried.
 - Issue 500: a call history file; a POTA log has none. The park known beforehand came from an earlier contact in the same log.
+
+## Issue 562: ADIF in and out through the File menu, 2026-12-24, sixth part
+
+Exe SHA-256 `c6f9c7bd8aa847e478474c13e70b14d4471788c9a0b932193a20a5e8e8ccd56d`, a copy; its source revision is not known.
+Station NY4I. Suite `20261224T222515-ea9173`; the typed Roundup contact is from `20261224T222153-4cedfa`, `import` from
+`20261224T221611-2450d5`.
+
+| Case | Result |
+| --- | --- |
+| adif-florida (new) | FAIL in one point: an imported `599 GA` with no QTH field is exported with no STATE. The rest passes |
+| adif-rttyru (new) | FAIL: an imported state or province is no multiplier. The stored exchanges are right |
+| import | PASS |
+
+**Florida QSO Party, in state (PIN), 20 m CW.** W1AW/5 and G3ABC/M were typed, the rest imported.
+
+| Contact | Domestic multiplier in the log | STATE, CNTY, APP_TR4W_NONCOMPLIANT_STATE or _CNTY exported |
+| --- | --- | --- |
+| G3ABC, QTH G and SRX_STRING `599 G` | none | none |
+| G3ABC/P, SRX_STRING `599 G` | none | none |
+| G3ABC/M, `599 G` typed | none | none |
+| DL1ABC, SRX_STRING `599 DL` | none | none |
+| W1AW/4, SRX_STRING `599 GA` | Ga, counted | **none; STATE GA expected** |
+| W1AW/5, `599 GA` typed | Ga (counted already) | STATE GA |
+
+After the import: 4 contacts, 1 domestic and 2 DX multipliers, 24 points; with the typed ones 36. The exported file, imported into a
+second new log, gives the same contacts, multipliers and points, and that log exports the same six records. One difference inside
+the log: the exchange received is `599 GA` when typed and `GA` when imported (the import takes the report off).
+
+**DEFECT 1.** `EmitADIFContact` (`uADIF.pas`) writes STATE only `if (stateForQP <> '') and (rec.QTHString <> '')`. The import of an
+SRX_STRING alone fills in the domestic QTH and leaves QTHString empty (`rcvd_qth` NULL in the log). DXCC goes missing with it.
+
+**ARRL RTTY Roundup, 20 m RTTY.**
+
+| Contact | Exchange stored | Domestic multiplier | SRX_STRING, QTH exported |
+| --- | --- | --- | --- |
+| W1AW, STATE CT | `599 CT` | **none** | `599 CT`, **`599 CT`** |
+| W1AW/1, SRX_STRING `599 CT` | `599 CT` | **none** | `599 CT`, **`599 CT`** |
+| VE3ABC, VE_PROV ON | `599 ON` | **none** | `599 ON`, **`599 ON`** |
+| VE3ABC/P, SRX_STRING `599 ON` | `599 ON` | **none** | `599 ON`, **`599 ON`** |
+| DL1ABC, SRX 45 | `599 45` | none (DX: DL) | `599 45`, `599 45` |
+| W1AW/5, `599 GA` typed | `599 GA` | Ga, counted | `599 GA`, `GA` |
+
+**DEFECT 2.** After the import the totals show no Dom Mults and 1 DX Mult: 5 points, where CT, ON and DL make 15. The QTH column is
+empty. `TContestARRLRTTYRoundup.ApplyADIFImport` puts report and state into QTHString and never looks the state up, so
+`domestic_qth` and `domestic_mult` stay empty. The report is also in the QTH field of the exported file. There is no -1 anywhere.
+
+Observed: the Roundup exports no STATE for any contact, the typed one too. `uADIF.pas` says that only the QSO parties answer that.
+
+NOT COVERED: whether an earlier version had these two defects; a Florida county in an SRX_STRING alone, which goes through the same
+test of QTHString; importing the Roundup's own export again.
