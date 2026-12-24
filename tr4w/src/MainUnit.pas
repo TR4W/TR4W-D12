@@ -12391,13 +12391,15 @@ begin
     the contests that had no class to do it (M5a), and was deleted when the
     last of them, POTA, gained one (2026-10-13). *)
   ApplyADIFCommonImport(temps, session, exch);
-  ApplyADIFContestImport(temps, session, exch);
   // State-QP rover (KG1S/MON): strip suffix for country lookup so /M
   // doesn't get misread as a GB prefix indicator.  Done here (rather
   // than inside uADIF) because the strip uses MainUnit-scope state
   // (DomQTHTable). Whether the contest has rover counties is its own
   // answer, asked of the contest this record already fetched (M11 S7).
+  // BEFORE the contest reads the record: what a location means depends on
+  // the country of the call ('G' from a G3 is not Georgia).
   LocateCallStrippingRoverCounty(importContest, exch.Callsign, exch.QTH);
+  ApplyADIFContestImport(temps, session, exch);
 end; // of ReadADIFRecord
 (*----------------------------------------------------------------------------*)
 

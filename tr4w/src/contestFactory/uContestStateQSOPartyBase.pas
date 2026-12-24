@@ -634,6 +634,14 @@ type
       function FormatADIFReceivedExchange(const aQso: ContestExchange;
                                           aExchangeCarriesRST: boolean): string; override;
 
+      (* A DX STATION'S OWN PREFIX IS NO STATE. 'G' is England from a G3 call and
+         Georgia in the state files, so an imported English contact had Georgia
+         for its multiplier (the contest matrix, 2026-12-24). Typed entry never
+         looks a DX call up there. The caller has located the call. *)
+      procedure ApplyADIFImport(const aTemps: TADIFRecordTemps;
+                                const aSession: TADIFImportSession;
+                                var aExch: ContestExchange); override;
+
       property DXExchangeRule: TDXExchangeRule read GetDXExchangeRule;
 
       (* THE DOMESTIC FILE -- see TContestBase.UsesDomesticFile (M11 S6). *)
@@ -1028,6 +1036,30 @@ begin
    else
       begin
       Result := inherited FormatADIFReceivedExchange(aQso, aExchangeCarriesRST);
+      end;
+end;
+
+procedure TContestStateQSOPartyBase.ApplyADIFImport(const aTemps: TADIFRecordTemps;
+   const aSession: TADIFImportSession; var aExch: ContestExchange);
+var
+   prefix: string;
+   location: string;
+begin
+   inherited ApplyADIFImport(aTemps, aSession, aExch);
+   prefix := DXStationPrefix(string(aExch.Callsign), aExch.QTH.CountryID);
+   if prefix = '' then
+      begin
+      Exit;
+      end;
+   location := UpperCase(Trim(string(aExch.QTHString)));
+   if location = '' then
+      begin
+      location := TypedLocationWord(string(aExch.ExchString));
+      end;
+   if location = prefix then
+      begin
+      aExch.DomesticQTH := '';
+      aExch.DomMultQTH := '';
       end;
 end;
 

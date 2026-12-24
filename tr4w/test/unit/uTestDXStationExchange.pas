@@ -54,6 +54,7 @@ type
       procedure Test_VirginiaInStateTakesDXOrNothing;
       procedure Test_ADXEntrantsMessagesSendThePrefix;
       procedure Test_EveryPartyHasADefaultExchange;
+      procedure Test_AnImportedPrefixIsNoState;
       procedure Test_TheMacroKeysTheOwnPrefix;
       procedure Test_MinnesotaLocationIsDX;
       procedure Test_VirginiaDXEntrantSendsDX;
@@ -696,6 +697,62 @@ begin
    CheckEquals('state or number', MessageOf('NEWEQP', EntrantIn('K', 'KS')), 'New England: a US entrant');
 end;
 
+(* 'G' IS ENGLAND FROM A G3 CALL AND GEORGIA IN THE STATE FILES. An imported
+  English contact was given Georgia as its multiplier. *)
+procedure TDXStationExchangeTests.Test_AnImportedPrefixIsNoState;
+var
+   engine: TQSOPartyEngine;
+   h: TContestHandle;
+   party: TContestBase;
+   p: integer;
+   id: string;
+
+   function Tag(const aName, aValue: string): string;
+   begin
+      Result := '<' + aName + ':' + IntToStr(Length(aValue)) + '>' + aValue + ' ';
+   end;
+
+   (* The multiplier the import gives, upper case. *)
+   function MultOf(const aCall, aTags: string): string;
+   var
+      rx: ContestExchange;
+   begin
+      rx.Clear;
+      rx.ceContest := h;
+      CheckTrue(ParseADIFRecord(Tag('CALL', aCall) + Tag('BAND', '20m') +
+                   Tag('MODE', 'CW') + Tag('QSO_DATE', '20261105') +
+                   Tag('TIME_ON', '120000') + Tag('RST_SENT', '599') +
+                   Tag('RST_RCVD', '599') + Tag('CONTEST_ID', party.ADIFContestId) +
+                   aTags + '<EOR>', rx), id + ': parsed');
+      Result := UpperCase(string(rx.DomMultQTH));
+      if Result = '' then
+         begin
+         CheckEquals('', string(rx.DomesticQTH), id + ': nor a domestic QTH');
+         end;
+   end;
+
+begin
+   BeginTest('Test_AnImportedPrefixIsNoState');
+   for p := Low(PREFIX_PARTIES) to High(PREFIX_PARTIES) do
+      begin
+      id := PREFIX_PARTIES[p];
+      h := PartyHandle(id);
+      engine := TQSOPartyEngine.Create(h);
+      try
+         engine.Activate(True);
+         party := ContestIdentity(h);
+         CheckEquals('', MultOf('G3ABC', Tag('SRX_STRING', '599 G')), id + ': G from England');
+         CheckEquals('', MultOf('G3ABC', Tag('QTH', 'G') + Tag('SRX_STRING', '599 G')),
+                     id + ': and in the QTH field');
+         CheckEquals('GA', MultOf('W1AW/4', Tag('SRX_STRING', '599 GA')), id + ': GA from a US call');
+         CheckEquals('GA', MultOf('KP4AA', Tag('SRX_STRING', '599 GA')),
+                     id + ': a Puerto Rico call in Georgia sends GA');
+      finally
+         engine.Free;
+      end;
+      end;
+end;
+
 (* ISSUE 557. A party with no default exchange keyed nothing, and its log kept
   the received exchange as the sent one: Texas in state; Idaho, Pennsylvania and
   Virginia everywhere. EVERY STATE QSO PARTY, inside its state, outside it and
@@ -907,6 +964,7 @@ begin
    Test_VirginiaInStateTakesDXOrNothing;
    Test_ADXEntrantsMessagesSendThePrefix;
    Test_EveryPartyHasADefaultExchange;
+   Test_AnImportedPrefixIsNoState;
    Test_TheMacroKeysTheOwnPrefix;
    Test_MinnesotaLocationIsDX;
    Test_VirginiaDXEntrantSendsDX;
