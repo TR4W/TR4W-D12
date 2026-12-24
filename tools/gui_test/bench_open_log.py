@@ -129,6 +129,11 @@ def log_steps(run):
          seen = run.offer(call, "599 DL")
          expect(bool(seen["logged"]) != dx_side, "TR4W says that the log keeps its exchange, but 599 DL from " + call
             + (" is taken now" if dx_side else " is refused now") + ": " + repr(seen))
+         if dx_side:
+            return seen
+         # The contact records the station as it is, by design.
+         ours = [seen["logged"].get(name) for name in ("my_call", "my_country")]
+         expect(ours == [ELSEWHERE, "DL"], "The contact records our station as " + repr(ours))
          return seen
       return action
 

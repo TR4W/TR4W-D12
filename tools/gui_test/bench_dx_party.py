@@ -113,6 +113,13 @@ def dx_steps(run, contest, exchange_held, county):
       expect(not wrong, "The exchanges are " + repr(wrong))
       return seen
 
+   def home_still_warns():
+      """The same party as NY4I, outside it and with no state (issue 559)."""
+      run.start_another()
+      run.create_log(contest, "NY4I", prepare=state, may_warn=True)
+      expect("MY STATE is empty" in run.readiness, "Nothing is said about MY STATE: " + repr(run.readiness))
+      return run.readiness
+
    def macro_in_the_list():
       messages, listing = open_bank(run.app, run.main, run.journal, "o")
       editor, field = open_message(run.app, listing, "QUICK QSL CW MESSAGE", run.journal)
@@ -191,6 +198,8 @@ def dx_steps(run, contest, exchange_held, county):
    if run.step("start", start):
       run.step("nothing-missing", nothing_missing)
       run.step("default-exchanges", lambda: exchanges("exchanges-dl"))
+      if exchange_held != EXCHANGE:
+         run.step("home-still-warns", home_still_warns)
       if county is None:
          return
       run.step("macro-in-the-list", macro_in_the_list)

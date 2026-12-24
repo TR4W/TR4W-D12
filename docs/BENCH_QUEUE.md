@@ -2,7 +2,7 @@
 
 ## Added 2026-12-24 -- THE WINKEYER'S OWN SIDETONE (issue 560; cw-keying). NEVER RUN ON A KEYER
 
-- [ ] **A keyer with no sidetone chosen.** WinKeyer 3. In Preferences add a new keyer on its port: the Sidetone box is empty, not 4000. Save, use it, and wait about four seconds (once per start of TR4W). `tr4w.log` says `the keyer's own sidetone is NNN Hz (288 bytes of its memory)`. Open the keyer's settings: the box shows that value. Is it the one the keyer is set to? CW, pot and paddle work as before.
+- [ ] **A keyer with no sidetone chosen.** WinKeyer 3. In Preferences add a new keyer on its port: the Sidetone box is empty, not 4000. Save, use it, and wait about four seconds (once per start of TR4W). `tr4w.log` says `the keyer's own sidetone is NNN Hz (288 bytes of its memory)`. Open the keyer's settings: the box shows that value. Is it the one the keyer is set to? CW, pot and paddle work as before. -- GUI suite, Windows VM at 96 DPI, 2026-12-24, exe a3468606: the box is empty for a new keyer, in Preferences and in the Setup Wizard, stays empty through a save and is stored as none, and the wizard's result page says `sidetone -`; 666 chosen is kept; a keyer with 4000 shows 4000. No keyer was there: its own sidetone was not read.
 - [ ] **Choose another and save**: that one is heard, and it is still there after a restart. TR4W does not read the keyer's memory again.
 - [ ] **A WinKeyer 2**, if there is one: opens as before, 800 Hz when none is chosen.
 
@@ -12,7 +12,7 @@
 
 ## Added 2026-12-24 -- A DEFAULT EXCHANGE IN EVERY QSO PARTY (issue 557; contest-factory)
 
-- [ ] **On the air or side tone**, a new log each: Texas in state keys `5NN ANDE`; Virginia and Pennsylvania the serial number and the county, or the state (Pennsylvania: the section); Idaho `5NN` and the county or state; Arizona in state now has the report too. An existing log keeps the messages stored in it.
+- [ ] **On the air or side tone**, a new log each: Texas in state keys `5NN ANDE`; Virginia and Pennsylvania the serial number and the county, or the state (Pennsylvania: the section); Idaho `5NN` and the county or state; Arizona in state now has the report too. An existing log keeps the messages stored in it. -- GUI suite, Windows VM at 96 DPI, 2026-12-24, exe a3468606: the eight logs named here have the message, keep what was sent in the contact, and `tr4w.log` says it was keyed (the serial number as 001). Nobody heard it.
 
 ## Added 2026-12-24 -- EACH RADIO KEYED BY ITS OWN CW OUTPUT; WINKEYER KEY PORTS (issue 550; cw-keying)
 
@@ -101,7 +101,7 @@ Photographed on a virtual display with a dark theme written for it. Not seen on 
 
 ## Added 2026-12-23 -- THE OPEN LOG KEEPS ITS EXCHANGE (issue 535; settings-config)
 
-- [ ] **ARRL 160 log open, MY COUNTRY clear and a US callsign that is the station's own** (not one New Contest stated for this log). In Preferences > Station change the callsign to a DX one and Save: ONE box names Callsign, says the log keeps its exchange, and says to close TR4W and start it again. Save again: nothing. Put the callsign back and Save: nothing. Change it to the DX one, restart on the log: the DX exchange is in use and the contacts already logged are as they were. The Setup Wizard's result page says the same after the same change. -- GUI suite, Windows VM at 96 DPI, 2026-12-24, exe 68063e55: the boxes, the silence on a second Save and on going back, the restart both ways and the wizard are as said. NOT RIGHT then: the log did not keep its exchange for what it TAKES (`599 DL` from a German station was refused straight after the change). NY4I, 2026-12-24: it must. Fixed that day; to be run again.
+- [x] **ARRL 160 log open, MY COUNTRY clear and a US callsign that is the station's own** (not one New Contest stated for this log). In Preferences > Station change the callsign to a DX one and Save: ONE box names Callsign, says the log keeps its exchange, and says to close TR4W and start it again. Save again: nothing. Put the callsign back and Save: nothing. Change it to the DX one, restart on the log: the DX exchange is in use and the contacts already logged are as they were. The Setup Wizard's result page says the same after the same change. -- GUI suite, Windows VM at 96 DPI, 2026-12-24, exe 68063e55: the boxes, the silence on a second Save and on going back, the restart both ways and the wizard are as said. NOT RIGHT then: the log did not keep its exchange for what it TAKES (`599 DL` from a German station was refused straight after the change). NY4I, 2026-12-24: it must. Fixed that day; to be run again. -- GUI suite, Windows VM at 96 DPI, 2026-12-24, exe a3468606: right in every part. `599 DL` is taken until the restart and, the other way round, refused until it; the contact after the change records the new station (DL).
 
 ## Added 2026-12-23 -- PARKS OF THIS LOG (issue 524; lcl-ui)
 
@@ -292,10 +292,10 @@ POTA's log grid gains three columns before Park: `RST S` (token `RSTS`), `RST R`
 
 ## Added 2026-12-22 -- POTA: A CLICKED SPOT FILLS THE EXCHANGE WITH ITS PARKS (issue 500; dx-cluster, contest-factory)
 
-- [ ] **POTA log, a spot whose comment names a park** (`US-3014 Garner State P`): double-click it in the band map: the call goes in and the exchange reads `US-3014`. The same from a double-click on the cluster console line. -- GUI suite, Windows VM at 96 DPI, 2026-12-24, exe b83bba59: seen on the cluster console line; the band map click runs the same routine and was not made.
+- [x] **POTA log, a spot whose comment names a park** (`US-3014 Garner State P`): double-click it in the band map: the call goes in and the exchange reads `US-3014`. The same from a double-click on the cluster console line. -- GUI suite, Windows VM at 96 DPI, 2026-12-24, exe b83bba59: seen on the cluster console line; the band map click runs the same routine and was not made. -- GUI suite, Windows VM at 96 DPI, 2026-12-24, exe a3468606: the band map click too.
 - [x] **An n-fer spot** (`US-0663 US-1234`): both, in that order. -- GUI suite, Windows VM at 96 DPI, 2026-12-24, exe b83bba59.
-- [ ] **A station call history knows at another park**: the spot's park is what the exchange shows.
-- [ ] **A spot with no park, and any other contest**: the exchange is as before. -- GUI suite, Windows VM at 96 DPI, 2026-12-24, exe b83bba59: a spot with no park is seen; another contest was not tried.
+- [ ] **A station call history knows at another park**: the spot's park is what the exchange shows. -- GUI suite, Windows VM at 96 DPI, 2026-12-24, exe a3468606: the spot's park wins over the park of an earlier contact in this log. No call history file was used: POTA declares no call history fields.
+- [x] **A spot with no park, and any other contest**: the exchange is as before. -- GUI suite, Windows VM at 96 DPI, 2026-12-24, exe b83bba59: a spot with no park is seen; another contest was not tried. -- GUI suite, Windows VM at 96 DPI, 2026-12-24, exe a3468606: CQ WW takes nothing from a comment that names a park.
 
 ## Added 2026-12-22 -- POTA: A PARK NOT IN THE STATE YOU ARE IN IS REFUSED (issue 502; contest-factory, lcl-ui)
 
@@ -350,11 +350,11 @@ A station in several parks was a row per park. It is one row, one QSO and one po
 Preferences > Station has no parks and no park check. A park counts only in a POTA log that states it. Unit-pinned (`uTestStationFactOverrides`, `uTestContestValues`, `uTestPrefsPages`); no window has been seen by eye.
 
 - [ ] **Look at Preferences > Station**: no park list; the red line is back under both columns, with the note and Main Callsign below it. Say whether it suits you.
-- [ ] **Winter Field Day (or any other contest) with parks saved by 5.1.25 or 5.1.26**: change MY STATE, Save: it saves. `tr4w.log` says once at the start that MY PARK is ignored; after a save and a restart it does not.
-- [ ] **A contact in that contest**: its ADIF has no `MY_SIG`, `MY_SIG_INFO` or `MY_POTA_REF`. Contacts logged BEFORE this version keep the park they recorded, and still export it.
-- [ ] **An open POTA log: Tools > This contest's values**. The Park row holds the log's parks, its Follow the station cell is empty, and its Source is "this contest" or "(none)". Type a park in another state: the cell is red and the line names the park and its state. Correct the State row or the park, OK. The next contact carries the new parks. Restart: they are still there. -- GUI suite, Windows VM at 96 DPI, 2026-12-24, exe b83bba59: a park in another state is refused and named, the corrected one is stored. A contact with the new parks and a restart were not tried.
+- [ ] **Winter Field Day (or any other contest) with parks saved by 5.1.25 or 5.1.26**: change MY STATE, Save: it saves. `tr4w.log` says once at the start that MY PARK is ignored; after a save and a restart it does not. -- GUI suite, Windows VM at 96 DPI, 2026-12-24, exe a3468606: the line about MY PARK comes at the start. The change of MY STATE, and the start after a save, were not tried.
+- [ ] **A contact in that contest**: its ADIF has no `MY_SIG`, `MY_SIG_INFO` or `MY_POTA_REF`. Contacts logged BEFORE this version keep the park they recorded, and still export it. -- GUI suite, Windows VM at 96 DPI, 2026-12-24, exe a3468606: a new Winter Field Day contact, exported from the menu, has none of the three. A contact logged there before this version was not tried.
+- [x] **An open POTA log: Tools > This contest's values**. The Park row holds the log's parks, its Follow the station cell is empty, and its Source is "this contest" or "(none)". Type a park in another state: the cell is red and the line names the park and its state. Correct the State row or the park, OK. The next contact carries the new parks. Restart: they are still there. -- GUI suite, Windows VM at 96 DPI, 2026-12-24, exe b83bba59: a park in another state is refused and named, the corrected one is stored. A contact with the new parks and a restart were not tried. -- GUI suite, Windows VM at 96 DPI, 2026-12-24, exe a3468606: the next contact has the new park, the one before keeps its own, and after a restart both are so and the park is still there.
 - [ ] **Clear the Park row, OK**: the question reads `Park: US-1234 -> (none)` and the log is a hunter's.
-- [ ] **A POTA log made before this version whose parks came only from Preferences**: it has no park now. State it in Tools > This contest's values.
+- [ ] **A POTA log made before this version whose parks came only from Preferences**: it has no park now. State it in Tools > This contest's values. -- GUI suite, Windows VM at 96 DPI, 2026-12-24, exe a3468606, on a log made to look so: it opens with no word on the screen, `tr4w.log` says that the station's park is ignored, the old contact keeps and exports its parks, a new one has none. Stating the park afterwards was not tried.
 
 ## Added 2026-12-21 -- PREFERENCES: THE SPECIAL CALLS LIST FOLLOWS A RIGHT-CLICK (lcl-ui)
 

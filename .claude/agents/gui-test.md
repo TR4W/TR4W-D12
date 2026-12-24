@@ -159,6 +159,12 @@ that. It stops a TR4W that does not answer, so that the next step can start it a
 both cases pass and are in the default run. `capture` waits for a window that stands still, and the clocks right after a
 contact may not let it: take the whole screen there.
 
+Fifth part, exe a3468606: `party-exchange`, `keyer-sidetone`, `park-spot-map`, `park-owner`. **`PrefsRun.start_another`** puts the
+run's log aside, so that one case can make several logs. **COM3 on the VM
+is listed by TR4W although the adapter is unplugged** (2026-12-24; it held a live WinKeyer before): ask Windows, not the list, whether
+a port is there. tr4w.log says `Created WinKeyer thread` for an ATTEMPT to open and `Created WK thread` only once it is open. In a POTA
+log Ctrl+Enter with a park already in the exchange logs the contact.
+
 ## Reporting
 
 Hand back: which cases ran, exe SHA256, exit codes, per case pass/fail with the assertion that failed,

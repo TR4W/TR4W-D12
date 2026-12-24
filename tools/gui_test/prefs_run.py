@@ -163,6 +163,17 @@ class PrefsRun(Job):
          time.sleep(0.2)
       raise AssertionError("The main window never showed " + repr(needle) + ": " + repr(list(self.texts().values())))
 
+   def start_another(self):
+      """TR4W closed and its log put aside in done, so that the run has none again."""
+      if self.app is not None:
+         self.close_if_running()
+      logs = logs_in(self.run)
+      for log in logs:
+         folder = self.run / "done" / str(len(list((self.run / "done").glob("*"))))
+         folder.mkdir(parents=True)
+         for part in log.parent.glob(log.name + "*"):
+            part.rename(folder / part.name)
+
    def sent_exchange(self):
       """What the main window says it sends: the text right above the call field."""
       call = entry_fields(self.main)[0].rectangle()
