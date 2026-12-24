@@ -131,6 +131,22 @@ CASES = {
    # Issue 550: the WinKeyer editor's rows, from Preferences and in the wizard
    # (bench_keyer_editor.py). Nothing is saved, no port is opened.
    "keyer-editor": "bench-keyer-editor",
+   # Issue 535: the open ARRL 160 log keeps its exchange (bench_open_log.py).
+   "open-log-160": "bench-openlog160",
+   # Issues 553 and 554: a new Field Day log warns of nothing, and a second start knows its keys.
+   "field-day": "bench-fieldday",
+   # Issue 481: what a DX station sends in a QSO party (bench_dx_party.py).
+   "dx-party-dx": "bench-dxparty-dx",
+   "dx-party-dx-florida": "bench-dxparty-dx-florida",
+   "dx-party-texas": "bench-dxparty-texas",
+   "dx-party-california": "bench-dxparty-california",
+   "dx-party-virginia": "bench-dxparty-virginia",
+   # Issue 391 (bench_initial_exchange.py). Needs the TRMASTER.DTA the program ships.
+   "initial-exchange": "bench-initial-exchange",
+   # Issue 524: Parks of this log (bench_log_parks.py). Needs the park list of parks-*.
+   "log-parks": "bench-log-parks",
+   # Issue 528: a band map color at Save (bench_bandmap_color.py), mock cluster on 127.0.0.1.
+   "save-bandmap": "bench-save-bandmap",
    # Issue 509: a refused Sweepstakes exchange says why (bench_ss_refused.py).
    "ss-refused": "bench-ss-refused",
    # Issues 502, 503, 512, 516 and 500, what parks-* do not assert
@@ -193,7 +209,7 @@ FRESH_INSTALL_CASES = {"wizard-no", "wizard-station", "wizard-empty", "wizard-ha
 # ...and of those, the ones whose working folder holds no data files at all.
 EMPTY_FOLDER_CASES = {"wizard-empty", "wizard-download"}
 # Ordinary (settings-template) cases that get the full installed data set too.
-INSTALL_DATA_CASES = {"wizard-switch", "wizard-preserve", "wizard-partial", "install-dom", "release-ui"}
+INSTALL_DATA_CASES = {"wizard-switch", "wizard-preserve", "wizard-partial", "install-dom", "release-ui", "initial-exchange"}
 # Cases with no contest log: a contest on the command line skips the startup
 # offer and install check, so these start with no argument.
 NO_DATABASE_CASES = {"wizard-switch", "wizard-preserve", "wizard-partial", "release-ui", "allja",
@@ -202,7 +218,9 @@ NO_DATABASE_CASES = {"wizard-switch", "wizard-preserve", "wizard-partial", "rele
    "parks-list", "parks-create", "parks-state", "parks-nolist", "parks-prefill",
    "county", "county-texas", "county-ky",
    "save-zones-cwopen", "save-zones-cqww", "save-qtc", "ss-refused",
-   "park-setup", "park-values", "park-spot"}
+   "park-setup", "park-values", "park-spot",
+   "open-log-160", "field-day", "dx-party-dx", "dx-party-dx-florida", "dx-party-texas", "dx-party-california", "dx-party-virginia",
+   "initial-exchange", "log-parks"}
 # Another settings template of tools/gui_test/fixtures: a K4 at 127.0.0.1 that
 # nobody answers for, so its name is drawn in ALERT COLOR.
 SETTINGS_TEMPLATES = {"save-alert": "tr4w-k4sim.json"}
@@ -233,9 +251,10 @@ OPT_IN_CASES = {"wizard-download", "wizard-callbook", "wizard-keyer", "wizard-ex
    "special-follow", "station-names", "county", "county-texas", "county-ky",
    # They need the guest's park list, as parks-* do.
    "park-setup", "park-values",
+   "log-parks",
    # Not passed yet, each on a finding in the program (docs/GUI_BENCH_RESULTS.md,
-   # 2026-12-24): in the default run once they have.
-   "ss-refused", "keyer-editor"}
+   # 2026-12-24, second part): in the default run once they have.
+   "open-log-160", "dx-party-dx", "dx-party-dx-florida", "dx-party-texas", "dx-party-virginia"}
 # The public cluster list the DX cluster pickers read. On Windows it is found
 # in the WORKING folder (DataFilePath), the shipped tier CTY.DAT and dom come
 # from, so it is staged into each run folder with them (prepare_fixture).
@@ -318,6 +337,14 @@ def prepare(args, root, fixture_root, run_name, database=None, fresh_install=Fal
    run_python(args, r"C:\TR4W-Test\readiness\prepare_fixture.py", arguments)
 
 
+def crash_in(folder):
+   """The first crash line of the run's tr4w.log; a timed-out run has none."""
+   log = folder / "tr4w.log"
+   text = log.read_text(encoding="utf-8", errors="replace") if log.is_file() else ""
+   line = next((line for line in text.splitlines() if "[CRASH]" in line and "unhandled" in line), None)
+   return "TR4W crashed: " + line[line.index("[CRASH]"):] if line else "The run timed out; no crash in tr4w.log"
+
+
 def run_case(args, root, run_name, case, output):
    phase = CASES[case]
    directory = output / case
@@ -329,6 +356,9 @@ def run_case(args, root, run_name, case, output):
       process = subprocess.run(command, stdout=stream, stderr=subprocess.STDOUT)
    path = directory / phase / "result.json"
    if not path.is_file():
+      # The runner stops the script as soon as tr4w.log has a crash in it.
+      if '"crash_detected": true' in (directory / "runner.log").read_text(encoding="utf-8"):
+         return {"case": case, "status": "FAIL", "exit_code": process.returncode, "failures": [crash_in(directory / phase)]}
       return {"case": case, "status": "ERROR", "reason": "No result from worker", "exit_code": process.returncode}
    result = json.loads(path.read_text(encoding="utf-8"))
    if result.get("run") != run_name:

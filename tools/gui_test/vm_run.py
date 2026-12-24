@@ -81,6 +81,8 @@ def main():
        str(source / "bench_parks398.py"), str(source / "bench_specialcalls.py"),
        str(source / "save_checks.py"), str(source / "prefs_run.py"), str(source / "bench_prefs_save.py"),
        str(source / "bench_ss_refused.py"), str(source / "bench_park_checks.py"), str(source / "bench_keyer_editor.py"),
+       str(source / "bench_open_log.py"), str(source / "bench_dx_party.py"), str(source / "bench_initial_exchange.py"),
+       str(source / "bench_log_parks.py"), str(source / "bench_bandmap_color.py"),
        str(source / "bench_pending.py"),
        str(source / "bench_full_disk.py"), str(source / "full_disk_volume.py"),
        str(source / "bench_setup_wizard.py"),
@@ -166,7 +168,8 @@ def main():
          '$dump=Join-Path $out ("crash-"+$ownedPid+".dmp"); '
          '& C:\\TR4W-Test\\tools\\procdump\\procdump.exe -accepteula -ma $ownedPid '
          '$dump *> (Join-Path $out "dump.log"); '
-         'if($LASTEXITCODE -eq 0 -and (Test-Path -LiteralPath $dump)){'
+         # ProcDump's exit code is not 0 after a good dump, so the file decides.
+         'if((Test-Path -LiteralPath $dump) -and (Get-Item -LiteralPath $dump).Length -gt 0){'
          '$p=Get-CimInstance Win32_Process -Filter ("ProcessId="+$ownedPid); '
          '$expected=Join-Path $root "app\\tr4w_fpc.exe"; '
          '$settings=Join-Path $root ("runs\\"+$run+"\\tr4w.json"); '

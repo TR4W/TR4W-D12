@@ -76,6 +76,22 @@ def activator(job, parks, name):
    expect(len(seen["chosen"]) == len(parks.split(",")) and seen["ok_enabled"], "Not ready: " + repr(seen))
 
 
+def press_ok(job, form):
+   """OK in This contest's values; every box after it, read and answered with the
+   first of these. The texts, and whether the window closed."""
+   handle, boxes = form.handle, []
+   known = set(owned_windows(job.app.process))
+   job.journal.perform("OK", form.child_window(title="OK", class_name="Button").click_input)
+   deadline = time.monotonic() + 3
+   while time.monotonic() < deadline and handle in owned_windows(job.app.process):
+      for box in new_windows(job.app.process, known):
+         boxes.append(window_body(job.app, box))
+         dismiss(job.app, box, job.journal, ("Apply", "No, new contacts only", "OK", "Cancel"))
+         deadline = time.monotonic() + 3
+      time.sleep(0.15)
+   return boxes, handle not in owned_windows(job.app.process)
+
+
 def new_log_name(job, before):
    added = [path for path in logs_in(job.run) if path not in before]
    expect(len(added) == 1 and added[0].parent.name == "databases", "New logs: " + repr(added))
@@ -250,20 +266,6 @@ def values_steps(job):
       capture(window["form"], path, focus=False)
       return ocr(path), pale(path)
 
-   def press_ok():
-      """OK; every box after it, read and answered with the first of these."""
-      handle, boxes = window["form"].handle, []
-      known = set(owned_windows(job.app.process))
-      job.journal.perform("OK", window["form"].child_window(title="OK", class_name="Button").click_input)
-      deadline = time.monotonic() + 3
-      while time.monotonic() < deadline and handle in owned_windows(job.app.process):
-         for box in new_windows(job.app.process, known):
-            boxes.append(window_body(job.app, box))
-            dismiss(job.app, box, job.journal, ("Apply", "No, new contacts only", "OK", "Cancel"))
-            deadline = time.monotonic() + 3
-         time.sleep(0.15)
-      return boxes, handle not in owned_windows(job.app.process)
-
    def cautioned():
       open_values()
       text, plain = put(TWO_PARKS, TWO_PARKS, "values-as-opened")
@@ -272,7 +274,7 @@ def values_steps(job):
       text, yellow = put(TWO_PARKS, with_it, "values-is-2710")
       expect(names_all(text, (NOT_LISTED,)), "No caution names IS-2710: " + repr(text))
       expect(yellow > plain + 1000, "The caution is not on pale yellow: " + repr((plain, yellow)))
-      said, closed = press_ok()
+      said, closed = press_ok(job, window["form"])
       expect(closed and any("IS-2710" in box for box in said), "OK did not take it: " + repr(said))
       expect(any(row[0] == "MY PARK" and row[1] == with_it for row in my_park(job)["rows"]),
          "Stored: " + repr(my_park(job)["rows"]))
@@ -286,10 +288,10 @@ def values_steps(job):
       with_it = TWO_PARKS + ",IS-2710"
       text, _ = put(with_it, "US-1880", "values-us-1880")
       expect(names_all(text, ("US-1880 Honeymoon Island", "is in FL, not CA")), "The refusal reads " + repr(text))
-      said, closed = press_ok()
+      said, closed = press_ok(job, window["form"])
       expect(not closed and any("red" in box for box in said), "OK took a park in another state: " + repr(said))
       put("US-1880", "US-3432", "values-corrected")
-      said, closed = press_ok()
+      said, closed = press_ok(job, window["form"])
       expect(closed and any("US-3432" in box for box in said), "The corrected park was not taken: " + repr(said))
       stored = my_park(job)["rows"]
       expect(any(row[0] == "MY PARK" and row[1] == "US-3432" for row in stored), "Stored: " + repr(stored))
