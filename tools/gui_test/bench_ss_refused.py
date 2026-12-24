@@ -11,13 +11,13 @@ from contextlib import closing
 import sqlite3
 import time
 
+from PIL import ImageGrab
 from pywinauto.timings import wait_until
 
 from bench_parks398 import expect
 from contest_logs import logs_in
 from prefs_run import PrefsRun, guarded
 from qso_entry import entry_fields
-from session import capture
 
 EM_GETSEL = 0x00B0
 STATION, WORKED = "NY4I", "W1AW"
@@ -44,14 +44,18 @@ def run(root, run_name, output, journal, phase):
          return connection.execute("SELECT count(*) FROM qso WHERE deleted = 0").fetchone()[0]
 
    def start():
-      title = job.create_log("ARRL Sweepstakes Contest, CW", STATION, ("A", "85", "CT"))
+      title = job.create_log("ARRL Sweepstakes Contest, CW", STATION, ("A", "85", "CT"), may_warn=True)
       entry["call"], entry["exchange"] = entry_fields(job.main)
       call = entry["call"]
-      call.set_focus()
+      job.journal.perform("click the call field", call.click_input)
       journal.perform("type " + WORKED, lambda: call.type_keys(WORKED))
       journal.perform("to the exchange without CW", lambda: call.type_keys("^{ENTER}"))
       time.sleep(0.5)
       return title
+
+   def complete():
+      """Precedence, check and section are all this contest sends, and all three were given."""
+      expect(not job.readiness, "TR4W says at startup: " + job.readiness)
 
    def refused(text, message, word, key):
       def action():
@@ -64,7 +68,8 @@ def run(root, run_name, output, journal, phase):
          journal.perform("submit " + text + " with " + key, lambda: exchange.type_keys(key))
          said = job.wait_text(message)
          at = caret(exchange)
-         capture(job.main, output / (text.replace(" ", "-") + ("-enter.png" if key == "{ENTER}" else ".png")), focus=False)
+         # The whole screen: focusing the window for a capture could move the cursor.
+         ImageGrab.grab().save(output / (text.replace(" ", "-") + ("-enter.png" if key == "{ENTER}" else ".png")))
          expect(count() == 0, "A refused exchange was logged: " + text)
          expect(entry["call"].window_text() == WORKED and exchange.window_text() == text,
             "The entry changed: " + repr((entry["call"].window_text(), exchange.window_text())))
@@ -103,6 +108,7 @@ def run(root, run_name, output, journal, phase):
    def steps():
       if not job.step("start", start):
          return
+      job.step("nothing-missing", complete)
       job.step("empty", empty)
       for key, name in (("^{ENTER}", "ctrl-enter"), ("{ENTER}", "enter")):
          for text, message, word in REFUSED:

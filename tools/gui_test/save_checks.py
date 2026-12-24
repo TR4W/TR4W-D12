@@ -31,6 +31,30 @@ def look_up(data, *path):
    return data
 
 
+def differences(before, after, path=""):
+   """The paths whose value differs between two parsed JSON files, sorted. A
+   list is compared as one value."""
+   if not (isinstance(before, dict) and isinstance(after, dict)):
+      return [] if before == after else [path]
+   found = []
+   for key in sorted(set(before) | set(after)):
+      found += differences(before.get(key), after.get(key), (path + "." if path else "") + key)
+   return found
+
+
+def reading_order(entries, same_row=10):
+   """ENTRIES (name, (left, top, right, bottom)) row by row, each left to right.
+   Two are on one row when their middles are at most SAME_ROW apart."""
+   rows = []
+   for entry in sorted(entries, key=lambda entry: entry[1][1] + entry[1][3]):
+      middle = (entry[1][1] + entry[1][3]) // 2
+      if rows and middle - rows[-1][0] <= same_row:
+         rows[-1][1].append(entry)
+      else:
+         rows.append((middle, [entry]))
+   return [entry for _, row in rows for entry in sorted(row, key=lambda entry: entry[1][0])]
+
+
 def not_typed(value):
    """A stored station value that nobody typed: absent, empty, or 0 (MY ITU ZONE)."""
    return value in (None, "", 0, "0")

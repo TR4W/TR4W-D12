@@ -68,7 +68,7 @@ def seed_apply(data):
    """The CW speed and two profiles with no radio, SO2R off in both."""
    data["settings"]["Cw"] = {"CodeSpeed": int(SPEED_AT_START)}
    data["profiles"] = [{"name": name, "radio1Id": "", "radio2Id": "", "radio1": "", "radio2": "",
-      "cwOutput1": "NONE", "cwOutput2": "NONE", "so2rEnabled": False, "connectAtStartup": False}
+      "cwOutput1": "NONE", "cwOutput2": "NONE", "twoRadioMode": False, "connectAtStartup": False}
       for name in ("BENCH A", "BENCH B")]
    data["general"]["activeProfile"] = "BENCH A"
 
@@ -97,7 +97,7 @@ def apply_steps(run):
       expect(box.get_check_state() == 1, "SO2R did not take the tick")
 
    def nothing_before_save():
-      before = run.settings.read_bytes()
+      before = run.data()
       type_speed_and_tick()
       shown = set()
       for _ in range(8):
@@ -106,12 +106,12 @@ def apply_steps(run):
       capture(run.prefs, run.output / "so2r-ticked.png")
       capture(run.main, run.output / "main-before-save.png")
       expect(shown == {SPEED_AT_START}, "The main window's speed before Save: " + repr(shown))
-      expect(run.settings.read_bytes() == before, "tr4w.json changed before Save")
+      run.expect_unchanged(before, "Before Save")
       asked = run.cancel()
       expect(len(asked) == 1 and "Save your changes" in asked[0], "Cancel asked: " + repr(asked))
       time.sleep(1.0)
       expect(run.speed() == SPEED_AT_START, "The speed after Cancel: " + run.speed())
-      expect(run.settings.read_bytes() == before, "Cancel changed tr4w.json")
+      run.expect_unchanged(before, "After Cancel")
       run.open()
       speed, ticked = run.value("CODE SPEED"), so2r().get_check_state()
       expect(speed == SPEED_AT_START and not ticked, "Opened again: " + repr((speed, ticked)))
@@ -125,7 +125,7 @@ def apply_steps(run):
       wait_until(5, 0.1, lambda: run.speed() == "35")
       stored = run.stored("Cw", "CodeSpeed")
       profile = next(p for p in run.data()["profiles"] if p["name"] == "BENCH A")
-      expect(str(stored) == "35" and profile["so2rEnabled"] is True, "Stored: " + repr((stored, profile)))
+      expect(str(stored) == "35" and profile["twoRadioMode"] is True, "Stored: " + repr((stored, profile)))
       capture(run.main, run.output / "main-after-save.png")
       return {"stored": stored}
 
@@ -199,8 +199,10 @@ def refused_steps(run):
    def one(term, bad, good, path, page, speed):
       def action():
          run.open()
-         before = run.stored(*path)
-         box = run.type_in(term, bad)
+         box, opened = run.find(term)
+         # A value never stored is the page's default, which that Save may write.
+         before = {str(run.stored(*path)), opened["value"]} - {"None"}
+         run.type_over(box, bad)
          run.type_in("CODE SPEED", speed)
          said = run.press("Save and close")
          expect(len(said) == 1 and refusal(term, bad) in said[0], "One box naming " + term + " was expected: " + repr(said))
@@ -211,7 +213,7 @@ def refused_steps(run):
          expect(shown == bad, "The box now reads " + repr(shown))
          focused = focus_info(run.prefs).get("handle") == box.handle
          capture(run.prefs, run.output / ("refused-" + page + ".png"))
-         expect(run.stored(*path) == before, "The refused value is stored: " + repr(run.stored(*path)))
+         expect(str(run.stored(*path)) in before | {"None"}, "Stored, not " + repr(before) + ": " + repr(run.stored(*path)))
          expect(str(run.stored("Cw", "CodeSpeed")) == speed and run.speed() == speed,
             "The other page's change is not saved: " + repr((run.stored("Cw", "CodeSpeed"), run.speed())))
          run.type_over(box, good)
@@ -268,7 +270,7 @@ def country_steps(run):
 
 # -- issue 530 -----------------------------------------------------------------
 
-ZONE_CONTESTS = {"cwopen": ("CW Open", ("TOM",)), "cqww": ("CQ Worldwide DX Contest, CW", ())}
+ZONE_CONTESTS = {"cwopen": ("CWOps CW Open", ("TOM",)), "cqww": ("CQ Worldwide DX Contest, CW", ())}
 
 
 def seed_station(data):
@@ -314,10 +316,13 @@ def zone_steps(run, slug):
       none_stored("After that Save")
 
    def typed_zone(term, text, typed, key):
+      # The log of a contest that sends the zone keeps its own until a restart.
+      notice = "You changed: CQ zone." if slug == "cqww" and term == "MY ZONE" else None
+
       def action():
          boxes[term], _ = run.find(term)
          run.type_over(boxes[term], text)
-         run.save_prefs()
+         run.save_prefs(notice=notice)
          expect_zones(typed, term + " typed and saved:")
          expect(str(run.stored("My", key)) == text, "Stored " + key + ": " + repr(run.stored("My", key)))
          run.type_over(boxes["MY CALL"], ELSEWHERE)
@@ -327,6 +332,7 @@ def zone_steps(run, slug):
          run.type_over(boxes[term], "")
          run.journal.perform("leave the box", lambda: boxes[term].type_keys("{TAB}"))
          expect_zones(["5", "8"], term + " emptied and left:")
+         # Back to the zone the log was set up with, so nothing is said.
          run.save_prefs(close=True)
          none_stored("Emptied and saved,")
          open_station()

@@ -70,8 +70,9 @@ CASES = {
    "enter-escape-cq": "bench-enter-escape-cq",
    "enter-escape-sp": "bench-enter-escape-sp",
    "enter-escape-autosend": "bench-enter-escape-autosend",
-   # LIVE K4, REAL KEYING (CW by CAT; the K4 must be in TX TEST). Opt-in, and
-   # they need --k4-settings (k4_fixture.py). bench_enter.K4Gate aborts otherwise.
+   # REAL KEYING, CW by CAT, on the K4 that --k4-settings names: the simulated one
+   # (fixtures/tr4w-k4sim.json), or a live one (k4_fixture.py) in TX TEST, which
+   # bench_enter.K4Gate checks. Opt-in.
    "enter-k4-cq": "bench-enter-k4-cq",
    "enter-k4-sp": "bench-enter-k4-sp",
    "enter-k4-escape": "bench-enter-k4-escape",
@@ -127,6 +128,9 @@ CASES = {
    "save-star": "bench-save-star",
    "save-qtc": "bench-save-qtc",
    "save-alert": "bench-save-alert",
+   # Issue 550: the WinKeyer editor's rows, from Preferences and in the wizard
+   # (bench_keyer_editor.py). Nothing is saved, no port is opened.
+   "keyer-editor": "bench-keyer-editor",
    # Issue 509: a refused Sweepstakes exchange says why (bench_ss_refused.py).
    "ss-refused": "bench-ss-refused",
    # Issues 502, 503, 512, 516 and 500, what parks-* do not assert
@@ -227,10 +231,11 @@ OPT_IN_CASES = {"wizard-download", "wizard-callbook", "wizard-keyer", "wizard-ex
    "backup-mult-slides", "full-disk",
    "parks-list", "parks-create", "parks-state", "parks-nolist", "parks-prefill", "special-light", "special-dark", "special-leftover",
    "special-follow", "station-names", "county", "county-texas", "county-ky",
-   # Not run yet (written 2026-12-23): in the default run once they have passed.
-   "save-apply", "save-refused", "save-country", "save-zones-cwopen", "save-zones-cqww",
-   "save-listeners", "save-star", "save-qtc", "save-alert", "ss-refused",
-   "park-setup", "park-values", "park-spot"}
+   # They need the guest's park list, as parks-* do.
+   "park-setup", "park-values",
+   # Not passed yet, each on a finding in the program (docs/GUI_BENCH_RESULTS.md,
+   # 2026-12-24): in the default run once they have.
+   "ss-refused", "keyer-editor"}
 # The public cluster list the DX cluster pickers read. On Windows it is found
 # in the WORKING folder (DataFilePath), the shipped tier CTY.DAT and dom come
 # from, so it is staged into each run folder with them (prepare_fixture).

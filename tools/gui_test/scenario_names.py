@@ -28,6 +28,7 @@ SCENARIOS = (
    "bench-save-apply", "bench-save-refused", "bench-save-country",
    "bench-save-zones-cwopen", "bench-save-zones-cqww",
    "bench-save-listeners", "bench-save-star", "bench-save-qtc", "bench-save-alert",
+   "bench-keyer-editor",
    # Issue 509 (bench_ss_refused.py).
    "bench-ss-refused",
    # Issues 502, 503, 512, 516, 500 (bench_park_checks.py).

@@ -22,7 +22,7 @@ from contest_forms import choose_contest, dismiss_grid_prompt, set_field
 from contest_logs import logs_in
 from input_checks import keys_for
 from input_ui import dismiss, new_windows, owned_windows, window_body
-from save_checks import look_up, speed_in
+from save_checks import differences, look_up, speed_in
 from session import capture, close_normally, launch
 
 STARTUP_TITLE = r".*Open configuration file or start a new contest"
@@ -34,6 +34,7 @@ class PrefsRun(Job):
       self.root, self.run_name = root, run_name
       self.settings, self.log = self.run / "tr4w.json", self.run / "tr4w.log"
       self.app = self.main = self.prefs = None
+      self.readiness = ""
 
    # -- the settings file -------------------------------------------------
    def data(self):
@@ -47,6 +48,16 @@ class PrefsRun(Job):
 
    def stored(self, *path):
       return look_up(self.data(), "settings", *path)
+
+   def expect_unchanged(self, before, when):
+      """tr4w.json holds what it held in BEFORE (data()); both are kept if not.
+      Where the windows stand is not a setting and is stored as they open."""
+      after = self.data()
+      changed = [path for path in differences(before, after) if path.split(".")[0] != "windows"]
+      if changed:
+         for name, data in (("before", before), ("after", after)):
+            (self.output / ("settings-" + name + ".json")).write_text(json.dumps(data, indent=3), encoding="utf-8")
+      expect(not changed, when + " tr4w.json changed: " + repr(changed))
 
    # -- the program ---------------------------------------------------------
    def start(self, contest):
@@ -63,8 +74,20 @@ class PrefsRun(Job):
       self.take_main()
       return self.main.window_text()
 
-   def take_main(self):
+   def take_main(self, may_warn=False):
+      """The main window, and the startup prompts answered. "TR4W is missing
+      information it needs" is kept in readiness where the case MAY_WARN, and
+      is an unexpected prompt anywhere else."""
       self.main = created_main(self, self.app)
+      self.readiness = ""
+      if may_warn:
+         time.sleep(1.0)
+         for handle, (kind, _) in owned_windows(self.app.process).items():
+            body = window_body(self.app, handle) if kind == "#32770" else ""
+            if "missing information it needs" in body:
+               self.readiness = body
+               ImageGrab.grab().save(self.output / "readiness.png")
+               dismiss(self.app, handle, self.journal, ("OK",))
       dismiss_grid_prompt(self.app, self.journal)
       self.main.wait("enabled", timeout=10)
 
@@ -73,7 +96,7 @@ class PrefsRun(Job):
       self.startup = self.app.window(title_re=STARTUP_TITLE)
       self.journal.perform("wait for New Contest", lambda: self.startup.wait("visible", timeout=30))
 
-   def create_log(self, name, call, values=()):
+   def create_log(self, name, call, values=(), may_warn=False):
       """Start with no log and create one of contest NAME for CALL."""
       self.new_contest()
       fields = choose_contest(self.startup, name, self.journal, call)
@@ -91,7 +114,7 @@ class PrefsRun(Job):
       ok = self.startup.child_window(title_re="&?OK", class_name="Button")
       expect(ok.is_enabled(), "OK is disabled for a new " + name + " log")
       self.journal.perform("create the log", ok.click_input)
-      self.take_main()
+      self.take_main(may_warn)
       return self.main.window_text()
 
    def close(self):
@@ -173,10 +196,13 @@ class PrefsRun(Job):
          time.sleep(0.15)
       return boxes
 
-   def save_prefs(self, close=False):
-      """Save (and close): nothing may be said, and the window obeys."""
+   def save_prefs(self, close=False, notice=None):
+      """Save (and close): nothing may be said, or one box that holds NOTICE,
+      and the window obeys."""
       boxes = self.press("Save and close" if close else "Save")
-      expect(not boxes, "Save said: " + repr(boxes))
+      wanted = 0 if notice is None else 1
+      expect(len(boxes) == wanted and all(notice in box for box in boxes),
+         "Save said: " + repr(boxes) + ("" if notice is None else ", not one box with " + repr(notice)))
       expect(self.is_open() != close, "After Save the window is " + ("still open" if close else "closed"))
 
    def cancel(self):

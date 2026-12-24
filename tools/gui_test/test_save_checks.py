@@ -5,7 +5,7 @@ import struct
 import unittest
 
 import run_suite
-from save_checks import heartbeat, log_name, look_up, not_typed, pale_yellow, refusal, speed_in, starred
+from save_checks import differences, heartbeat, log_name, look_up, not_typed, pale_yellow, reading_order, refusal, speed_in, starred
 from scenario_names import SCENARIOS
 
 
@@ -43,6 +43,15 @@ class SaveChecksTests(unittest.TestCase):
       self.assertTrue(log_name("US-3432", number="2").match("POTA 2026-12-23 US-3432 W1AW 2.db"))
       self.assertTrue(log_name().match("POTA 2026-12-23 W1AW.db"))
 
+   def test_the_settings_that_differ_are_named(self):
+      before = {"a": {"b": 1, "c": [1, 2]}, "d": 1}
+      self.assertEqual(differences(before, before), [])
+      self.assertEqual(differences(before, {"a": {"b": 2, "c": [1]}, "e": 1}), ["a.b", "a.c", "d", "e"])
+
+   def test_reading_order_goes_row_by_row(self):
+      entries = [("c", (0, 40, 9, 60)), ("b", (50, 12, 60, 28)), ("a", (0, 10, 9, 32))]
+      self.assertEqual([name for name, _ in reading_order(entries)], ["a", "b", "c"])
+
    def test_the_tip_colour(self):
       self.assertEqual(pale_yellow([(255, 255, 225), (255, 255, 255), (240, 240, 240)]), 1)
 
@@ -50,7 +59,8 @@ class SaveChecksTests(unittest.TestCase):
       """A case the guest worker does not know, or whose script is not sent there."""
       self.assertEqual([phase for phase in run_suite.CASES.values() if phase not in SCENARIOS], [])
       sent = (Path(__file__).parent / "vm_run.py").read_text(encoding="utf-8")
-      for name in ("save_checks", "prefs_run", "bench_prefs_save", "bench_ss_refused", "bench_park_checks"):
+      for name in ("save_checks", "prefs_run", "bench_prefs_save", "bench_ss_refused", "bench_park_checks",
+            "bench_keyer_editor"):
          self.assertIn('"' + name + '.py"', sent)
 
 
