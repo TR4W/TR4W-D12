@@ -3503,8 +3503,10 @@ type
       function ADIFCountyName(const aQso: ContestExchange;
                               const aDomesticName: string): string; virtual;
 
-      (* DOES ONE SEARCH-AND-POUNCE ENTRY CARRY SEVERAL QTHs? --
-         MainUnit.ReturnInSAPOpMode, after logging, re-enters the first QTH of
+      (* DOES ONE SEARCH-AND-POUNCE ENTRY CARRY SEVERAL QTHs? -- NOTHING IN
+         THE PROGRAM ASKS THIS SINCE ISSUE 558; the parser queues the further
+         QTHs and MainUnit.TryLogContact logs them. MainUnit.ReturnInSAPOpMode,
+         after logging, re-entered the first QTH of
          an exchange whose second field is a word. It asked for the
          RSTDomesticQTH and RSTQTH shapes: 21 contests, a subset of the
          rover's (plan F4). *)

@@ -288,8 +288,6 @@ var
   // GetContestByADIFName (Issue #887).
   logger: TLogLogger;
   appender: TLogFileAppender;
-  s1, s2, s3, s4: str20;
-  Callw: str20;
   Act_Freq: Cardinal = 0;
   Act_Band: BandType;
   Inact_Freq: Cardinal = 0;
@@ -1162,8 +1160,9 @@ end;
 (* TRUE WHEN THE LAST ENTER'S QSO WAS NOT SAVED -- 2026-11-18, NY4I's full D:
   drive. Set by TryLogContact: True when the exchange was good (ParametersOkay
   passed) and the log would not take the QSO (LogContact answered False).
-  The Enter paths read it and then do NOTHING more: the call and exchange stay
-  as typed, and the reason stays on the status line. A refused EXCHANGE is not
+  The CQ Enter path reads it and then does NOTHING more: the call and exchange
+  stay as typed, and the reason stays on the status line. The S&P path does
+  nothing after TryLogContact in any case. A refused EXCHANGE is not
   this -- it leaves the flag False and keeps its old path. *)
 var
   QSOSaveRefused: boolean = False;
@@ -2838,18 +2837,9 @@ begin
 end;
 
 procedure ReturnInSAPOpMode;
-label
-  loop;
-var
-  n: integer;
- // TempString: Str10;
 begin
-  n := 0;
   DebugMsg('>>>>Entering ReturnInSAPOpMode');
   ExchangeHasBeenSent := False;
-  Callw := CallWindowString;
-  ParseFourFields(ExchangeWindowString, s1, s2, s3, s4);
-  loop:
   if (ExchangeWindowString = '') and (CallWindowString = '') then
     if Settings.Cq.AutoReturnToMode then
        begin
@@ -2993,29 +2983,10 @@ begin
            end;
         end;
      end;
-  (* NOT SAVED (2026-11-18): stop here. The several-QTH loop below would put
-     the first QTH into the exchange and try again -- refused again, and the
-     typed exchange gone. *)
-  if QSOSaveRefused then
-     begin
-     Exit;
-     end;
-  (* SEVERAL QTHs FROM ONE ENTRY IS THE CONTEST'S ANSWER -- M11 S7
-    (TContestBase.LogsSeveralQTHsFromOneEntry); it was a test of the
-    session's exchange shape (RSTDomesticQTH, RSTQTH). *)
-  if ContestLogsSeveralQTHsFromOneEntry(ActiveContest(Contest)) then
-     begin
-     if (IsAlpha(S2)) and (S2 <> '') then
-        begin
-
-        CallWindowString := callw;
-        // S3 := '';
-        exchangewindowstring := s1;
-        BeSilent := True;
-     //   S2 := '';
-        goto loop;
-        end;
-     end;
+  (* NOTHING FOLLOWS A LOGGED OR A REFUSED CONTACT (issue 558). A loop stood
+    here that put the call and the first word of the exchange back and tried
+    again, once for each QTH of a county line. TryLogContact logs those itself,
+    and with '599 ANDE' the loop tried '599' without end: TR4W hung. *)
 end;
 
 function Send_DE: boolean;
@@ -7658,11 +7629,6 @@ begin
      tCleareCallWindow('TXOFF command');
      Exit;
      end;
-  (* A SPLIT OF THE EXCHANGE INTO s1..s4 STOOD HERE, for the
-    RSTDomesticQTH shape, and was DELETED at M11 S7 (2026-10-14) as having
-    no effect: those four globals are read in one place,
-    ReturnInSAPOpMode, which splits the exchange into them itself before
-    any read. *)
   if OpMode = CQOpMode then
      begin
      ctyGetCountryID(callwindowstring);

@@ -954,11 +954,20 @@ begin
    CheckTrue(PosEx('Exit;', text, q) < PosEx('tCleareCallWindow(', text, q),
              'and leaves before clearing the call window');
 
-   (* THE S&P ENTER PATH: out before the several-QTH loop re-enters. *)
-   q := PosEx('if QSOSaveRefused then', text, q + 1);
-   CheckTrue(q > 0, 'the S&P Enter path asks the flag');
-   CheckTrue(PosEx('Exit;', text, q) < PosEx('goto loop;', text, q),
-             'and leaves before the several-QTH loop');
+   (* THE S&P ENTER PATH: one attempt, and nothing after it touches the entry.
+      It re-entered the first QTH in a loop, without end for '599 ANDE' (issue
+      558), so it has no flag to ask. *)
+   p := Pos('procedure ReturnInSAPOpMode;' + sLineBreak + 'begin', text);
+   CheckTrue(p > 0, 'the S&P Enter path is found');
+   e := PosEx('function Send_DE: boolean;', text, p);
+   CheckTrue(e > p, 'and its end');
+   body := Copy(text, p, e - p);
+   x := Pos('if TryLogContact then', body);
+   CheckTrue(x > 0, 'the S&P Enter path logs the contact');
+   CheckEquals(0, PosEx('TryLogContact then', body, x + Length('if TryLogContact then')), 'once');
+   CheckEquals(0, Pos('goto ', body), 'and never goes back');
+   CheckEquals(0, PosEx('WindowString :=', body, x), 'nor writes the call or the exchange after it');
+   CheckEquals(0, PosEx('tCleare', body, x), 'nor clears them');
 end;
 
 (* ISSUE 347 (plan commit 4, 2026-11-22): A QSO LOGGED HERE IS PUBLISHED ONLY
