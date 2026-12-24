@@ -2,6 +2,22 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
+## MANDATORY: IS TR4W RUNNING? LOOK. NEVER ASK NY4I.
+
+NY4I, 2026-12-24, asked yet again when he would be away "with TR4W closed": *"all you have to do is
+check if it is running rather than make an assumption."*
+
+`Get-Process tr4w, tr4w_fpc -ErrorAction SilentlyContinue`, in the same step as the build or the test
+run it is for.
+
+- **Not running: go ahead** with work that is approved. Do not ask whether it is closed, when it will be
+  closed, or when he will be away.
+- **Running (`tr4w_fpc` is his): then, and only then, ask him to close it.** `tr4w` may be your own test run.
+- **"No tests until I am done" is a different thing**: that holds until he says so, running or not.
+
+**It is a hook, not only a rule:** `.claude/hooks/tr4w-running.py` (tests in `test-tr4w-running.py`) puts the
+answer beside every message he sends, and refuses to end a turn that asks him while TR4W is closed.
+
 > **Scope note.** This is the **single** guide for the repository — a former second copy at
 > `tr4w/CLAUDE.md` was folded in here on 2026-08-04, because two files that both described the build
 > and the radio architecture drifted apart. Don't reintroduce one. This file is a map; where it

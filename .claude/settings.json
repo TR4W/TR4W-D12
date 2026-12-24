@@ -25,6 +25,28 @@
         ]
       }
     ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "if [ \"$OS\" = \"Windows_NT\" ]; then python \"$CLAUDE_PROJECT_DIR/.claude/hooks/tr4w-running.py\"; else python3 \"$CLAUDE_PROJECT_DIR/.claude/hooks/tr4w-running.py\"; fi",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "if [ \"$OS\" = \"Windows_NT\" ]; then python \"$CLAUDE_PROJECT_DIR/.claude/hooks/tr4w-running.py\"; else python3 \"$CLAUDE_PROJECT_DIR/.claude/hooks/tr4w-running.py\"; fi",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
     "PreToolUse": [
       {
         "matcher": "Bash|Grep|Glob",
