@@ -432,6 +432,36 @@ begin
    Interpret(ARRL_RTTY_ROUNDUP, t, x);
    CheckEquals('599 FL', string(x.QTHString), 'Canada: the same');
 
+   (* NO STATE FIELD (issue 562): the exchange itself has it. *)
+   t := NoTemps;
+   t.SRX_String := '599 CT';
+   x := NewExch(ARRL_RTTY_ROUNDUP);
+   x.QTH.CountryID := 'K';
+   x.RSTReceived := 599;
+   Interpret(ARRL_RTTY_ROUNDUP, t, x);
+   CheckEquals('599 CT', string(x.ExchString), 'US: the state out of SRX_STRING');
+   t.SRX_String := 'ON';
+   t.VE_Prov := '';
+   x := NewExch(ARRL_RTTY_ROUNDUP);
+   x.QTH.CountryID := 'VE';
+   x.RSTReceived := 599;
+   Interpret(ARRL_RTTY_ROUNDUP, t, x);
+   CheckEquals('599 ON', string(x.ExchString), 'Canada: with no report in front');
+   t := NoTemps;
+   t.VE_Prov := 'QC';
+   x := NewExch(ARRL_RTTY_ROUNDUP);
+   x.QTH.CountryID := 'VE';
+   x.RSTReceived := 599;
+   Interpret(ARRL_RTTY_ROUNDUP, t, x);
+   CheckEquals('599 QC', string(x.ExchString), 'Canada: the province field');
+   x := NewExch(ARRL_RTTY_ROUNDUP);
+   x.QTH.CountryID := 'K';
+   x.RSTReceived := 599;
+   Interpret(ARRL_RTTY_ROUNDUP, NoTemps, x);
+   CheckEquals('599', string(x.ExchString), 'nothing said: the report alone');
+   t := NoTemps;
+   t.State := 'FL';
+
    x := NewExch(ARRL_RTTY_ROUNDUP);
    x.QTH.CountryID := 'DL';
    x.RSTReceived := 599;

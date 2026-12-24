@@ -225,11 +225,23 @@ end;
 procedure TContestARRLRTTYRoundup.ApplyADIFImport(const aTemps: TADIFRecordTemps;
                                                   const aSession: TADIFImportSession;
                                                   var aExch: ContestExchange);
+var
+   state: string;
 begin
    if (aExch.QTH.CountryID = 'K') or (aExch.QTH.CountryID = 'VE') then
       begin
-      aExch.QTHString := ShortString(IntToStr(aExch.RSTReceived) + ' ' +
-                                     aTemps.State);
+      (* The state or province field, else what was received (issue 562): a file
+         need not name the state twice. *)
+      state := Trim(aTemps.State);
+      if state = '' then
+         begin
+         state := Trim(aTemps.VE_Prov);
+         end;
+      if state = '' then
+         begin
+         state := NonNumericWords(aTemps.SRX_String);
+         end;
+      aExch.QTHString := ShortString(Trim(IntToStr(aExch.RSTReceived) + ' ' + state));
       end
    else
       begin

@@ -1410,9 +1410,9 @@ begin
    try
       (* As wide as the page. Linux's font is wider, and there the longest color
         name in both columns pushes In Dark off the page's edge (measured
-        2026-12-23, 180 pixels wanted and 31 left): the fill is judged with
-        room for it. *)
-      form.ClientWidth := {$IFDEF LINUX}900{$ELSE}674{$ENDIF};
+        2026-12-23, 180 pixels wanted and 31 left), and so is the Mac's (157
+        wanted and 93 left, 2026-12-24): the fill is judged with room for it. *)
+      form.ClientWidth := {$IFDEF WINDOWS}674{$ELSE}900{$ENDIF};
       form.ClientHeight := 300;
       grid := TStringGrid.Create(form);
       grid.Parent := form;

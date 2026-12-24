@@ -389,14 +389,19 @@ function wkSidetoneFromMemory(const aMemory: array of Byte;
                               out aFrequency: TWKSidetoneFrequency): boolean;
 
 (* The keyer's own sidetone as read from the keyer on aPortName since TR4W
-  started; False when it was not. *)
+  started; False when it was not. ANY THREAD: the open's worker remembers it and
+  Preferences asks, under one lock, so the port and its value are a pair. *)
 function wkOwnSidetone(const aPortName: string;
                        out aFrequency: TWKSidetoneFrequency): boolean;
+procedure wkRememberOwnSidetone(const aPortName: string;
+                                const aFrequency: TWKSidetoneFrequency);
+procedure wkForgetOwnSidetone;
 
 implementation
 
 
 uses
+   SyncObjs,       // TCriticalSection
    utils_text,     // ValChecked
    uPortAddress,   // SerialDeviceName -- the one port-name rule
    uSettingsModel, // Settings.Cq.AutoDelay
@@ -480,11 +485,15 @@ const
    (* One user's settings in that memory. *)
    WK_MEMORY_BLOCK = 16;
 
+   (* A WHOLE MEMORY, and nothing shorter: K1EL's datasheet, and what a keyer of
+     firmware 31 sends. *)
+   WK_MEMORY_SIZES: array[0..1] of integer = (256, 288);
+
 var
-   (* The keyer whose memory was asked for, by its port, and what it said. Asked
-     once: every open would otherwise take three seconds more. *)
+   (* The keyer whose sidetone was read, by its port; '' before that. Read once:
+     every open would otherwise take three seconds more. *)
+   wkMemoryLock: TCriticalSection = nil;
    wkMemoryPort: string = '';
-   wkMemoryKnown: boolean = False;
    wkMemorySidetone: TWKSidetoneFrequency = stf800;
 
 (* CLOSE THE PORT AND FREE ITS OBJECT -- the second half of a stop, and what a
@@ -608,7 +617,8 @@ var
 begin
    Result := False;
    aFrequency := stf800;
-   if Length(aMemory) < 2 * WK_MEMORY_BLOCK then
+   if (Length(aMemory) <> WK_MEMORY_SIZES[0]) and
+      (Length(aMemory) <> WK_MEMORY_SIZES[1]) then
       begin
       Exit;
       end;
@@ -643,9 +653,30 @@ end;
 function wkOwnSidetone(const aPortName: string;
                        out aFrequency: TWKSidetoneFrequency): boolean;
 begin
-   Result := wkMemoryKnown and (aPortName <> '') and
-             SameDeviceName(aPortName, wkMemoryPort);
-   aFrequency := wkMemorySidetone;
+   wkMemoryLock.Enter;
+   try
+      Result := (aPortName <> '') and SameDeviceName(aPortName, wkMemoryPort);
+      aFrequency := wkMemorySidetone;
+   finally
+      wkMemoryLock.Leave;
+   end;
+end;
+
+procedure wkRememberOwnSidetone(const aPortName: string;
+                                const aFrequency: TWKSidetoneFrequency);
+begin
+   wkMemoryLock.Enter;
+   try
+      wkMemoryPort := aPortName;
+      wkMemorySidetone := aFrequency;
+   finally
+      wkMemoryLock.Leave;
+   end;
+end;
+
+procedure wkForgetOwnSidetone;
+begin
+   wkRememberOwnSidetone('', stf800);
 end;
 
 (* THE KEYER'S OWN SIDETONE, FOR AN OPERATOR WHO CHOSE NONE (NY4I, 2026-12-24:
@@ -654,16 +685,17 @@ end;
 
   A WinKeyer 3 only: its "get values" command answers 0, so its memory is read,
   which it does with the host closed. An older keyer is left at 800 Hz. The
-  caller has had the version and opens the host again. *)
+  caller has had the version and opens the host again.
+
+  A READ THAT FAILS IS FORGOTTEN: this open uses 800 Hz and the next one reads
+  again. *)
 procedure wkReadOwnSidetone;
 var
    memory, got: TBytes;
    started: QWord;
    used, i: integer;
+   frequency: TWKSidetoneFrequency;
 begin
-   wkMemoryPort := WinKeyPort.PortName;
-   wkMemoryKnown := False;
-
    wkSendAdminCommand(wkHOSTCLOSE);
    Sleep(200);
    (* Whatever it said as it closed is no part of the memory. *)
@@ -690,11 +722,11 @@ begin
    until (Length(got) = 0) or (GetTickCount64 - started > WK_MEMORY_LIMIT_MS);
    WinKeyPort.ReadTimeoutMs := 250;
 
-   wkMemoryKnown := wkSidetoneFromMemory(memory, wkMemorySidetone);
-   if wkMemoryKnown then
+   if wkSidetoneFromMemory(memory, frequency) then
       begin
+      wkRememberOwnSidetone(WinKeyPort.PortName, frequency);
       logger.Info('[WinKey] the keyer''s own sidetone is %s Hz (%d bytes of its memory)',
-                  [SidetoneFrequencySA[wkMemorySidetone], Length(memory)]);
+                  [SidetoneFrequencySA[frequency], Length(memory)]);
       end
    else
       begin
@@ -763,7 +795,7 @@ begin
      begin
      if (not WinKeySettings.wksSidetoneStated) and
         (wkREADBuffer[0] >= 30)                and
-        (not SameDeviceName(wkMemoryPort, WinKeyPort.PortName)) then
+        (not wkOwnSidetone(WinKeyPort.PortName, ownSidetone)) then
         begin
         wkReadOwnSidetone;
         wkSendAdminCommand(wkHOSTOPEN);
@@ -1948,8 +1980,12 @@ begin
 end;
 
 initialization
+  wkMemoryLock := TCriticalSection.Create;
   (* Issue #132 -- what the reader used to do to the UI itself. *)
   RegisterMainThreadJob(mtWinKeyerSendEnded, @RunWinKeyerSendEnded);
+
+finalization
+  FreeAndNil(wkMemoryLock);
 
 end.
 

@@ -1235,8 +1235,13 @@ begin
       Assigned(Station.IsDomesticQTH) then
       begin
       typed := Trim(string(aQso.QTHString));
-      if (typed <> '') and
-         Station.IsDomesticQTH(typed) then
+      (* A DX station's own prefix is asked of no table: 'G' from England is an
+         alias of Georgia there, and the contact was exported with the HOST's
+         state (issue 562). *)
+      if (typed <> '')                                                and
+         (UpperCase(typed) <> DXStationPrefix(string(aQso.Callsign),
+                                              aQso.QTH.CountryID))    and
+         Station.IsDomesticQTH(typed)                                 then
          begin
          key := typed;
          end;

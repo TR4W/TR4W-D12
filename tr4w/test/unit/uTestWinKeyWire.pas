@@ -36,6 +36,7 @@ type
       procedure Test_ThePotRangeFitsItsByte;
       procedure Test_TheKeyersOwnSidetoneIsReadFromItsMemory;
       procedure Test_AnUnchosenSidetoneIsNotStated;
+      procedure Test_AReadSidetoneBelongsToItsPort;
       procedure Test_TheKeyedRadioIsMarkedNotTheActiveOne;
    public
       procedure RunAllTests; override;
@@ -134,9 +135,12 @@ end;
 (* Byte 2 is 62500 / Hz, the second user's 16 bytes on, chosen by bit 7 of byte
   14 (see uWinKey.wkSidetoneFromMemory). *)
 procedure TWinKeyWireTests.Test_TheKeyersOwnSidetoneIsReadFromItsMemory;
+const
+   WRONG_SIZES: array[0..7] of integer = (287, 289, 257, 255, 128, 33, 32, 31);
 var
    memory: TBytes;
    f: TWKSidetoneFrequency;
+   cut: integer;
 
    function Read(const aFirst, aSecond: Byte; const aSecondInUse: boolean): string;
    begin
@@ -167,11 +171,44 @@ begin
    CheckEquals('', Read(0, 78, False), 'no sidetone there');
    CheckEquals('', Read($FF, 78, False), 'an empty memory');
    CheckEquals('', Read(5, 78, False), 'a WinKeyer 2 number is not one of these');
-   SetLength(memory, 31);
-   CheckFalse(wkSidetoneFromMemory(memory, f), 'too few bytes');
+   (* A DUMP CUT SHORT IS NO DUMP, however good its first bytes look: a wrong
+     value would be sent to the keyer. 256 is K1EL's datasheet, 288 what a keyer
+     of firmware 31 sends. *)
+   CheckEquals('800', Read(78, 78, False), 'whole');
+   for cut in WRONG_SIZES do
+      begin
+      SetLength(memory, cut);
+      CheckFalse(wkSidetoneFromMemory(memory, f), Format('%d bytes', [cut]));
+      end;
+   SetLength(memory, 256);
+   CheckTrue(wkSidetoneFromMemory(memory, f), 'the datasheet''s 256');
    CheckFalse(wkSidetoneFromMemory([], f), 'none');
    CheckFalse(wkOwnSidetone('COM20', f), 'no keyer was read here');
    CheckFalse(wkOwnSidetone('', f), 'nor one with no port');
+end;
+
+(* What was read is one value with its port, and a read that failed is no answer:
+  the next open asks again. *)
+procedure TWinKeyWireTests.Test_AReadSidetoneBelongsToItsPort;
+var
+   f: TWKSidetoneFrequency;
+begin
+   BeginTest('Test_AReadSidetoneBelongsToItsPort');
+   try
+      wkForgetOwnSidetone;
+      CheckFalse(wkOwnSidetone('COM20', f), 'not read: the next open reads it');
+      wkRememberOwnSidetone('COM20', stf666);
+      CheckTrue(wkOwnSidetone('com20', f), 'read');
+      CheckEquals(Ord(stf666), Ord(f), 'its value');
+      CheckFalse(wkOwnSidetone('COM21', f), 'another keyer is another matter');
+      wkRememberOwnSidetone('COM21', stf500);
+      CheckFalse(wkOwnSidetone('COM20', f), 'the last one read');
+      CheckTrue(wkOwnSidetone('COM21', f), 'is known');
+      CheckEquals(Ord(stf500), Ord(f), 'with its own value');
+      CheckEquals('500', OwnSidetoneSpelling('COM21'), 'as Preferences shows it');
+   finally
+      wkForgetOwnSidetone;
+   end;
 end;
 
 procedure TWinKeyWireTests.Test_AnUnchosenSidetoneIsNotStated;
@@ -248,6 +285,7 @@ begin
    Test_ThePotRangeFitsItsByte;
    Test_TheKeyersOwnSidetoneIsReadFromItsMemory;
    Test_AnUnchosenSidetoneIsNotStated;
+   Test_AReadSidetoneBelongsToItsPort;
    Test_TheKeyedRadioIsMarkedNotTheActiveOne;
    Test_PinConfigurationNamesTheKeyPort;
    Test_ValueListIsSixteenBytesInFieldOrder;

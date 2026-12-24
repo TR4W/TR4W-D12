@@ -330,13 +330,20 @@ procedure TParkPickerTests.WhereTheButtonsStand;
       cell, where: TRect;
    begin
       cell := FValues.grdValues.CellRect(COL_SENDS, RowNamed(aFact));
-      where.TopLeft := FValues.grdValues.ScreenToClient(aButton.ClientToScreen(Point(0, 0)));
+      (* The place it was given, asked of its parent. A Mac button's own corner is
+        that of the frame macOS draws it in, 6 pixels left of the button and 5
+        above it (TCocoaButton.lclGetFrameToLayoutDelta). *)
+      where.TopLeft := FValues.grdValues.ScreenToClient(
+                          aButton.Parent.ClientToScreen(Point(aButton.Left, aButton.Top)));
       where.Right  := where.Left + aButton.Width;
       where.Bottom := where.Top + aButton.Height;
       CheckTrue(aButton.Visible, StationFactCaption(aFact) + ': the button is there');
       CheckTrue((where.Left > (cell.Left + cell.Right) div 2) and (where.Right <= cell.Right) and
                 (where.Top >= cell.Top) and (where.Bottom <= cell.Bottom),
-                StationFactCaption(aFact) + ': at the end of its cell');
+                StationFactCaption(aFact) + ': at the end of its cell' +
+                Format(' (the button %d,%d to %d,%d, the cell %d,%d to %d,%d)',
+                       [where.Left, where.Top, where.Right, where.Bottom,
+                        cell.Left, cell.Top, cell.Right, cell.Bottom]));
       CheckTrue(aButton.Hint <> '', 'and says what it is for');
       CheckTrue(aButton.TabOrder > FValues.grdValues.TabOrder, 'after the grid');
       CheckTrue(aButton.TabOrder < FValues.btnEditCabrillo.TabOrder, 'and before the next');

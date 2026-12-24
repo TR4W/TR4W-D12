@@ -55,6 +55,7 @@ type
       procedure Test_ADXEntrantsMessagesSendThePrefix;
       procedure Test_EveryPartyHasADefaultExchange;
       procedure Test_AnImportedPrefixIsNoState;
+      procedure Test_AnEnglishContactIsExportedWithNoState;
       procedure Test_TheMacroKeysTheOwnPrefix;
       procedure Test_MinnesotaLocationIsDX;
       procedure Test_VirginiaDXEntrantSendsDX;
@@ -81,6 +82,8 @@ uses
    uDigitalEngine,
    uMessageText,
    uExchangeBuilder,    (* BuildSentExchangeText *)
+   uQsoMyFacts,         (* NotCapturedMyFacts *)
+   PostUnit,            (* EmitContestSpecificTailForExport *)
    uAppStrings,
    uTestContestObjects,
    uTestQSOPartyEngine,
@@ -753,6 +756,77 @@ begin
       end;
 end;
 
+(* AND IT IS EXPORTED WITH NO STATE. The party looked the logged 'G' up again,
+  found Georgia, and gave the English station the HOST's state. The whole ADIF
+  record is read, for a contact typed or logged as 'G' and for one imported with
+  <QTH:G><SRX_STRING:599 G>, in every state party. *)
+procedure TDXStationExchangeTests.Test_AnEnglishContactIsExportedWithNoState;
+const
+   NO_TAGS: array[0..3] of string = ('<STATE:', '<CNTY:', '<APP_TR4W_NONCOMPLIANT_STATE:',
+                                     '<APP_TR4W_NONCOMPLIANT_CNTY:');
+var
+   h: TContestHandle;
+   party: TContestBase;
+   engine: TQSOPartyEngine;
+   rx: ContestExchange;
+   parties: integer;
+
+   function Tag(const aName, aValue: string): string;
+   begin
+      Result := '<' + aName + ':' + IntToStr(Length(aValue)) + '>' + aValue + ' ';
+   end;
+
+   procedure CheckExport(const aWhat: string);
+   var
+      text: string;
+      name: string;
+   begin
+      text := UpperCase(EmitADIFContact(rx, NotCapturedMyFacts, '',
+                                        @EmitContestSpecificTailForExport, ActiveContest(h)));
+      CheckTrue(Pos('<CALL:5>G3ABC', text) > 0, ContestId(h) + ': exported, ' + aWhat);
+      for name in NO_TAGS do
+         begin
+         CheckEquals(0, Pos(name, text), ContestId(h) + ': no ' + name + ' ' + aWhat + ': ' + text);
+         end;
+   end;
+
+begin
+   BeginTest('Test_AnEnglishContactIsExportedWithNoState');
+   parties := 0;
+   for h in KnownContests do
+      begin
+      if (ContestClassFor(h) = nil) or (not ContestIdentity(h).IsUSQSOParty) then
+         begin
+         Continue;
+         end;
+      Inc(parties);
+      party := ContestIdentity(h);
+      engine := TQSOPartyEngine.Create(h);
+      try
+         engine.Activate(True);
+
+         rx.Clear;
+         rx.ceContest := h;
+         CheckTrue(ParseADIFRecord(Tag('CALL', 'G3ABC') + Tag('BAND', '20m') +
+                      Tag('MODE', 'CW') + Tag('QSO_DATE', '20261105') +
+                      Tag('TIME_ON', '120000') + Tag('RST_SENT', '599') +
+                      Tag('RST_RCVD', '599') + Tag('CONTEST_ID', party.ADIFContestId) +
+                      Tag('QTH', 'G') + Tag('SRX_STRING', '599 G') + '<EOR>', rx),
+                   ContestId(h) + ': parsed');
+         CheckExport('imported');
+
+         rx.DomesticQTH := '';
+         rx.DomMultQTH := '';
+         rx.QTHString := 'G';
+         rx.ExchString := '599 G';
+         CheckExport('typed');
+      finally
+         engine.Free;
+      end;
+      end;
+   CheckTrue(parties > 40, 'the parties were walked');
+end;
+
 (* ISSUE 557. A party with no default exchange keyed nothing, and its log kept
   the received exchange as the sent one: Texas in state; Idaho, Pennsylvania and
   Virginia everywhere. EVERY STATE QSO PARTY, inside its state, outside it and
@@ -965,6 +1039,7 @@ begin
    Test_ADXEntrantsMessagesSendThePrefix;
    Test_EveryPartyHasADefaultExchange;
    Test_AnImportedPrefixIsNoState;
+   Test_AnEnglishContactIsExportedWithNoState;
    Test_TheMacroKeysTheOwnPrefix;
    Test_MinnesotaLocationIsDX;
    Test_VirginiaDXEntrantSendsDX;
