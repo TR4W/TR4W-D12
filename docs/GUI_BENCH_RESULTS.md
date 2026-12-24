@@ -648,3 +648,39 @@ Observed: the Roundup exports no STATE for any contact, the typed one too. `uADI
 
 NOT COVERED: whether an earlier version had these two defects; a Florida county in an SRX_STRING alone, which goes through the same
 test of QTHString; importing the Roundup's own export again.
+
+## Issue 562 again, and the start-up check for a newer CTY.DAT, 2026-12-24, seventh part
+
+Exe SHA-256 `4aea3abb0135b2cada17f4e053c69e0eb2acb1b4c172598a47dc3c8c75bba686`, a copy. Suites `20261224T224554-561fee`
+(adif-rttyru, import) and `20261224T225044-e4d83b` (adif-florida, cty-newer).
+
+| Case | Result |
+| --- | --- |
+| adif-rttyru | PASS: defect 2 of the sixth part is fixed |
+| adif-florida | FAIL: defect 1 is fixed (W1AW/4 has STATE GA); a county that came only in SRX_STRING has no CNTY |
+| import | PASS |
+| cty-newer (new) | PASS |
+
+**ARRL RTTY Roundup.** The five contacts imported, the same five typed into a second log, and the exported file imported into a third
+give the same rows and the same score: CT, ON and DL count, 15 points. Stored: `599 CT` with QTH CT, `599 ON` with QTH ON, `599 45`
+with serial 45 and no QTH. Exported: QTH CT and ON, none for DL1ABC, and the third log exports the same records. STATE is exported
+for none, as before.
+
+**Florida QSO Party, in state.** W4ABC, imported with SRX_STRING `599 PIN` alone, counts (domestic QTH Pin, multiplier Fl).
+
+| Contact | STATE | CNTY |
+| --- | --- | --- |
+| W4ABC, imported | FL | **none; `FL,Pinellas` expected** |
+| W4ABC/P, `599 PIN` typed | FL | FL,Pinellas |
+
+**DEFECT 3.** `ADIFCountyOfQSO` (`postunit.pas`) asks for `aQso.QTHString <> ''` and looks the county name up by it. The import
+leaves the place in the domestic QTH alone, which `EmitADIFContact` now reads for STATE and this does not for CNTY.
+
+**A newer CTY.DAT.** With a CTY.DAT marked VER20261221 the main window says `Newer CTY.DAT available (dated 20261224). Press Alt-O to
+download.`, and `tr4w.log` after `[CTYUpdate]`: `Installed CTY version: 20261221`, `Latest CTY version available: 20261224 (CTY-3641)`,
+`Update available`. Nothing was downloaded. The web site's feed was read four times in these two suites, not once: the seed case of each
+and `import` make the same check at their start.
+
+Observed: the dash in that last log line is written as three wrong characters (it is encoded twice).
+
+NOT COVERED: a county of another party in SRX_STRING alone; the check with no newer file, and with no network.
