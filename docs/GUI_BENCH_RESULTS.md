@@ -534,3 +534,24 @@ Found in the program:
    where it is false, logs `599 CT` and goes on.
 2. A new New England QSO Party log of a DX station warns that MY STATE is empty and that a serial number will be sent. New
    Contest never asked for a state, and the messages send `5NN DX`.
+
+## Search and pounce in the QSO parties, 2026-12-24, fourth part
+
+Exe SHA-256 `41cd6b36be9b939abd91504bc4eeefaf317841f326173e72d6d164fbd1ccc7a0`, built from main `37dab3297`.
+Suites `20261224T142453-a68935` and, with the last script, `20261224T143353-ee913d`. No hardware or outside service was used.
+
+| Cases | Issue | Result |
+| --- | --- | --- |
+| sp-enter-texas | 558 | PASS, every step below |
+| sp-enter-arizona (new) | 558 | PASS: `599 APH` logged once, from Florida |
+| dx-party-dx | 481, 555, 558 | PASS: DL and KP4 keyed in search and pounce, and TR4W goes on answering |
+| dx-party-dx-florida, messages, edit-qso, ss-refused, field-day | | PASS |
+| open-log-160 | 535 | FAIL as before, on the same two checks |
+
+From Florida in the Texas QSO Party, after each step TR4W answered:
+
+- `599 ANDE`: one row. `DE NY4I` and `5NN FL` keyed.
+- `599 ZZZ`: nothing logged, "Improper domestic QTH!! (ZZZ not in texas_cty.dom)", call and exchange as typed. Corrected to
+  `599 ANDR`: one row. TR4W keys `5NN FL` at the refused Enter and again at the corrected one.
+- `599 ANDE/ANGE`: two rows, one for each county, and the exchange keyed once.
+- The next station: one row, `DE NY4I` and `5NN FL` keyed.

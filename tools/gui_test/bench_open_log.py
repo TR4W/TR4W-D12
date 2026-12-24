@@ -11,9 +11,12 @@
                       settings does not call parkListOfferShown unknown.
 
    bench-sp-enter-texas
-                      one contact in search and pounce in the Texas QSO Party, from
-                      Florida, exchange 599 ANDE: logged once, and TR4W goes on
-                      answering.
+                      issue 558: search and pounce in the Texas QSO Party, from
+                      Florida: a contact, a refused exchange and its correction, a
+                      county line, the next station. Each is logged as often as it
+                      should be, is keyed, and TR4W goes on answering.
+   bench-sp-enter-arizona
+                      one such contact in the Arizona QSO Party.
 
 THE LOG'S CALLSIGN. Every log New Contest makes states MY CALL, and a log that
 states it keeps it whatever the station becomes (NY4I, 2026-11-15). Issue 535 is
@@ -27,6 +30,9 @@ from contextlib import closing
 import sqlite3
 import time
 
+from PIL import ImageGrab
+
+from bench_enter import ADDED
 from bench_mcd_ok import edits, type_into
 from bench_parks398 import expect
 from bench_setup_wizard import button, field_by_caption, next_page, result_memo, tick, wait_wizard
@@ -44,6 +50,7 @@ WORKED = ("DL/W1AW", "599 DL")
 
 def seed_station(data):
    data["settings"]["My"].update({"Call": HOME, "MainCallsign": HOME})
+   data["settings"].setdefault("Log", {})["DebugLevel"] = "llTrace"   # what is keyed is in the log then
 
 
 def section_given(run):
@@ -190,27 +197,83 @@ def log_steps(run):
       run.step("wizard", wizard)
 
 
-def sp_steps(run):
-   def one_contact():
+def sp_steps(run, contest, county, second, third):
+   """Contacts in search and pounce from Florida; each ends with the question
+   whether TR4W still answers. THIRD is None where one contact is enough."""
+   def rows():
+      return [(row["callsign"], row["exchange_received"]) for row in contacts(run.database())]
+
+   def offer(call_text, text, name):
+      """CALL_TEXT and Enter, TEXT and Enter: (new rows, what was keyed, new texts)."""
       call, exchange = entry_fields(run.main)
+      before = rows()
+      call.click_input()
+      call.type_keys("{END}{BACKSPACE 20}" + call_text)
+      run.take_log_line_count()
+      run.journal.perform("Enter on " + call_text, lambda: call.type_keys("{ENTER}"))
+      time.sleep(1.5)
+      return finish(before, exchange, text, name)
+
+   def finish(before, exchange, text, name):
+      exchange.click_input()
+      exchange.type_keys("{END}{BACKSPACE 20}" + text.replace(" ", "{SPACE}"))
+      shown = set(run.texts().values())
+      run.journal.perform("Enter on " + text, lambda: exchange.type_keys("{ENTER}"))
+      time.sleep(2.0)
+      run.expect_answering("Enter on " + text + " in search and pounce")
+      after = rows()
+      keyed = "".join(match.group(1) for match in map(ADDED.search, run.new_log_lines()) if match)
+      seen = {"new": after[len(before):], "keyed": keyed, "said": [t for t in run.texts().values() if t not in shown]}
+      run.facts[name] = seen
+      # The clocks of a fresh contact run on, so the window never stands still.
+      ImageGrab.grab().save(run.output / (name + ".png"))
+      expect(after[:len(before)] == before, "Rows already logged changed: " + repr((before, after)))
+      return seen
+
+   def expect_keyed(seen):
+      expect("DE " + HOME in seen["keyed"] and "5NN FL" in seen["keyed"], "Keyed: " + repr(seen["keyed"]))
+
+   def one_contact():
+      call, _ = entry_fields(run.main)
       call.click_input()
       run.journal.perform("Tab to search and pounce", lambda: call.type_keys("{TAB}"))
       time.sleep(0.8)
-      call.click_input()
-      call.type_keys("W1AW{ENTER}")
-      time.sleep(1.5)
-      exchange.click_input()
-      exchange.type_keys("{END}{BACKSPACE 20}599{SPACE}ANDE")
-      run.journal.perform("Enter", lambda: exchange.type_keys("{ENTER}"))
-      time.sleep(2.0)
-      rows = [(row["callsign"], row["exchange_received"]) for row in contacts(run.database())]
-      run.facts["logged"] = rows
-      run.expect_answering("Enter on 599 ANDE in search and pounce")
-      expect(rows == [("W1AW", "599 ANDE")], "Logged: " + repr(rows))
-      return rows
+      seen = offer("W1AW", "599 " + county, "one-contact")
+      expect(seen["new"] == [("W1AW", "599 " + county)], "Logged: " + repr(seen["new"]))
+      expect_keyed(seen)
+      return seen
 
-   if run.step("start", lambda: run.create_log("Texas QSO Party", HOME, ("FL",), may_warn=True)):
-      run.step("one-contact", one_contact)
+   def refused():
+      seen = {"refused": offer("W1AW/4", "599 ZZZ", "refused")}
+      expect(not seen["refused"]["new"], "599 ZZZ was logged: " + repr(seen["refused"]["new"]))
+      expect(any("ZZZ" in t for t in seen["refused"]["said"]), "No message names ZZZ: " + repr(seen["refused"]["said"]))
+      call, exchange = entry_fields(run.main)
+      kept = (call.window_text(), exchange.window_text().strip())
+      expect(kept == ("W1AW/4", "599 ZZZ"), "The entry fields hold " + repr(kept))
+      run.take_log_line_count()
+      seen["corrected"] = finish(rows(), exchange, "599 " + second, "corrected")
+      expect(seen["corrected"]["new"] == [("W1AW/4", "599 " + second)], "Corrected: " + repr(seen["corrected"]["new"]))
+      return seen
+
+   def county_line():
+      seen = offer("W1AW/5", "599 " + county + "/" + third, "county-line")
+      expect(sorted(seen["new"]) == sorted([("W1AW/5", "599 " + county), ("W1AW/5", "599 " + third)]),
+         "One row for each county was expected: " + repr(seen["new"]))
+      expect_keyed(seen)
+      return seen
+
+   def next_station():
+      """Straight after the county line: the exchange is keyed for it too."""
+      seen = offer("W1AW/6", "599 " + second, "next-station")
+      expect(seen["new"] == [("W1AW/6", "599 " + second)], "Logged: " + repr(seen["new"]))
+      expect_keyed(seen)
+      return seen
+
+   if run.step("start", lambda: run.create_log(contest, HOME, ("FL",), may_warn=True)):
+      if run.step("one-contact", one_contact) and third is not None:
+         run.step("refused-then-corrected", refused)
+         run.step("county-line", county_line)
+         run.step("next-station", next_station)
 
 
 def field_day_steps(run):
@@ -236,7 +299,9 @@ def field_day_steps(run):
       run.step("second-start", second_start)
 
 
-STEPS = {"bench-openlog160": log_steps, "bench-fieldday": field_day_steps, "bench-sp-enter-texas": sp_steps}
+STEPS = {"bench-openlog160": log_steps, "bench-fieldday": field_day_steps, 
+   "bench-sp-enter-texas": lambda run: sp_steps(run, "Texas QSO Party", "ANDE", "ANDR", "ANGE"),
+   "bench-sp-enter-arizona": lambda run: sp_steps(run, "Arizona QSO Party", "APH", None, None)}
 
 
 def run(root, run_name, output, journal, phase):
