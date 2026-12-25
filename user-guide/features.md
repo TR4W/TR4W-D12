@@ -10,7 +10,7 @@ Use fldigi or MMTTY for Digital messages. The Digital window shows received text
 
 ### CW and station control
 
-The main window shows whether CW is sent through a WinKeyer, DTR, RTS, or CAT. DTR/RTS timing and CW speed handling improved, and CT Spacing is available for the computer keyer. You can import program messages from a 4.x CFG file. [CW setup](station/cw.md) · [Program messages](station/cw-messages.md#import-messages-from-a-tr4w-4x-cfg-file)
+The main window shows whether CW is sent through a WinKeyer, DTR, RTS, or CAT. DTR/RTS timing and CW speed handling improved, and CT Spacing is available for the computer keyer. You can import program messages from a 4.x CFG file. A new rotator window offers band-based selection, short and long path turns, Park, Stop and presets. [CW setup](station/cw.md) · [Program messages](station/cw-messages.md#import-messages-from-a-tr4w-4x-cfg-file) · [Rotators](station/radio.md#rotators-and-antennas)
 
 ### Contests, logs, and recovery
 
@@ -25,7 +25,11 @@ The Setup Wizard can find an old `tr4w.ini` outside the usual folder. TR4W also 
 
 ## Recorded after the latest published download
 
-The [release notes](https://github.com/TR4W/TR4W-D12/blob/main/RELEASE_NOTES.md) also describe 5.1.24–5.1.27 work on `main`. These changes were **not in the latest published download** when this page was checked on December 24. They include a searchable POTA park picker, one contact and ADIF record for an N-fer, operator switching, clearer backup failures, and separate folders for logs, exports, and reports. The 5.1.27 notes also cover two-radio CW safety fixes and WinKeyer recovery. [POTA operation](operating/pota.md) · [Files and folders](start/files.md)
+The [release notes](https://github.com/TR4W/TR4W-D12/blob/main/RELEASE_NOTES.md) also describe 5.1.24–5.1.27 work on `main`. These changes were **not in the latest published download** when this page was checked on December 24. They include clearer backup failures, separate folders for logs, exports and reports, two-radio CW safety fixes, and WinKeyer recovery. [Files and folders](start/files.md) · [Release notes](https://github.com/TR4W/TR4W-D12/blob/main/RELEASE_NOTES.md)
+
+### POTA across multiple parks
+
+An activator can search for and select several parks, log an N-fer as one contact, and send one ADIF record listing those parks. A hunter can leave the activating park empty; a worked station at several parks also stays in one contact. The operator control supports passing the mic. If the on-air callsign changes, keep a separate log and export for that callsign. [POTA operation](operating/pota.md)
 
 ## The 5.1.0 foundation
 
@@ -50,11 +54,15 @@ Open **Tools → Commands** for actions you can also type in the call field. Fun
 
 ### Work the new contests and rover locations
 
-5.1.0 adds the **Russian WW Digital Contest** (`RUS-WW-DIGI`) and the **Weekly RTTY Test** (`WRT`). It also updates Winter Field Day for 2027, RU3AX Memorial, and many QSO parties. Use **ROVER** to select operating locations and log contacts from a county line together. [Contest updates](operating/contests.md) · [Rover operation](operating/contests.md#operate-as-a-rover)
+5.1.0 adds the **Russian WW Digital Contest** (`RUS-WW-DIGI`) and the **Weekly RTTY Test** (`WRT`). It also updates Winter Field Day for 2027, RU3AX Memorial, and many QSO parties. Use the **ROVER** dialog to select your current places. At a county line, one contact creates linked rows that retain the place sent from each leg. [Contest updates](operating/contests.md) · [Rover operation](operating/contests.md#operate-as-a-rover)
+
+### Recall station equipment and view spectrum
+
+Keep reusable radio and CW keyer definitions. Named station profiles recall up to two radios and each radio's CW output. A network-connected Elecraft K4 can show a spectrum and waterfall window. Direct network control for the Kenwood TS-890S, TS-990S and Flex SmartSDR remains available as it was in 4.x. The rotator window described above arrived later in 5.1. [Station profiles and network radios](station/radio.md#build-a-station-profile) · [Spectrum](operating/radio-windows.md#spectrum)
 
 ### Connect radios, stations, and loggers
 
-Use the native FLRig driver, improved Flex reconnection, an optional listener that accepts contacts logged by JTDX and JTAlert, and FT2 support. Multi-op stations catch up on missing contacts after reconnecting. External loggers can resend QSOs, and you can create a World Radio League logbook from its logger row. [Radio setup](station/radio.md#network-radios-and-software-interfaces) · [JTDX and JTAlert contacts](station/wsjtx.md#accept-contacts-from-jtdx-and-jtalert) · [Multi-op catch-up](station/network.md#catch-up-after-a-disconnect) · [External loggers](station/external-loggers.md)
+Use the native FLRig driver, improved Flex reconnection, an optional listener that accepts contacts logged by JTDX and JTAlert, and FT2 support. Multi-op stations catch up on missing contacts after reconnecting. Tailcat can reach a compatible Python TR4WServerPy across networks; the server and stations must use matching protocol versions. External loggers can resend QSOs, and you can create a World Radio League logbook from its logger row. [Radio setup](station/radio.md#network-radios-and-software-interfaces) · [JTDX and JTAlert contacts](station/wsjtx.md#accept-contacts-from-jtdx-and-jtalert) · [Multi-op and Tailcat](station/network.md#tailcat) · [External loggers](station/external-loggers.md)
 
 ### Refresh data and set up your station
 

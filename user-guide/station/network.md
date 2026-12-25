@@ -1,13 +1,13 @@
 # Multi-station networking
 
 !!! warning "Upgrade the server and all stations together"
-    TR4W 5.1.0 uses **protocol 5**. Earlier clients and servers cannot join a protocol 5 network. For TR4WServerPy, use a build that explicitly supports protocol 5. A different application build on the same protocol can connect and may show a version notice.
+    Use a server and stations with the same network protocol. The published 5.1.23 release uses **protocol 9**; 5.1.0 used protocol 5, so those builds cannot join one another. A compatible Python TR4WServerPy build is an alternative to the bundled TR4WServer. A different application build on the same protocol can connect and may show a version notice.
 
-Protocol 5 creates a server database named `SERVERLOG.tr4wsrv`. Preserve the old `SERVERLOG.TRW` and the contest databases from every station before upgrading. The server leaves the old file in place and starts with an empty database. Reconnect each station to restore the contacts it originally logged through catch-up.
+The 5.1.0 protocol-5 migration introduced a server database named `SERVERLOG.tr4wsrv`. Preserve the old `SERVERLOG.TRW` and the contest databases from every station before upgrading. The server leaves the old file in place and starts with an empty database. Reconnect each station to restore the contacts it originally logged through catch-up.
 
 On macOS, obtain `tr4wserver` from the matching `.dmg` or `.tar.gz` when the Mac will host the network. The `.pkg` installs the desktop application only. Open the Network window for details about the main-window Network indicator.
 
-TR4W stations connect to TR4WServer to exchange contest activity. This network is separate from a radio's network CAT connection, a DX cluster, and WSJT-X UDP traffic.
+TR4W stations connect to the bundled TR4WServer or a compatible Python TR4WServerPy to exchange contest activity. This network is separate from a radio's network CAT connection, a DX cluster, and WSJT-X UDP traffic.
 
 ## Set up a practice network
 
@@ -34,7 +34,7 @@ Only designated contest options are shared, including certain scoring, multiplie
 
 ## Tailcat
 
-Tailcat tunnels the contest-log connection between networks. Every client and the server still need protocol 5. A radio, rotator or amplifier uses its own separate remote-control setup.
+Tailcat tunnels the contest-log connection between networks. A compatible Tailcat-enabled Python TR4WServerPy can host the tunnel; the bundled Pascal TR4WServer remains available for direct connections. The tunnel changes the transport, not the network protocol: server and stations must still match. A radio, rotator or amplifier uses its own separate remote-control setup.
 
 1. Obtain the Tailcat address privately from the operator of a compatible Tailcat-enabled server. Treat the address like a password.
 2. Open **Preferences → Network**, paste the address, and select **Use Tailcat**. Keep the configured TR4W server port and password. TR4W uses the tunnel in place of the direct server address.

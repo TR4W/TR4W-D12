@@ -24,12 +24,19 @@ Open **Ctrl+J → Hardware → Radios**. Choose **Add...**, or select an existin
 
 Choose **Save and close** to keep the configuration, or **Cancel** to discard the dialog changes.
 
+## Build a station profile
+
+Keep as many named radio, CW keyer and rotator definitions as you need in their libraries instead of re-entering connection details for each setup. A station profile recalls the Radio 1 and Radio 2 assignments and the CW output for each slot. Save separate profiles for the combinations you use, then activate the intended profile before operating. At most two radios are active in a profile; TR4W currently refuses two different WinKeyers in one profile. Rotators follow the antenna and band assignments, not the station profile. [Two-radio setup](so2r.md) · [CW keyers](cw.md) · [Rotators and antennas](#rotators-and-antennas)
+
 ## Network radios and software interfaces
 
 - **Elecraft K4.** Discovery lists each address with its radio name. Choose the address reachable from your station when both Wi-Fi and Ethernet are connected.
+- **Kenwood TS-890S and TS-990S.** Their direct network CAT drivers are available; verify the connection and keying with your own radio before operating.
+- **Flex SmartSDR.** The direct Flex API connects over the network without a separate rig-control program. It checks the link every second and reconnects a link that has been silent for ten seconds.
 - **FLRig.** Select **FLRig (XML-RPC)** as the network radio type and use the FLRig host and port, default `12345`. The native driver provides radio control. PTT by CAT is unconfirmed and CW requires a separate keying method.
 - **DXLab Commander.** Select **DXLab Commander** to control a radio through that program, default TCP port `52002`. CW by CAT is implemented and still needs verification on a real rig. [TR4W's Commander-compatible endpoint for WSJT-X](wsjtx.md#radio-control-is-a-separate-connection) runs in the opposite direction.
-- **Flex API.** The driver checks the link every second and reconnects a link that has been silent for ten seconds.
+
+A network-connected K4 can also supply the [spectrum and waterfall window](../operating/radio-windows.md#spectrum). A serial K4 does not supply its spectrum stream.
 
 Verify PTT by CAT and CW on the intended radio before relying on either. TR4W reports when the selected driver is known to lack CAT PTT.
 
@@ -62,7 +69,7 @@ The current band model includes **1.25 m (222 MHz), 33 cm (902 MHz), and 23 cm (
 
 ## Rotators and antennas
 
-5.1.15 added an **Antennas** library, rotators set per band, and a rotator window selector. TR4W can read a heading back from PSTRotator. A portable call such as W4/NY4I now points at the right country. Radio commands are sent off the main window, so a slow or switched-off network radio no longer stalls the screen, and a radio or TCI link that goes away is noticed within seconds (5.1.18).
+5.1.15 added an **Antennas** library and a rotator control window. In **Windows → Rotator**, choose a named rotator or the rotators assigned to the active band. Enter a heading, choose short or long path, use Park or Stop, or select one of eight presets. Rotor turning existed in 4.x; this window and its band-based selection are new in 5.1. TR4W can read a heading back from PSTRotator. Verify turns and Stop on your own hardware before relying on them.
 
 ![Preferences, Hardware, Antennas library](../assets/dec-2026/prefs-antennas.png)
 
