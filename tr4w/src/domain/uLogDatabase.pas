@@ -857,8 +857,38 @@ begin
                         SQLITE_FCNTL_PERSIST_WAL, @persist);
 end;
 
+var
+   GSqliteLock: TRTLCriticalSection;
+   GSqliteHeld: boolean = False;
+
+(* THE SQLite LIBRARY IS LOADED ONCE, BY ONE THREAD, AND STAYS (issue 536).
+
+  FPC loads it for the first connection and unloads it after the last, by a count and
+  no lock (sqlite3.inc, TryInitializeSqlite). A second thread that opened a log in that
+  moment found the count above zero and called a function that was not there yet, or
+  not any more: an access violation, or a hang. Measured with
+  test/bench/bench_log_open: 120 of 120 fresh starts with two or four threads.
+
+  So the first connection takes a use of its own, under a lock, and never gives it
+  back: the count cannot be zero again, and nobody else is ever the first or the last.
+  A library that will not load raises here what the connector would have raised. *)
+procedure HoldSqliteLibrary;
+begin
+   EnterCriticalSection(GSqliteLock);
+   try
+      if not GSqliteHeld then
+         begin
+         InitializeSqlite;
+         GSqliteHeld := True;
+         end;
+   finally
+      LeaveCriticalSection(GSqliteLock);
+   end;
+end;
+
 procedure TLogConnection.DoInternalConnect;
 begin
+   HoldSqliteLibrary;
    inherited DoInternalConnect;
    if not FKeepSidecars then
       begin
@@ -3159,8 +3189,9 @@ begin
    end;
 end;
 
-{$IFNDEF WINDOWS}
 initialization
+   InitCriticalSection(GSqliteLock);
+{$IFNDEF WINDOWS}
    (* THE RUNTIME LIBRARY IS libsqlite3.so.0. THE NAME FPC ASKS FOR IS NOT.
 
      FPC binds SQLite dynamically and its default name is unversioned --
@@ -3189,5 +3220,8 @@ initialization
    SQLiteDefaultLibrary := 'libsqlite3.so.0';
 {$ENDIF}
 {$ENDIF}
+
+finalization
+   DoneCriticalSection(GSqliteLock);
 
 end.

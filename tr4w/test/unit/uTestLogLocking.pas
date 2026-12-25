@@ -59,6 +59,9 @@ type
         one pure rule, and a real open reads back what it asked for. *)
       procedure TestTheDurabilityRule;
       procedure TestAnOpenReadsBackFullAndWal;
+      (* ISSUE 536: threads that open a log together. *)
+      procedure TestTheLibraryStaysLoaded;
+      procedure TestThreadsOpenTogether;
    public
       procedure RunAllTests; override;
    end;
@@ -66,7 +69,7 @@ type
 implementation
 
 uses
-   SysUtils, Classes, SyncObjs, sqldb, sqlite3conn, uLogDatabase,
+   SysUtils, Classes, SyncObjs, dynlibs, sqldb, sqlite3conn, sqlite3dyn, uLogDatabase,
    uLogConnectionWatch, uWRLWorker;
 
 const
@@ -672,8 +675,89 @@ begin
    end;
 end;
 
+(* FPC unloads SQLite after the last connection, and an access violation waited for the
+  thread that opened one in that moment. Ours is never the last. *)
+procedure TLogLockingTests.TestTheLibraryStaysLoaded;
+begin
+   BeginTest('SQLite stays loaded when the last log is closed');
+   NewLog;
+   DropLog;
+   CheckTrue(SQLiteLibraryHandle <> NilHandle, 'loaded, with no log open here');
+end;
+
+type
+   TOpeningThread = class(TThread)
+   private
+      FFileName: string;
+      FStart: TEvent;
+      FFailure: string;
+   protected
+      procedure Execute; override;
+   end;
+
+procedure TOpeningThread.Execute;
+var
+   i: integer;
+   db: TLogDatabase;
+begin
+   FStart.WaitFor(5000);
+   for i := 1 to 20 do
+      begin
+      try
+         db := TLogDatabase.Create;
+         try
+            db.Open(FFileName);
+         finally
+            db.Free;
+         end;
+      except
+         on E: Exception do
+            begin
+            if FFailure = '' then
+               begin
+               FFailure := string(E.ClassName) + ': ' + string(E.Message);
+               end;
+            end;
+      end;
+      end;
+end;
+
+(* The stress is bench_log_open's, which starts afresh each time: the first round of a
+  program is the hard one. Here: no failure at all in eighty opens by four threads. *)
+procedure TLogLockingTests.TestThreadsOpenTogether;
+var
+   openers: array[1..4] of TOpeningThread;
+   start: TEvent;
+   i: integer;
+begin
+   BeginTest('four threads open and close one log together');
+   NewLog;
+   start := TEvent.Create(nil, True, False, '');
+   try
+      for i := Low(openers) to High(openers) do
+         begin
+         openers[i] := TOpeningThread.Create(True);
+         openers[i].FFileName := FFileName;
+         openers[i].FStart := start;
+         openers[i].Start;
+         end;
+      start.SetEvent;
+      for i := Low(openers) to High(openers) do
+         begin
+         openers[i].WaitFor;
+         CheckEquals('', openers[i].FFailure, 'thread ' + IntToStr(i));
+         openers[i].Free;
+         end;
+   finally
+      start.Free;
+      DropLog;
+   end;
+end;
+
 procedure TLogLockingTests.RunAllTests;
 begin
+   TestTheLibraryStaysLoaded;
+   TestThreadsOpenTogether;
    TestBusyIsRecognisedOnEveryPath;
    TestAStaleSnapshotFailsAtOnceAndEndingItCures;
    TestTheProbeSeesAHeldLock;

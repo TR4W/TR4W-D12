@@ -856,6 +856,7 @@ var
 function DirectoryIsWritable(const aDir: string): boolean;
 var
    probe: string;
+   probeNumber: integer;
    h: THandle;
 begin
    Result := False;
@@ -866,9 +867,9 @@ begin
 
    (* A name nothing else uses: the process id and a counter, so two copies
      of TR4W starting together, or two probes in one run, cannot collide. *)
-   Inc(GProbeCounter);
+   probeNumber := InterlockedIncrement(GProbeCounter);      (* any thread may ask *)
    probe := IncludeTrailingPathDelimiter(aDir) + '.tr4w-write-probe-'
-            + IntToStr(GetProcessID) + '-' + IntToStr(GProbeCounter) + '.tmp';
+            + IntToStr(GetProcessID) + '-' + IntToStr(probeNumber) + '.tmp';
 
    h := FileCreate(probe);
    if h = feInvalidHandle then

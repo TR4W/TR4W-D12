@@ -341,6 +341,16 @@ other.
   bumps the schema cookie). Today every one of them runs at open or migration,
   before `TLogRepository.Create` prepares anything. Keep it that way.
 
+**THE SQLITE LIBRARY IS LOADED ONCE AND NEVER UNLOADED (issue 536, 2026-12-25).** FPC
+loads it for the first connection and unloads it after the last, by a count and no lock,
+so a second thread opening a log in that moment met an access violation or a hang.
+`uLogDatabase.HoldSqliteLibrary`, called by `TLogConnection.DoInternalConnect`, takes one
+use under a lock and keeps it. **Open a log through `TLogConnection`, never a bare
+`TSQLite3Connection`**, which skips that. The stress program is
+`tr4w/test/bench/bench_log_open.lpr`; run it as many fresh starts, because the first round
+of a program is the hard one. This is about threads of ONE program: another program that
+has the log open can only lock it.
+
 **APPLE'S SQLITE DIFFERS IN TWO WAYS (2026-11-30, probes on SQLite 3.43.2
 Intel and 3.54.0 arm64; the app bundles no SQLite).** Only the Intel mini runs
 Mac unit tests, which is how this went unseen on Apple silicon.
