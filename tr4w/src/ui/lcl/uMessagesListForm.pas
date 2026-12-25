@@ -35,7 +35,7 @@ unit uMessagesListForm;
   returns 1 and 0 explicitly rather than relying on that.
 
   SORTED, and it matters: the list is displayed in alphabetical order, not the
-  order sCommandsArray declares. The Win32 version created its listbox with
+  order the rows are added. The Win32 version created its listbox with
   LBS_SORT (TF.pas:1179) and therefore could not index the array by the
   selection -- it read the item's TEXT back and re-parsed it. This keeps that
   approach for the same reason.
@@ -75,7 +75,7 @@ implementation
 
 uses
   VC,               // TC_LIST_OF_COMMAND
-  uProcessCommand,  // sCommands, sCommandsArray
+  uProcessCommand,  // AddMessagePickerRows
   uMessagesList,    // GetInsertableCommand, LastSelectedCommand
   uMessageText,     // MessagePickerText -- a command goes in as {NAME}
   uAppStrings,      // SMessagesListBracesHint
@@ -87,8 +87,6 @@ var
   frmMessagesList: TfrmMessagesList = nil;
 
 procedure TfrmMessagesList.HandleShow(Sender: TObject);
-var
-  i: integer;
 begin
 
    Caption := string(TC_LIST_OF_COMMAND);
@@ -98,10 +96,7 @@ begin
    lstCommands.Items.BeginUpdate;
    try
       lstCommands.Items.Clear;
-      for i := 0 to sCommands - 1 do
-         begin
-         lstCommands.Items.Add(string(sCommandsArray[i].caCommand));
-         end;
+      AddMessagePickerRows(lstCommands.Items);
    finally
       lstCommands.Items.EndUpdate;
    end;
@@ -125,9 +120,8 @@ begin
       Exit;
       end;
 
-   // The ITEM'S TEXT, re-parsed -- not sCommandsArray[ItemIndex]. The list is
-   // sorted, so the visible index does not match the array's declaration order,
-   // and indexing the array would paste a different command than the one shown.
+   // The ITEM'S TEXT, re-parsed: the list is sorted, so its index is no index
+   // into the rows as they were added.
    s := AnsiString(lstCommands.Items[lstCommands.ItemIndex]);
    (* A COMMAND IS INSERTED IN BRACES -- {MM_GRABLASTCALL} (2026-11-20), not
      as a bare name the operator then had to bracket with Ctrl+P Ctrl+C ...

@@ -800,7 +800,8 @@ picks the NAME KNOWN exchange from `CD.GetName` alone.
 `<03>BODY<04>` runs (`{SPEED+}`, `{ALT-D}`, `{SRS=PB1;}`); the name (up to the
 first `=`) matches in any case, the rest is verbatim. A leading `$` is the
 inactive radio, the old Ctrl-A (`{$SPEED+}`). A body is a TOKEN (`ROVERCALL`,
-`ROVERQTH`, `MY_DXCC_PREFIX`), a COMMAND (every `sCommandsArray` row, registered by
+`ROVERQTH`, `MY_DXCC_PREFIX`), a COMMAND (every `sCommandsArray` row -- commands ONLY since issue 561; what the picker shows
+beside them is `MESSAGE_CODES`, text with no routine, untranslated -- registered by
 `uProcessCommand`'s initialization -- the old lookup -- plus `QSY` and
 `SPEED` + digits or `+`/`-`), or UNKNOWN. **A `{` with no body is still the
 cryptic worked call** (`{}`, unclosed, the first `{` of `{{X}}`); the cryptic

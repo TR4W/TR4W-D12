@@ -53,6 +53,7 @@ utils_text,
   LogK1EA,
   CfgCmd,
   LogStuff,
+  Classes,        (* TStrings *)
   SysUtils,
   uTR4WStrings;
 
@@ -122,93 +123,35 @@ procedure csMMTTY_SWITCH_TO_TX;
 procedure csMMTTY_CLEAR_THE_TX_BUFFER;
 
 const
-
-
-
- // sCommands                             =  67  {$IF MMTYMODE} + 5  {$IFEND};
-  sCommands                             =  72 + 2 + 1 + 5 + 1 + 4 + 1 + 2 + 2 + 1 - 1;  // - the ' <05>' row (issue 545). + the {MY_DXCC_PREFIX} display row (issue 481). + NEXTBANDMAP_ACTIVE / _INACTIVE (issue 406). + SPOTME (issue 188). Issue 61 Added OTRSP command + 5 display entries + BOOLSWAP + SPAN and its 3 display rows (issue 192) + the {ROVERCALL} / {ROVERQTH} display rows (2026-11-20)
-
-  sCommandsArray                        : array[0..sCommands - 1] of TsCommandsArrayType =
-    (
-
-// (a commented-out MMTTYMODE guard stood here; the switch is gone -- 2026-08-18)
-      (caCommand: 'MM_CLEAR_THE_TX_BUFFER'; caAddress: csMMTTY_CLEAR_THE_TX_BUFFER),
-      (caCommand: 'MM_SWITCH_TO_TX'; caAddress: csMMTTY_SWITCH_TO_TX),
-      (caCommand: 'MM_SWITCH_TO_RX_IMMEDIATELY'; caAddress: csMMTTY_SWITCH_TO_RX_IMMEDIATELY),
-      (caCommand: 'MM_SWITCH_TO_RX_AFTER_THE_TRANSMISSION_IS_COMPLETED'; caAddress: csMMTTY_SWITCH_TO_RX_AFTER_THE_TRANSMISSION_IS_COMPLETED),
-      (caCommand: 'MM_GRABLASTCALL'; caAddress: csMMTTY_GRABLASTCALL),
-//{$IFEND}
-
-   //24
-// THE RADIO WORDS (issue 545), which were the rows ' <01>' and ' <02>'
-// (n4af 4.42.11). Display rows: SendCrypticMessage acts on them. The ' <05>'
-// row is gone: Ctrl-E is stripped from a message and does nothing.
-(caCommand: ' INACTIVE = Put it first: the message goes out on the other radio'; caAddress: scEXCHANGERADIOS),
-(caCommand: ' INACTIVE_SWAP = The same, and a call typed next makes the other radio active'; caAddress: scEXCHANGERADIOS),
-(caCommand: '  # = QSO Number '; caAddress: scEXCHANGERADIOS),     //n4af 04.33.2    DUMMY @ entries
-(caCommand: '  @ = HisCall '; caAddress: scEXCHANGERADIOS),          // really done by LOGSEND.PAS
-(caCommand: '  $ = Salutation/Name '; caAddress: scEXCHANGERADIOS),
-(caCommand: '  % = Name from Names DB'; caAddress: scEXCHANGERADIOS),
-(caCommand: ' : = Send from K.B.'; caAddress: scEXCHANGERADIOS),
-(caCommand: ' ~ = Salutation - no name'; caAddress: scEXCHANGERADIOS),
-(caCommand: '  \ = My Call (never the rover''s places)'; caAddress: scEXCHANGERADIOS),
-// The TOKENS (2026-11-20) -- display rows like the cryptic characters
-// above, and the CW sender keys them. Listed bare, as a command is: the picker
-// adds the braces (NY4I, 2026-11-27).
-(caCommand: ' ROVERCALL = My call, with the rover''s places while roving'; caAddress: scEXCHANGERADIOS),
-(caCommand: ' ROVERQTH = The place sent now (the rover''s places while roving)'; caAddress: scEXCHANGERADIOS),
-(caCommand: ' MY_DXCC_PREFIX = My DXCC prefix (DL, KP4), from my call'; caAddress: scEXCHANGERADIOS),
-(caCommand: ' | = Name from Exch Window'; caAddress: scEXCHANGERADIOS),
-(caCommand: ' [ = Wait for # (RST)'; caAddress: scEXCHANGERADIOS),
-(caCommand: ' ] = Repeat last RST from ['; caAddress: scEXCHANGERADIOS),
-(caCommand: '  ^ = Half space'; caAddress: scEXCHANGERADIOS),
-(caCommand: '  CTRL-P CTRL-F = Faster'; caAddress: scEXCHANGERADIOS),
-(caCommand: '  CTRL-P CTRL-S = Slower'; caAddress: scWK_SWAPTUNE),
-(caCommand: ' + = Previous #'; caAddress: scWK_RESET),       //4.53.2  // 4.71.5
-(caCommand: '  > = Reset RIT'; caAddress: scSENDMESSAGE),
-(caCommand: ' < = SK'; caAddress: scEXCHANGERADIOS),   // DISPLAY ONLY -- see the note on sCommandsArray
-// The reachable BOOLSWAP row.  scBOOLSWAP had only the display row above,
-// whose caption contains '=' -- and FoundCommand splits the typed command on
-// '=' before matching, so that row can never be the compared string.  The
-// feature was documented in 2010 and unreachable ever since.
-(caCommand: 'BOOLSWAP'; caAddress: scBOOLSWAP),
-(caCommand: ' = = BT'; caAddress: tClearDupesheet),
-(caCommand: ' ! = SN'; caAddress: tClearMultSheet),
-(caCommand: ' & = AS'; caAddress: scDUPECHECK),
-// (caCommand: ' ) = Last QSOs Call'; caAddress: scDUPECHECK),
-(caCommand: ' , = Send GMT time'; caAddress: scDUPECHECK),       // 4.56.5
-(caCommand: ' .  = Repeat previous GMT time'; caAddress: scDUPECHECK),       // 4.56.6
-(caCommand: ' ALT-D = Dupe Check R2'; caAddress:  CheckNumber),
-(caCommand: ' CN = Check Entered Number'; caAddress:  CheckNumber),    // n4af 4.42.2
-  // (caCommand: 'CN' ; caAddress:  CheckNumber),                      // n4af 4.42.2
+  (* A MESSAGE'S COMMANDS, AND THE ROUTINE EACH ONE RUNS. The name is what is written in
+    braces ({BANDUP}, {MM_GRABLASTCALL}); one with an argument is {OTRSP=RX1}. *)
+  sCommandsArray                        : array of TsCommandsArrayType =
+    [
+    (caCommand: 'MM_CLEAR_THE_TX_BUFFER'; caAddress: csMMTTY_CLEAR_THE_TX_BUFFER),
+    (caCommand: 'MM_SWITCH_TO_TX'; caAddress: csMMTTY_SWITCH_TO_TX),
+    (caCommand: 'MM_SWITCH_TO_RX_IMMEDIATELY'; caAddress: csMMTTY_SWITCH_TO_RX_IMMEDIATELY),
+    (caCommand: 'MM_SWITCH_TO_RX_AFTER_THE_TRANSMISSION_IS_COMPLETED'; caAddress: csMMTTY_SWITCH_TO_RX_AFTER_THE_TRANSMISSION_IS_COMPLETED),
+    (caCommand: 'MM_GRABLASTCALL'; caAddress: csMMTTY_GRABLASTCALL),
+    (caCommand: 'BOOLSWAP'; caAddress: scBOOLSWAP),
     (caCommand: 'ALT-D'; caAddress: scDupeCheck),
     (caCommand: 'WK_SWAPTUNE'; caAddress: scWK_SWAPTUNE),
     (caCommand: 'WK_RESET'; caAddress: scWK_RESET),
     (caCommand: 'NEXTBANDMAP'; caAddress: NEXTBANDMAPENTRY),
     (caCommand: 'NEXTBANDMAP_ACTIVE'; caAddress: NextBandMapEntryActive),   // issue 406
     (caCommand: 'NEXTBANDMAP_INACTIVE'; caAddress: scNEXTBANDMAPINACTIVE),
- //   (caCommand: 'BMFIRST'; caAddress: BMFIRST),
     (caCommand: 'SENDTOCLUSTER'; caAddress: scSENDTOCLUSTER),
     (caCommand: 'SPOTME'; caAddress: scSPOTME),   // issue 188
     (caCommand: 'LASTCQFREQ'; caAddress: scLASTCQFREQ),
     (caCommand: 'LASTSPFREQ'; caAddress: scLASTSPFREQ),
-    (caCommand: 'LOGIN'; caAddress: scLOGIN),     //ny4i 04.39.4
+    (caCommand: 'LOGIN'; caAddress: scLOGIN),
     (caCommand: 'ENTER'; caAddress: ProcessReturn),
     (caCommand: 'ESCAPE'; caAddress: Escape_proc),
     (caCommand: 'COMPLETECALL'; caAddress: CompleteCallsign),
     (caCommand: 'SWAPRADIOS'; caAddress: SwapRadios),
     (caCommand: 'TOGGLEMODES'; caAddress: ToggleModes),
     (caCommand: 'TOGGLESTEREOPIN'; caAddress: ToggleStereoPin),
-    (caCommand: 'OTRSP'; caAddress: OTRSPCommand),  // Issue 61 - OTRSP RX focus
-    (caCommand: ' OTRSP=RX1    = Listen to Radio 1'; caAddress: OTRSPCommand),
-    (caCommand: ' OTRSP=RX2    = Listen to Radio 2'; caAddress: OTRSPCommand),
-    (caCommand: ' OTRSP=RXA    = Listen to active (TX) radio'; caAddress: OTRSPCommand),
-    (caCommand: ' OTRSP=RXI    = Listen to inactive radio'; caAddress: OTRSPCommand),
-    (caCommand: ' OTRSP=STEREO = Stereo (hear both radios)'; caAddress: OTRSPCommand),
-    (caCommand: 'SPAN'; caAddress: scSPAN),  // Issue 192 - panadapter span
-    (caCommand: ' SPAN=50 = Panadapter span in kHz (any width)'; caAddress: scSPAN),
-    (caCommand: ' SPAN=+  = Widen the panadapter one step'; caAddress: scSPAN),
-    (caCommand: ' SPAN=-  = Narrow the panadapter one step'; caAddress: scSPAN),
+    (caCommand: 'OTRSP'; caAddress: OTRSPCommand),   // issue 61: OTRSP RX focus
+    (caCommand: 'SPAN'; caAddress: scSPAN),   // issue 192: the panadapter
     (caCommand: 'TOGGLECW'; caAddress: scTOGGLECW),
     (caCommand: 'BANDUP'; caAddress: scBANDUP),
     (caCommand: 'BANDDOWN'; caAddress: scBANDDOWN),
@@ -236,10 +179,61 @@ const
     (caCommand: 'RADIOONELPTMASK'; caAddress: scRADIOONELPTMASK),
     (caCommand: 'FLUSHINITIALEX'; caAddress: scFLUSHINITIALEX),
     (caCommand: 'SNLOCKOUT'; caAddress: scSNLOCKOUT),
-    (caCommand: 'CLEARDUPESHEET'; caAddress: tClearDupeSheet)  ,
+    (caCommand: 'CLEARDUPESHEET'; caAddress: tClearDupeSheet),
     (caCommand: 'CLEARMULTSHEET'; caAddress: tClearMultSheet)
-    )
-    ;
+    ];
+
+  (* WHAT THE OPERATOR IS SHOWN BESIDE THE COMMANDS, and no command: the characters and
+    the words that the sender itself acts on, and a command written with its argument.
+    'WHAT = its meaning': uMessagesList.GetInsertableCommand takes what stands before
+    the ' = '. Until 2026-12-25 these stood among the commands, each with the name of a
+    routine that it could not run (issue 561).
+
+    The words ROVERCALL, ROVERQTH, MY_DXCC_PREFIX, INACTIVE and INACTIVE_SWAP are
+    listed bare, as a command is: the picker adds the braces. NONE OF THIS IS
+    TRANSLATED (NY4I, 2026-12-25). *)
+  MESSAGE_CODES                         : array of string =
+    [
+    ' INACTIVE = Put it first: the message goes out on the other radio',
+    ' INACTIVE_SWAP = The same, and a call typed next makes the other radio active',
+    '  # = QSO Number ',
+    '  @ = HisCall ',
+    '  $ = Salutation/Name ',
+    '  % = Name from Names DB',
+    ' : = Send from K.B.',
+    ' ~ = Salutation - no name',
+    '  \ = My Call (never the rover''s places)',
+    ' ROVERCALL = My call, with the rover''s places while roving',
+    ' ROVERQTH = The place sent now (the rover''s places while roving)',
+    ' MY_DXCC_PREFIX = My DXCC prefix (DL, KP4), from my call',
+    ' | = Name from Exch Window',
+    ' [ = Wait for # (RST)',
+    ' ] = Repeat last RST from [',
+    '  ^ = Half space',
+    '  CTRL-P CTRL-F = Faster',
+    '  CTRL-P CTRL-S = Slower',
+    ' + = Previous #',
+    '  > = Reset RIT',
+    ' < = SK',
+    ' = = BT',
+    ' ! = SN',
+    ' & = AS',
+    ' , = Send GMT time',
+    ' .  = Repeat previous GMT time',
+    ' ALT-D = Dupe Check R2',
+    ' CN = Check Entered Number',
+    ' OTRSP=RX1    = Listen to Radio 1',
+    ' OTRSP=RX2    = Listen to Radio 2',
+    ' OTRSP=RXA    = Listen to active (TX) radio',
+    ' OTRSP=RXI    = Listen to inactive radio',
+    ' OTRSP=STEREO = Stereo (hear both radios)',
+    ' SPAN=50 = Panadapter span in kHz (any width)',
+    ' SPAN=+  = Widen the panadapter one step',
+    ' SPAN=-  = Narrow the panadapter one step'
+    ];
+
+(* Every row of the picker, added to aRows: the commands and the codes. *)
+procedure AddMessagePickerRows(aRows: TStrings);
 
 function FoundCommand(var SendString: Str160): boolean;
 
@@ -302,7 +296,7 @@ begin
        and every live use passes the ShortString itself. The write also went
        one byte past the string when it was 255 long. Pointer audit 3.6. *)
 
-     for i := 0 to sCommands - 1 do
+     for i := 0 to High(sCommandsArray) do
         begin
         if sCommandsArray[i].caCommand = string(CommandString) then
            begin
@@ -1026,15 +1020,27 @@ begin
   PostMmttyMessage(RXM_PTT, RXM_PTT_CLEAR_THE_TX_BUFFER);
 end;
 
+procedure AddMessagePickerRows(aRows: TStrings);
+var
+  i                                     : integer;
+begin
+  for i := 0 to High(sCommandsArray) do
+     begin
+     aRows.Add(AnsiString(sCommandsArray[i].caCommand));
+     end;
+  for i := 0 to High(MESSAGE_CODES) do
+     begin
+     aRows.Add(AnsiString(MESSAGE_CODES[i]));
+     end;
+end;
+
 (* THE COMMAND TABLE'S NAMES ARE THE BRACE WORDS -- {MM_GRABLASTCALL},
-  {BANDUP}, {SPOTME}, {ALT-D}: the same lookup the <03>..<04> bookend made.
-  A display row is registered too and is harmless -- it starts with a space
-  and holds ' = ', so no command name can be it. *)
+  {BANDUP}, {SPOTME}, {ALT-D}: the same lookup the <03>..<04> bookend made. *)
 procedure RegisterCommandTableWords;
 var
   i                                     : integer;
 begin
-  for i := 0 to sCommands - 1 do
+  for i := 0 to High(sCommandsArray) do
      begin
      RegisterMessageCommandWord(AnsiString(sCommandsArray[i].caCommand));
      end;

@@ -19,7 +19,7 @@ unit uTestMessageText;
 interface
 
 uses
-   SysUtils, Contnrs,
+   Classes, SysUtils, Contnrs,
    uTR4WTestFramework, VC, uMessageText, uProcessCommand,
    uMessagesList,      // GetInsertableCommand -- what the list hands the picker
    uEditMessageForm,   // MessageEditNameNeedsSayHiText -- the save warning
@@ -43,6 +43,7 @@ type
       procedure Test_545_TheRadioWords;
       procedure Test_545_TheLeadingCodesBecomeWords;
       procedure Test_545_TheListOffersTheWords;
+      procedure Test_561_ARowIsACommandOrACode;
       procedure Test_545_FoundCommandPutsTheByteBack;
    public
       procedure RunAllTests; override;
@@ -403,20 +404,60 @@ procedure TMessageTextTests.Test_545_TheListOffersTheWords;
 var
    i, words: integer;
    token: AnsiString;
+   rows: TStringList;
 begin
    BeginTest('Test_545_TheListOffersTheWords');
    words := 0;
-   for i := 0 to sCommands - 1 do
-      begin
-      CheckEquals(0, Pos('<0', sCommandsArray[i].caCommand), 'no code: ' + sCommandsArray[i].caCommand);
-      token := AnsiString(GetInsertableCommand(sCommandsArray[i].caCommand));
-      if (token = MESSAGE_WORD_INACTIVE) or (token = MESSAGE_WORD_INACTIVE_SWAP) then
+   rows := TStringList.Create;
+   try
+      AddMessagePickerRows(rows);
+      for i := 0 to rows.Count - 1 do
          begin
-         Inc(words);
-         CheckEquals('{' + string(token) + '}', string(MessagePickerText(token)), 'inserted in braces');
+         CheckEquals(0, Pos('<0', string(rows[i])), 'no code: ' + string(rows[i]));
+         token := AnsiString(GetInsertableCommand(string(rows[i])));
+         if (token = MESSAGE_WORD_INACTIVE) or (token = MESSAGE_WORD_INACTIVE_SWAP) then
+            begin
+            Inc(words);
+            CheckEquals('{' + string(token) + '}', string(MessagePickerText(token)), 'inserted in braces');
+            end;
+         end;
+   finally
+      rows.Free;
+   end;
+   CheckEquals(2, words, 'both words are listed');
+end;
+
+(* ISSUE 561: a row of the picker is a command with a routine, or a code with its
+  meaning, and never both. *)
+procedure TMessageTextTests.Test_561_ARowIsACommandOrACode;
+var
+   i, k: integer;
+   rows: TStringList;
+begin
+   BeginTest('Test_561_ARowIsACommandOrACode');
+   for i := 0 to High(sCommandsArray) do
+      begin
+      CheckTrue(Assigned(sCommandsArray[i].caAddress), sCommandsArray[i].caCommand + ' runs something');
+      CheckEquals(sCommandsArray[i].caCommand, GetInsertableCommand(sCommandsArray[i].caCommand),
+                  'and is only its name');
+      CheckEquals(0, Pos('=', sCommandsArray[i].caCommand), 'with no meaning beside it');
+      end;
+   for i := 0 to High(MESSAGE_CODES) do
+      begin
+      CheckTrue(Pos(' = ', MESSAGE_CODES[i]) > 0, MESSAGE_CODES[i] + ' says what it means');
+      CheckTrue(GetInsertableCommand(MESSAGE_CODES[i]) <> '', 'and has something to put in');
+      for k := 0 to High(sCommandsArray) do
+         begin
+         CheckTrue(sCommandsArray[k].caCommand <> MESSAGE_CODES[i], 'and is no command');
          end;
       end;
-   CheckEquals(2, words, 'both words are listed');
+   rows := TStringList.Create;
+   try
+      AddMessagePickerRows(rows);
+      CheckEquals(Length(sCommandsArray) + Length(MESSAGE_CODES), rows.Count, 'the picker has them all');
+   finally
+      rows.Free;
+   end;
 end;
 
 procedure TMessageTextTests.Test_545_FoundCommandPutsTheByteBack;
@@ -440,6 +481,7 @@ begin
    Test_545_TheRadioWords;
    Test_545_TheLeadingCodesBecomeWords;
    Test_545_TheListOffersTheWords;
+   Test_561_ARowIsACommandOrACode;
    Test_545_FoundCommandPutsTheByteBack;
    Test_CrypticCharactersAreText;
    Test_TokensAndCommands;
