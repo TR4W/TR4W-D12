@@ -598,6 +598,12 @@ decided whether stations could talk. Now it connects nothing and stops nothing:
   window a second time. `RaiseFromQueue` logs at Debug what it raised, or which
   guard declined. Do not "fix" this by owning tool windows by the main form
   again -- that is issue #1.
+- **A message box is raised last of all, over whatever window it belongs to**
+  (`RaiseNativeDialogs`, NY4I 2026-12-25), also over a modal window. It is found
+  with `GetWindow(form, GW_ENABLEDPOPUP)` (`DialogOver`). Not with
+  `GetLastActivePopup`: that answers only for an unowned window, which is the main
+  window alone, so a box over the keyer editor stayed under Preferences with every
+  window of the program disabled.
 - **The restore opens windows with `OpenTR4WWindow(i, False)`**: no focus
   hand-back per window, one `FocusEntry` at the end (#219). Showing a form
   still activates it on Win32 -- the LCL has no show-without-activating for a

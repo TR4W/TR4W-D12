@@ -5,7 +5,10 @@
                         Every input lies inside the group, none covers another, and
                         Tab goes through them in reading order. Once from
                         Preferences > Hardware > CW keyers > Add, once from the
-                        Keyer page of Tools > Setup Wizard.
+                        Keyer page of Tools > Setup Wizard. Then a message of the
+                        editor (a keyer with no name), opened over Preferences: back
+                        from Character Map with Alt-Tab, twice, the message is in front and
+                        has the keyboard.
 
    bench-keyer-sidetone issue 560: no sidetone chosen reads "Keyer's own setting",
                         before and after a save, and is stored as none; a new keyer
@@ -25,11 +28,15 @@ The captions are drawn by the form and have no window, so they are read by OCR;
 whether one is cut off is for a person to see in editor-*.png.
 """
 
+import ctypes
+import subprocess
 import time
 import winreg
 
 from PIL import ImageGrab
+from pywinauto import Application
 from pywinauto.controls.win32_controls import ListBoxWrapper
+from pywinauto.keyboard import send_keys
 
 from bench_parks398 import expect
 from bench_setup_wizard import (WIZARD, button, field_by_caption, has_button, next_page, result_memo, SHOW_DETAILS,
@@ -208,6 +215,42 @@ def steps(run):
          editor.wait_not("visible", timeout=10)
          run.cancel()
 
+   def message_in_front():
+      run.open()
+      select_page(run.prefs, run.log, KEYERS_PAGE)
+      add, = [c for c in run.prefs.descendants(class_name="Button") if c.is_visible() and c.window_text() == "Add..."]
+      run.journal.perform("Add a keyer", add.click_input)
+      spec = run.app.window(title="CW keying device", class_name="Window", visible_only=True)
+      spec.wait("visible enabled", timeout=10)
+      editor = run.app.window(handle=spec.handle)
+      run.type_over(plain_edits(editor)[0], "")
+      editor.child_window(title="Save and close", class_name="Button").click_input()
+      message = run.app.window(class_name="#32770", visible_only=True)
+      message.wait("visible enabled", timeout=10)
+      handle, seen = message.handle, []
+      other = subprocess.Popen(["charmap.exe"])   # Notepad hands over to another process
+      try:
+         time.sleep(2.0)
+         program = Application(backend="win32").connect(process=other.pid, timeout=10).top_window()
+         for turn in (1, 2):
+            program.set_focus()
+            time.sleep(2.0)   # past the second in which TR4W takes an activation for its own echo
+            run.journal.perform("Alt-Tab back to TR4W", lambda: send_keys("%{TAB}"))
+            time.sleep(1.5)
+            ImageGrab.grab().save(run.output / ("message-in-front-%d.png" % turn))
+            seen.append(ctypes.windll.user32.GetForegroundWindow() == handle)
+      finally:
+         other.kill()
+         run.facts["message_in_front"] = seen
+         ctypes.windll.user32.PostMessageW(handle, 0x10, 0, 0)   # WM_CLOSE: also when it is covered
+         message.wait_not("visible", timeout=10)
+         run.journal.perform("Cancel the editor", editor.child_window(title="Cancel", class_name="Button").click_input)
+         answer_question(run.app, "Save your changes", run.journal, timeout=1)
+         editor.wait_not("visible", timeout=10)
+         run.cancel()
+      expect(seen == [True, True], "The message had the keyboard after Alt-Tab: " + repr(seen))
+      return seen
+
    def from_the_wizard():
       return hosted(run, judge)
 
@@ -216,6 +259,7 @@ def steps(run):
 
    if run.step("start", run.open_log):
       run.step("preferences", from_preferences)
+      run.step("message-in-front", message_in_front)
       run.step("wizard", from_the_wizard)
       run.step("nothing-stored", nothing_defined)
 

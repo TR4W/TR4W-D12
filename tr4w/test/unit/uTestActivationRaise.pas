@@ -49,6 +49,7 @@ type
       procedure Test_ArmingCountsAsARaise;
       procedure Test_OnlyTheFinishedRestoreArmsTheRaise;
       procedure Test_WindowsHiddenWithTheMainOneStayOpen;
+      procedure Test_ABoxIsFoundOverAToolWindow;
    end;
 
 implementation
@@ -245,8 +246,42 @@ begin
    end;
 end;
 
+(* NY4I, 2026-12-25: the message of the keyer window's Test button stayed under
+  Preferences, and nothing in the program could be reached. The editor is owned by
+  the Application window, as every tool window is; the second form stands for the
+  box. *)
+procedure TActivationRaiseTests.Test_ABoxIsFoundOverAToolWindow;
+{$IFDEF WINDOWS}
+var
+   editor, box: TForm;
+{$ENDIF}
+begin
+   BeginTest('Test_ABoxIsFoundOverAToolWindow');
+   {$IFDEF WINDOWS}
+   editor := TForm.CreateNew(nil);
+   box := TForm.CreateNew(nil);
+   try
+      box.PopupMode := pmExplicit;
+      box.PopupParent := editor;
+      editor.Show;
+      CheckTrue(DialogOver(editor.Handle) = 0, 'no box yet');
+      box.Show;
+      editor.Enabled := False;
+      CheckTrue(DialogOver(editor.Handle) = box.Handle, 'the box over it');
+      box.Hide;
+      CheckTrue(DialogOver(editor.Handle) = 0, 'answered');
+   finally
+      box.Free;
+      editor.Free;
+   end;
+   {$ELSE}
+   CheckTrue(DialogOver(1) = 0, 'Windows only');
+   {$ENDIF}
+end;
+
 procedure TActivationRaiseTests.RunAllTests;
 begin
+   Test_ABoxIsFoundOverAToolWindow;
    Test_WindowsHiddenWithTheMainOneStayOpen;
    Test_ARaiseCannotFeedItself;
    Test_RaisesWhenActiveAndNothingBlocks;

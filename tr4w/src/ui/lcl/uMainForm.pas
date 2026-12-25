@@ -738,6 +738,10 @@ const
 function RaisedWithTheMainWindow(const aIsMain, aShowing, aMinimized,
                                  aHasParent, aIsHint: boolean): boolean;
 
+(* THE WINDOW THAT WAITS FOR AN ANSWER OVER aWindow, a message box; 0 when there is
+  none, and always 0 off Windows. *)
+function DialogOver(const aWindow: THandle): THandle;
+
 (* MINIMISING THE MAIN WINDOW HIDES TR4W's OTHER WINDOWS, AND RESTORING IT
   SHOWS THOSE AGAIN (issue 422). The tool windows are unowned on purpose
   (issue 1), so the window system does not do this for us. A window hidden
@@ -1243,6 +1247,9 @@ uses
    uMinitour,          // MinitourFillWidth -- the tour bar (issue 484)
    uAppTimers,         // atTourMarquee -- the tour bar's marquee
    uPrefsForm,         // BringPreferencesToFront -- the activation raiser
+   {$IFDEF WINDOWS}
+   InterfaceBase,      // WidgetSet.AppHandle -- RaiseNativeDialogs
+   {$ENDIF}
    MainUnit;           // LogRowTextFor, Config -- see CreateTR4WEditableLog
 
 const
@@ -5471,39 +5478,60 @@ begin
    SetLength(GHiddenWithMain, 0);
 end;
 
-(* A NATIVE MESSAGE BOX MUST NOT BE LEFT BEHIND THE MAIN WINDOW (NY4I,
-  2026-12-17). ShowMessage and MessageDlg are the widget set's own message
-  box, not a TForm, so Screen.GetCurrentModalForm does not see one and the
-  activation raise above ran straight over it: the main window was raised
-  last and covered the box, which the operator then could not reach -- and
-  the program sits inside its modal loop until it is answered. After the
-  raise, every visible message box of this program is raised again.
+(* A NATIVE MESSAGE BOX MUST NOT BE LEFT BEHIND ANOTHER WINDOW (NY4I,
+  2026-12-17 and 2026-12-25: "a modal messagebox should always get focus when
+  returning to the program"). ShowMessage and MessageDlg are the widget set's own
+  message box, not a TForm, so Screen.GetCurrentModalForm does not see one. Every
+  other window is disabled until it is answered, so a covered box cannot be
+  reached at all.
 
-  WHY A RAW CALL: the LCL gives no handle, list or event for these boxes, and
-  they are owned Win32 popups of the form that was active. Windows only; the
-  other widget sets own their dialogs' stacking. *)
+  GetLastActivePopup, asked here until 2026-12-25, answers for a window that has no
+  owner and for no other: every form but the main window is owned by the LCL's
+  hidden Application window, so a box over the keyer editor was never found.
+
+  WHY A RAW CALL: the LCL gives no handle, list or event for these boxes. Windows
+  only; the other widget sets own their dialogs' stacking. *)
+function DialogOver(const aWindow: THandle): THandle;
+{$IFDEF WINDOWS}
+const
+   GW_ENABLEDPOPUP = 6;   (* winuser.h; FPC 3.2.2 has not got it *)
+{$ENDIF}
+begin
+   Result := 0;
+   {$IFDEF WINDOWS}
+   Result := Windows.GetWindow(aWindow, GW_ENABLEDPOPUP);
+   if (Result = aWindow) or (not Windows.IsWindowVisible(Result)) then
+      begin
+      Result := 0;
+      end;
+   {$ENDIF}
+end;
+
 procedure RaiseNativeDialogs;
 {$IFDEF WINDOWS}
 var
-   i:     integer;
-   popup: THandle;
+   i:   integer;
+   box: THandle;
 {$ENDIF}
 begin
    {$IFDEF WINDOWS}
-   (* GetLastActivePopup is the window a form OWNS -- the box ShowMessage put
-     up over it -- and it answers with the form itself when there is none, so
-     no window class is asked for. *)
+   (* A box disables every form. With the main window enabled there is none. *)
+   if Windows.IsWindowEnabled(TR4WMainForm.Handle) then
+      begin
+      Exit;
+      end;
+   (* The Application window owns a box that opened with no form active. *)
+   box := DialogOver(WidgetSet.AppHandle);
    for i := 0 to Screen.CustomFormCount - 1 do
       begin
-      if Screen.CustomForms[i].HandleAllocated then
+      if (box = 0) and Screen.CustomForms[i].HandleAllocated then
          begin
-         popup := Windows.GetLastActivePopup(Screen.CustomForms[i].Handle);
-         if (popup <> Screen.CustomForms[i].Handle) and
-            Windows.IsWindowVisible(popup) then
-            begin
-            Windows.SetForegroundWindow(popup);
-            end;
+         box := DialogOver(Screen.CustomForms[i].Handle);
          end;
+      end;
+   if box <> 0 then
+      begin
+      Windows.SetForegroundWindow(box);
       end;
    {$ENDIF}
 end;
@@ -5559,6 +5587,14 @@ begin
                        BoolToStr(TR4WMainForm.WindowState = wsMinimized, True),
                        BoolToStr(Screen.GetCurrentModalForm <> nil, True),
                        BoolToStr(Application.Terminated, True)]);
+         end;
+      (* The modal window itself, and a message box that may be over it. *)
+      if Application.Active and (Screen.GetCurrentModalForm <> nil) and
+         (not Application.Terminated) then
+         begin
+         Screen.GetCurrentModalForm.BringToFront;
+         RaiseNativeDialogs;
+         FLastRaiseMs := SysUtils.GetTickCount64;
          end;
       Exit;
       end;
