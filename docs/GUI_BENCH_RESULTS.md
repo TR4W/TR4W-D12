@@ -684,3 +684,33 @@ and `import` make the same check at their start.
 Observed: the dash in that last log line is written as three wrong characters (it is encoded twice).
 
 NOT COVERED: a county of another party in SRX_STRING alone; the check with no newer file, and with no network.
+
+## The 5.1.27 build: ADIF import, and a WinKeyer that is not there, 2026-12-24, eighth part
+
+Exe SHA-256 `e01b3df0ef0e3099a3d6563d22e72e747e14c5ca32bcb1845bf2bf9dfbe63138`, a copy; the window says v.5.1.27.
+
+| Case | Issue | Result | Suite |
+| --- | --- | --- | --- |
+| adif-florida | 562 | PASS: defect 3 is fixed, W4ABC has STATE FL and CNTY `FL,Pinellas` | `20261225T001145-61f184` |
+| adif-rttyru | 562 | PASS: imported, typed and read again, 15 points each | the same |
+| import | | PASS | the same |
+| keyer-sidetone | 560 | PASS | `20261225T002432-8fa3df` |
+| keyer-absent (new) | 565 | PASS | `20261225T002215-64683c` |
+| keyer-editor, field-day | | PASS | `20261225T001948-e4c633` |
+
+adif-florida and adif-rttyru are in the default run from now on. They do not ask the web site for a newer CTY.DAT.
+
+**A new WinKeyer** reads `Keyer's own setting` in the Sidetone box and has Sidetone on ticked, in Preferences and in the Setup Wizard.
+A keyer with none chosen reads the same after a save, and nothing is stored for it. The case expected an empty box, which was right for
+the build before.
+
+**A WinKeyer on a port that is not there.** The CW box of the main window says WK in gray (seen in the picture). In one minute TR4W
+tried the port 30 times (`[WinKey] not back yet`, at log level trace), answered every message within 2 ms, and took a callsign.
+
+Observed:
+
+- The wizard's result page still says `sidetone -` where the box says `Keyer's own setting`.
+- In the Florida log the English contact imported with SRX_STRING `599 G` alone is exported with QTH G, and the German one with
+  `599 DL` alone with no QTH. Neither has a state or a county.
+
+NOT COVERED: a WinKeyer that is there, is unplugged and comes back; what the keyer's own sidetone reads as once TR4W has read it.

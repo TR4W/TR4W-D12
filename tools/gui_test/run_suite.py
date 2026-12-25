@@ -133,6 +133,8 @@ CASES = {
    "keyer-editor": "bench-keyer-editor",
    # Issue 560: a WinKeyer with no sidetone chosen.
    "keyer-sidetone": "bench-keyer-sidetone",
+   # Issue 565: a WinKeyer whose port is not there.
+   "keyer-absent": "bench-keyer-absent",
    # Issue 557: the default exchange of the QSO parties (bench_party_exchange.py).
    "party-exchange": "bench-party-exchange",
    # Issue 562: ADIF in and out through the File menu (bench_adif_dx.py).
@@ -273,8 +275,6 @@ OPT_IN_CASES = {"wizard-download", "wizard-callbook", "wizard-keyer", "wizard-ex
    # They need the guest's park list, as parks-* do.
    "park-setup", "park-values",
    "log-parks", "park-owner",
-   # adif-florida has not passed yet, on a finding of 2026-12-24 (issue 562).
-   "adif-florida", "adif-rttyru",
    # It asks a web site.
    "cty-newer"}
 # The public cluster list the DX cluster pickers read. On Windows it is found
