@@ -162,6 +162,9 @@ type
       (* DOES IT HAVE A ZONE MULTIPLIER? -- see
          TContestBase.HasZoneMultiplier (M11 S5 part 2). *)
       function HasZoneMultiplier: boolean; override;
+      (* A SOCIETY OR AN OFFICIAL EARNS NO ZONE (issue 469) -- see the body. *)
+      function CountsAsMultiplier(const aQso: ContestExchange;
+                                  aKind: RemainingMultiplierType): boolean; override;
       (* THE ZONE MULTIPLIER -- see TContestBase.ZoneMultiplierCount and
          ZoneMultiplierZones (M11 S5). *)
       function ZoneMultiplierCount: integer; override;
@@ -519,6 +522,16 @@ end;
 function TContestIARU.HasZoneMultiplier: boolean;
 begin
    Result := True;
+end;
+
+(* The sponsor's rule 5.2.2: "IARU member society HQ stations and officials do not count
+   for zone multipliers." They are the multiplier of their own (5.2.1). The parse gives
+   such a QSO the zone of its call, for the programs that read it, so the zone being
+   there says nothing. Recognized as the points recognize one: by its DomesticQTH. *)
+function TContestIARU.CountsAsMultiplier(const aQso: ContestExchange;
+                                         aKind: RemainingMultiplierType): boolean;
+begin
+   Result := (aKind <> rmZone) or (aQso.DomesticQTH = '');
 end;
 
 function TContestIARU.ZoneMultiplierZones: TZoneMultiplierZones;

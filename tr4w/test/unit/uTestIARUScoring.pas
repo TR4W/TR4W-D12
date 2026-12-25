@@ -60,6 +60,7 @@ type
       procedure Test_AnUnknownRecordedZoneEarnsNoSameZonePoint;
       procedure Test_ContinentAndDXPoints;
       procedure Test_ASocietyStationIsOnePoint;
+      procedure Test_ASocietyStationIsNoZone;
       procedure Test_AnUncapturedQSOScoresFromTheSessionITUZone;
    end;
 
@@ -70,6 +71,7 @@ uses
    VC,
    uContestBase,
    uQsoMyFacts,
+   LogDupe,               (* MultiplierKindsCredited *)
    uTestContestObjects;
 
 var
@@ -141,6 +143,7 @@ begin
    Test_AnUnknownRecordedZoneEarnsNoSameZonePoint;
    Test_ContinentAndDXPoints;
    Test_ASocietyStationIsOnePoint;
+   Test_ASocietyStationIsNoZone;
    Test_AnUncapturedQSOScoresFromTheSessionITUZone;
 end;
 
@@ -217,6 +220,38 @@ begin
    finally
       obj.Free;
       end;
+end;
+
+(* RULE 5.2.2 (issue 469): an HQ station or an official is a multiplier of its own and
+   never a zone, though its record carries the zone of its call. *)
+procedure TIARUScoringTests.Test_ASocietyStationIsNoZone;
+var
+   obj: TContestBase;
+
+   function Kinds(const aSociety: string): TMultiplierKinds;
+   var
+      qso: ContestExchange;
+   begin
+      qso := IARUQso('W1AW', 8, NorthAmerica, aSociety);
+      qso.DomMultQTH := qso.DomesticQTH;
+      Result := MultiplierKindsCredited(obj, qso);
+   end;
+
+begin
+   BeginTest('Test_ASocietyStationIsNoZone');
+   obj := MakeContestOrNil(IARU, StationWithStatedCQZone);
+   CheckTrue(obj <> nil, 'IARU has no registered class');
+   if obj = nil then
+      begin
+      Exit;
+      end;
+   try
+      CheckTrue(Kinds('ARRL') = [rmDomestic], 'ARRL is a society multiplier and no zone');
+      CheckTrue(Kinds('R1') = [rmDomestic], 'so is an official');
+      CheckTrue(Kinds('') = [rmZone], 'a station that sent its zone is a zone');
+   finally
+      obj.Free;
+   end;
 end;
 
 (* THE CONTINENT ARMS, from a recorded ITU zone 8. *)
