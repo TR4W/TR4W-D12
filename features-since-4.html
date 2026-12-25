@@ -654,10 +654,21 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#what-you-gain-in-510" class="md-nav__link">
+  <a href="#what-you-gain-in-51" class="md-nav__link">
     <span class="md-ellipsis">
       
-        What you gain in 5.1.0
+        What you gain in 5.1
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#parks-and-multiple-locations" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Parks and multiple locations
       
     </span>
   </a>
@@ -2781,10 +2792,21 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#what-you-gain-in-510" class="md-nav__link">
+  <a href="#what-you-gain-in-51" class="md-nav__link">
     <span class="md-ellipsis">
       
-        What you gain in 5.1.0
+        What you gain in 5.1
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#parks-and-multiple-locations" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Parks and multiple locations
       
     </span>
   </a>
@@ -2870,14 +2892,14 @@
 
 
 <h1 id="why-upgrade-from-tr4w-4x">Why upgrade from TR4W 4.x?<a class="headerlink" href="#why-upgrade-from-tr4w-4x" title="Permanent link">&para;</a></h1>
-<p>TR4W 5.1 makes it easier to protect a contest log, set up a station, and work newer contests. It keeps the keyboard-driven workflow familiar to 4.x operators. The band map, SO2R, POTA, CW keying, WSJT-X, and Cabrillo and ADIF exports were already part of 4.x. <a href="https://tr4w.net/whytr4w.html">TR4W 4.x features</a></p>
-<p>The comparison below covers the <strong>5.1.0 foundation</strong>. <a href="features.html">What's new in 5.1</a> covers later releases, including digital operation, CW and station control, and log recovery improvements. Check the <a href="https://github.com/TR4W/TR4W-D12/blob/main/RELEASE_NOTES.md">release notes</a> for the version you plan to install.</p>
-<h2 id="what-you-gain-in-510">What you gain in 5.1.0<a class="headerlink" href="#what-you-gain-in-510" title="Permanent link">&para;</a></h2>
+<p>TR4W 5.1 makes it easier to protect a contest log, recall a station setup, and work newer contests. It keeps the keyboard-driven workflow familiar to 4.x operators. The band map, SO2R, POTA, CW keying, WSJT-X, and Cabrillo and ADIF exports were already part of 4.x; the changes below improve those workflows. <a href="https://tr4w.net/whytr4w.html">TR4W 4.x features</a></p>
+<p>The comparison below covers the <strong>5.1 line through the published 5.1.23 download</strong>. Work recorded after that release is labelled separately. Check <a href="features.html">What's new in 5.1</a> and the <a href="https://github.com/TR4W/TR4W-D12/blob/main/RELEASE_NOTES.md">release notes</a> for the version you plan to install.</p>
+<h2 id="what-you-gain-in-51">What you gain in 5.1<a class="headerlink" href="#what-you-gain-in-51" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
 <tr>
 <th>Area</th>
-<th>What you get in 5.1.0</th>
+<th>What changes from 4.x</th>
 </tr>
 </thead>
 <tbody>
@@ -2891,15 +2913,19 @@
 </tr>
 <tr>
 <td>Station setup</td>
-<td>Searchable Preferences, a first-run setup wizard, and reusable radio definitions and station profiles. Station settings use <code>tr4w.json</code>. <a href="start/first-contest.html#complete-the-initial-station-setup">First-run setup</a> · <a href="start/preferences.html">Preferences</a></td>
+<td>Searchable Preferences, a first-run wizard, and libraries where you can save as many radio, CW keyer and rotator definitions as needed. Named profiles recall up to two radios and each radio's CW output, so you can switch station configurations without redefining the equipment. Rotators are chosen by antenna and band, outside the profile. Station settings use <code>tr4w.json</code>. <a href="station/radio.html#build-a-station-profile">Station setup</a> · <a href="start/first-contest.html#complete-the-initial-station-setup">First-run setup</a></td>
+</tr>
+<tr>
+<td>Radio and rotor control</td>
+<td>A new rotator window offers short and long path turns, Park, Stop and presets. A network-connected Elecraft K4 can open a spectrum and waterfall window. Direct network connections for the Kenwood TS-890S, TS-990S and Flex SmartSDR remain available; those connections also existed in 4.x. <a href="station/radio.html#rotators-and-antennas">Rotators</a> · <a href="operating/radio-windows.html#spectrum">Spectrum</a> · <a href="station/radio.html#network-radios-and-software-interfaces">Network radios</a></td>
 </tr>
 <tr>
 <td>Multi-op</td>
-<td>Stations catch up on missing contacts when they reconnect. All stations and the server need a matching version. <a href="station/network.html">Upgrade a network</a></td>
+<td>Stations catch up on missing contacts when they reconnect. Tailcat can link stations on different networks to a compatible Python TR4WServerPy server. All stations and the server need a matching protocol. <a href="station/network.html">Upgrade a network</a></td>
 </tr>
 <tr>
 <td>Contest operation</td>
-<td>Sort the contest picker by the next known date, choose rover locations from the call-window command menu, and review the station facts stored with each contact. <a href="start/first-contest.html#create-a-contest">Pick a contest</a> · <a href="operating/contests.html#operate-as-a-rover">Operate as a rover</a></td>
+<td>Sort the contest picker by the next known date and use the ROVER dialog to select your current places. At a county line, linked log rows retain the place sent for each leg. County-line contacts existed in 4.x; 5.1 adds this location workflow. <a href="start/first-contest.html#create-a-contest">Pick a contest</a> · <a href="operating/contests.html#operate-as-a-rover">Operate as a rover</a></td>
 </tr>
 <tr>
 <td>Integrations</td>
@@ -2907,6 +2933,8 @@
 </tr>
 </tbody>
 </table>
+<h2 id="parks-and-multiple-locations">Parks and multiple locations<a class="headerlink" href="#parks-and-multiple-locations" title="Permanent link">&para;</a></h2>
+<p>POTA was already in 4.x. In the work recorded for 5.1.24–5.1.27, an activator can select several parks for an N-fer, log one contact and export one ADIF record listing those parks. A hunter can keep a log with no activating park; worked stations at several parks also stay in one contact. The park picker searches by name or reference, and operator switching helps when passing the mic. If the on-air callsign changes, use a separate log and export. These changes were <strong>not in the latest published 5.1.23 download</strong> when checked on December 24, 2026. <a href="operating/pota.html">POTA operation</a> · <a href="https://github.com/TR4W/TR4W-D12/releases/latest">Latest release</a></p>
 <h2 id="contests-added-since-4x">Contests added since 4.x<a class="headerlink" href="#contests-added-since-4x" title="Permanent link">&para;</a></h2>
 <p>The 4.x website lists <strong>184 entries</strong>. The 5.1.0 guide lists <strong>213 contest identifiers</strong>, including <strong>29 additions</strong> below. Website labels can differ from the current identifiers. For example, look for <strong>New England QSO Party</strong> in 5.1.0 under <code>NEWEQP</code>. <a href="https://tr4w.net/tr4w_contests.html">4.x website contest list</a> · <a href="reference/contests.html">Complete 5.1.0 contest list</a></p>
 <h3 id="us-qso-parties">U.S. QSO parties<a class="headerlink" href="#us-qso-parties" title="Permanent link">&para;</a></h3>
