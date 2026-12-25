@@ -20,8 +20,8 @@ always means this computer (`127.0.0.1`).
 
 2. Prepare a disposable settings file with a `WINKEYER` keyer. Give it a port
    that does **not** exist on the machine, such as COM250: TR4W still needs a
-   port name and shows it, but does not open it. Select a specific sidetone
-   frequency, such as 800 Hz, and make the keyer the active profile's CW output.
+   port name and shows it, but does not open it. Make the keyer the active
+   profile's CW output.
 3. Start TR4W:
 
    ```powershell
@@ -48,8 +48,7 @@ python3 tools/winkey_peer/serial_peer.py --pty
 ```
 
 It prints a path such as `/dev/pts/5`. Put that **exact path** in a disposable
-TR4W configuration's WinKeyer `port` field, select a specific sidetone, and
-select the keyer as the active profile's CW output. Keep the peer running while
+TR4W configuration's WinKeyer `port` field, and select the keyer as the active profile's CW output. Keep the peer running while
 TR4W opens the port.
 
 The Linux and macOS port pickers enumerate physical serial devices, so a PTY
@@ -75,7 +74,7 @@ socat -d -d PTY,link=/tmp/tr4w-wk,rawer,wait-slave TCP4:127.0.0.1:8088
 ```
 
 Store `/tmp/tr4w-wk` as the WinKeyer's port in the disposable TR4W settings,
-with a specific sidetone and the keyer selected as the profile's CW output.
+with the keyer selected as the profile's CW output.
 The port picker will not discover this PTY; it retains a stored path. Keep
 both processes running while TR4W connects. This command follows `socat`'s
 documented PTY and TCP address forms, but has not yet been run with TR4W.
@@ -98,10 +97,11 @@ removal: those still need the hardware.
 
 The observed replies are pinned to genuine K1EL WK3.1 probe logs. The peer
 consumes TR4W's setup commands but does not validate their effects. It reports
-version 31, and it intentionally rejects EEPROM dump `00 0c` because no
-genuine dump was captured. This is why a specific sidetone is required. It
-does not simulate sending text, CW timing, paddle input, or USB removal. It
-cannot close issue 565's physical unplug/reconnect tests.
+version 31. Text is echoed at the speed TR4W set, between the busy and the idle
+status, as a real keyer did it; the times are calculated, so they prove nothing
+about CW timing. Its memory dump is constructed (see README.md). It does not
+simulate paddle input, a turned pot, a keyer that goes silent, or USB removal.
+It cannot close issue 565's physical unplug/reconnect tests.
 
 Run the peer's local checks with:
 

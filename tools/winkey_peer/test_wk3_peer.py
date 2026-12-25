@@ -56,6 +56,71 @@ class WK3PeerTests(unittest.TestCase):
       self.assertEqual(b"", peer.feed(bytes.fromhex("01 01 09 07")))
       self.assertEqual(b"\xc0", peer.feed(bytes.fromhex("0a")))
 
+   def test_text_is_answered_as_a_real_keyer_answered_it(self):
+      # tr4w/test/bench/bench_winkeyer on NY4I's WinKeyer 3, 2026-12-24, literally:
+      recorded = bytes.fromhex("C4 43 51 50 4F 54 41 20 4E 59 34 49 20 4E 59 34 49 20 C0")
+      peer = WK3Peer()
+      peer.feed(bytes.fromhex("00 02 0f 84 14 04 32 00 00 0a 28 00 00 12 32 32 06 ff 07"), now=0)
+      heard = peer.feed(b"CQPOTA NY4I NY4I ", now=0)
+      self.assertEqual(b"\xc4", heard)      # busy at once, no character yet
+      self.assertEqual(b"\xc4", peer.feed(b"\x15", now=0))
+      while peer.next_due() is not None:
+         heard += peer.tick(peer.next_due())
+      self.assertEqual(recorded, heard)
+      self.assertEqual(b"\xc0", peer.feed(b"\x15", now=99))
+
+   def test_paris_takes_its_time(self):
+      for speed, seconds in ((20, 3.0), (30, 2.0)):
+         peer = WK3Peer()
+         peer.feed(bytes((0x00, 0x02, 0x02, speed)), now=0)
+         peer.feed(b"PARIS ", now=0)
+         self.assertNotIn(0xC0, peer.tick(seconds - 0.01))
+         self.assertEqual(b" \xc0", peer.tick(seconds + 0.001))
+
+   def test_a_clear_stops_the_message(self):
+      peer = WK3Peer()
+      peer.feed(bytes.fromhex("00 02"), now=0)
+      peer.feed(b"CQ CQ", now=0)
+      self.assertEqual(b"\xc0", peer.feed(b"\x0a", now=0.01))
+      self.assertIsNone(peer.next_due())
+      self.assertEqual(b"", peer.tick(99))
+
+   def test_a_speed_inside_the_text_waits_its_turn(self):
+      peer = WK3Peer()
+      peer.feed(bytes.fromhex("00 02 02 14"), now=0)
+      peer.feed(b"E\x1c\x28E", now=0)      # 20 WPM, then 40: 0x28 is no text
+      self.assertAlmostEqual(0.24, peer.next_due())
+      self.assertEqual(b"E", peer.tick(0.24))
+      self.assertAlmostEqual(0.36, peer.next_due())
+      self.assertEqual(b"E\xc0", peer.tick(0.37))
+
+   def test_the_memory_has_the_sidetone(self):
+      # Constructed: the length is a real keyer's, byte 2 is 62500 / Hz.
+      memory = WK3Peer(sidetone_hz=500).feed(bytes.fromhex("00 03 00 0c"))
+      self.assertEqual((288, 125, 0), (len(memory), memory[2], memory[14] & 0x80))
+      peer = WK3Peer()
+      peer.feed(bytes.fromhex("00 02"))
+      with self.assertRaisesRegex(ProtocolError, "host open"):
+         peer.feed(bytes.fromhex("00 0c"))
+
+   def test_tcp_sends_the_echo_unasked(self):
+      host, keyer = socket.socketpair()
+      worker = threading.Thread(target=serve_client, args=(keyer,))
+      worker.start()
+      heard = b""
+      try:
+         host.settimeout(3)
+         host.sendall(bytes.fromhex("00 02 02 63") + b"TEST")
+         while not heard.endswith(b"\xc0"):
+            part = host.recv(16)
+            self.assertTrue(part)
+            heard += part
+      finally:
+         host.close()
+         worker.join(timeout=1)
+      self.assertEqual(b"\x1f\xc4TEST\xc0", heard)
+      self.assertFalse(worker.is_alive())
+
    def test_tcp_preserves_fragmented_binary_commands(self):
       host, keyer = socket.socketpair()
       worker = threading.Thread(target=serve_client, args=(keyer,))

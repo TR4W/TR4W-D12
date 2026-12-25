@@ -3,10 +3,12 @@
    bench-keyer-peer   issue 565: the CW box says WK3 v31 once TR4W has opened the
                       emulated keyer, WK after the emulator is stopped, and WK3 v31
                       again by itself when the emulator is back. Its record shows the
-                      echo test and the host open. TR4W answers all the while.
+                      echo test and the host open. The sidetone is the keyer's own, so
+                      its memory is read. F1 sends the CQ: the emulator gets the text,
+                      and TR4W sees busy and then idle. TR4W answers all the while.
 
 No serial port is opened: the keyer's port is COM77, which does not exist, and the
-switch sends TR4W to 127.0.0.1. No CW is sent. A real adapter that is pulled out
+switch sends TR4W to 127.0.0.1. Nothing is keyed. A real adapter that is pulled out
 stays a test with hardware.
 """
 
@@ -20,6 +22,7 @@ from PIL import ImageGrab
 
 from bench_parks398 import expect
 from prefs_run import PrefsRun, guarded
+from qso_entry import entry_fields
 from session import launch
 
 PORT = 8088
@@ -31,9 +34,8 @@ CONNECTED, NOT_CONNECTED = "WK3 v31", "WK"
 def seed(data):
    data["settings"].setdefault("Log", {})["DebugLevel"] = "llTrace"
    data["settings"]["My"]["Call"] = "W1AW"
-   # A stated sidetone: the emulator has no memory to read one from.
    data["keyers"] = [{"id": KEYER_ID, "name": KEYER, "kind": "WINKEYER", "port": "COM77",
-      "wkKeyerMode": "IAMBIC B", "wkSidetoneFrequency": "800", "wkRadio1KeyPort": 1, "wkRadio2KeyPort": 2}]
+      "wkKeyerMode": "IAMBIC B", "wkSidetoneFrequency": "", "wkRadio1KeyPort": 1, "wkRadio2KeyPort": 2}]
    data["profiles"] = [{"name": "KEYER TEST", "radio1Id": "", "radio2Id": "", "radio1": "", "radio2": "",
       "cwOutput1Id": KEYER_ID, "cwOutput2Id": "", "cwOutput1": KEYER, "cwOutput2": "NONE", "defaultActiveSlot": 1}]
    data["general"]["activeProfile"] = "KEYER TEST"
@@ -90,6 +92,23 @@ def steps(run, emulator):
       time.sleep(1)
       seen["received"] = emulator.received()
       expect("131313000455" in seen["received"] and "0002" in seen["received"], "The emulator received " + repr(seen))
+      expect("own sidetone is 500 Hz (288 bytes" in log, "The keyer's own sidetone was not read")
+      return seen
+
+   def message():
+      run.take_log_line_count()
+      call, _ = entry_fields(run.main)
+      call.click_input()
+      call.type_keys("{F1}")
+      began, status = time.monotonic(), []
+      while time.monotonic() - began < 30 and not (status and "busy=False" in status[-1]):
+         time.sleep(0.3)
+         status = [line for line in run.new_log_lines() if "[WinKey] status byte" in line]
+      text = bytes.fromhex(emulator.received()).decode("latin-1")
+      seen = {"status": status, "tail": text[-40:], "box": box()}
+      expect(len(status) == 2 and "busy=True" in status[0] and "busy=False" in status[1], "Busy, then idle: " + repr(seen))
+      expect("CQ" in text and "W1AW" in text, "The emulator got " + repr(seen))
+      expect(box() == [CONNECTED], "After the message: " + repr(seen))
       return seen
 
    def lost():
@@ -119,6 +138,7 @@ def steps(run, emulator):
 
    if run.step("start", start) and run.step("connected", connected):
       run.step("stays", stays)
+      run.step("message", message)
       if run.step("lost", lost):
          run.step("back", back)
 

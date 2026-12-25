@@ -5,23 +5,10 @@ The virtual port is test infrastructure. It cannot model a removed USB device.
 
 import argparse
 import os
+import select
 import sys
 
-from wk3_peer import ProtocolError, WK3Peer
-
-
-def drive(read, write):
-   peer = WK3Peer()
-   while True:
-      data = read()
-      if not data:
-         continue
-      try:
-         reply = peer.feed(data)
-      except ProtocolError as error:
-         raise RuntimeError(str(error)) from error
-      if reply:
-         write(reply)
+from wk3_peer import ProtocolError, WK3Peer, drive
 
 
 def run_pty():
@@ -34,7 +21,12 @@ def run_pty():
    try:
       tty.setraw(slave)
       print(f"TR4W serial port: {os.ttyname(slave)}", flush=True)
-      drive(lambda: os.read(master, 4096), lambda data: os.write(master, data))
+
+      def read(seconds):
+         ready, _, _ = select.select([master], [], [], seconds)
+         return os.read(master, 4096) if ready else None
+
+      drive(WK3Peer(), read, lambda data: os.write(master, data))
    finally:
       os.close(master)
       os.close(slave)
@@ -48,7 +40,12 @@ def run_serial(port):
 
    with serial.Serial(port, 1200, bytesize=8, parity="N", stopbits=1, timeout=0.2) as link:
       print(f"WK3 test peer on {port}", flush=True)
-      drive(lambda: link.read(4096), link.write)
+
+      def read(seconds):
+         link.timeout = seconds
+         return link.read(1) + link.read(link.in_waiting) or None
+
+      drive(WK3Peer(), read, link.write)
 
 
 def main():
@@ -62,7 +59,9 @@ def main():
          run_pty()
       else:
          run_serial(args.serial)
-   except (OSError, RuntimeError) as error:
+   except KeyboardInterrupt:
+      return 0
+   except (OSError, RuntimeError, ProtocolError) as error:
       print(f"WK3 test peer: {error}", file=sys.stderr)
       return 1
    return 0
