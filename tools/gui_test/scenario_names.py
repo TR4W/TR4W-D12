@@ -28,7 +28,7 @@ SCENARIOS = (
    "bench-save-apply", "bench-save-refused", "bench-save-country",
    "bench-save-zones-cwopen", "bench-save-zones-cqww",
    "bench-save-listeners", "bench-save-star", "bench-save-qtc", "bench-save-alert",
-   "bench-keyer-editor", "bench-keyer-sidetone", "bench-party-exchange", "bench-park-owner", "bench-adif-florida", "bench-adif-rttyru", "bench-cty-newer",
+   "bench-keyer-editor", "bench-keyer-sidetone", "bench-keyer-absent", "bench-party-exchange", "bench-park-owner", "bench-adif-florida", "bench-adif-rttyru", "bench-cty-newer",
    "bench-parkcheck-map", "bench-openlog160", "bench-sp-enter-texas", "bench-sp-enter-arizona", "bench-fieldday", "bench-initial-exchange", "bench-log-parks",
    "bench-dxparty-dx", "bench-dxparty-dx-florida", "bench-dxparty-dx-arizona", "bench-dxparty-dx-salmon",
    "bench-dxparty-dx-newengland", "bench-dxparty-texas", "bench-dxparty-california", "bench-dxparty-virginia", "bench-save-bandmap",

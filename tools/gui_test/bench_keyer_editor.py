@@ -7,13 +7,18 @@
                         Preferences > Hardware > CW keyers > Add, once from the
                         Keyer page of Tools > Setup Wizard.
 
-   bench-keyer-sidetone issue 560: no sidetone chosen shows as an empty box, stays
-                        empty and is stored as none; 666 is kept; 4000 shows where
+   bench-keyer-sidetone issue 560: no sidetone chosen reads "Keyer's own setting",
+                        before and after a save, and is stored as none; a new keyer
+                        has Sidetone on ticked; 666 is kept; 4000 shows where
                         it was chosen; the wizard's page. No real port may be opened:
                         the keyers put into the settings have ports that do not
                         exist, and a new one gets the port TR4W lists for an adapter
                         that is not plugged in. With a serial port present, the
                         steps that choose one refuse to run.
+
+   bench-keyer-absent   issue 565: a WinKeyer made in the wizard on that absent port. For
+                        a minute TR4W tries it every two seconds, answers all the
+                        while, and the CW box says WK. The color is for a person.
 
 bench-keyer-editor saves nothing: both are canceled, so no port is opened and no keyer defined.
 The captions are drawn by the form and have no window, so they are read by OCR;
@@ -23,6 +28,7 @@ whether one is cut off is for a person to see in editor-*.png.
 import time
 import winreg
 
+from PIL import ImageGrab
 from pywinauto.controls.win32_controls import ListBoxWrapper
 
 from bench_parks398 import expect
@@ -32,6 +38,7 @@ from input_checks import names_all
 from input_ui import ocr
 from preferences_audit import focus_info, select_page
 from prefs_run import PrefsRun, guarded
+from qso_entry import entry_fields
 from save_checks import reading_order
 from search_box import frame_of, plain_edits, search_boxes
 from session import answer_question, capture, click_dialog_button, dialog_facts, select_menu
@@ -42,6 +49,7 @@ CHECKS = ("Auto space", "CT spacing", "Ignore speed pot", "Sidetone on", "Paddle
 CAPTIONS = ("Keyer mode", "Sidetone", "Weight", "Switchpoint", "Lead-in", "Tail", "Compensation", "First extension",
    "Radio 1 key port", "Radio 2 key port")
 PORTS = ["Port 1", "Port 2"]
+OWN = "Keyer's own setting"
 
 
 def box_of(control):
@@ -187,6 +195,7 @@ def steps(run):
 
 
 def seed_keyers(data):
+   data["settings"].setdefault("Log", {})["DebugLevel"] = "llTrace"   # a retry that fails is told there only
    data["settings"]["My"]["Call"] = "W1AW"
    data["keyers"] = [{"id": "{00000000-0000-0000-0000-00000000000%d}" % number, "name": name, "kind": KIND, "port": port,
       "wkKeyerMode": "IAMBIC B", "wkSidetoneFrequency": tone, "wkRadio1KeyPort": 1, "wkRadio2KeyPort": 2}
@@ -208,7 +217,7 @@ def absent_port(window):
    return rows[0]
 
 
-def sidetone_steps(run):
+def sidetone_steps(run, absent=False):
    def editor_from(caption):
       control, = [c for c in run.prefs.descendants(class_name="Button") if c.is_visible() and c.window_text() == caption]
       run.journal.perform(caption, control.click_input)
@@ -231,6 +240,10 @@ def sidetone_steps(run):
       group = box_of(group_of(window))
       return [box for box in search_boxes(window) if group[1] <= box.rectangle().mid_point().y <= group[3]][1]
 
+   def sidetone_on(window):
+      box, = [c for c in window.descendants(class_name="Button") if c.is_visible() and c.window_text() == "Sidetone on"]
+      return box.get_check_state() == 1
+
    def close(window, caption):
       run.journal.perform(caption, window.child_window(title=caption, class_name="Button").click_input)
       answer_question(run.app, "Save your changes", run.journal, timeout=1)
@@ -247,10 +260,10 @@ def sidetone_steps(run):
       if kind.window_text() != KIND:
          kind.choose(KIND)
       capture(window, run.output / "new-keyer.png")
-      seen = {"sidetone": sidetone(window).window_text(), "ports": search_boxes(window)[1].matches()}
+      seen = {"sidetone": sidetone(window).window_text(), "on": sidetone_on(window), "ports": search_boxes(window)[1].matches()}
       close(window, "Cancel")
       run.cancel()
-      expect(seen["sidetone"].strip() == "", "A new keyer shows " + repr(seen["sidetone"]))
+      expect((seen["sidetone"], seen["on"]) == (OWN, True), "A new keyer shows " + repr(seen))
       return seen
 
    def new_one_saved():
@@ -268,7 +281,7 @@ def sidetone_steps(run):
       run.save_prefs(close=True)
       seen = {"port": port, "stored": stored("ADDED")}
       expect(seen["stored"] in ("", None), "Stored: " + repr(seen["stored"]))
-      close(shown("ADDED", ""), "Cancel")
+      close(shown("ADDED", OWN), "Cancel")
       run.cancel()
       return seen
 
@@ -299,23 +312,23 @@ def sidetone_steps(run):
       run.open()
       window = edit(name)
       text = sidetone(window).window_text().strip()
-      capture(window, run.output / (name.lower().replace(" ", "-") + "-" + (wanted or "empty") + ".png"))
+      capture(window, run.output / (name.lower().replace(" ", "-") + "-" + ("own" if wanted == OWN else wanted) + ".png"))
       expect(text == wanted, name + " shows " + repr(text) + ", not " + repr(wanted))
       return window
 
-   def stays_empty():
-      window = shown("NONE CHOSEN", "")
+   def stays_own():
+      window = shown("NONE CHOSEN", OWN)
       name = plain_edits(window)[0]
       run.type_over(name, "NONE CHOSEN 2")   # a change, so that Save has something to write
       close(window, "Save and close")
       run.save_prefs(close=True)
       expect(stored("NONE CHOSEN 2") in ("", None), "Stored: " + repr(stored("NONE CHOSEN 2")))
-      close(shown("NONE CHOSEN 2", ""), "Cancel")
+      close(shown("NONE CHOSEN 2", OWN), "Cancel")
       run.cancel()
       return stored("NONE CHOSEN 2")
 
    def chosen():
-      window = shown("NONE CHOSEN 2", "")
+      window = shown("NONE CHOSEN 2", OWN)
       box = sidetone(window)
       seen = {"choices": box.matches()}
       box.choose("666")
@@ -334,11 +347,11 @@ def sidetone_steps(run):
       seen = {}
 
       def look(_, window, name):
-         seen["sidetone"] = sidetone(window).window_text()
+         seen["sidetone"], seen["on"] = sidetone(window).window_text(), sidetone_on(window)
          seen["ports"] = search_boxes(window)[1].matches()
          capture(window, run.output / "wizard-keyer.png")
       hosted(run, look)
-      expect(seen["sidetone"].strip() == "", "The wizard's page shows " + repr(seen["sidetone"]))
+      expect((seen["sidetone"], seen["on"]) == (OWN, True), "The wizard's page shows " + repr(seen))
       return seen
 
    def no_port_opened():
@@ -346,10 +359,41 @@ def sidetone_steps(run):
          if "Created WinKeyer thread" in line or "Created WK thread" in line]   # tried, and open
       expect(not lines, "A port was tried or opened: " + repr(lines))
 
-   if run.step("start", run.open_log):
+   def while_it_retries():
+      """The CW box of the main window for a minute with the keyer's port absent, and
+      how long TR4W takes to answer a message meanwhile."""
+      seen = {"box": [text for text in run.texts().values() if text.startswith(("WK", "CW:"))]}
+      ImageGrab.grab().save(run.output / "keyer-absent.png")
+      run.take_log_line_count()
+      slowest, end = 0.0, time.monotonic() + 60
+      while time.monotonic() < end:
+         asked = time.monotonic()
+         run.expect_answering("a retry of the keyer")
+         slowest = max(slowest, time.monotonic() - asked)
+         time.sleep(0.2)
+      seen.update(slowest_answer_s=round(slowest, 3), retries=[line for line in run.new_log_lines() if "[WinKey] not back yet" in line])
+      call, _ = entry_fields(run.main)
+      call.type_keys("W1AW")
+      time.sleep(0.5)
+      seen["typed"] = call.window_text()
+      run.clear_entry()
+      seen["box_after"] = [text for text in run.texts().values() if text.startswith(("WK", "CW:"))]
+      ImageGrab.grab().save(run.output / "keyer-absent-after-a-minute.png")
+      run.facts["while_it_retries"] = seen
+      expect(seen["box"] == ["WK"] and seen["box_after"] == ["WK"], "The CW box says " + repr(seen))
+      expect(25 <= len(seen["retries"]) <= 31, "Retries in a minute: " + str(len(seen["retries"])))
+      expect(slowest < 1.0 and seen["typed"] == "W1AW", "TR4W is slow: " + repr(seen))
+      return seen
+
+   if not run.step("start", run.open_log):
+      return
+   if absent:
+      if run.step("wizard-result", wizard_result):
+         run.step("while-it-retries", while_it_retries)
+   else:
       run.step("a-new-one", a_new_one)
       run.step("a-new-one-saved", new_one_saved)
-      if run.step("stays-empty", stays_empty):
+      if run.step("stays-own", stays_own):
          run.step("666", chosen)
       run.step("4000-where-chosen", four_thousand)
       run.step("wizard", in_the_wizard)
@@ -362,4 +406,7 @@ def run(root, run_name, output, journal, phase):
    if phase == "bench-keyer-sidetone":
       job.seed(seed_keyers)
       return guarded(job, lambda: sidetone_steps(job))
+   if phase == "bench-keyer-absent":
+      job.seed(seed_keyers)
+      return guarded(job, lambda: sidetone_steps(job, absent=True))
    return guarded(job, lambda: steps(job))
