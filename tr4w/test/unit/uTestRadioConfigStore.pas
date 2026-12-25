@@ -2663,12 +2663,13 @@ procedure TRadioConfigStoreTests.Test_PortConflictsIncludeTheWinKeyer;
 var
    store: TRadioConfigStore;
    keyers: TKeyerConfigStore;
-   keyer: TKeyerDefinition;
+   keyer, second: TKeyerDefinition;
    k3, ic: TRadioDefinition;
    prof: TStationProfile;
    err: string;
 begin
    BeginTest('Test_PortConflictsIncludeTheWinKeyer');
+   second := nil;
    store  := TRadioConfigStore.Create;
    keyers := TKeyerConfigStore.Create;
    try
@@ -2725,6 +2726,30 @@ begin
       keyer.Port := 'SERIAL 9';
       CheckEquals('', DescribePortConflicts(store, prof, keyers),
                   'a WinKeyer on a port of its own is clean');
+
+      (* WHO USES A PORT, as the keyer editor's list says it. *)
+      CheckEquals('', DescribePortUsers(store, keyers, 'COM9', keyer.Id), 'itself is nobody else');
+      CheckEquals('(used by Desk WinKey)', DescribePortUsers(store, keyers, 'COM9', ''),
+                  'another keyer, stored in the old spelling');
+      CheckEquals('(used by K3)', DescribePortUsers(store, keyers, 'COM3', ''), 'a radio''s CAT');
+      CheckEquals('(used by IC-7300)', DescribePortUsers(store, keyers, 'COM5', ''), 'its keyer port');
+      keyer.Port := 'COM3';
+      CheckEquals('(used by Desk WinKey and 1 more)',
+                  DescribePortUsers(store, keyers, 'COM3', ''), 'two of them');
+      CheckEquals('', DescribePortUsers(store, keyers, 'NONE', ''), 'no port has no users');
+
+      (* TWO WINKEYERS IN ONE PROFILE: the second was dropped in silence. *)
+      CheckEquals('', DescribeTwoWinKeyers(keyers, prof), 'one WinKeyer and CAT');
+      prof.CWOutput2   := keyer.Name;
+      prof.CWOutput2Id := keyer.Id;
+      CheckEquals('', DescribeTwoWinKeyers(keyers, prof), 'the same one for both radios');
+      second := keyers.AddKeyer('WinKeyer 2', kkWinKeyer);
+      prof.CWOutput2   := second.Name;
+      prof.CWOutput2Id := second.Id;
+      CheckEquals('Profile "Home": radio 1 is keyed by "Desk WinKey" and radio 2 by "WinKeyer 2". ' +
+                  'TR4W uses one WinKeyer for both radios. Choose the same one for both.',
+                  DescribeTwoWinKeyers(keyers, prof), 'two are named');
+      CheckEquals('', DescribeTwoWinKeyers(keyers, nil), 'no profile');
    finally
       keyers.Free;
       store.Free;

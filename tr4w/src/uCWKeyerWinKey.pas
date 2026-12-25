@@ -51,6 +51,8 @@ type
       (* 'WK<family> v<version>' once the keyer has identified itself
         (uKeyerState), else 'WK'. Technical labels, not translated. *)
       function MethodLabel: string; override;
+      (* Greys the cell while the keyer does not answer (uWinKey.wkAnswers). *)
+      function CanKeyNow: boolean; override;
    end;
 
 implementation
@@ -86,6 +88,11 @@ begin
       begin
       Result := 'WK';
       end;
+end;
+
+function TCWKeyerWinKey.CanKeyNow: boolean;
+begin
+   Result := wkAnswers;
 end;
 
 constructor TCWKeyerWinKey.Create;

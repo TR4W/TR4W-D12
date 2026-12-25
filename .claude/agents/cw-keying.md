@@ -535,12 +535,27 @@ for the inactive radio by the active one. NY4I: "make that work as it logically 
   notice line, and the log gets `TSerialPort.DriverState`, a status request and the echo
   test: a keyer that restarted answers only the echo (`$55`).
 - **NO SIDETONE CHOSEN MEANS THE KEYER'S OWN** (NY4I, 2026-12-24). The editor showed
-  the first row, 4000 Hz, for an empty setting and OK saved it; it shows an empty box
-  or what TR4W read. `uWinKey.wkReadOwnSidetone` runs once per port and start, on the
+  the first row, 4000 Hz, for an empty setting and OK saved it; it shows "Keyer's own
+  setting", with the value once TR4W has read it. `uWinKey.wkReadOwnSidetone` runs once per port and start, on the
   open thread, for a WinKeyer 3 only: `Get Values` (00 07) answers 0 there, so the
   memory dump (00 0C) is read with the host closed. Its layout is NOT in K1EL's
   datasheet; it is off a firmware 31 keyer by WK Console (288 bytes, byte 2 =
-  62500 / Hz, bit 7 of byte 14 = second user). Not yet run on NY4I's keyer.
+  62500 / Hz, bit 7 of byte 14 = second user). Read
+  correctly on NY4I's keyer, 2026-12-24.
+- **THE KEYER SPEAKS UNASKED, ALSO DURING THE OPEN** (NY4I's bench, 2026-12-24). A pot byte
+  ($80..$BF) or status byte ($C0..$FF) may come before the echo and before the version:
+  read either through `wkReadAnswer`, never with a bare `wkRead(1)`. Save followed by
+  Activate opens the keyer twice in a row, which is how it was found.
+- **A WINKEYER THAT IS SET UP AND NOT OPEN SHOWS A GREY "WK"** in the CW cell
+  (`TCWKeyerCPU.MethodLabel`). One that is unplugged is noticed by `TSerialPort.IsPresent`,
+  once a second on the reader thread (`wkCheckPortIsPresent`; a read of a missing adapter looks
+  like a quiet line), and `wkPortLost` closes it.
+  `wkKeepConnected` (main thread, `OneSecondTick`) opens it when it is back: every two seconds
+  while the port is missing, five times when the port opens and does not answer. It acts only
+  between `wkStart` and `wkStop`. The reader still wakes every 10 ms (issue 565). The Test button is issue 564.
+- **EDITING A KEYER NEVER OPENS IT.** The editor shows the stored values and what an earlier
+  open read. The first Sidetone line stores ''. Two entries may share a port; two WinKeyers
+  in one PROFILE are refused at Save (`DescribeTwoWinKeyers`).
 - **THE SILENCE ITSELF IS NOT EXPLAINED.** A WK3 stopped answering after a pot turn, with
   no byte sent between the good message and the lost one, then never again. The same bytes
   worked from two scripts and through `TSerialPort` (`bench_winkeyer`). Do not call it

@@ -102,6 +102,8 @@ type
     FAppliedReadTimeoutMs: integer;
     function WinReadTimeout(var aBuffer; aCount: integer): integer;
     function WinWrite(const aBuffer; aCount: integer): integer;
+    (* ClearCommError, for DriverState and IsPresent. False: no answer. *)
+    function AskDriver(out aErrors: DWORD; out aStat: TComStat): Boolean;
     {$ENDIF}
     procedure CheckHandle;
     function DeviceName: string;
@@ -180,6 +182,12 @@ type
       transmitter, and the lines. ClearCommError is called here because nothing in
       tr4wserial or the RTL answers the first four. '' off Windows. *)
     function DriverState: string;
+    (* IS THE DEVICE STILL THERE? False once a USB adapter is unplugged, and for a
+      port that is not open. Sends nothing. On Windows a read of a missing adapter
+      looks like a quiet line, and ClearCommError fails (error 5 on NY4I's
+      WinKeyer, 2026-12-24). On Linux and macOS the device node goes, or the
+      driver answers that the device is gone. *)
+    function IsPresent: Boolean;
 
     property PortName: string read FPortName;
     property IsOpen: Boolean read GetIsOpen;
@@ -228,6 +236,9 @@ type
 implementation
 
 uses
+  {$IFDEF UNIX}
+  BaseUnix, Unix, UnixType, termio,   (* IsPresent's ioctl *)
+  {$ENDIF}
   uPortAddress;   // SameDeviceName -- one rule for "the same port"
 
 const
@@ -657,6 +668,46 @@ begin
       end;
 end;
 
+{$IFDEF WINDOWS}
+function TSerialPort.AskDriver(out aErrors: DWORD; out aStat: TComStat): Boolean;
+begin
+   aStat := Default(TComStat);
+   aErrors := 0;
+   Result := ClearCommError(FHandle, aErrors, @aStat);
+end;
+{$ENDIF}
+
+function TSerialPort.IsPresent: Boolean;
+{$IFDEF WINDOWS}
+var
+   errors: DWORD;
+   stat:   TComStat;
+{$ELSE}
+var
+   lines: cint;
+   why:   cint;
+{$ENDIF}
+begin
+   Result := IsOpen;
+   if Result then
+      begin
+      {$IFDEF WINDOWS}
+      Result := AskDriver(errors, stat);
+      {$ELSE}
+      (* The node goes as the adapter does. It may be back within the second,
+        and this handle is dead all the same: the driver then answers with one
+        of three errors. Any other error is no proof -- a pseudo-terminal has no
+        modem lines to ask about. *)
+      Result := FileExists(DeviceName);
+      if Result and (fpIoctl(FHandle, TIOCMGET, @lines) < 0) then
+         begin
+         why := fpGetErrno;
+         Result := (why <> ESysEIO) and (why <> ESysENXIO) and (why <> ESysENODEV);
+         end;
+      {$ENDIF}
+      end;
+end;
+
 function TSerialPort.DriverState: string;
 {$IFDEF WINDOWS}
 var
@@ -671,9 +722,7 @@ begin
       Result := 'not open';
       Exit;
       end;
-   stat := Default(TComStat);
-   errors := 0;
-   if not ClearCommError(FHandle, errors, @stat) then
+   if not AskDriver(errors, stat) then
       begin
       Result := UnicodeFormat('no answer from the driver (error %d)', [GetLastError]);
       Exit;

@@ -1945,8 +1945,8 @@ msgstr "Winkeyer가 연결되는 직렬 포트."
 #. Config command: WK SIDETONE FREQUENCY   (default: 800)
 #, fuzzy
 msgctxt "TC_HELP_WK_SIDETONE_FREQUENCY"
-msgid "Define one of the WK2 sidetone frequency. These frequencies are slightly different than WK1."
-msgstr "WK2 sidetone 주파수 중 하나를 정의합니다. 이 주파수는 WK1보다 약간 다릅니다."
+msgid "The pitch of the WinKeyer's sidetone, in Hz. Keyer's own setting uses the pitch saved in a WinKeyer 3; a WinKeyer 1 or 2 then uses 800 Hz."
+msgstr ""
 
 #. Config command: WK SIDETONE ENABLE   (default: TRUE)
 #, fuzzy

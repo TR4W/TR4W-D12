@@ -1681,8 +1681,8 @@ msgstr "Puerto serie al que está conectado el Winkeyer."
 
 #. Config command: WK SIDETONE FREQUENCY   (default: 800)
 msgctxt "TC_HELP_WK_SIDETONE_FREQUENCY"
-msgid "Define one of the WK2 sidetone frequency. These frequencies are slightly different than WK1."
-msgstr "Define una de las frecuencias de tono lateral de WK2. Estas frecuencias son ligeramente distintas de las de WK1."
+msgid "The pitch of the WinKeyer's sidetone, in Hz. Keyer's own setting uses the pitch saved in a WinKeyer 3; a WinKeyer 1 or 2 then uses 800 Hz."
+msgstr ""
 
 #. Config command: WK SIDETONE ENABLE   (default: TRUE)
 msgctxt "TC_HELP_WK_SIDETONE_ENABLE"

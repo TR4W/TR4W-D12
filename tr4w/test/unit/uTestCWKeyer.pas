@@ -2087,7 +2087,12 @@ begin
       CheckEquals('WK', KeyerWinKey.MethodLabel, 'a WinKeyer that has not identified itself');
       KeyerState.SetIdentity(3, 31);
       CheckEquals('WK3 v31', KeyerWinKey.MethodLabel, 'a WK3, version 31');
-      CheckTrue(KeyerWinKey.CanKeyNow, 'the WinKeyer is never dimmed while it is selected');
+      CheckTrue(KeyerWinKey.CanKeyNow, 'a WinKeyer that answers is not dimmed');
+      wkNoteAnswering(False);
+      CheckFalse(KeyerWinKey.CanKeyNow, 'one that said nothing about its CW is');
+      CheckEquals('WK3 v31', KeyerWinKey.MethodLabel, 'and keeps its name');
+      wkNoteAnswering(True);
+      CheckTrue(KeyerWinKey.CanKeyNow, 'until it answers again');
    finally
       KeyerState.SetIdentity(savedFamily, savedVersion);
       base.Free;
@@ -2104,8 +2109,11 @@ var
    savedSerial: TSerialPort;
    savedDTR, savedRTS: tr4w_RTSDTRType;
    port: TSerialPort;
+   savedKeyer: TWinKeySettings;
 begin
    BeginTest('Test_CPUKeyerMethodNamesItsLine');
+   savedKeyer := WinKeySettings;
+   WinKeySettings.wksWinKey2Enable := False;
    CheckTrue(ActiveRadioPtr = @Radio1, 'precondition: radio 1 is active');
    savedName   := Radio1.tKeyerPortName;
    savedPort   := Radio1.tKeyerPort;
@@ -2123,6 +2131,15 @@ begin
       Radio1.tr4w_keyer_rts_state := RtsDtr_PTT;
       CheckEquals(SCWMethodNone, KeyerCPU.MethodLabel, 'no keyer port configured');
       CheckFalse(KeyerCPU.CanKeyNow, 'no keyer port: dimmed');
+
+      (* The WinKeyer unplugged: CW comes here, with nothing to key. *)
+      WinKeySettings.wksWinKey2Enable := True;
+      WinKeySettings.wksKeysRadio1 := True;
+      CheckEquals('WK', KeyerCPU.MethodLabel, 'a WinKeyer set up and not connected is named');
+      CheckFalse(KeyerCPU.CanKeyNow, 'and dimmed');
+      WinKeySettings.wksKeysRadio1 := False;
+      CheckEquals(SCWMethodNone, KeyerCPU.MethodLabel, 'set up for the other radio only');
+      WinKeySettings.wksWinKey2Enable := False;
 
       Radio1.tKeyerPortName := 'COM5';
       Radio1.tKeyerPort     := PortValueFromDeviceName('COM5');
@@ -2152,6 +2169,7 @@ begin
       CheckEquals(SCWMethodNone, KeyerCPU.MethodLabel, 'an open port with no line set to CW');
       CheckFalse(KeyerCPU.CanKeyNow, 'no line set to CW: dimmed');
    finally
+      WinKeySettings              := savedKeyer;
       Radio1.tKeyerPortName       := savedName;
       Radio1.tKeyerPort           := savedPort;
       Radio1.tKeyerSerialPort     := savedSerial;

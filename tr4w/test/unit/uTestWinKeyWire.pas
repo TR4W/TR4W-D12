@@ -35,6 +35,7 @@ type
       procedure Test_PinConfigurationNamesTheKeyPort;
       procedure Test_ThePotRangeFitsItsByte;
       procedure Test_TheKeyersOwnSidetoneIsReadFromItsMemory;
+      procedure Test_AnAnswerIsFoundBehindThePotAndTheStatus;
       procedure Test_AnUnchosenSidetoneIsNotStated;
       procedure Test_AReadSidetoneBelongsToItsPort;
       procedure Test_TheKeyedRadioIsMarkedNotTheActiveOne;
@@ -46,6 +47,7 @@ implementation
 
 uses
    VC,           (* PTT_ON *)
+   uSerialPort,
    LogRadio,
    uKeyerConfigStore,    (* TKeyerDefinition *)
    uKeyerConfigApply,
@@ -211,6 +213,64 @@ begin
    end;
 end;
 
+(* What a keyer sends, one byte at a time, and then nothing. *)
+var
+   FedBytes: array of Byte;
+   FedNext: integer;
+
+function NextFedByte(out aByte: Byte): boolean;
+begin
+   aByte := 0;
+   Result := FedNext <= High(FedBytes);
+   if Result then
+      begin
+      aByte := FedBytes[FedNext];
+      Inc(FedNext);
+      end;
+end;
+
+(* NY4I's bench, 2026-12-24: the keyer was opened again as its settings were
+  saved and activated, its pot byte $94 came before the echo, and a good keyer
+  was refused. *)
+procedure TWinKeyWireTests.Test_AnAnswerIsFoundBehindThePotAndTheStatus;
+var
+   answer: Byte;
+   port: TSerialPort;
+
+   function Fed(const aBytes: array of Byte): boolean;
+   var
+      i: integer;
+   begin
+      SetLength(FedBytes, Length(aBytes));
+      for i := 0 to High(aBytes) do
+         begin
+         FedBytes[i] := aBytes[i];
+         end;
+      FedNext := 0;
+      Result := wkReadAnswer(@NextFedByte, answer);
+   end;
+
+begin
+   BeginTest('Test_AnAnswerIsFoundBehindThePotAndTheStatus');
+   CheckTrue(Fed([$55]), 'the echo alone');
+   CheckEquals($55, answer, 'is the echo');
+   CheckTrue(Fed([$94, $55]), 'behind the pot byte');
+   CheckEquals($55, answer, 'the echo, not the pot');
+   CheckTrue(Fed([$C0, $94, $BF, $FF, 31]), 'the version behind status and pot');
+   CheckEquals(31, answer, 'is the version');
+   CheckTrue(Fed([$12]), 'another device answers something else');
+   CheckEquals($12, answer, 'and that is still what the open is given');
+   CheckFalse(Fed([$94]), 'only the pot: no answer');
+   CheckFalse(Fed([]), 'nothing: no answer');
+
+   port := TSerialPort.Create('COM249');
+   try
+      CheckFalse(port.IsPresent, 'a port that is not open is not there');
+   finally
+      port.Free;
+   end;
+end;
+
 procedure TWinKeyWireTests.Test_AnUnchosenSidetoneIsNotStated;
 var
    saved: TWinKeySettings;
@@ -284,6 +344,7 @@ procedure TWinKeyWireTests.RunAllTests;
 begin
    Test_ThePotRangeFitsItsByte;
    Test_TheKeyersOwnSidetoneIsReadFromItsMemory;
+   Test_AnAnswerIsFoundBehindThePotAndTheStatus;
    Test_AnUnchosenSidetoneIsNotStated;
    Test_AReadSidetoneBelongsToItsPort;
    Test_TheKeyedRadioIsMarkedNotTheActiveOne;

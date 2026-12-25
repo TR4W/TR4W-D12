@@ -50,6 +50,7 @@ uses
    uSearchBox,
    ExtCtrls,
    uKeyerConfigStore,
+   uLCLFormHelpers,     // TPortNote
   uTR4WStrings;
 
 type
@@ -113,6 +114,7 @@ type
         and whether the close question's Save stored the edits. *)
       FCleanSignature: AnsiString;
       FAcceptedOnClose: boolean;
+      FPortNote: TPortNote;
       // False until streaming has finished. Assigning a combo's ItemIndex fires
       // OnChange, and the handler would otherwise run against controls that are
       // still nil -- the same guard uRadioEditForm needs, for the same reason.
@@ -121,6 +123,7 @@ type
       function SaveForClose: boolean;
       procedure PopulateKindCombo;
       procedure PopulateWinKeyCombos;
+      procedure PopulateSidetoneCombo;
       procedure PopulatePortCombo;
       procedure LoadFromKeyer;
       function SaveToKeyer(out aError: string): boolean;
@@ -143,6 +146,8 @@ type
       (* True when the controls hold something other than what was loaded --
         what Escape, Cancel and the X ask about (MayCloseWithChanges). *)
       function IsModified: boolean;
+      (* What the port list says beside a port: who else uses it. *)
+      property PortNote: TPortNote read FPortNote write FPortNote;
    end;
 
 implementation
@@ -151,7 +156,6 @@ implementation
 
 uses
    Dialogs,
-   uLCLFormHelpers,
    uLCLTranslate,
    uAppStrings,
    uKeyerConfigApply,   // KeyerModeSpellings / SidetoneSpellings -- one vocabulary
@@ -280,10 +284,28 @@ begin
    finally
       cbxWKKeyerMode.Items.EndUpdate;
    end;
+end;
 
+(* THE FIRST LINE IS "NONE CHOSEN HERE" (NY4I, 2026-12-24): the way back to the
+  keyer's own sidetone, and what a new keyer starts on. Its value is '', as it
+  is stored. Filled for each keyer: the line says what was read from it. *)
+procedure TfrmKeyerEdit.PopulateSidetoneCombo;
+var
+   v, own: string;
+begin
+   own := OwnSidetoneSpelling(FKeyer.Port);
+   if own = '' then
+      begin
+      own := SKeyerOwnSidetone;
+      end
+   else
+      begin
+      own := UnicodeFormat(SKeyerOwnSidetoneRead, [own]);
+      end;
    cbxWKSidetone.Items.BeginUpdate;
    try
       ClearComboItems(cbxWKSidetone);
+      AddComboItem(cbxWKSidetone, own, '');
       for v in SidetoneSpellings do
          begin
          AddComboItem(cbxWKSidetone, v, v);
@@ -300,7 +322,7 @@ begin
    enumerator := TComPortEnumerator.Create;
    try
       enumerator.Refresh;
-      FillSerialPortCombo(cbxPort, enumerator);
+      FillSerialPortCombo(cbxPort, enumerator, FPortNote);
    finally
       enumerator.Free;
    end;
@@ -354,8 +376,6 @@ procedure TfrmKeyerEdit.LoadFromKeyer;
          end;
    end;
 
-var
-   sidetone: string;
 begin
    if FKeyer = nil then
       begin
@@ -374,15 +394,8 @@ begin
    SelectStoredPort(cbxPort, FKeyer.Port);
 
    SelectByTag(cbxWKKeyerMode, FKeyer.WKKeyerMode);
-   (* NONE CHOSEN: the keyer's own when TR4W has read it, else an empty box.
-     Never the first row, SelectByTag's fallback: that is 4000 Hz, and OK saved
-     it (NY4I, 2026-12-24). *)
-   sidetone := FKeyer.WKSidetoneFrequency;
-   if Trim(sidetone) = '' then
-      begin
-      sidetone := OwnSidetoneSpelling(FKeyer.Port);
-      end;
-   cbxWKSidetone.SelectValue(sidetone);
+   PopulateSidetoneCombo;
+   cbxWKSidetone.SelectValue(Trim(FKeyer.WKSidetoneFrequency));
 
    edtWKWeight.Text       := NumText(FKeyer.WKWeight);
    edtWKLeadIn.Text       := NumText(FKeyer.WKLeadInTime);

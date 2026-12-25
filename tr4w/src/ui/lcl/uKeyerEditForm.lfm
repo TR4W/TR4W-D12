@@ -111,7 +111,7 @@ object frmKeyerEdit: TfrmKeyerEdit
         Left = 395
         Height = 22
         Top = 14
-        Width = 120
+        Width = 138
         AutoSize = False
         TabOrder = 1
       end

@@ -15645,6 +15645,41 @@ msgstr ""
 msgid "Self-spot refused: this contest allows it only for assisted and multi-operator entries, and this log's category is neither. Nothing sent."
 msgstr ""
 
+#: uappstrings.skeyerownsidetone
+#, fuzzy
+msgid "Keyer's own setting"
+msgstr ""
+
+#: uappstrings.skeyerownsidetoneread
+#, fuzzy
+msgid "Keyer's own: %s Hz"
+msgstr ""
+
+#: uappstrings.sportusedby
+#, fuzzy
+msgid "(used by %s)"
+msgstr ""
+
+#: uappstrings.sportusedbyandmore
+#, fuzzy
+msgid "(used by %0:s and %1:d more)"
+msgstr ""
+
+#: uappstrings.sprofiletwowinkeyers
+#, fuzzy
+msgid "Profile \"%0:s\": radio 1 is keyed by \"%1:s\" and radio 2 by \"%2:s\". TR4W uses one WinKeyer for both radios. Choose the same one for both."
+msgstr ""
+
+#: uappstrings.swinkeyerdisconnected
+#, fuzzy
+msgid "WinKeyer on %s disconnected. TR4W connects again when it is back."
+msgstr ""
+
+#: uappstrings.swinkeyerconnected
+#, fuzzy
+msgid "WinKeyer on %s connected."
+msgstr ""
+
 #: uappstrings.swinkeyerportnumber
 #, fuzzy
 msgid "Port %d"

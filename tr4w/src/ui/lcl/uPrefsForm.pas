@@ -1215,6 +1215,8 @@ type
       procedure RefreshKeyerList;
       function SelectedKeyer: TKeyerDefinition;
       procedure KeyerEditorDone(const aAccepted: boolean);
+      (* Who else uses a port, for the keyer editor's list. *)
+      function KeyerPortNote(const aPort: string): string;
       // Profiles reference a keyer BY NAME, so a rename has to follow through
       // and a delete has to be refused while anything still points at it --
       // the same bookkeeping TRadioConfigStore does for radios.
@@ -3143,6 +3145,18 @@ begin
       begin
       Exit;
       end;
+   (* THE PROFILE SHOWN AND THE ONE IN USE. Another saved one is refused when it
+     is chosen: it must not stop an unrelated change here. *)
+   aError := DescribeTwoWinKeyers(FKeyerStore, CurrentProfile);
+   if aError = '' then
+      begin
+      aError := DescribeTwoWinKeyers(FKeyerStore, FStore.ActiveProfile);
+      end;
+   Result := aError = '';
+   if not Result then
+      begin
+      Exit;
+      end;
    Result := LiveRotatorsReadyToSave(aError);
    if not Result then
       begin
@@ -3724,7 +3738,13 @@ begin
       AddListItem(lstKeyers, FKeyerStore.Keyer(i).DisplaySummary,
                   FKeyerStore.Keyer(i).Name);
       end;
-   if (keep >= 0) and (keep < lstKeyers.Items.Count) then
+   (* ONE IS ALWAYS SELECTED when there is one: Edit with no row did nothing and
+     said nothing (NY4I, 2026-12-24). *)
+   if (keep < 0) or (keep >= lstKeyers.Items.Count) then
+      begin
+      keep := 0;
+      end;
+   if lstKeyers.Items.Count > 0 then
       begin
       lstKeyers.ItemIndex := keep;
       end;
@@ -3758,6 +3778,7 @@ begin
    FreeAndNil(FKeyerEditClone);
    FKeyerEditClone := TKeyerDefinition.Create;
    FKeyerEditClone.Name := FKeyerStore.UniqueKeyerName(SDefaultKeyerName);
+   FKeyerEditor.PortNote := KeyerPortNote;
    FKeyerEditor.EditKeyer(FKeyerEditClone, KeyerEditorDone);
 end;
 
@@ -3792,7 +3813,13 @@ begin
    FKeyerEditTarget := target;
    FreeAndNil(FKeyerEditClone);
    FKeyerEditClone := target.Clone;
+   FKeyerEditor.PortNote := KeyerPortNote;
    FKeyerEditor.EditKeyer(FKeyerEditClone, KeyerEditorDone);
+end;
+
+function TPrefsForm.KeyerPortNote(const aPort: string): string;
+begin
+   Result := DescribePortUsers(FStore, FKeyerStore, aPort, FKeyerEditClone.Id);
 end;
 
 procedure TPrefsForm.KeyerEditorDone(const aAccepted: boolean);

@@ -185,9 +185,19 @@ begin
       end;
 end;
 
+(* A WINKEYER THAT IS SET UP AND NOT CONNECTED IS NAMED, and CanKeyNow greys it,
+  as a keyer port that will not open is (NY4I, 2026-12-24: "CW: none" gave no
+  clue). The CPU keyer answers because it is what is left when the WinKeyer did
+  not open. *)
 function TCWKeyerCPU.MethodLabel: string;
 begin
    Result := CPUKeyerMethodLabel(CPUKeyerCellRadio);
+   if (Result = SCWMethodNone)          and
+      WinKeySettings.wksWinKey2Enable   and
+      wkKeysRadio(CPUKeyerCellRadio)    then
+      begin
+      Result := 'WK';
+      end;
 end;
 
 function TCWKeyerCPU.CanKeyNow: boolean;

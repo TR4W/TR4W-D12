@@ -267,6 +267,9 @@ begin
    Port := PORT_NONE;
    WKRadio1KeyPort := 1;
    WKRadio2KeyPort := 2;
+   (* A NEW KEYER IS HEARD (NY4I, 2026-12-24). A saved one keeps what it has:
+     KeyerFromJSON states every field. *)
+   WKSidetoneEnable := True;
    // Zeroes elsewhere mean "leave it to the device default", the same
    // convention the radio store uses for BaudRate and ReceiverAddress. A store
    // that invented WinKeyer timings here would fight the hardware's own

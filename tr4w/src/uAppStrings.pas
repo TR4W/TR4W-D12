@@ -3212,7 +3212,22 @@ resourcestring
 
    (* The keyer editor's choices for the WinKeyer key port wired to a radio. *)
    SWinKeyerPortNumber        = 'Port %d';
+   (* The first choice of its Sidetone list: none chosen here, so the keyer's
+     own is used. The second text once TR4W has read it from the keyer. *)
+   SKeyerOwnSidetone          = 'Keyer''s own setting';
+   SKeyerOwnSidetoneRead      = 'Keyer''s own: %s Hz';
+   (* A serial port in a list, and what already uses it: a name, or a name and
+     how many more. *)
+   SPortUsedBy                = '(used by %s)';
+   SPortUsedByAndMore         = '(used by %0:s and %1:d more)';
+   (* %0 the station profile, %1 and %2 the two keyers. *)
+   SProfileTwoWinKeyers       =
+      'Profile "%0:s": radio 1 is keyed by "%1:s" and radio 2 by "%2:s". TR4W uses one WinKeyer ' +
+      'for both radios. Choose the same one for both.';
    SWinKeyerNotResponding     = 'The WinKeyer is not responding. The CW may not have been sent.';
+   (* Unplugged while in use. %s is the port. On the notice line: keep it short. *)
+   SWinKeyerDisconnected      = 'WinKeyer on %s disconnected. TR4W connects again when it is back.';
+   SWinKeyerConnected         = 'WinKeyer on %s connected.';
 
    (* THE STANDING POTA REMINDER (issue 507): shown on the main window, in a
      contest that offers the park tools, for as long as it is open. Ctrl-T is

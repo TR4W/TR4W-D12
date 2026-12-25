@@ -34,6 +34,7 @@ type
       procedure Test_ASaveSaysTheOpenLogKeepsItsExchange;
       procedure Test_WhichContestsKeepAnExchange;
       procedure Test_TwoRadioModeIsTheProfilesInUse;
+      procedure Test_AnUnpluggedKeyerCanBeEdited;
       procedure Test_AnOlderFileKeepsItsTwoRadioMode;
       procedure Test_AConvertedTwoRadioModeReachesTheProfile;
    public
@@ -100,6 +101,7 @@ uses
    uFileText,
    utils_text,
    uPrefsForm,
+   uKeyerEditForm,
    PostUnit,              (* Contest *)
    VC;
 
@@ -152,6 +154,9 @@ begin
    GBoxes := GBoxes + aMessage + ' | ';
 end;
 
+const
+   UNPLUGGED_PORT = 'COM249';
+
 (* A settings file with the profiles ONE and TWO, ONE active. *)
 procedure WriteTwoProfiles;
 var
@@ -172,6 +177,8 @@ begin
       prof.Name := 'TWO';
       store.AddProfile(prof, err);
       store.ActiveProfileName := 'ONE';
+      (* On a port this machine does not have: a keyer that is unplugged. *)
+      keyers.AddKeyer('Unplugged', kkWinKeyer).Port := UNPLUGGED_PORT;
       SaveConfig(TR4WConfigFileName, store, keyers, udp);
    finally
       udp.Free;
@@ -1930,6 +1937,44 @@ end;
 
 (* THE FIRST START after the box began to work: files of every kind an earlier
   version wrote, each taken through the start-up steps. *)
+(* NY4I, 2026-12-24: with the keyer unplugged, Edit did nothing. No row was
+  selected. The window must open for a keyer that is not there. *)
+procedure TPrefsPagesTests.Test_AnUnpluggedKeyerCanBeEdited;
+var
+   bench: TPrefsBench;
+   editor: TfrmKeyerEdit;
+   i: integer;
+begin
+   BeginTest('Test_AnUnpluggedKeyerCanBeEdited');
+   bench := TPrefsBench.Create('', True);
+   try
+      CheckEquals(1, bench.Form.lstKeyers.Items.Count, 'the keyer is listed');
+      CheckEquals(0, bench.Form.lstKeyers.ItemIndex, 'and selected, though nobody chose it');
+      bench.Form.btnEditKeyer.OnClick(bench.Form.btnEditKeyer);
+      editor := nil;
+      for i := 0 to Screen.CustomFormCount - 1 do
+         begin
+         if (Screen.CustomForms[i] is TfrmKeyerEdit) and Screen.CustomForms[i].Visible then
+            begin
+            editor := TfrmKeyerEdit(Screen.CustomForms[i]);
+            end;
+         end;
+      CheckTrue(editor <> nil, 'Edit opens its window');
+      if editor <> nil then
+         begin
+         CheckEquals('Unplugged', string(editor.edtName.Text), 'for that keyer');
+         CheckEquals(UNPLUGGED_PORT, SelectedTag(editor.cbxPort), 'its port is kept');
+         CheckEquals(SKeyerOwnSidetone, string(editor.cbxWKSidetone.Text), 'none chosen');
+         CheckEquals('', SelectedTag(editor.cbxWKSidetone), 'and none is saved');
+         CheckTrue(editor.chkWKSidetoneEnable.Checked, 'a new keyer is heard');
+         CheckFalse(editor.IsModified, 'looking at it changes nothing');
+         editor.Close;
+         end;
+   finally
+      bench.Free;
+   end;
+end;
+
 procedure TPrefsPagesTests.Test_AnOlderFileKeepsItsTwoRadioMode;
 var
    bench: TPrefsBench;
@@ -2087,6 +2132,7 @@ begin
    Test_ASaveSaysTheOpenLogKeepsItsExchange;
    Test_WhichContestsKeepAnExchange;
    Test_TwoRadioModeIsTheProfilesInUse;
+   Test_AnUnpluggedKeyerCanBeEdited;
    Test_AnOlderFileKeepsItsTwoRadioMode;
    Test_AConvertedTwoRadioModeReachesTheProfile;
 end;

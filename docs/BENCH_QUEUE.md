@@ -1,10 +1,12 @@
 # Bench queue — what is waiting for a real run
 
-## Added 2026-12-24 -- THE WINKEYER'S OWN SIDETONE (issue 560; cw-keying). NEVER RUN ON A KEYER
+## Added 2026-12-24 -- THE WINKEYER'S OWN SIDETONE (issue 560; cw-keying)
 
-- [ ] **A keyer with no sidetone chosen.** WinKeyer 3. In Preferences add a new keyer on its port: the Sidetone box is empty, not 4000. Save, use it, and wait about four seconds (once per start of TR4W). `tr4w.log` says `the keyer's own sidetone is NNN Hz (288 bytes of its memory)`. Open the keyer's settings: the box shows that value. Is it the one the keyer is set to? CW, pot and paddle work as before. -- GUI suite, Windows VM at 96 DPI, 2026-12-24, exe a3468606: the box is empty for a new keyer, in Preferences and in the Setup Wizard, stays empty through a save and is stored as none, and the wizard's result page says `sidetone -`; 666 chosen is kept; a keyer with 4000 shows 4000. No keyer was there: its own sidetone was not read.
+- [x] **A keyer with no sidetone chosen.** Done by NY4I the same evening on a WinKeyer 3, version 31: 500 Hz set in WK3Tools, read as 500 Hz (288 bytes), shown as "Keyer's own: 500 Hz", heard. Unplugged at start: a gray WK. Unplugged in use: gray WK and the notice. Plugged in, also after a start without it: connected by itself, and CW went out.
 - [ ] **Choose another and save**: that one is heard, and it is still there after a restart. TR4W does not read the keyer's memory again.
 - [ ] **A WinKeyer 2**, if there is one: opens as before, 800 Hz when none is chosen.
+- [ ] **The same unplugging on Linux, the Raspberry Pi and macOS.** Unplug a WinKeyer in use: within a few seconds a gray WK and a notice. Plug it in: WK3 again, with nothing left over sent. Never run there; where Linux gives the adapter another ttyUSB number it is not found, unless the port was chosen by its /dev/serial/by-id name.
+- [ ] **A keyer whose pot is being turned while it opens.** Save, then Activate at once, turning the pot. EXPECT: WK3 v31 again, never a gray WK. (The bytes are pinned by `uTestWinKeyWire`; the double open was not repeated on the keyer.)
 
 ## Added 2026-12-24 -- THE YCCC BOX STARTS IN THE SAVED STEREO STATE (issue 487; cw-keying). NEVER RUN ON A BOX
 

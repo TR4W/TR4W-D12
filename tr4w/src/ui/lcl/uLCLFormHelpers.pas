@@ -565,8 +565,13 @@ type
    end;
 
 function ComNameToPortValue(const aComName: string): string;
+type
+   (* What a port list says beside a port, '' for nothing. *)
+   TPortNote = function(const aPort: string): string of object;
+
 procedure FillSerialPortCombo(const aCombo: TSearchBox;
-                              const aEnumerator: TComPortEnumerator);
+                              const aEnumerator: TComPortEnumerator;
+                              const aNote: TPortNote = nil);
 (* SELECT A STORED PORT IN A COMBO FILLED BY FillSerialPortCombo, ADDING IT
   WHEN IT IS NOT LISTED rather than dropping to NONE.  One routine for every
   port editor -- radio CAT, radio keyer, WinKeyer, rotator -- because each
@@ -1870,10 +1875,12 @@ end;
   cannot see my adapter", and only one of those is true.  It is also the rule
   ComPortEnumerator's own header lays down (note 1). *)
 procedure FillSerialPortCombo(const aCombo: TSearchBox;
-                              const aEnumerator: TComPortEnumerator);
+                              const aEnumerator: TComPortEnumerator;
+                              const aNote: TPortNote);
 var
    i: integer;
    info: TComPortInfo;
+   shown, note: string;
 begin
    ClearComboItems(aCombo);
    AddComboItem(aCombo, TC_PREFS_NONE, PORT_NONE);
@@ -1894,7 +1901,16 @@ begin
       info := aEnumerator.Ports[i];
       if info.Addressable then
          begin
-         AddComboItem(aCombo, info.Describe, ComNameToPortValue(info.PortName));
+         shown := info.Describe;
+         if Assigned(aNote) then
+            begin
+            note := aNote(ComNameToPortValue(info.PortName));
+            if note <> '' then
+               begin
+               shown := shown + '  ' + note;
+               end;
+            end;
+         AddComboItem(aCombo, shown, ComNameToPortValue(info.PortName));
          end
       else
          begin

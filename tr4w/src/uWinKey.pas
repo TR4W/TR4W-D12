@@ -66,6 +66,10 @@ uses
   with no station (the headless /EXPORT, the unit tests). *)
 procedure wkStop;
 procedure wkStart;
+(* A KEYER THAT WENT, OR WAS NOT THERE AT THE START, IS OPENED WHEN IT IS BACK
+  (NY4I, 2026-12-24: the operator should not have to activate a profile). Main
+  thread, from OneSecondTick; the open itself runs on its worker. *)
+procedure wkKeepConnected;
 
 (* False with aReason saying why -- for the log; wkOpenThreadProc reports it. *)
 function wkOpen(out aReason: string): boolean;
@@ -388,6 +392,21 @@ function wkPinConfigurationByte(const aKeyPort: integer;
 function wkSidetoneFromMemory(const aMemory: array of Byte;
                               out aFrequency: TWKSidetoneFrequency): boolean;
 
+(* THE KEYER'S ANSWER TO A QUESTION: the echo byte, or the version. What it
+   says unasked comes on the same line and may come first -- a speed pot byte
+   ($80..$BF) or a status byte ($C0..$FF) -- and is passed over. A pot byte
+   read as the echo refused a good keyer (NY4I's bench, 2026-12-24). False when
+   no answer came within WK_ANSWER_LIMIT_MS. *)
+type
+   TWKReadByte = function(out aByte: Byte): boolean;
+
+function wkReadAnswer(const aRead: TWKReadByte; out aAnswer: Byte): boolean;
+
+(* DOES THE OPEN KEYER ANSWER? No after CW it reported nothing about, yes again
+  with its next byte. The CW cell greys on it; nothing else asks. *)
+function  wkAnswers: boolean;
+procedure wkNoteAnswering(const aAnswers: boolean);
+
 (* The keyer's own sidetone as read from the keyer on aPortName since TR4W
   started; False when it was not. ANY THREAD: the open's worker remembers it and
   Preferences asks, under one lock, so the port and its value are a pair. *)
@@ -468,6 +487,15 @@ var
 
    (* When CW went to an idle keyer that has not answered yet; 0 = not waiting. *)
    wkCWSentAt: QWord = 0;
+   wkSilent: boolean = False;       (* see wkAnswers *)
+
+   (* wkKeepConnected's state. wkWanted is up from wkStart to wkStop, so a tick
+     cannot open a keyer while a profile is being applied. *)
+   wkWanted: boolean = False;
+   wkRetrying: boolean = False;     (* the open in progress is a retry *)
+   wkPortMissing: boolean = False;  (* the last failure was the port itself *)
+   wkUnanswered: integer = 0;       (* retries on a port that opened *)
+   wkNextTry: QWord = 0;
 
 const
    (* Five bytes at 1200 baud take 42 ms, and N1MM Logger+ waits 50 ms after a
@@ -538,10 +566,12 @@ begin
   logger.Error('[WinKey] the WinKeyer on %s did not open: %s. CW now goes to the %s',
                [portName, aReason, keyerName]);
   QuickDisplay(UnicodeFormat(TC_WINKEYERDIDNOTOPEN, [portName]));
+  NoteKeyingMayHaveChanged;      (* the CW cell: WK, grey *)
 end;
 
 procedure wkStop;
 begin
+  wkWanted := False;
   (* THE OPEN FIRST.  Clearing wkActive while it is still running would be
     undone: it sets wkActive and starts a reader nobody is waiting for. *)
   if not WaitForFlagToClear(wkOpening, GetTickCount64 + WK_STOP_WAIT_MS) then
@@ -563,7 +593,48 @@ begin
   wkReleasePort;
 end;
 
+const
+  WK_RETRY_EVERY_MS                     = 2000;
+  (* A port that opens and does not answer may be another device: it is not
+    asked for ever. *)
+  WK_UNANSWERED_LIMIT                   = 5;
+
+procedure wkBeginOpen; forward;
+
 procedure wkStart;
+begin
+  wkWanted := True;
+  wkRetrying := False;
+  wkUnanswered := 0;
+  wkNextTry := GetTickCount64 + WK_RETRY_EVERY_MS;
+  wkBeginOpen;
+end;
+
+procedure wkKeepConnected;
+begin
+  if (not wkWanted) or wkActive or wkOpening or wkReaderRunning or
+     (GetTickCount64 < wkNextTry) then
+     begin
+     Exit;
+     end;
+  wkNextTry := GetTickCount64 + WK_RETRY_EVERY_MS;
+  if not wkPortMissing then
+     begin
+     if wkUnanswered >= WK_UNANSWERED_LIMIT then
+        begin
+        Exit;
+        end;
+     Inc(wkUnanswered);
+     end;
+  wkRetrying := True;
+  if WinKeyPort <> nil then
+     begin
+     wkReleasePort;
+     end;
+  wkBeginOpen;
+end;
+
+procedure wkBeginOpen;
 begin
   (* NO STATION, NO PORT.  The headless /EXPORT never reaches startup's open,
     but this is the one place every open passes, so it says so here too. *)
@@ -599,14 +670,20 @@ begin
      end;
 
   wkOpening := True;
-  logger.Info('Calling tCreateThread from WinKeyer');
+  if not wkRetrying then
+     begin
+     logger.Info('Calling tCreateThread from WinKeyer');
+     end;
   if not ThreadStarted(tCreateThread(wkOpenThreadProc, wkThreadID)) then
      begin
      wkOpening := False;
      logger.Error('[WinKey] the open thread could not be started');
      Exit;
      end;
-  logger.Info('Created WinKeyer thread with threadid of %u',[PtrUInt(wkThreadID)] );
+  if not wkRetrying then
+     begin
+     logger.Info('Created WinKeyer thread with threadid of %u',[PtrUInt(wkThreadID)] );
+     end;
 end;
 
 function wkSidetoneFromMemory(const aMemory: array of Byte;
@@ -735,11 +812,57 @@ begin
       end;
 end;
 
+function wkAnswers: boolean;
+begin
+   Result := not wkSilent;
+end;
+
+procedure wkNoteAnswering(const aAnswers: boolean);
+begin
+   if wkSilent = aAnswers then
+      begin
+      wkSilent := not aAnswers;
+      NoteKeyingMayHaveChanged;
+      end;
+end;
+
+function wkReadAnswer(const aRead: TWKReadByte; out aAnswer: Byte): boolean;
+const
+   WK_FIRST_UNASKED_BYTE = $80;
+   WK_ANSWER_LIMIT_MS    = 1000;
+var
+   started: QWord;
+   got: Byte;
+begin
+   Result := False;
+   aAnswer := 0;
+   started := GetTickCount64;
+   while (not Result) and (GetTickCount64 - started <= WK_ANSWER_LIMIT_MS) do
+      begin
+      if not aRead(got) then
+         begin
+         Exit;
+         end;
+      if got < WK_FIRST_UNASKED_BYTE then
+         begin
+         aAnswer := got;
+         Result := True;
+         end;
+      end;
+end;
+
+function wkReadPortByte(out aByte: Byte): boolean;
+begin
+   Result := wkRead(1);
+   aByte := wkREADBuffer[0];
+end;
+
 (* THE OPEN ITSELF; wkOpen wraps it in the handshake gate.  Every False comes
   with a reason, which wkOpenThreadProc reports. *)
 function wkOpenAndConfigure(out aReason: string): boolean;
 var
   versionByte : Byte;
+  echoByte    : Byte;
   family      : Byte;
   ownSidetone : TWKSidetoneFrequency;
 begin
@@ -755,7 +878,8 @@ begin
     wkOpenPort could apply its name-first rule, and a device node such as
     '/dev/ttyUSB0' has no ordinal -- so a WinKeyer on Linux or macOS was never
     opened, in silence.  wkOpenPort decides, and says why when it refuses. *)
-  if not wkOpenPort(aReason) then
+  wkPortMissing := not wkOpenPort(aReason);
+  if wkPortMissing then
      begin
      Exit;
      end;
@@ -769,16 +893,16 @@ begin
   wkSendByte(wkECHOTESTBYTE);
 //  Sleep(150);
 
-  if not wkRead(1) then
+  if not wkReadAnswer(@wkReadPortByte, echoByte) then
      begin
      aReason := 'no reply to the echo test (is the keyer powered, and on this port?)';
      wkClose;
      Exit;
      end;
-  if wkREADBuffer[0] <> wkECHOTESTBYTE then
+  if echoByte <> wkECHOTESTBYTE then
      begin
      aReason := UnicodeFormat('the echo test returned $%s, not $%s (is this port a WinKeyer?)',
-                       [IntToHex(wkREADBuffer[0], 2), IntToHex(wkECHOTESTBYTE, 2)]);
+                       [IntToHex(echoByte, 2), IntToHex(wkECHOTESTBYTE, 2)]);
      wkClose;
      Exit;
      end;
@@ -786,21 +910,15 @@ begin
   wkSendAdminCommand(wkHOSTOPEN);
 //  Sleep(150);
 
-  (* Zero the byte the next read fills. Only [0] is ever looked at afterwards
-    (the version byte), so the old four-byte store through PCardinal -- itself
-    from an asm "zero first dword" -- cleared three bytes nothing reads.
-    Pointer audit 3.4. *)
-  wkREADBuffer[0] := 0;
-  if wkRead(1) then
+  if wkReadAnswer(@wkReadPortByte, versionByte) then
      begin
      if (not WinKeySettings.wksSidetoneStated) and
-        (wkREADBuffer[0] >= 30)                and
+        (versionByte >= 30)                    and
         (not wkOwnSidetone(WinKeyPort.PortName, ownSidetone)) then
         begin
         wkReadOwnSidetone;
         wkSendAdminCommand(wkHOSTOPEN);
-        wkREADBuffer[0] := 0;
-        if not wkRead(1) then
+        if not wkReadAnswer(@wkReadPortByte, versionByte) then
            begin
            aReason := 'it did not answer after its memory was read';
            wkClose;
@@ -814,7 +932,6 @@ begin
      //   v >= 30  -> WK3     (WinKeyer3 — was previously displayed as WK2
      //                        because the family was tracked as a single
      //                        Boolean WK2 := version >= 20.  Issue #891)
-     versionByte := wkREADBuffer[0];
      WK2 := versionByte >= 20;
      if versionByte >= 30 then
         begin
@@ -870,6 +987,7 @@ begin
   wkPotInControl := not WinKeySettings.wksIgnoreSpeedSpot;
   wkPotSpeed := 0;
   wkCWSentAt := 0;
+  wkNoteAnswering(True);
   if wkPotInControl then
      begin
      WinKeySettings.wksValueList.vlSpeedinWPM := 0;   (* the pot sets it *)
@@ -968,7 +1086,20 @@ var
 begin
   Result := 0;
   try
-     if not wkOpen(reason) then
+     (* A RETRY THAT FAILS SAYS NOTHING: the first failure was reported, and this
+       one comes every two seconds. *)
+     if wkOpen(reason) then
+        begin
+        if wkRetrying then
+           begin
+           QuickDisplay(UnicodeFormat(SWinKeyerConnected, [WinKeyPort.PortName]));
+           end;
+        end
+     else if wkRetrying then
+        begin
+        logger.Trace('[WinKey] not back yet: %s', [reason]);
+        end
+     else
         begin
         wkReportNotOpened(reason);
         end;
@@ -1229,11 +1360,59 @@ begin
       logger.Error('[WinKey] CW was sent to the keyer and it reported nothing within %d ms; port: %s',
                    [WK_NO_ANSWER_MS, WinKeyPort.DriverState]);
       QuickDisplay(SWinKeyerNotResponding);
+      wkNoteAnswering(False);
       (* IS IT THERE AT ALL? A keyer in host mode answers the status request with
         a status byte; one that restarted answers only the echo test, with $55. *)
       wkSendByte(wkCMD_GETSTATUS);
       wkSendAdminCommand(wkECHOTEST);
       wkSendByte(wkECHOTESTBYTE);
+      end;
+end;
+
+(* THE KEYER WAS UNPLUGGED (NY4I, 2026-12-24: the cell went on saying WK3, in
+  black). The port is closed here, so that Windows can give the adapter its name
+  again, and the reader ends; wkKeepConnected opens it when it is back. What was
+  waiting to be sent is dropped: it must not go out later. Reader thread. *)
+procedure wkPortLost;
+begin
+   logger.Error('[WinKey] the WinKeyer on %s is gone: %s',
+                [WinKeyPort.PortName, WinKeyPort.DriverState]);
+   wkActive := False;
+   wkLastPinConfig := -1;
+   wkCWSentAt := 0;
+   wkWaitingBytesInHost := 0;
+   wkWaitingBytesInWK := 0;
+   wkHostBufferIndex := 0;
+   wkHostBufferSendIndex := 0;
+   wkCWOutstanding := False;
+   wkPortMissing := True;
+   wkUnanswered := 0;
+   WinKeyPort.Close;
+   QuickDisplay(UnicodeFormat(SWinKeyerDisconnected, [WinKeyPort.PortName]));
+   wkDispayState;
+   NoteKeyingMayHaveChanged;
+end;
+
+(* Asked once a second, and gone only when two answers in a row say so. aNext and
+  aMissed are the reader's own. *)
+procedure wkCheckPortIsPresent(var aNext: QWord; var aMissed: integer);
+const
+   WK_PRESENT_EVERY_MS = 1000;
+begin
+   if GetTickCount64 < aNext then
+      begin
+      Exit;
+      end;
+   aNext := GetTickCount64 + WK_PRESENT_EVERY_MS;
+   if WinKeyPort.IsPresent then
+      begin
+      aMissed := 0;
+      Exit;
+      end;
+   Inc(aMissed);
+   if aMissed >= 2 then
+      begin
+      wkPortLost;
       end;
 end;
 
@@ -1362,6 +1541,8 @@ label
 var
   lpNumberOfBytesRead                   : DWORD;
   i                                     : integer;
+  nextPresent                           : QWord;
+  missed                                : integer;
 begin
   Result := 0;   (* the thread exit code -- see TF.TTR4WThreadStart *)
   (* wkActive is NOT set here any more: wkOpen sets it before creating this
@@ -1369,12 +1550,18 @@ begin
     finally at the end clears wkReaderRunning as the thread leaves. *)
   try
   wkDispayState;
+  nextPresent := 0;
+  missed := 0;
   while wkActive = True do
   begin
     if not wkSendNextByteFromHostBuffer then
 
     begin
       lpNumberOfBytesRead := wkReadIntoThreadBuffer;
+      if lpNumberOfBytesRead > 0 then
+        begin
+        wkNoteAnswering(True);
+        end;
       if lpNumberOfBytesRead > 0 then
         for i := 0 to lpNumberOfBytesRead - 1 do
         begin
@@ -1494,8 +1681,12 @@ begin
             end;
         end;
       wkCheckForNoAnswer;
-
     end;
+    (* Outside the branch above: a message being typed keeps that one busy. *)
+    if wkActive then
+      begin
+      wkCheckPortIsPresent(nextPresent, missed);
+      end;
   end;
   finally
      (* Nobody is left to hear the end of a message it was closed during. *)

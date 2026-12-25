@@ -380,6 +380,18 @@ function DescribePortConflicts(const aStore: TRadioConfigStore;
                                const aProfile: TStationProfile;
                                const aKeyers: TKeyerConfigStore = nil): string;
 
+(* WHAT ELSE IN THE LIBRARIES IS SET TO aPort, as a port list says it, '' when
+  nothing is: the keyers but aExceptKeyerId, the radios' CAT and keyer ports,
+  the rotators. *)
+function DescribePortUsers(const aStore: TRadioConfigStore;
+                           const aKeyers: TKeyerConfigStore;
+                           const aPort, aExceptKeyerId: string): string;
+
+(* WHY aProfile CANNOT BE KEYED AS IT SAYS, '' when it can: TR4W drives one
+  WinKeyer, and a second one was dropped with only a line in the log. *)
+function DescribeTwoWinKeyers(const aKeyers: TKeyerConfigStore;
+                              const aProfile: TStationProfile): string;
+
 implementation
 
 uses
@@ -402,6 +414,7 @@ uses
    uCAT,
    uRadioRegistry,
    uKeyerConfigApply,   // resolve a named keyer device and configure it
+   uAppStrings,
    uTR4WConfigFile,     // LoadConfig -- both libraries live in the one file
    uTCIServer,          // TCI_SERVER_DEFAULT_PORT -- the clash check
    uSettingsModel,      // Settings.OwnsCommand -- a setting that left CFGCA
@@ -2628,6 +2641,8 @@ begin
          logger.Warn('[Keyer] profile "%s" names two different WinKeyers ("%s" and "%s"); ' +
                      'TR4W supports one, so "%s" is used',
                      [aProfile.Name, winKeyer.Name, keyerDef.Name, winKeyer.Name]);
+         (* A file saved before Save refused it (DescribeTwoWinKeyers). *)
+         QuickDisplay(DescribeTwoWinKeyers(aKeyers, aProfile));
          Continue;
          end;
 
@@ -3328,6 +3343,92 @@ end;
 function IsRealPort(const aPort: string): boolean;
 begin
    Result := (Trim(aPort) <> '') and (not SameText(Trim(aPort), PORT_NONE));
+end;
+
+function DescribePortUsers(const aStore: TRadioConfigStore;
+                           const aKeyers: TKeyerConfigStore;
+                           const aPort, aExceptKeyerId: string): string;
+var
+   wanted, first, lastName: string;
+   count, i: integer;
+   radio: TRadioDefinition;
+
+   procedure Ask(const aTheirPort, aName: string);
+   begin
+      if UnicodeSameText(DeviceNameFromStoredPort(aTheirPort), wanted) and
+         (aName <> lastName) then
+         begin
+         lastName := aName;
+         Inc(count);
+         if count = 1 then
+            begin
+            first := aName;
+            end;
+         end;
+   end;
+
+begin
+   Result := '';
+   wanted := DeviceNameFromStoredPort(aPort);
+   if wanted = '' then
+      begin
+      Exit;
+      end;
+   first := '';
+   lastName := '';
+   count := 0;
+   if aKeyers <> nil then
+      begin
+      for i := 0 to aKeyers.KeyerCount - 1 do
+         begin
+         if not UnicodeSameText(aKeyers.Keyer(i).Id, aExceptKeyerId) then
+            begin
+            Ask(aKeyers.Keyer(i).Port, aKeyers.Keyer(i).Name);
+            end;
+         end;
+      end;
+   if aStore <> nil then
+      begin
+      for i := 0 to aStore.RadioCount - 1 do
+         begin
+         radio := aStore.Radio(i);
+         if radio.Transport = rtSerial then
+            begin
+            Ask(radio.ControlPort, radio.Name);
+            end;
+         (* The same radio's CAT and keyer on one port are one user. *)
+         Ask(radio.KeyerOutputPort, radio.Name);
+         end;
+      for i := 0 to aStore.RotatorCount - 1 do
+         begin
+         Ask(aStore.Rotator(i).ControlPort, aStore.Rotator(i).Name);
+         end;
+      end;
+   if count = 1 then
+      begin
+      Result := UnicodeFormat(SPortUsedBy, [first]);
+      end
+   else if count > 1 then
+      begin
+      Result := UnicodeFormat(SPortUsedByAndMore, [first, count - 1]);
+      end;
+end;
+
+function DescribeTwoWinKeyers(const aKeyers: TKeyerConfigStore;
+                              const aProfile: TStationProfile): string;
+var
+   keyer1, keyer2: TKeyerDefinition;
+begin
+   Result := '';
+   keyer1 := KeyerDeviceForSlot(aKeyers, aProfile, 1);
+   keyer2 := KeyerDeviceForSlot(aKeyers, aProfile, 2);
+   if (keyer1 <> nil) and (keyer1.Kind = kkWinKeyer) and
+      (keyer2 <> nil) and (keyer2.Kind = kkWinKeyer) and
+      (keyer1 <> keyer2) then
+      begin
+      Result := UnicodeFormat(SProfileTwoWinKeyers,
+                              [aProfile.Name, keyer1.Name, keyer2.Name]);
+      end;
 end;
 
 function DescribePortConflicts(const aStore: TRadioConfigStore;

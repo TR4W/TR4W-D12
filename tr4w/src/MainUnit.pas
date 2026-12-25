@@ -3976,6 +3976,7 @@ end;
   none of the four arguments a TIMERPROC is given. *)
 procedure OneSecondTick;
 begin
+  wkKeepConnected;
   UpdateTimeAndRateDisplays(True, True);
   RefreshContestTimeLeft;   (* the CONTEST TIME LEFT panel, issue 243 *)
   FollowMacAppearance;      (* the Mac turned dark or light, issue 408 *)
