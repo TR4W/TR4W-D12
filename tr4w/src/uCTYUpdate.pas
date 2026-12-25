@@ -319,7 +319,7 @@ begin
          [latestDate, numericBuild]);
       if latestDate > installedDate then
          begin
-         logger.Info('[CTYUpdate] Update available — notifying user');
+         logger.Info('[CTYUpdate] Update available: notifying the operator');
          FLatestDate := latestDate;
          end
       else

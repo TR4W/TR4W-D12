@@ -9651,6 +9651,34 @@ begin
       end;
 end;
 
+(* The word of aText that the session's lookup resolves to aDomesticQTH, upper
+   case; '' when none does. *)
+function WordOfDomesticQTH(const aSession: TADIFImportSession;
+                           const aText: string;
+                           const aDomesticQTH: string): string;
+var
+   position: integer;
+   word, domesticQTH, multiplier: string;
+begin
+   Result := '';
+   if (aDomesticQTH = '') or (not Assigned(aSession.ResolveDomesticQTH)) then
+      begin
+      Exit;
+      end;
+   position := 1;
+   word := NextBlankSeparatedWord(aText, position);
+   while (word <> '') and (Result = '') do
+      begin
+      if (not StringIsAllNumbers(word))                                  and
+         aSession.ResolveDomesticQTH(word, domesticQTH, multiplier)      and
+         UnicodeSameText(domesticQTH, aDomesticQTH)                      then
+         begin
+         Result := UpperCase(word);
+         end;
+      word := NextBlankSeparatedWord(aText, position);
+      end;
+end;
+
 procedure TContestBase.ApplyADIFImport(const aTemps: TADIFRecordTemps;
                                        const aSession: TADIFImportSession;
                                        var aExch: ContestExchange);
@@ -9701,6 +9729,14 @@ begin
             value and is kept. Text DERIVED from SRX_STRING follows typed
             entry's word rule since review M5 (ImportDerivedDomesticQTH). *)
          ImportDomesticQTHWords(aTemps, aSession, aExch, received);
+         (* IN A QSO PARTY THE PLACE IS THE QTH, as typed entry stores it (issue
+            562). It was left empty, and whatever asks for the QTH -- the STATE
+            and the CNTY of the export, the grid -- had none. *)
+         if IsUSQSOParty or WritesADIFCounty then
+            begin
+            aExch.QTHString := ShortString(
+               WordOfDomesticQTH(aSession, received, string(aExch.DomesticQTH)));
+            end;
          end;
       end
    else

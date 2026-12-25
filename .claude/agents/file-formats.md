@@ -519,6 +519,8 @@ exceptions (`DeKalb`, `McIntosh`, `Isle of Wight`), and
 `my_county` may be bare (an import or a hand edit) or `ST,County`; ADIF export and the Edit
 QSO window read it, no Cabrillo writer does, and import keeps what the file said. The contacted
 station's `CNTY` has no destination on import (logged only), so it never reaches `QTHString`.
+A place found in SRX_STRING does, in a state party (`TContestBase.ApplyADIFImport`, issue 562):
+typed entry stores it there, and the export's STATE and CNTY are looked up from it.
 A new county writer needs no code of its own.
 
 ## A rover's QSO in the exports (issues 133/87, 2026-11-19)

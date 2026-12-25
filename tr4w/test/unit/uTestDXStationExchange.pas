@@ -837,6 +837,20 @@ begin
                                      @EmitContestSpecificTailForExport, ActiveContest(h)));
             CheckTrue(Pos('<STATE:2>GA', exported) > 0, 'Georgia out of SRX_STRING: ' + exported);
             CheckTrue(Pos('<DXCC:3>291', exported) > 0, 'with its country');
+            CheckEquals('GA', string(rx.QTHString), 'stored as typed entry stores it');
+
+            (* AND A COUNTY, which went out with a state and no CNTY. *)
+            rx.Clear;
+            rx.ceContest := h;
+            CheckTrue(ParseADIFRecord(Tag('CALL', 'W4ABC') + Tag('BAND', '20m') +
+                         Tag('MODE', 'CW') + Tag('QSO_DATE', '20261105') +
+                         Tag('TIME_ON', '120000') + Tag('RST_SENT', '599') +
+                         Tag('RST_RCVD', '599') + Tag('CONTEST_ID', party.ADIFContestId) +
+                         Tag('SRX_STRING', '599 PIN') + '<EOR>', rx), 'a county: parsed');
+            exported := UpperCase(EmitADIFContact(rx, NotCapturedMyFacts, '',
+                                     @EmitContestSpecificTailForExport, ActiveContest(h)));
+            CheckTrue(Pos('<STATE:2>FL', exported) > 0, 'a county out of SRX_STRING: ' + exported);
+            CheckTrue(Pos('<CNTY:11>FL,PINELLAS', exported) > 0, 'and its CNTY: ' + exported);
             end;
       finally
          engine.Free;
