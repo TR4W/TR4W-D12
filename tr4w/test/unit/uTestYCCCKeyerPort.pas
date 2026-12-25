@@ -381,12 +381,22 @@ begin
       box.Says($1D, $43);
       box.Answers;
       box.TakeTold;
-      box.Says($15, $02);
-      CheckEquals('C6 C0', box.Answers, 'interrupted, and idle');
       box.Says($17, $04);
+      CheckEquals('C6 C0', box.Answers, 'interrupted, and idle');
+      CheckEquals('1500', box.TakeTold, 'the box is stopped at once, and the rest is forgotten');
+      box.Says($15, $01);
       box.Says($17, $02);
+      box.Says($17, $04);
       CheckEquals('', box.Answers, 'said once');
-      CheckEquals('', box.TakeTold, 'and the rest of the text is forgotten');
+      CheckEquals('', box.TakeTold, 'and what the paddle sends is left alone');
+
+      box.Text('CQ');
+      box.Says($1D, $43);
+      box.Answers;
+      box.TakeTold;
+      box.Says($15, $04);
+      CheckEquals('C6 C0', box.Answers, 'the same when its transmitter was changed');
+      CheckEquals('', box.TakeTold, 'where it stopped by itself');
    finally
       box.Free;
    end;

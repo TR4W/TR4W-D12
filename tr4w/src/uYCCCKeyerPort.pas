@@ -617,6 +617,13 @@ begin
                   end;
                EVENT_PADDLE:
                   begin
+                  (* Stopped as Escape stops it: NY4I found the paddle slower than that
+                    (2026-12-25). The box took it in 2 ms and the paddle went on; whether
+                    it is heard sooner waits for a radio (BENCH_QUEUE). *)
+                  if FBusy then
+                     begin
+                     Tell(YCCC_KEYER_ABORT, 0);
+                     end;
                   CutShort;
                   end;
             end;

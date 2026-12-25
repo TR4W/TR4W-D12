@@ -8,7 +8,18 @@
 - [ ] **The same unplugging on Linux, the Raspberry Pi and macOS.** Unplug a WinKeyer in use: within a few seconds a gray WK and a notice. Plug it in: WK3 again, with nothing left over sent. Never run there; where Linux gives the adapter another ttyUSB number it is not found, unless the port was chosen by its /dev/serial/by-id name.
 - [ ] **A keyer whose pot is being turned while it opens.** Save, then Activate at once, turning the pot. EXPECT: WK3 v31 again, never a gray WK. (The bytes are pinned by `uTestWinKeyWire`; the double open was not repeated on the keyer.)
 
-## Added 2026-12-24 -- THE YCCC BOX STARTS IN THE SAVED STEREO STATE (issue 487; cw-keying). NEVER RUN ON A BOX
+## Added 2026-12-25 -- THE YCCC KEYER WITH A RADIO ON THE BOX (issue 547; cw-keying)
+
+Run with the box alone: messages, the pot, Page Up and Down, Escape, a radio swap, unplugging. Still to do:
+
+- [ ] **The paddle in the middle of a message**, by ear: does it stop as fast as Escape, or as a real WinKeyer? And the first
+  dit or dah of the paddle: is it whole? TR4W now sends the box an abort when it reports the paddle.
+- [ ] **A message for the inactive radio, without a swap**: it is keyed there, and the box goes back to the active radio.
+- [ ] **The TX switch of the box on the other radio**, then a message: nothing is sent, and the notice line says why.
+- [ ] **PTT**: it is held for the whole message on the radio that is keyed, and drops at the end and at Escape.
+- [ ] **Weight and speed by ear**: TR4W's normal weight is the box's 128 (NY4I's stood at 32).
+
+## Added 2026-12-24 -- THE YCCC BOX STARTS IN THE SAVED STEREO STATE (issue 487; cw-keying)
 
 - [ ] **STEREO PIN HIGH on, then start TR4W** with a YCCC box: both radios are heard at once from the start. (Read from the code: a radio swap switches stereo off in the box, as it did before.)
 
