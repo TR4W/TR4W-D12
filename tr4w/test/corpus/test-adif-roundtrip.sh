@@ -337,7 +337,38 @@ if [ -z "$ONLY" ] || [ "$ONLY" = "$MY_SET" ]; then
    fi
 fi
 
-rm -f "$WORK".* "$WORK-my.adi" "$EXE"
+# ---------------------------------------------------------------------------
+# A CONTACT WITH SEVERAL COUNTIES SURVIVES THE TRIP -- issue 541 (2026-12-25).
+#
+# The log keeps a row for each county of the other station and, for a rover on a
+# boundary, those again for each place of ours; the export writes ONE record that names
+# them all. The export writes the lists only from such rows, so a record that comes back
+# the same is one whose rows the import made. Three records: a county line, a boundary,
+# and both at once.
+# ---------------------------------------------------------------------------
+COUNTY_SET="florida_qp_2026_ny4i"
+county_record() {
+   # call, id, the county lists
+   printf '<CALL:4>%s <BAND:3>20m <QSO_DATE:8>20260425 <TIME_ON:6>180500 <TIME_OFF:6>180500 <RST_SENT:3>599 <RST_RCVD:3>599 <CONTEST_ID:12>FL-QSO-PARTY <MODE:2>CW <FREQ:5>14.03 <STATE:2>FL <DXCC:3>291 <QTH:3>PIN <OPERATOR:4>NY4I <APP_TR4W_ID:32>%s <STX_STRING:7>599 PAS <SRX_STRING:7>599 PIN <CNTY:11>FL,Pinellas %s<MY_STATE:2>FL <MY_CNTY:8>FL,Pasco <MY_CQ_ZONE:1>5 <MY_ITU_ZONE:1>8 <MY_DXCC:3>291 <EOR>\r\n' "$1" "$2" "$3"
+}
+if [ -z "$ONLY" ] || [ "$ONLY" = "$COUNTY_SET" ]; then
+   THEIRS='<USACA_COUNTIES:27>FL,Pinellas:FL,Hillsborough <APP_TR4W_CNTY_ALT:51>US_Counties:FL/Pinellas;US_Counties:FL/Hillsborough '
+   OURS='<MY_USACA_COUNTIES:16>FL,Pasco:FL,Polk <APP_TR4W_MY_CNTY_ALT:40>US_Counties:FL/Pasco;US_Counties:FL/Polk '
+   {
+      printf 'county lines\r\n<EOH>\r\n'
+      county_record W1AW 10000000000000000000000000000001 "$THEIRS"
+      county_record W2AW 10000000000000000000000000000002 "$OURS"
+      county_record W3AW 10000000000000000000000000000003 "$THEIRS$OURS"
+   } > "$WORK-county.adi"
+   # The set's contest alone: the difference pinned for its own reference is not ours.
+   COUNTY_DIR="$(mktemp -d)"
+   cp "$CORPUS/$COUNTY_SET/log.cfg" "$COUNTY_DIR/log.cfg"
+   roundtrip_one "county lines ($COUNTY_SET)" "$COUNTY_DIR/" "$TARGET/$WORK-county.adi"
+   rm -f "$COUNTY_DIR/log.cfg"
+   rmdir "$COUNTY_DIR"
+fi
+
+rm -f "$WORK".* "$WORK-my.adi" "$WORK-county.adi" "$EXE"
 
 echo
 echo "=== $pass passed, $fail failed, $known known-divergence, $skip skipped ==="

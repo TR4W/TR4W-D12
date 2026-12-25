@@ -467,7 +467,9 @@ if ($countsAreComplete -and ($warnLines.Count -lt $WARN_CEILING))
 # 1105 -> 1104, 2026-12-23: the park state row moved out of uNewContest (issue 524).
 # 1104 -> 1102, 2026-12-23: the station profile's box is no longer read from or
 # written to the retired ini store (issue 538); measured by the full build.
-$NARROW_CEILING = 1102
+# 1102 -> 1100, 2026-12-25: a county leg's exchange text moved out of MainUnit
+# (issue 541); measured by the full build.
+$NARROW_CEILING = 1100
 
 $narrowLines = $output | Select-String -Pattern 'Implicit string type conversion with potential data loss'
 Write-Host "narrowing string conversions: $($narrowLines.Count) (ceiling $NARROW_CEILING)"

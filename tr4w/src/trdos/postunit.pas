@@ -139,6 +139,10 @@ function GetMyExchangeForExport: string;
   (ADIFCountyOfQSO, below), so the two cannot disagree. *)
 function RoverPlaceADIFCounty( const aPlace: string ): string;
 
+(* The worked station's CNTY by the same rule, asked of the record's own contest. The
+  ADIF import turns it around (uCountyLegs, issue 541). *)
+function RecordWorkedADIFCounty( const rec: ContestExchange ): string;
+
 (* OUR STATION FOR A QSO SENT FROM ONE OF THE PARTY'S OWN UNITS (log schema
   13, NY4I 2026-11-20: "since I said I was in state", my_state is the host
   state). aPlace is the unit sent -- the rover's place, or an in-state

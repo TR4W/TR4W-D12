@@ -880,6 +880,7 @@ uses
    uMessageImport       in '..\..\src\uMessageImport.pas',
    uNetPass             in '..\..\src\uNetPass.pas',
    uRoverSession        in '..\..\src\uRoverSession.pas',
+   uCountyLegs          in '..\..\src\uCountyLegs.pas',
    uNewContestHome      in '..\..\src\uNewContestHome.pas',
    uDomInclude          in '..\..\src\uDomInclude.pas',
    uContestNames        in '..\..\src\uContestNames.pas',
@@ -1007,6 +1008,7 @@ uTestContestFileKind       in 'uTestContestFileKind.pas',
    uTestNewContestCommands in 'uTestNewContestCommands.pas',
    uTestNewContestHostArea in 'uTestNewContestHostArea.pas',
    uTestRoverState      in 'uTestRoverState.pas',
+   uTestCountyLegs      in 'uTestCountyLegs.pas',
    uTestMessageText     in 'uTestMessageText.pas',
    uTestNetPass         in 'uTestNetPass.pas',
    uTestNewContestHome  in 'uTestNewContestHome.pas',
@@ -1874,6 +1876,7 @@ begin
    RegisterSuite(TNewContestCommandsTests.Create('NewContestCommands'));
    RegisterSuite(TNewContestHostAreaTests.Create('NewContestHostArea'));
    RegisterSuite(TRoverStateTests.Create('RoverState'));
+   RegisterSuite(TCountyLegsTests.Create('CountyLegs'));
    RegisterSuite(TMessageTextTests.Create('MessageText'));
    RegisterSuite(TNetPassTests.Create('NetPass'));
    RegisterSuite(TNewContestHomeTests.Create('NewContestHome'));

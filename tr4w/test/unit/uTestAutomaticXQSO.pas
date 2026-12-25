@@ -1137,8 +1137,9 @@ begin
    CheckTrue(part <> '', 'the leg builder is found');
    CheckEquals(0, Pos('LogContact(', part), 'it logs no leg');
    CheckEquals(0, Pos('LogEntry(', part), 'nor an entry');
-   CheckTrue(Pos('TempRX.ceClearDupeSheet := True;', part) > 0,
-             'a county leg is still no dupe of the first');
+   CheckTrue(Pos('TempRX := CountyLegOf(TempRX, ', part) > 0, 'a county leg is made by the one routine');
+   CheckTrue(Pos('Result.ceClearDupeSheet := True;', SourceText('uCountyLegs.pas')) > 0,
+             'and is still no dupe of the first');
    CheckTrue(Pos('CalculateQSOPoints(TempRX);', part) > 0,
              'and a rover copy still works out its own points');
 

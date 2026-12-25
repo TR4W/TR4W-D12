@@ -738,16 +738,17 @@ var
    e: integer;
 begin
    BeginTest('Test_ACQPTheCountyLineDrainRefreshesTheKey');
-   text := SourceText('MainUnit.pas');
-   (* ISSUE 348: the drain is the leg builder of one submission now
-      (MainUnit.TEntryLegs.BuildLeg); the county leg is built the same way. *)
-   p := Pos('procedure TEntryLegs.BuildLeg(', text);
-   CheckTrue(p > 0, 'the leg builder (was DrainPendingMultiQSORefs) is found');
-   e := Pos('function LocateCallStrippingRoverCounty(', text);
-   CheckTrue(e > p, 'and its end');
+   CheckTrue(Pos('TempRX := CountyLegOf(TempRX, ', SourceText('MainUnit.pas')) > 0,
+             'the leg builder makes a county leg by the one routine');
+   (* uCountyLegs.CountyLegOf, for a typed exchange and an imported record. *)
+   text := SourceText('uCountyLegs.pas');
+   p := Pos('implementation', text);
+   CheckTrue(p > 0, 'the implementation is found');
+   e := Pos('function SameCounty(', text);
+   CheckTrue(e > p, 'and the leg routine''s end');
    body := Copy(text, p, e - p);
-   CheckTrue(Pos('FoundDomesticQTH(TempRX);', body) > 0, 'the drain re-resolves the QTH');
-   CheckTrue(Pos('SetPrefix(TempRX);', body) > Pos('FoundDomesticQTH(TempRX);', body),
+   CheckTrue(Pos('FoundDomesticQTH(Result);', body) > 0, 'the leg re-resolves the QTH');
+   CheckTrue(Pos('SetPrefix(Result);', body) > Pos('FoundDomesticQTH(Result);', body),
              'and then asks the prefix key again');
 end;
 

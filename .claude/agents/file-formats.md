@@ -588,9 +588,23 @@ A new county writer needs no code of its own.
   validators reject them today (3.1.8's ALT enumeration holds NZ_Regions
   only). Two districts of one county name one county (no extras). The
   contest's second ADIF file (#272) and the external-logger hand-off stay one
-  record per row. IMPORT does not re-expand them (deferred: the lists carry
-  county NAMES, not the party's codes, and a Hawaii county does not map back
-  to its districts). Cabrillo keeps one line per row.
+  record per row. IMPORT makes the rows again
+  (next item). Cabrillo keeps one line per row.
+- **A CONTACT WITH SEVERAL COUNTIES IS IMPORTED AS THE ROWS IT WAS (issue 541,
+  2026-12-25).** `uCountyLegs.ExpandImportedCounties`, called by
+  `MainUnit.ImportFromADIF` for each record: a row per county of the other station, and
+  those again per place of ours (`uRoverState.RoverBoundaryLegs`), all with the record's
+  id, so the store files one set. TR4W's lists win over the `USACA` fields. An ADIF
+  county becomes the party's own key by the EXPORT's rule turned around
+  (`PostUnit.RecordWorkedADIFCounty` over `ContestRoverPlaces`), so the two cannot
+  disagree. **Nothing is guessed:** a malformed list, a county the party has not, more
+  than its `CountyLineCountiesMax`, a county that several places lie in (Hawaii's only;
+  `uTestCountyLegs` walks every party) or one that contradicts the record's own QTH is
+  reported and the record stays one QSO. A contest that writes no county leaves the
+  fields alone. A rover's row keeps its place when the operator answers that this
+  contest's station applies (`KeepRoverPlace`). `CountyLegOf` makes a leg for a typed
+  entry too. The WSJT-X and N1MM paths read one record as one QSO, as before. The `CNTY` tag itself
+  is still not read: the QTH or SRX_STRING gives the first county.
 - **THE CALL IS ASSEMBLED (log schema 13, ruling 6)**: `my_call` is the call
   setting as set (ADIF STATION_CALLSIGN); every Cabrillo writer signs
   `uLogSource.CabrilloCallFor` = `uQsoMyFacts.AssembledCall(my_call,
