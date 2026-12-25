@@ -145,6 +145,8 @@ type
                                 var aExch: ContestExchange); override;
       (* A /MM RECORD CARRYING A NUMBER THAT IS NO REGION -- see the body. *)
       function LoggedQSORefusal(const aQso: ContestExchange): string; override;
+      (* One bad region number does not cost the operator the file (issue 473). *)
+      function ImportSkipsRefusedRecord: boolean; override;
       (* A /MM STATION EARNS ITS REGION ONLY -- no country, no state. See
          TContestBase.CountsAsMultiplier (M8). *)
       function CountsAsMultiplier(const aQso: ContestExchange;
@@ -624,8 +626,8 @@ end;
 
 (* A /MM RECORD WITH NO REGION AND A RECEIVED NUMBER THAT IS NO REGION IS
    REFUSED -- 2026-12-16, the import's report of a bad value (NY4I: never
-   trust an input file). Asked by ImportFromADIF (the whole import stops,
-   Q112) and Edit QSO's save. 0, -1 and the import's no-SRX sentinel are "no
+   trust an input file). Asked by ImportFromADIF (the record is skipped and
+   reported, ImportSkipsRefusedRecord) and Edit QSO's save. 0, -1 and the import's no-SRX sentinel are "no
    number" and are taken; so is a number 1..3 with no region (a row logged
    before schema 16 stored the region as a serial; it is not refused). *)
 function TContestARRL10.LoggedQSORefusal(const aQso: ContestExchange): string;
@@ -639,6 +641,11 @@ begin
       begin
       Result := SExchangeImproperITURegion;
       end;
+end;
+
+function TContestARRL10.ImportSkipsRefusedRecord: boolean;
+begin
+   Result := True;
 end;
 
 (* A MARITIME MOBILE EARNS ITS REGION AND NOTHING ELSE: not a country (5.2.3)

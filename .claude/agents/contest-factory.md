@@ -428,7 +428,8 @@ the target shape, the M-step migration order and the open questions.
   `ParseReceivedExchange` after `inherited`, caret through the session's
   `MarkRefusedWord`), Edit QSO's save (shown like the bad-call refusal,
   before anything leaves) and `ImportFromADIF` (first refusal stops the WHOLE
-  import, nothing written -- Q112's ruling). A missing serial (-1, ADIF
+  import, nothing written -- Q112's ruling; ARRL 10 alone answers
+  `ImportSkipsRefusedRecord`, issue 473: its bad `/MM` record is left out and reported). A missing serial (-1, ADIF
   $FFFF) is not 0. NOT asked: the binary `.TRW` import, a multi-op peer's
   QSO. A test that parses an exchange must give the record a sent serial
   (live entry sets it before the parse) -- `uTestExchangeParse.RowExchange`.

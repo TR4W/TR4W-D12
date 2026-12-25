@@ -52,6 +52,7 @@ type
       procedure Test_RTCRefusesARecordWithSerialZero;
       procedure Test_EditQSOSaveAsksTheRefusalFirst;
       procedure Test_RTCImportWithASerialZeroImportsNothing;
+      procedure Test_OnlyARRL10SkipsARefusedRecord;
    end;
 
 implementation
@@ -77,6 +78,9 @@ uses
    uCTYDAT,
    uContestBase,
    uContestRegistry,
+   uContestARRL10,
+   (* ContestsToWalk, ContestWho *)
+   uTestRegisteredContests,
    (* ReleaseActiveContest *)
    uContestFactory,
    (* DomesticCountries -- the engine's domestic-country list. *)
@@ -536,8 +540,25 @@ begin
    end;
 end;
 
+(* ISSUE 473: a contest that leaves a refused record out of an import, instead of
+   stopping it (Q112), says so itself. *)
+procedure TContestRTCTests.Test_OnlyARRL10SkipsARefusedRecord;
+var
+   contests: TContestIdentityList;
+   i: integer;
+begin
+   BeginTest('Test_OnlyARRL10SkipsARefusedRecord');
+   contests := ContestsToWalk;
+   for i := 0 to High(contests) do
+      begin
+      CheckTrue(contests[i].ImportSkipsRefusedRecord = (contests[i] is TContestARRL10),
+                ContestWho(contests[i]) + ': skips a refused record only if it is ARRL 10');
+      end;
+end;
+
 procedure TContestRTCTests.RunAllTests;
 begin
+   Test_OnlyARRL10SkipsARefusedRecord;
    Test_RTCStatesItsBandsModesAndFlags;
    Test_RTCDupesPerBandAndModeMultipliersPerBand;
    Test_RTCRefusesARecordWithSerialZero;

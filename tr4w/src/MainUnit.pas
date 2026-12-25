@@ -12463,6 +12463,10 @@ var
   refusedRecord: string;
   (* The contest's reason for refusing the record in hand; '' accepts. *)
   refusal: string;
+  (* RECORDS REFUSED AND LEFT OUT, by a contest that asks for that (issue 473): how
+    many, and the first, for the report. *)
+  RefusedSkipped: integer;
+  FirstRefusedSkipped: string;
   // County-line detection during import.  Within a single ImportFromADIF
   // pass we remember the first QTHString seen for each (call|band|mode)
   // tuple.  When a later record reuses the same (call|band|mode) with a
@@ -12572,6 +12576,16 @@ var
       end;
   end;
 
+  function RefusedSkippedClause: string;
+  begin
+    Result := '';
+    if RefusedSkipped > 0 then
+      begin
+      Result := ' ' + string(IntToStr(RefusedSkipped)) + ' record(s) were left out ' +
+                'because the contest refuses them (e.g. ' + FirstRefusedSkipped + ').';
+      end;
+  end;
+
   (* NOTHING WAS IMPORTED, SAID LOUDLY AND IN FULL -- NY4I, 2026-10-14: "all
     or nothing, with ample notification". The sentence names the file, the
     record that failed (its number in the file, its call and its time) and
@@ -12646,6 +12660,8 @@ begin
   RecordCounter := 0;
   CountyProblemCount := 0;
   FirstCountyProblem := '';
+  RefusedSkipped := 0;
+  FirstRefusedSkipped := '';
   // TR4W's own GetOpenFileNameA wrapper, not VCL's TOpenDialog.  This restores
   // the house pattern that was here before -- it survived in comments at the
   // ProcessMenu call site -- and is the last thing keeping Vcl.Dialogs linked.
@@ -12761,13 +12777,28 @@ begin
                LoggedQSORefusal (RTC's serial 0). Nothing has been written
                yet -- the write is one transaction after the loop -- so
                stopping here leaves the log exactly as it was. Asked of the
-               record's own contest, station-less: the rule is the record's. *)
+               record's own contest, station-less: the rule is the record's.
+
+               ARRL 10 asks for the record alone to be left out (issue 473). *)
              refusal := ContestLoggedQSORefusal(ContestIdentity(TempRXData.ceContest),
                                                 TempRXData);
              if refusal <> '' then
                 begin
-                refusedRecord := SysUtils.Format('record %d (%s) is refused by the contest: %s',
+                refusal := SysUtils.Format('record %d (%s) is refused by the contest: %s',
                    [RecordCounter, ImportedRecordText(TempRXData), refusal]);
+                if ContestIdentity(TempRXData.ceContest).ImportSkipsRefusedRecord then
+                   begin
+                   logger.Warn('[Import] %s; it is left out', [refusal]);
+                   if RefusedSkipped = 0 then
+                      begin
+                      FirstRefusedSkipped := refusal;
+                      end;
+                   Inc(RefusedSkipped);
+                   end
+                else
+                   begin
+                   refusedRecord := refusal;
+                   end;
                 Continue;
                 end;
 
@@ -12982,7 +13013,7 @@ begin
   DisplayLoadedQSOs;
   aReport := string(IntToStr(QSOCounter)) + ' QSO(s) imported from ' +
              adifFileName + ' in one transaction.' + SkippedClause +
-             UnmatchedContestIdClause + CountyProblemClause;
+             RefusedSkippedClause + UnmatchedContestIdClause + CountyProblemClause;
   (* AND WHAT IT DID WITH OUR STATION -- reported every time a record named
     it or was given the contest's (NY4I, 2026-10-18). *)
   if myFactsNote <> '' then
@@ -12993,7 +13024,8 @@ begin
   (* SKIPPED LINES ARE SAID TO THE OPERATOR TOO. They are not a failure --
     they never were -- but each one is something in the file that is not in
     the log, and the count above does not show it. *)
-  if (LinesSkipped > 0) or (UnmatchedContestIdCount > 0) or (CountyProblemCount > 0) then
+  if (LinesSkipped > 0) or (UnmatchedContestIdCount > 0) or
+     (CountyProblemCount > 0) or (RefusedSkipped > 0) then
      begin
      showwarning(aReport);
      end;

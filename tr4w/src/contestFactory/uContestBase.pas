@@ -3740,7 +3740,7 @@ type
          changed: the contest's own ParseReceivedExchange after its format's
          parse (typed entry), Edit QSO's save, and the ADIF import, which
          aborts the WHOLE import on the first refusal with nothing written
-         (Q112's ruling). It is NOT an X-QSO rule: a refused record never
+         (Q112's ruling), or skips it (ImportSkipsRefusedRecord). It is NOT an X-QSO rule: a refused record never
          reaches the log, where an X-QSO is logged and scores nothing
          (QSOIsOffContest).
 
@@ -3748,6 +3748,12 @@ type
          THE BASE ACCEPTS EVERY RECORD, which is what every contest did
          before this existed. RTC is the first (serial 0). *)
       function LoggedQSORefusal(const aQso: ContestExchange): string; virtual;
+
+      (* DOES THE ADIF IMPORT LEAVE OUT A RECORD LoggedQSORefusal REFUSES, AND GO ON?
+         -- issue 473. The base's False is NY4I's Q112 ruling for every contest that
+         refuses one: the import stops with nothing written. True: that record alone is
+         skipped, and the import's report counts it and names the first. ARRL 10 only. *)
+      function ImportSkipsRefusedRecord: boolean; virtual;
 
       (* MAY THIS WORD OF A TYPED EXCHANGE BE A CALLSIGN? -- M5b.
 
@@ -8947,6 +8953,12 @@ function TContestBase.LoggedQSORefusal(const aQso: ContestExchange): string;
 begin
    (* Every record accepted -- see the declaration. *)
    Result := '';
+end;
+
+function TContestBase.ImportSkipsRefusedRecord: boolean;
+begin
+   (* All or nothing -- see the declaration. *)
+   Result := False;
 end;
 
 function ContestLoggedQSORefusal(aContest: TContestBase;
