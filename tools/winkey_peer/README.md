@@ -25,6 +25,12 @@ other command and closes the connection, making coverage gaps visible. The
 Calibrate command's one argument is based on VUKEYER's recorded RUMlogNG
 session, not a direct K1EL probe.
 
+TR4W's unit tests start this peer themselves (`uTestWinKeyerEmulator`): on every
+platform, each run opens it through TR4W's own WinKeyer code, sends CW, clears a
+message, stops the peer and opens it again. The GUI case `keyer-peer` does the
+same with the whole program. So a change here is a change to those tests. It must
+run on Python 3.9, which is what the Mac build machine has.
+
 Run `python -m unittest discover -s tools/winkey_peer -p test_*.py` from the
 repository root. Start the server with `python tools/winkey_peer/wk3_peer.py
 --record <path>`; `-v` shows each command, text and answer in words. The JSONL record stores the exact bytes in each TCP read and

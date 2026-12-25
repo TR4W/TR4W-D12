@@ -569,6 +569,9 @@ place `uWinKey` gets its port object. The command line ONLY, never a setting. A 
 must not fall back to the real port. When the peer closes, the port stays open and reads nothing and
 `IsPresent` is False, exactly as an unplugged adapter, so `wkPortLost` and `wkKeepConnected` run unchanged.
 It proves nothing about the serial driver or a USB adapter. A relaunch (Open Log) carries the switch.
+**`uTestWinKeyerEmulator` runs the emulator in every unit-test run**, on every platform: the test starts it on a
+free port and drives `wkOpen`, the reader thread, `KeyerWinKey` and the lost port. No Python: SKIPPED, and a
+failure on a build server (`CI` is set). GUI case: `keyer-peer`.
 
 ## What raised PTT is what drops it (issue 547, 2026-12-23)
 

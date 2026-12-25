@@ -13,8 +13,10 @@ mean anything. This peer keys nothing.
 
 import argparse
 import json
+import os
 import socket
 import sys
+import threading
 import time
 from collections import deque
 from pathlib import Path
@@ -318,7 +320,7 @@ def serve_client(client, record_path=None, peer=None, teller=None):
       client.settimeout(seconds)
       try:
          return client.recv(4096)
-      except TimeoutError:
+      except socket.timeout:      # TimeoutError has this name only from Python 3.10
          return None
       finally:
          client.settimeout(None)
@@ -342,7 +344,7 @@ def serve(port, record_path=None, sidetone_hz=500, verbose=False):
       while True:
          try:
             client, _ = server.accept()
-         except TimeoutError:
+         except socket.timeout:
             continue
          teller = Teller() if verbose else None
          if teller is not None:
@@ -357,8 +359,13 @@ def main():
    parser.add_argument("--port", type=int, default=8088)
    parser.add_argument("--record", type=Path)
    parser.add_argument("--sidetone", type=int, default=500, metavar="HZ", help="the keyer's own setting (default 500)")
+   parser.add_argument("--stop-after", type=float, metavar="SECONDS", help="end by itself, for a test that may die")
    parser.add_argument("-v", "--verbose", action="store_true", help="show what TR4W sends and what is answered")
    args = parser.parse_args()
+   if args.stop_after:
+      timer = threading.Timer(args.stop_after, os._exit, (0,))
+      timer.daemon = True
+      timer.start()
    try:
       serve(args.port, args.record, args.sidetone, args.verbose)
    except KeyboardInterrupt:

@@ -153,6 +153,7 @@ uses
    uTestCRC16           in 'uTestCRC16.pas',
    uTestWinKeyWire      in 'uTestWinKeyWire.pas',
    uTestWinKeyerTestPort in 'uTestWinKeyerTestPort.pas',
+   uTestWinKeyerEmulator in 'uTestWinKeyerEmulator.pas',
    uK4SpectrumThread    in '..\..\src\radioFactory\uK4SpectrumThread.pas',
    uTestK4Spectrum      in 'uTestK4Spectrum.pas',
    uTestSpectrumMapping in 'uTestSpectrumMapping.pas',
@@ -1751,6 +1752,7 @@ begin
    RegisterSuite(TConfigDefaultsTests.Create('ConfigDefaults'));
    RegisterSuite(THamLibIDTests.Create('HamLibIDs'));
    RegisterSuite(TCWKeyerTests.Create('CWKeyer'));
+   RegisterSuite(TWinKeyerEmulatorTests.Create('WinKeyerEmulator'));
    RegisterSuite(TDigitalEngineTests.Create('DigitalEngine'));
    RegisterSuite(TMmttyProtocolTests.Create('MmttyProtocol'));
    RegisterSuite(TDigitalWiringTests.Create('DigitalWiring'));
