@@ -137,6 +137,8 @@ CASES = {
    "party-exchange": "bench-party-exchange",
    # Issue 562: ADIF in and out through the File menu (bench_adif_dx.py).
    "adif-florida": "bench-adif-florida", "adif-rttyru": "bench-adif-rttyru",
+   # The start-up check for a newer CTY.DAT, against country-files.com.
+   "cty-newer": "bench-cty-newer",
    # Issue 512: whose the parks are (bench_park_owner.py). Needs the park list.
    "park-owner": "bench-park-owner",
    # Issue 500 on the band map (bench_park_checks.py), mock cluster on 127.0.0.1.
@@ -239,7 +241,7 @@ NO_DATABASE_CASES = {"wizard-switch", "wizard-preserve", "wizard-partial", "rele
    "open-log-160", "field-day", "sp-enter-texas", "sp-enter-arizona", "dx-party-dx", "dx-party-dx-florida",
    "dx-party-dx-arizona", "dx-party-dx-salmon", "dx-party-dx-newengland", "dx-party-texas", "dx-party-california", "dx-party-virginia",
    "initial-exchange", "log-parks", "party-exchange", "park-owner", "park-spot-map",
-   "adif-florida", "adif-rttyru"}
+   "adif-florida", "adif-rttyru", "cty-newer"}
 # Another settings template of tools/gui_test/fixtures: a K4 at 127.0.0.1 that
 # nobody answers for, so its name is drawn in ALERT COLOR.
 SETTINGS_TEMPLATES = {"save-alert": "tr4w-k4sim.json"}
@@ -271,8 +273,10 @@ OPT_IN_CASES = {"wizard-download", "wizard-callbook", "wizard-keyer", "wizard-ex
    # They need the guest's park list, as parks-* do.
    "park-setup", "park-values",
    "log-parks", "park-owner",
-   # Not passed yet, on findings of 2026-12-24 (docs/GUI_BENCH_RESULTS.md, issue 562).
-   "adif-florida", "adif-rttyru"}
+   # adif-florida has not passed yet, on a finding of 2026-12-24 (issue 562).
+   "adif-florida", "adif-rttyru",
+   # It asks a web site.
+   "cty-newer"}
 # The public cluster list the DX cluster pickers read. On Windows it is found
 # in the WORKING folder (DataFilePath), the shipped tier CTY.DAT and dom come
 # from, so it is staged into each run folder with them (prepare_fixture).

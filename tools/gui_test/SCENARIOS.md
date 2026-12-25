@@ -106,7 +106,8 @@ What Save and a refusal do (written 2026-12-23, first run 2026-12-24; what is st
 | `party-exchange` | 557 | Eight new QSO party logs: the default CQ exchange, one contact, what was keyed, and that the log holds what we sent. |
 | `keyer-sidetone` | 560 | A WinKeyer with no sidetone chosen, in Preferences and in the wizard; 666 and 4000 where chosen. The keyers' ports do not exist; only the last step, the wizard's result page, makes TR4W try one. |
 | `park-spot-map` | 500 | The same as `park-spot` on the band map, over another park the log knows, with no park, and in CQ WW. |
-| `adif-florida`, `adif-rttyru` | 562 | ADIF imported and exported through the File menu: a DX station's prefix is no state, and the state or province of a contact counts and comes back. Both FAIL on 2026-12-24, so they run only when named. |
+| `adif-florida`, `adif-rttyru` | 562 | ADIF imported and exported through the File menu: a DX station's prefix is no state, and the state or province of a contact counts and comes back. `adif-florida` FAILS on 2026-12-24 (a county has no CNTY), so both run only when named. |
+| `cty-newer` | | THE INTERNET: an old CTY.DAT, and the line that a newer one is there. Runs only when named; nothing is downloaded. |
 | `park-owner` | 512 | A station park as 5.1.25 saved it: Winter Field Day exports none of it; a POTA log's park changed for the next contacts; a POTA log as 5.1.25 left it. |
 | `sp-enter-texas`, `sp-enter-arizona` | 558 | Search and pounce from outside the state: a contact; in Texas also a refused exchange that stays as typed and is corrected, a county line with one row for each county, and the next station. After each TR4W still answers, and what it keyed is read from tr4w.log. |
 | `dx-party-texas`, `-california`, `-virginia` | 481 | We are in the state and work a German station: what is taken, what is refused. The last step: the log holds as sent what we sent (issue 557). |
