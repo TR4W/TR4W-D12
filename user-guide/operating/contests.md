@@ -4,7 +4,7 @@ Search the new-contest picker by part of the event's name. Read the event inform
 
 ## Contest additions through 5.1.0
 
-5.1.0 adds **RUS-WW-DIGI** and the **Weekly RTTY Test (WRT)**. See all [29 contests added since 4.x](../features-since-4.md#contests-added-since-4x) and the [full 5.1.0 contest list](../reference/contests.md). The combined **IN7QPNE** choice is for stations outside the participating areas.
+5.1.0 added **RUS-WW-DIGI** and the **Weekly RTTY Test (WRT)**. See [contests added since 4.x](../features-since-4.md#contests-added-since-4x), the [current generated contest list](../reference/contests.md), and [later release highlights](../features.md#contests-logs-and-recovery). The combined **IN7QPNE** choice is for stations outside the participating areas.
 
 Canadian Prairies is scheduled for the second Saturday in May at 17:00 UTC for 10 hours. The Atlantic Canada multiplier list uses 47 counties and divisions. Check the sponsor's schedule before the event.
 

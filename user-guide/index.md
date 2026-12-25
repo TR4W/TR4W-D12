@@ -32,73 +32,75 @@ hide:
 
 <section class="tr4w-section" markdown>
 
-## What's new in TR4W 5.1.0 { #whats-new }
+## What's new in TR4W 5.1 { #whats-new }
+
+These highlights cover published releases through **5.1.23**, the latest download checked on December 24, 2026. [Check the latest release](https://github.com/TR4W/TR4W-D12/releases/latest) for newer packages.
 
 <div class="tr4w-features" markdown>
 
 <div markdown>
 
-### Keep your contacts safe
+### Work Digital modes
 
-Unsaved contacts stay on screen so you can retry. Automatic backups run in the background, and **Correct Station Facts** fixes a sent value across eligible contacts.
+Use fldigi or MMTTY for Digital messages. The Digital window shows received text and helps fill the callsign or exchange fields.
 
-[Backups](log/backup.md) · [Correct station facts](log/restore.md#correct-station-facts-already-logged)
-
-</div>
-
-<div markdown>
-
-### See what to send and work
-
-Resize the main window in both directions and see the sent exchange above the callsign field. See which multipliers need a backup contact, follow the radio's band and mode on the band map, and self-spot from the Control menu.
-
-[Main window](operating/appearance.md#read-the-main-window) · [Band map](operating/bandmap.md) · [Multipliers](operating/multipliers.md)
+[Digital window and fldigi](station/fldigi.md)
 
 </div>
 
 <div markdown>
 
-### Work more contests and locations
+### See how CW is sent
 
-Try Russian WW Digital and the Weekly RTTY Test. Winter Field Day, RU3AX Memorial, and many QSO parties have rule updates. Use **ROVER** to log a contact from both sides of a county line together.
+The CW indicator names the active keyer. DTR/RTS timing is steadier, and CT Spacing is available for the computer keyer.
 
-[Contests and rover operation](operating/contests.md)
-
-</div>
-
-<div markdown>
-
-### Run commands from the keyboard
-
-Find call-window commands under **Tools → Commands**. Use braces to add radio commands, rover details, or a network station's frequency to function-key messages.
-
-[Call-window commands](operating/keyboard.md#run-a-call-window-command) · [Function-key messages](station/cw-messages.md#message-commands)
+[CW setup](station/cw.md) · [Program messages](station/cw-messages.md)
 
 </div>
 
 <div markdown>
 
-### Keep stations connected
+### Work more contests
 
-Multi-op stations catch up on missing contacts after reconnecting. Radio and digital updates include native FLRig, improved Flex reconnects, an optional listener for contacts logged by JTDX and JTAlert, and FT2 support.
+Try BARTG HF RTTY, BARTG January Sprint, or Marconi Club QSO Party Day. Existing contests received rule and exchange updates.
 
-[Multi-op setup](station/network.md) · [Radio setup](station/radio.md) · [Digital logging](station/wsjtx.md)
+[Contest updates](operating/contests.md)
 
 </div>
 
 <div markdown>
 
-### Refresh data and set up your station
+### Protect and inspect logs
 
-Reload TRMASTER and call history without restarting. Windows keeps writable files in AppData when installed in Program Files. Preferences have more tooltips and screen-reader support for the main callsign field.
+Help can bundle support files and a safe log snapshot. Review the log-format and multi-op protocol changes before an older station joins a network.
 
-[Data updates](start/data-updates.md) · [Station files](start/files.md) · [Languages](station/language.md)
+[Send support files](log/diagnostics.md#send-support-files) · [Upgrade notes](start/migration.md#version-5118-changes-the-log-format-and-the-network-protocol)
+
+</div>
+
+<div markdown>
+
+### Move an older station forward
+
+The Setup Wizard can find an old `tr4w.ini` in a folder you choose. Download the build for your platform, including 64-bit Raspberry Pi.
+
+[Find old settings](start/ini-to-json.md) · [Install TR4W](start/install.md)
+
+</div>
+
+<div markdown>
+
+### See what is on main next
+
+The release notes describe newer POTA, operator, and file-management work on `main`. Versions 5.1.24–5.1.26 were not published downloads at the December 24 check.
+
+[POTA operation](operating/pota.md) · [Release notes](https://github.com/TR4W/TR4W-D12/blob/main/RELEASE_NOTES.md)
 
 </div>
 
 </div>
 
-[Read all 5.1.0 highlights and upgrade notes](features.md) · [See what's new since 4.x](features-since-4.md)
+[Read the 5.1 highlights and upgrade notes](features.md) · [Why upgrade from 4.x?](features-since-4.md)
 
 </section>
 

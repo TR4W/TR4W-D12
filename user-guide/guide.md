@@ -5,13 +5,13 @@ A free, open-source contest logger rooted in N6TR's TRLOG. TR4W brings keyboard-
 Native on **Windows, macOS, and Linux**. [Install the build for your platform](start/install.md) and check its release-specific notes.
 
 !!! note "Guide scope"
-    The detailed feature and reference pages were reviewed against **TR4W 5.1.0**; check your release notes for later changes. New operators can follow [Get started](start/version.md). Multi-op stations must [upgrade the server and all clients together](station/network.md).
+    The reference pages retain their stated source revisions. [What's new](features.md) covers published releases through 5.1.23 and distinguishes later work on `main`; check the [latest release notes](https://github.com/TR4W/TR4W-D12/blob/main/RELEASE_NOTES.md) for changes after this review. New operators can follow [Get started](start/version.md). Multi-op stations must [upgrade the server and all clients together](station/network.md).
 
 ## What's new
 
-TR4W 5.1.0 adds background backups, a more flexible operating window, and new contest and rover tools.
+Since 5.1.0, TR4W has added Digital-window operation, CW and setup improvements, more contests, and clearer log recovery. The page separates published releases from later changes on `main`.
 
-[Explore the 5.1.0 features →](features.md) · [See what changed since 4.x →](features-since-4.md)
+[Explore what's new in 5.1 →](features.md) · [Why upgrade from 4.x? →](features-since-4.md)
 
 For the earlier TR4W version, see the [existing TR4W documentation](https://tr4w.github.io/).
 

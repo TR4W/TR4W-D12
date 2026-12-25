@@ -1,5 +1,9 @@
 # Recent guide updates
 
+## December 24, 2026 — What's new through the published 5.1.23 release
+
+Refreshed the [What's new page](../features.md), homepage highlights and guide navigation against `RELEASE_NOTES.md`. The latest published GitHub release checked for this edit was 5.1.23; 5.1.24–5.1.27 entries in the notes are marked as work on `main`, not as downloadable releases. This editorial update did not test application behavior or release packages.
+
 ## December 18, 2026 — 5.1.14 to 5.1.22
 
 Reviewed RELEASE_NOTES.md from 5.1.14 through 5.1.22 against the guide as last deployed (December 6, 5.1.13), and checked the support-files, Digital window, member-number and import sources.

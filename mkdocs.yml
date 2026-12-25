@@ -56,8 +56,8 @@ nav:
   - Home: index.md
   - Operator guide: guide.md
   - What's new:
-      - TR4W 5.1.0: features.md
-      - What's new since 4.x: features-since-4.md
+      - TR4W 5.1: features.md
+      - Why upgrade from 4.x?: features-since-4.md
   - Get started:
       - Get started: start/version.md
       - Install TR4W: start/install.md
