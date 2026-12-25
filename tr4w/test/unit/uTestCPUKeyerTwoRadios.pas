@@ -1373,6 +1373,9 @@ begin
    Test_547_VoicePTTIsDroppedOnTheRadioItWasRaisedOn;
    Test_547_OrdinaryPTTIsAsBefore;
    Test_547_TheKeyLineIsReleasedAsItWasPressed;
+   (* Each test makes it if there is none (TTwoPorts.Create). Left behind, it was
+     3,100 blocks the checked run found, and it stopped the 5.1.27 build. *)
+   ReleaseTestMainForm;
 end;
 
 end.
