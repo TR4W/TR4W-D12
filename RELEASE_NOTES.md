@@ -48,6 +48,167 @@ user-facing — no file paths or source-level jargon.
 
 ## 5.1.x — December 2026
 
+### 5.1.27 (2026-12-24) - NY4I
+
+5.1.24, 5.1.25 and 5.1.26 were never published. If you are coming from 5.1.23, read those
+sections below too.
+
+#### Please read first
+
+- **Messages for the other radio could go out on the wrong one.** With two radios and CW keyed
+  by a serial port (DTR or RTS), a message meant for the inactive radio was sent on the active
+  radio, which could be your run frequency. Each message is now keyed on the radio it is meant
+  for, from its first element to its last, and the two radios are never keyed at once.
+- **A radio could be left transmitting.** PTT could stay on when the radio left CW mode during
+  a message, when a PTT or CW setting was changed while transmitting, or after a voice message
+  on a radio whose CW goes by CAT. Icom radios were the most exposed to the last one. TR4W now
+  switches off exactly what it switched on, on the same radio. Escape stops such a message in
+  any mode.
+- **Two radio mode off:** a message for the inactive radio is now refused with a notice. TR4W
+  4.x and earlier 5.x versions sent it on the active radio.
+
+#### Two radios (SO2R)
+
+- **SO2R enabled** in the station profile now works. It turns two radio mode on or off, and it
+  always agrees with the box on the Two Radio Mode page. Each profile keeps its own setting.
+  Your present setting is kept when you update.
+- New words for messages: `{INACTIVE}` sends the message on the other radio while you stay on
+  this one, and `{INACTIVE_SWAP}` also switches to that radio when you type a call. They
+  replace `<01>` and `<02>`. Your old messages are converted when they are loaded.
+- The band map's right-click menu can tune the inactive radio to a spot. The old switch in
+  that menu is now called **Double-click tunes the inactive radio**.
+- Tuning the inactive radio from the band map no longer clears the exchange you are typing,
+  and In Band Lockout now works there.
+- If two radio mode is switched off while radio 2 is active, TR4W goes back to radio 1.
+- **Each radio is keyed by the CW output its station profile names.** An open WinKeyer used to
+  key both radios. Two radios can now be keyed in different ways, such as a WinKeyer and DTR,
+  or DTR and CAT, and a message for the inactive radio uses that radio's own method.
+  **If one WinKeyer keys both your radios, check that CW output 1 and CW output 2 in the
+  station profile both name it.**
+- A message for the inactive radio no longer changes the CW speed of the active one.
+- The WinKeyer's settings say which of its two key ports goes to which radio.
+- Switching two radio mode off clears the call that was waiting for the other radio.
+- When In Band Lockout refuses a spot, the notice says which radio would have moved, and where.
+- Each radio window has a **TX** box: red while that radio transmits, and INH when the radio is
+  set not to transmit. The main window's box also says TX or INH now, where it said ON or OFF.
+  It is red when radio 1 is keyed and yellow when radio 2 is, whichever is active.
+
+#### WinKeyer
+
+- The speed pot now sets the speed in the keyer itself, from 10 to 50 WPM, and TR4W shows it.
+  The speed shown used to be 8 WPM too high.
+- **Check the sidetone in your WinKeyer's settings.** If you never chose one, TR4W showed 4000 Hz
+  there and saved it. Choose **Keyer's own setting**, the first line in the list, to use the
+  sidetone set in a WinKeyer 3. A new keyer starts that way, with its sidetone on.
+- TR4W could take a WinKeyer for another device when its speed pot reported first, and then sent
+  no CW until you activated the profile again.
+- The CW box on the main window shows a gray **WK** when your WinKeyer is not connected. It said
+  **CW: none**. If you unplug the keyer while TR4W runs, the box turns gray within a few seconds
+  and a notice says so. TR4W connects to it again by itself when it is back, and also when it
+  was not there at the start.
+- The port list in a keyer's settings says what else uses a port.
+- A station profile with two different WinKeyers is refused when you save, with the reason. TR4W
+  uses one WinKeyer, and the second was ignored without a word.
+- TR4W tells you when the WinKeyer does not respond. If you see that notice, please send us
+  your support files.
+
+#### Dark mode
+
+- **macOS:** Preferences > Appearance has a light or dark setting. Light is the default.
+- **Linux:** TR4W draws dark when your desktop uses a dark theme. Until now the main window
+  showed black text on dark gray. Restart TR4W after you change the theme.
+- Preferences > Colors shows how each color looks in dark, on macOS and Linux.
+
+#### POTA
+
+- Parks belong to the contest log and no longer to your station settings, so a park cannot
+  follow you into another contest.
+- Tools > This contest's values has a park window, the same as in New Contest. The parks and
+  the state can still be typed.
+- The name of the park you are typing is shown, and so is the name of a park you point at.
+- Choosing a park fills the box, and **Add** adds it. A park that is not in the park list gets
+  a caution and is accepted.
+- Ctrl-T repeats the last contact as you corrected it.
+
+#### QSO parties
+
+- Where the rules ask a DX station for its prefix, TR4W takes it from the callsign when you
+  type nothing or `DX`. A different prefix is logged as you type it.
+- California in-state stations can log a DX station with DX, a prefix or nothing.
+- DX entrants: the default messages send your prefix where the rules ask for it. Use
+  `{MY_DXCC_PREFIX}` in your own messages.
+- Minnesota and Virginia: the Cabrillo file shows DX where the sponsor asks for it.
+- TR4W no longer hangs in search and pounce when you type a report and a place, such as
+  `599 ANDE`, in the Texas QSO Party and some similar contests.
+- Preferences > Station can be saved when your state is DX.
+- Importing an ADIF file no longer counts an English station as Georgia.
+- An English station is no longer exported to ADIF with your own state.
+- A state or county that an imported file gives only in the exchange is now exported again.
+- A DX station is no longer warned that MY STATE is empty where it sends a prefix or DX.
+- Idaho, Pennsylvania and Virginia, and Texas for stations in the state, had no default exchange
+  message, so nothing was sent and the log kept the received exchange as the sent one. They have
+  one now. In Arizona the default for stations in the state now has the signal report. A
+  message of your own stays as it is.
+
+#### Other contests
+
+- ARRL RTTY Roundup: importing an ADIF file keeps the state or province of US and Canadian
+  stations, and they count as multipliers. They used to come in as `599 -1` and did not count.
+- RAC Canada Day and RAC Winter: self-spotting is available for assisted and multi-operator
+  entries, as the 2026 rules allow.
+- A refused exchange always says why. In Sweepstakes an unknown section is named, and a
+  missing serial number is asked for.
+- Field Day: class and section can be typed in either order.
+- Sweepstakes, Field Day and Winter Field Day no longer warn that MY STATE is missing. They
+  send your section, and TR4W now warns when that is empty.
+- Sweepstakes: a known station is filled in with its serial number still to type in front.
+- If you change your callsign, country or state while a log is open that keeps its old
+  exchange, TR4W tells you when you save, and the log goes on taking the exchange it was opened
+  with until you start TR4W again.
+
+#### Preferences
+
+- **Nothing takes effect until you save, and Cancel undoes everything.** A change on the
+  Station Profile page used to put unsaved edits from other pages into use.
+- Drop-down lists can be searched: open one and type.
+- A value TR4W cannot accept is named, and the window stays open on it. Several pages used to
+  drop such a value without a word.
+- Both zones on the Station page are always your station's own. In a contest that uses ITU
+  zones, the CQ zone box could show the ITU zone.
+- Function keys have their own colors. Choosing any color now turns **Save** on, and Cancel
+  asks first.
+- Alert Color, Auto QSO number decrement and the N1MM log listener now do what they say. If
+  you chose an Alert Color earlier, you will see it for the first time.
+- WSJT-X settings, the QTC column and external loggers take effect when you save, with no
+  restart. "Let WSJT-X control the radio" still needs one.
+
+#### External loggers
+
+- A logger can send the whole log once while it is switched off. TR4W asks first.
+- A logger that cannot be started shows **Not sending** and the reason.
+
+#### TCI
+
+- When a TCI server refuses the connection, TR4W shows the server's reason and waits longer
+  between tries.
+- TR4W's own TCI server: the safety cutoff for a client that transmits too long now stops both
+  radios. It could leave radio 2 transmitting.
+
+#### Usability
+
+- TR4W tells you about a new CTY.DAT even when country-files.com has posted another file since.
+- Point at a box at the bottom of the main window to see what it is.
+- TR4W starts at once when another program on the computer is not responding. The DXLab link
+  could hold the main window back for 10 seconds or more.
+- You can clear the log file `tr4w.log` while TR4W is running.
+- The callsign lookup in the Setup Wizard is provided by HamDB.org. Thank you.
+
+#### Known limits
+
+- Two radios: a YCCC box, voice messages and MMTTY still use the active radio for a message
+  meant for the other one.
+- Dark mode is not available on Windows.
+
 ### 5.1.26 (2026-12-22) - NY4I
 
 5.1.24 and 5.1.25 were never published. If you are coming from 5.1.23, read those two
@@ -103,7 +264,7 @@ sections below too.
 
 - New Contest: an activator now chooses parks from a searchable list -- search by name or
   reference, add one or several at once, and see each park's name. An invalid reference is
-  named and refused. The same list is used for My Park in Preferences.
+  named and refused.
 - A new activation starts with no parks chosen.
 - A station in several parks (an n-fer) is now one contact: one log row, one QSO, one point
   and one ADIF record listing every park. Older logs that hold a row per park still export
@@ -113,7 +274,7 @@ sections below too.
 - A park that is not in the park list needs you to give the state yourself; a state TR4W had
   filled in is cleared when another park makes it uncertain.
 - A park that is not in the state you are in is refused, with a message naming the park and
-  its state, in New Contest and when saving Preferences. Removing the wrong park clears it.
+  its state, in New Contest. Removing the wrong park clears it.
 - In New Contest, the "State you are in" row now sits directly under the chosen parks,
   beside the note asking for it, and takes no room while hidden.
 - An activator with no park list is asked once whether to download it.

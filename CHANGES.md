@@ -41,6 +41,105 @@ rename this "## Unreleased" to "### X.X.X (YYYY-MM-DD) — HANDLE", move it unde
 appropriate month group below, and bump tr4w/src/Version.pas to match.
 -->
 
+### 5.1.27 (2026-12-24) - NY4I
+
+5.1.24 to 5.1.26 were tagged and their draft releases were not published.
+
+#### Two radios: who is keyed (`uCWKeyerBase.pas`, `uCWKeyerCPU.pas`, `LogCW.pas`, `logk1ea.pas`) — Issues #538, #544 to #547, #549, #550, #552
+
+- **`CWKeyerFor(radio)`** chooses the keyer from the radio's own CW output in the station
+  profile (CAT, WinKeyer, YCCC, CPU). `ActiveCWKeyer` answered for the active radio and an open
+  WinKeyer keyed both.
+- **CPU keyer**: a message carries the radio it is for, from its first element to its last. One
+  ring, one owner; the other radio's lines are down before it starts.
+- **PTT** is dropped by the method that raised it, on the radio it was raised on, whatever the
+  mode or the settings have become.
+- **`{INACTIVE}`, `{INACTIVE_SWAP}`** (`uMessageText.pas`) stand for `<01>` and `<02>`;
+  `UpgradeOldMessageCodes` rewrites stored messages. With two radio mode off they are refused.
+- **`SO2R enabled`** of the profile in use and TWO RADIO MODE are one value.
+- **Band map**: "Tune inactive radio to <call>"; In Band Lockout is asked there too.
+- **TX boxes** (`uTXInhibitView.pas`) follow the keyed radio's `tPTTStatus`.
+
+#### WinKeyer (`uWinKey.pas`, `uKeyerEditForm.pas`) — Issues #550, #551, #560
+
+- Key port per radio. The speed pot is left in control with speed 0; minimum 10, range 40.
+- A keyer that reports nothing within two seconds of CW is reported and asked for its status.
+- **Sidetone**: an unset one is shown empty; `SelectByTag`'s first-row fallback showed and saved
+  4000. For a WinKeyer 3 it is read from the memory dump (00 0C), once per port and start:
+  complete dumps only (256 or 288 bytes), retried after a failure, kept under a lock. The list's
+  first line has the value '' (`SKeyerOwnSidetone`). `TKeyerDefinition.Create` turns it on.
+- **`wkReadAnswer`** passes over pot ($80..$BF) and status ($C0..$FF) bytes while the open waits
+  for the echo and the version. A pot byte was taken for a wrong echo.
+- **`TCWKeyerCPU.MethodLabel`** names a WinKeyer that is set up and not open, as it does a
+  keyer port that is not open.
+- **`TSerialPort.IsPresent`** (`ClearCommError` on Windows; the device node and `TIOCMGET` on Linux, the Raspberry
+  Pi and macOS) is asked once a
+  second by the reader thread. Two misses close the port, and
+  `wkKeepConnected` (`OneSecondTick`) tries to open it every two seconds. `wkAnswers` greys the cell of a keyer
+  that said nothing about its CW.
+- `DescribePortUsers` (port list notes), `DescribeTwoWinKeyers` (refused at Save; shown at start).
+
+#### QSO parties (`uContestStateQSOPartyBase.pas` and the parties) — Issues #481, #555 to #559, #562
+
+- **`TDXExchangeRule`**: each party states what a DX station sends. The prefix is taken from the
+  call; `{MY_DXCC_PREFIX}` is a message token.
+- **Default exchange in every party**: Virginia, Pennsylvania and Idaho had none, nor Texas in
+  state. `CanonicalFromCQTemplate` then stored the received text as the sent one. A registry walk
+  pins it.
+- **`ReturnInSAPOpMode`**: a loop that parsed a county line again and again is gone, with
+  the hang it caused.
+- **`TExchangeSetNoted.WriteRSTLocation`** was missing: a DX station's Texas log raised
+  `EAbstractError`.
+- **`TContestBase.ApplyADIFImport`** stores the QTH of a place found in the exchange, in a state
+  party. CNTY had nothing to look up.
+- **ADIF import** locates the call before the contest reads the record. A DX station's own prefix
+  is asked of no state table, at import or export: 'G' was Georgia.
+- The start-up check does not ask for MY STATE of a DX entrant that sends a prefix or DX.
+
+#### Other contests — Issues #188, #391, #509, #513, #518, #535, #553, #562
+
+- **ARRL RTTY Roundup import** stores what typed entry stores: the state is looked up and counts.
+- **A refused exchange always has a reason** (`ExchangeErrorMessage`), walked over the registry.
+- **`HoldOpenLogStation`**: while a changed callsign, country or continent would choose another
+  exchange, the open log's rules go on with the station it was opened with. A QSO records the
+  station as it is (`StationInSettings`).
+- Field Day: the section is found first. Sweepstakes: the remembered exchange leaves room for the
+  serial. `SendsSectionNotState` for Sweepstakes and the Field Days.
+
+#### POTA (`uContestPOTA.pas`, `uParkPickerForm.pas`) — Issues #510, #512, #515, #516, #524
+
+- MY PARK is a contest's fact only. A park saved for the station is ignored and logged.
+- `TfrmParkPicker` opens from This contest's values. A park the list does not hold is a caution.
+
+#### Preferences — Issues #487, #511, #519, #525, #528 to #530, #532, #533, #537
+
+- `TPrefsForm` writes nothing before Save; Cancel restores. Refused values are named on every page.
+- `TSearchBox` replaces the pick-from-a-list combo boxes.
+- Settings copied into globals at start-up now apply at Save. The YCCC box is given the stereo
+  state when it opens.
+- Station: the CQ and the ITU zone are the station's own; a cleared country is the callsign's.
+
+#### Dark mode (`uDrawingDark.pas`, `uMainForm.pas`) — Issue #408
+
+- macOS: `NSAppearance` by setting, Light by default. gtk2: the theme's own colors decide.
+
+#### Links and logging — Issues #252, #520, #523, #539, #548, #563
+
+- DXLab Commander: all DDE work is on its own thread.
+- TCI client: the server's close reason is kept and shown, and the retry slows. TCI server: the
+  watchdog puts both radios in receive.
+- External loggers: Resync works while a logger is switched off.
+- `tr4w.log` can be cleared while TR4W runs.
+- **`ParseCTYRSS`** finds the CTY.DAT post by its title. It read the first post only.
+
+#### Build and tests — Issues #458, #477
+
+- `Build-App.ps1` and `FullBuild.ps1` stop with exit code 3 when TR4W is open.
+- The contest matrix records no export text; 117 records frozen again, no points changed.
+- GUI suite: cases for Preferences, the parks, the parties, the open log, the keyer's settings and
+  real ADIF imports, with approved reference pictures.
+- The unit suite runs on macOS again; a message box fails its test and never waits.
+
 ### 5.1.26 (2026-12-22) - NY4I
 
 5.1.25 built on every platform but its draft release was not published, so that this could
