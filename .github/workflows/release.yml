@@ -1830,11 +1830,11 @@ jobs:
             '```',
             '',
             'HamLib travels inside the AppImage and the `.tar.gz`. The `.tar.gz` uses your',
-            'system''s libusb (package `libusb-1.0-0` on Debian and Ubuntu). No radio has',
-            'been driven through either copy yet.',
+            'system''s libusb (package `libusb-1.0-0` on Debian and Ubuntu). No radio is',
+            'known to have been driven through HamLib on Linux yet.',
             '',
-            'Linux builds remain BUILDS. The AppImage has been launched on the machine that',
-            'made it and on nothing else; see the README for what has and has not been run.',
+            'The AppImage has been run on Linux Mint 22.3, where it connected to an Elecraft',
+            'K4 over Ethernet. See the README for what has and has not been run.',
             ''
           ) -join "`n"
           Add-Content -Path release-notes.md -Value $note -Encoding utf8
