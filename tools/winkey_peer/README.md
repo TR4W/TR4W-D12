@@ -27,7 +27,7 @@ session, not a direct K1EL probe.
 
 Run `python -m unittest discover -s tools/winkey_peer -p test_*.py` from the
 repository root. Start the server with `python tools/winkey_peer/wk3_peer.py
---record <path>`. The JSONL record stores the exact bytes in each TCP read and
+--record <path>`; `-v` shows each command, text and answer in words. The JSONL record stores the exact bytes in each TCP read and
 reply; TCP read boundaries are not protocol boundaries.
 
 TR4W opens a serial port. `serial_peer.py --pty` creates a PTY on Linux or

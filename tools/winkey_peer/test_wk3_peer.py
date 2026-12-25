@@ -9,7 +9,7 @@ import unittest
 import socket
 import threading
 
-from wk3_peer import ProtocolError, WK3Peer, serve_client
+from wk3_peer import ADMIN_NAMES, IMMEDIATE_NAMES, ProtocolError, Teller, WK3Peer, serve_client
 
 
 class WK3PeerTests(unittest.TestCase):
@@ -102,6 +102,23 @@ class WK3PeerTests(unittest.TestCase):
       peer.feed(bytes.fromhex("00 02"))
       with self.assertRaisesRegex(ProtocolError, "host open"):
          peer.feed(bytes.fromhex("00 0c"))
+
+   def test_every_command_has_a_name(self):
+      self.assertEqual(set(WK3Peer.IMMEDIATE_LENGTHS), set(IMMEDIATE_NAMES))
+      self.assertEqual(set(WK3Peer.ADMIN_LENGTHS), set(ADMIN_NAMES))
+
+   def test_what_verbose_says(self):
+      said = []
+      teller = Teller()
+      teller.say = said.append
+      peer = WK3Peer()
+      peer.teller = teller
+      peer.feed(bytes.fromhex("00 02 02 14") + b"CQ", now=0)
+      teller.answer(b"\x1f")
+      teller.answer(b"\xc4CQ\xc0\x88")
+      teller.answer(bytes(288))
+      self.assertEqual(["TR4W:  host open", "TR4W:  speed 20", "TR4W:  text 'CQ'", "keyer: 31 (1f)", "keyer: busy (c4)", "keyer: sent 'CQ'",
+         "keyer: idle (c0)", "keyer: pot at step 8 (88)", "keyer: 288 bytes of memory"], said)
 
    def test_tcp_sends_the_echo_unasked(self):
       host, keyer = socket.socketpair()

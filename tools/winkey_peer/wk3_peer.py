@@ -32,6 +32,14 @@ BUSY, IDLE = 0xC4, 0xC0
 LONGEST_WAIT = 0.25
 
 
+IMMEDIATE_NAMES = {0x01: "sidetone", 0x02: "speed", 0x03: "weighting", 0x04: "PTT lead and tail", 0x05: "pot range",
+   0x07: "read the pot", 0x08: "backspace", 0x09: "key port and pins", 0x0A: "clear", 0x0B: "key down or up",
+   0x0E: "mode", 0x0F: "load settings", 0x13: "null", 0x15: "read the status", 0x17: "dit-dah ratio", 0x18: "PTT",
+   0x1C: "speed inside the text"}
+ADMIN_NAMES = {0x00: "calibrate", 0x02: "host open", 0x03: "host close", 0x04: "echo test", 0x0A: "WK1 mode",
+   0x0B: "WK2 mode", 0x0C: "read the memory"}
+
+
 class ProtocolError(Exception):
    pass
 
@@ -84,6 +92,7 @@ class WK3Peer:
       if not 245 < sidetone_hz <= 4167:
          raise ValueError("sidetone must be between 246 and 4167 Hz")
       self.sidetone_hz = sidetone_hz
+      self.teller = None
       self.pot_minimum = 10
       self.speed = 0          # 0: the pot's
       self.echo = True
@@ -138,6 +147,7 @@ class WK3Peer:
    def feed(self, data, now=None):
       now = time.monotonic() if now is None else now
       replies = bytearray(self.tick(now))
+      text = ""
       for value in data:
          if self.remaining:
             self.parameters.append(value)
@@ -166,6 +176,7 @@ class WK3Peer:
             if not self.host_open:
                raise ProtocolError("text before the host open")
             replies.extend(self._add(character, now))
+            text += character
             continue
 
          self.admin = False
@@ -175,6 +186,8 @@ class WK3Peer:
             raise ProtocolError(f"unsupported immediate command {value:02x}")
          if self.remaining == 0:
             replies.extend(self._finish(now))
+      if text and self.teller is not None:
+         self.teller.text(text)
       return bytes(replies)
 
    def _memory(self):
@@ -188,6 +201,8 @@ class WK3Peer:
       parameters = bytes(self.parameters)
       self.command = None
       self.parameters.clear()
+      if self.teller is not None:
+         self.teller.command(self.admin, command, parameters)
       if self.admin:
          if command == 0x02:
             self.host_open = True
@@ -239,7 +254,45 @@ class WK3Peer:
       return b""
 
 
-def drive(peer, read, write, record_path=None):
+class Teller:
+   """-v: one line for each command, each piece of text and each answer."""
+
+   def __init__(self):
+      self.echoed, self.busy = "", False
+
+   def say(self, line):
+      print(time.strftime("%H:%M:%S ") + line, flush=True)
+
+   def command(self, admin, command, parameters):
+      name = (ADMIN_NAMES if admin else IMMEDIATE_NAMES)[command]
+      values = str(parameters[0]) if len(parameters) == 1 else parameters.hex(" ")
+      self.say(("TR4W:  " + name + " " + values).rstrip())
+
+   def text(self, text):
+      self.say("TR4W:  text " + repr(text))
+
+   def answer(self, data):
+      if len(data) > 16:
+         self.say("keyer: %d bytes of memory" % len(data))
+         return
+      for value in data:
+         if value < 0x80:
+            if self.busy:
+               self.echoed += chr(value)
+            else:
+               self.say("keyer: %d (%02x)" % (value, value))
+            continue
+         if self.echoed:
+            self.say("keyer: sent " + repr(self.echoed))
+            self.echoed = ""
+         if value >= 0xC0:
+            self.busy = bool(value & 4)
+            self.say("keyer: " + ("busy" if value & 4 else "idle") + " (%02x)" % value)
+         else:
+            self.say("keyer: pot at step %d (%02x)" % (value & 0x3F, value))
+
+
+def drive(peer, read, write, record_path=None, teller=None):
    """Until the other end closes. READ(seconds) answers None when nothing came in
    that time, and b"" when the link is closed."""
    while True:
@@ -252,10 +305,15 @@ def drive(peer, read, write, record_path=None):
          with record_path.open("a", encoding="utf-8") as stream:
             stream.write(json.dumps({"rx": (data or b"").hex(), "tx": reply.hex()}) + "\n")
       if reply:
+         if teller is not None:
+            teller.answer(reply)
          write(reply)
 
 
-def serve_client(client, record_path=None, peer=None):
+def serve_client(client, record_path=None, peer=None, teller=None):
+   peer = peer or WK3Peer()
+   peer.teller = teller
+
    def read(seconds):
       client.settimeout(seconds)
       try:
@@ -267,14 +325,14 @@ def serve_client(client, record_path=None, peer=None):
 
    with client:
       try:
-         drive(peer or WK3Peer(), read, client.sendall, record_path)
+         drive(peer, read, client.sendall, record_path, teller)
       except ProtocolError as error:
          print(str(error), file=sys.stderr, flush=True)
       except ConnectionError:
          print("TR4W went away", file=sys.stderr, flush=True)
 
 
-def serve(port, record_path=None, sidetone_hz=500):
+def serve(port, record_path=None, sidetone_hz=500, verbose=False):
    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as server:
       server.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
       server.bind(("127.0.0.1", port))
@@ -286,7 +344,12 @@ def serve(port, record_path=None, sidetone_hz=500):
             client, _ = server.accept()
          except TimeoutError:
             continue
-         serve_client(client, record_path, WK3Peer(sidetone_hz=sidetone_hz))
+         teller = Teller() if verbose else None
+         if teller is not None:
+            teller.say("TR4W connected")
+         serve_client(client, record_path, WK3Peer(sidetone_hz=sidetone_hz), teller)
+         if teller is not None:
+            teller.say("TR4W disconnected")
 
 
 def main():
@@ -294,9 +357,10 @@ def main():
    parser.add_argument("--port", type=int, default=8088)
    parser.add_argument("--record", type=Path)
    parser.add_argument("--sidetone", type=int, default=500, metavar="HZ", help="the keyer's own setting (default 500)")
+   parser.add_argument("-v", "--verbose", action="store_true", help="show what TR4W sends and what is answered")
    args = parser.parse_args()
    try:
-      serve(args.port, args.record, args.sidetone)
+      serve(args.port, args.record, args.sidetone, args.verbose)
    except KeyboardInterrupt:
       pass
 
