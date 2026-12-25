@@ -32,6 +32,11 @@ const
      and `--wrl-api=<url>`. *)
    SWITCH_WRL_API = '--wrl-api';
 
+   (* A TESTER'S OVERRIDE OF THE WINKEYER'S PORT: `--winkeyer-test-port <number>`
+     connects the WinKeyer to a test program on this computer (NY4I, 2026-12-25;
+     uWinKeyerTestPort). The command line ONLY, as --wrl-api is. *)
+   SWITCH_WINKEYER_TEST_PORT = '--winkeyer-test-port';
+
 (* ParamStr(1)..ParamStr(ParamCount). *)
 function CommandLineStartupArgs: TStartupArgs;
 
@@ -40,10 +45,15 @@ function CommandLineStartupArgs: TStartupArgs;
 function WrlApiOverrideOf(const aArgs: array of string;
                           out aValue: string): boolean;
 
+(* The same for --winkeyer-test-port. The value is as typed: uWinKeyerTestPort
+  refuses one that is no port number. *)
+function WinKeyerTestPortOf(const aArgs: array of string;
+                            out aValue: string): boolean;
+
 function ArgumentsRequestUnattended(const aArgs: array of string): boolean;
 
-(* The arguments without --unattended, --settings, --lang and --wrl-api (and the
-  values the last three take).  The headless jobs are read BY POSITION -- the contest file,
+(* The arguments without --unattended, --settings, --lang, --wrl-api and
+  --winkeyer-test-port (and the values the last four take).  The headless jobs are read BY POSITION -- the contest file,
   then /EXPORT -- so a switch that may be written anywhere must not move them. *)
 function PositionalArguments(const aArgs: array of string): TStartupArgs;
 
@@ -92,8 +102,10 @@ begin
       end;
 end;
 
-function WrlApiOverrideOf(const aArgs: array of string;
-                          out aValue: string): boolean;
+(* `<switch> <value>` or `<switch>=<value>`; the first one wins. *)
+function SwitchValueOf(const aArgs: array of string;
+                       const aSwitch: string;
+                       out aValue: string): boolean;
 var
    i: integer;
    arg: string;
@@ -103,14 +115,13 @@ begin
    for i := Low(aArgs) to High(aArgs) do
       begin
       arg := aArgs[i];
-      if UnicodeSameText(Copy(arg, 1, Length(SWITCH_WRL_API) + 1),
-                         SWITCH_WRL_API + '=') then
+      if UnicodeSameText(Copy(arg, 1, Length(aSwitch) + 1), aSwitch + '=') then
          begin
-         aValue := Copy(arg, Length(SWITCH_WRL_API) + 2, MaxInt);
+         aValue := Copy(arg, Length(aSwitch) + 2, MaxInt);
          Result := True;
          Exit;
          end;
-      if UnicodeSameText(arg, SWITCH_WRL_API) then
+      if UnicodeSameText(arg, aSwitch) then
          begin
          Result := True;
          if i < High(aArgs) then
@@ -120,6 +131,18 @@ begin
          Exit;
          end;
       end;
+end;
+
+function WrlApiOverrideOf(const aArgs: array of string;
+                          out aValue: string): boolean;
+begin
+   Result := SwitchValueOf(aArgs, SWITCH_WRL_API, aValue);
+end;
+
+function WinKeyerTestPortOf(const aArgs: array of string;
+                            out aValue: string): boolean;
+begin
+   Result := SwitchValueOf(aArgs, SWITCH_WINKEYER_TEST_PORT, aValue);
 end;
 
 function ArgumentsRequestUnattended(const aArgs: array of string): boolean;
@@ -151,7 +174,8 @@ begin
       Inc(i);
 
       if UnicodeSameText(arg, '--settings') or UnicodeSameText(arg, '--lang')
-         or UnicodeSameText(arg, '-l') or UnicodeSameText(arg, SWITCH_WRL_API) then
+         or UnicodeSameText(arg, '-l') or UnicodeSameText(arg, SWITCH_WRL_API)
+         or UnicodeSameText(arg, SWITCH_WINKEYER_TEST_PORT) then
          begin
          Inc(i);        // the value after it
          Continue;
@@ -160,7 +184,8 @@ begin
       if UnicodeSameText(arg, SWITCH_UNATTENDED)
          or (Pos('--settings=', LowerCase(arg)) = 1)
          or (Pos('--lang=', LowerCase(arg)) = 1)
-         or (Pos(SWITCH_WRL_API + '=', LowerCase(arg)) = 1) then
+         or (Pos(SWITCH_WRL_API + '=', LowerCase(arg)) = 1)
+         or (Pos(SWITCH_WINKEYER_TEST_PORT + '=', LowerCase(arg)) = 1) then
          begin
          Continue;
          end;

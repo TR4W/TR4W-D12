@@ -66,8 +66,11 @@ class PrefsRun(Job):
       expect(not changed, when + " tr4w.json changed: " + repr(changed))
 
    # -- the program ---------------------------------------------------------
+   def launch_app(self, contest):
+      return launch(self.root, self.run_name, contest)
+
    def start(self, contest):
-      self.app = self.journal.perform("launch", lambda: launch(self.root, self.run_name, contest))
+      self.app = self.journal.perform("launch", lambda: self.launch_app(contest))
       OWNED["pid"] = self.app.process   # bench_specialcalls' clicks and keys go to this program only
       (self.run / "bench-workflow.json").write_text(json.dumps({"pid": self.app.process}), encoding="utf-8")
 

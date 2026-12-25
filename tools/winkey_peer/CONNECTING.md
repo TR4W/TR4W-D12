@@ -1,35 +1,43 @@
 # Connect TR4W to the WinKey test peer
 
 TR4W's WinKey driver opens a **serial port at 1200 baud, 8 data bits, no
-parity, one stop bit** (`uWinKey.wkOpenPort`). It has no WinKey TCP setting.
-The peer offers a serial endpoint directly, or raw binary TCP for an external
-serial bridge. The peer never keys a transmitter.
+parity, one stop bit** (`uWinKey.wkOpenPort`), or, when started with
+`--winkeyer-test-port`, a TCP connection to a peer on the same computer.
+The peer offers a serial endpoint directly, or raw binary TCP. The peer never keys a transmitter.
 
 ## Windows, including the GUI test VM
 
-1. Provide a virtual COM pair on the test machine. For example, if COM30 and
-   COM31 are free, make them the two ends of one pair. Installing or choosing
-   a virtual-port driver is a separate machine setup step; this repository does
-   not provide one. Do not use a COM number already assigned to hardware.
-2. Install `pyserial` in the Python environment that runs the peer:
-   `python -m pip install pyserial`.
-3. From the TR4W repository root, start the peer on **one** end:
+TR4W connects its WinKeyer to the peer over TCP when it is started with
+`--winkeyer-test-port <number>`. No virtual COM driver and no `pyserial` are
+needed. The switch is for the command line only; it is never saved, and it
+always means this computer (`127.0.0.1`).
+
+1. From the TR4W repository root, start the peer:
 
    ```powershell
-   python tools/winkey_peer/serial_peer.py --serial COM31
+   python tools/winkey_peer/wk3_peer.py --record wk.jsonl
    ```
 
-4. In an isolated TR4W profile, add a `WINKEYER` CW keying device on the
-   **other** end, COM30. Select a specific sidetone frequency, such as 800 Hz;
-   do not leave it at "Keyer's own setting." Select that device as the active
-   profile's CW output, then activate the profile.
-5. Verify that TR4W reports `WK3 v31` and that `tr4w.log` records a successful
-   WinKey open (`Created WK thread`). If it reports a failed echo or an
-   unsupported command, keep the peer's stderr and TR4W's log as evidence.
+2. Prepare a disposable settings file with a `WINKEYER` keyer. Give it a port
+   that does **not** exist on the machine, such as COM250: TR4W still needs a
+   port name and shows it, but does not open it. Select a specific sidetone
+   frequency, such as 800 Hz, and make the keyer the active profile's CW output.
+3. Start TR4W:
 
-The example COM numbers are illustrative. The GUI test VM has not been checked
-for a virtual COM driver or a free pair. Do not run this beside a GUI suite that
-is already using the VM.
+   ```powershell
+   tr4w_fpc.exe --settings C:\test\tr4w.json --winkeyer-test-port 8088
+   ```
+
+4. Verify that TR4W reports `WK3 v31` and that `tr4w.log` has
+   `[WinKey] --winkeyer-test-port in force` and `Created WK thread`.
+
+A value that is not a port number is refused, and the real port is not opened
+instead. Stopping the peer looks to TR4W like an unplugged adapter: the CW box
+goes gray, and TR4W connects again by itself when the peer is back. The switch
+works on Linux and macOS too, but the PTY below also tests TR4W's serial code.
+
+A virtual COM pair still works (`serial_peer.py --serial`, with `pyserial`), for
+a machine that has the driver. Never use a COM number that belongs to hardware.
 
 ## Linux or macOS
 
@@ -50,11 +58,11 @@ even when it is absent from that list (`SelectStoredPort`). Prepare the test
 configuration before starting TR4W; do not edit an operator's live settings.
 This PTY route has not yet been run against TR4W on either platform.
 
-## Raw TCP option
+## Raw TCP through a serial bridge
 
 `python tools/winkey_peer/wk3_peer.py` listens on `127.0.0.1:8088`. An external
 binary serial-to-TCP bridge can connect a virtual port to that socket. TR4W
-still uses the virtual serial port. The bridge must forward bytes unchanged;
+then uses the virtual serial port. The bridge must forward bytes unchanged;
 Telnet option negotiation would corrupt WinKey commands, which include zero
 bytes.
 
@@ -74,26 +82,17 @@ documented PTY and TCP address forms, but has not yet been run with TR4W.
 `wait-slave` is documented as tested on Linux, not macOS; use the direct PTY
 mode above on macOS until its bridge behavior is checked there.
 
-Windows still needs a virtual COM pair, with the peer on one end and TR4W on
-the other. `serial_peer.py --serial` is the smallest Windows route; it avoids
-adding a separate TCP bridge process. No bridge or virtual-port driver is
-bundled here.
+No bridge or virtual-port driver is bundled here.
 
-## If the GUI VM cannot provide a virtual COM pair
+## How the test port works in TR4W
 
-A test-only TCP transport can be added at `uWinKey`'s port boundary. Keep the
-existing serial implementation as the production path and select the TCP path
-only through an explicit test setting in a disposable configuration. The
-small interface needs the operations `uWinKey` actually uses: open, close,
-byte reads/writes, read timeout, name, open/present state and diagnostics.
-Do not make `tcp://...` look like a serial port in the global port enumerator:
-that would change radio, rotator and other serial-device behavior too.
-
-`TSerialPort` cannot simply be subclassed for this: its open, close and byte
-read/write methods are not virtual. A narrow adapter in `uWinKey` is required.
-Such a route would test TR4W's WinKey handshake, parser, configuration and
-session recovery against the peer, but it would bypass the OS serial driver,
-COM enumeration and USB removal. Keep physical tests for those layers.
+`uWinKeyerTestPort.TWinKeyerTestPort` descends from `TSerialPort` and replaces
+its open, close, reads and writes with a TCP connection. `uWinKey.wkOpenPort`
+asks `NewWinKeyerPort` for one or the other; everything after that is the code
+a real keyer goes through: handshake, parser, configuration, the lost port and
+the reconnect. Radios, rotators, the CPU keyer and the list of ports never see
+it. It bypasses the operating system's serial driver, COM enumeration and USB
+removal: those still need the hardware.
 
 ## Test scope
 

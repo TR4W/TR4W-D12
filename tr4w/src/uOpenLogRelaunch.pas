@@ -296,6 +296,7 @@ begin
       if UnicodeSameText(arg, '--settings') or
          UnicodeSameText(arg, '--lang')     or
          UnicodeSameText(arg, '--wrl-api')  or
+         UnicodeSameText(arg, '--winkeyer-test-port') or
          UnicodeSameText(arg, '-l')         then
          begin
          if i < High(aParentArgs) then
@@ -308,7 +309,8 @@ begin
          end;
 
       if IsJoinedSwitch(arg, '--settings') or IsJoinedSwitch(arg, '--lang') or
-         IsJoinedSwitch(arg, '--wrl-api') then
+         IsJoinedSwitch(arg, '--wrl-api') or
+         IsJoinedSwitch(arg, '--winkeyer-test-port') then
          begin
          AppendArg(Result, arg);
          end;

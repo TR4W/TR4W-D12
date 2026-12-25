@@ -152,6 +152,7 @@ uses
    uTestBytePattern     in 'uTestBytePattern.pas',
    uTestCRC16           in 'uTestCRC16.pas',
    uTestWinKeyWire      in 'uTestWinKeyWire.pas',
+   uTestWinKeyerTestPort in 'uTestWinKeyerTestPort.pas',
    uK4SpectrumThread    in '..\..\src\radioFactory\uK4SpectrumThread.pas',
    uTestK4Spectrum      in 'uTestK4Spectrum.pas',
    uTestSpectrumMapping in 'uTestSpectrumMapping.pas',
@@ -1644,6 +1645,7 @@ begin
    RegisterSuite(TCRC32Tests.Create('CRC32'));
    RegisterSuite(TCRC16Tests.Create('CRC16'));
    RegisterSuite(TWinKeyWireTests.Create('WinKeyWire'));
+   RegisterSuite(TWinKeyerTestPortTests.Create('WinKeyerTestPort'));
    RegisterSuite(TLogSCPTests.Create('LogSCP'));
    RegisterSuite(TLiveDataSwapTests.Create('LiveDataSwap'));
    RegisterSuite(TLogPackTests.Create('LogPack'));

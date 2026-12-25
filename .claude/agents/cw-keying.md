@@ -561,6 +561,15 @@ for the inactive radio by the active one. NY4I: "make that work as it logically 
   worked from two scripts and through `TSerialPort` (`bench_winkeyer`). Do not call it
   fixed. In the failed runs the pot's readings were jittery.
 
+## A WinKeyer that is a test program (2026-12-25)
+
+`--winkeyer-test-port <number>` connects the WinKeyer, and nothing else, to `tools/winkey_peer` on this
+computer: `uWinKeyerTestPort.TWinKeyerTestPort`, a `TSerialPort` descendant made by `NewWinKeyerPort`, the one
+place `uWinKey` gets its port object. The command line ONLY, never a setting. A bad number opens NOTHING: it
+must not fall back to the real port. When the peer closes, the port stays open and reads nothing and
+`IsPresent` is False, exactly as an unplugged adapter, so `wkPortLost` and `wkKeepConnected` run unchanged.
+It proves nothing about the serial driver or a USB adapter. A relaunch (Open Log) carries the switch.
+
 ## What raised PTT is what drops it (issue 547, 2026-12-23)
 
 `PTTOff` chose how to drop PTT from the settings, the mode and the active radio of

@@ -72,6 +72,10 @@ def run(root, run_name, phase):
       # Creates its own logs (bench_park_owner.py; issue 512).
       from bench_park_owner import run as run_park_owner
       return run_park_owner(root, run_name, output, journal, phase)
+   if phase == "bench-keyer-peer":
+      # With the WinKeyer emulator on 127.0.0.1 (bench_keyer_peer.py; issue 565).
+      from bench_keyer_peer import run as run_keyer_peer
+      return run_keyer_peer(root, run_name, output, journal, phase)
    if phase in ("bench-keyer-editor", "bench-keyer-sidetone", "bench-keyer-absent"):
       # Preferences and the setup wizard, both canceled (bench_keyer_editor.py; issue 550).
       from bench_keyer_editor import run as run_keyer_editor

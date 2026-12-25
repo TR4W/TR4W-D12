@@ -423,6 +423,8 @@ uses
    SyncObjs,       // TCriticalSection
    utils_text,     // ValChecked
    uPortAddress,   // SerialDeviceName -- the one port-name rule
+   uStartupArgs,   // CommandLineStartupArgs
+   uWinKeyerTestPort,   // NewWinKeyerPort -- the serial port, or a test program
    uSettingsModel, // Settings.Cq.AutoDelay
    uAppStrings,    // SWinKeyerNotResponding
    uAppTimers,   (* StartAppTimer / StopAppTimer -- LCL TTimers, not SetTimer *)
@@ -2081,7 +2083,18 @@ begin
      (* One rule, one place -- uPortAddress.  This used to build the name with
        TF.Format into wkREADBuffer, which is also the READ buffer, so the
        device name and the first reply shared one array. *)
-     WinKeyPort := TSerialPort.Create(portName);
+     WinKeyPort := NewWinKeyerPort(portName, CommandLineStartupArgs, aReason);
+     if WinKeyPort = nil then
+        begin
+        Exit;
+        end;
+     (* Never invisible; once, not on every retry. *)
+     if (WinKeyPort is TWinKeyerTestPort) and (not wkRetrying) then
+        begin
+        logger.Warn('[WinKey] %s in force: the WinKeyer is a test program on port %d of this ' +
+                    'computer, NOT the keyer on %s',
+                    [SWITCH_WINKEYER_TEST_PORT, Integer(TWinKeyerTestPort(WinKeyPort).TcpPort), portName]);
+        end;
      end;
 
   try

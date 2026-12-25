@@ -135,6 +135,8 @@ CASES = {
    "keyer-sidetone": "bench-keyer-sidetone",
    # Issue 565: a WinKeyer whose port is not there.
    "keyer-absent": "bench-keyer-absent",
+   # A WinKeyer that is tools/winkey_peer: opened, lost and back (bench_keyer_peer.py).
+   "keyer-peer": "bench-keyer-peer",
    # Issue 557: the default exchange of the QSO parties (bench_party_exchange.py).
    "party-exchange": "bench-party-exchange",
    # Issue 562: ADIF in and out through the File menu (bench_adif_dx.py).

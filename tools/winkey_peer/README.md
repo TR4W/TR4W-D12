@@ -26,9 +26,8 @@ reply; TCP read boundaries are not protocol boundaries.
 
 TR4W opens a serial port. `serial_peer.py --pty` creates a PTY on Linux or
 macOS; the port picker will not list it, so a disposable test configuration
-must hold its path. On Windows, a virtual COM pair is required; the peer runs
-on one half and TR4W opens the other. The raw TCP mode needs an external
-binary serial bridge. Connection details and limits are in CONNECTING.md.
+must hold its path. On Windows, start TR4W with `--winkeyer-test-port 8088` and
+it connects to `wk3_peer.py` over TCP, with no COM port involved. Connection details and limits are in CONNECTING.md.
 
 Explicitly select a sidetone in TR4W when testing with this peer: TR4W requests
 an EEPROM dump from WK3 when it must read the keyer's own sidetone, and no

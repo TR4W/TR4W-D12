@@ -131,6 +131,13 @@ begin
                Joined(BuildRelaunchArguments(
                   ['--settings=x.json', 'old.cfg', '--lang=de'], 'new.db', 7)),
                'the joined forms carry as they are');
+   CheckEquals('new.db|--winkeyer-test-port|8088|--wait-for-instance=7',
+               Joined(BuildRelaunchArguments(
+                  ['old.db', '--winkeyer-test-port', '8088'], 'new.db', 7)),
+               'a test stays a test: another log must not open the real keyer');
+   CheckEquals('new.db|--winkeyer-test-port=8088|--wait-for-instance=7',
+               Joined(BuildRelaunchArguments(['--winkeyer-test-port=8088'], 'new.db', 7)),
+               'joined too');
    CheckEquals('new.db|-l|fr|--wait-for-instance=7',
                Joined(BuildRelaunchArguments(['-l', 'fr'], 'new.db', 7)),
                '-l is --lang');

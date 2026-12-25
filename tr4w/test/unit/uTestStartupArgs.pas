@@ -26,6 +26,7 @@ type
       procedure TestAnOrdinaryStartIsNeither;
       procedure TestAFullPathIsAContestFile;
       procedure TestWrlApiSwitch;
+      procedure TestWinKeyerTestPortSwitch;
    public
       procedure RunAllTests; override;
    end;
@@ -182,9 +183,30 @@ begin
                'the contest file after the override');
 end;
 
+procedure TStartupArgsTests.TestWinKeyerTestPortSwitch;
+var
+   value: string;
+begin
+   BeginTest('TestWinKeyerTestPortSwitch');
+   CheckTrue(WinKeyerTestPortOf(['a.db', '--winkeyer-test-port', '8088'], value), 'separate value');
+   CheckEquals('8088', value, 'separate value text');
+   CheckTrue(WinKeyerTestPortOf(['--winkeyer-test-port=8089'], value), 'joined');
+   CheckEquals('8089', value, 'joined value text');
+   CheckTrue(WinKeyerTestPortOf(['--winkeyer-test-port'], value), 'no value is still given');
+   CheckEquals('', value, 'no value is empty');
+   CheckFalse(WinKeyerTestPortOf(['a.db', '--wrl-api', 'http://x'], value), 'absent');
+   CheckEquals('/EXPORT',
+               PositionalArgumentOf(['--winkeyer-test-port', '8088', 'a.db', '/EXPORT'], 2),
+               'the number is not taken for a contest file');
+   CheckEquals('/EXPORT',
+               PositionalArgumentOf(['a.db', '--winkeyer-test-port=8088', '/EXPORT'], 2),
+               'the joined spelling moves no position');
+end;
+
 procedure TStartupArgsTests.RunAllTests;
 begin
    TestWrlApiSwitch;
+   TestWinKeyerTestPortSwitch;
    TestTheLineThatWaitedAllNight;
    TestEveryHeadlessJobIsAJob;
    TestAJobAtTheWrongPositionIsNotOne;

@@ -130,8 +130,10 @@ type
       AParity: Byte;
       ARts: Boolean = False;
       ADtr: Boolean = False
-    );
-    procedure Close;
+    ); virtual;
+    (* VIRTUAL, like the open, the byte reads and writes, DriverState and
+      IsPresent, for uWinKeyerTestPort alone: a WinKeyer that is a test program. *)
+    procedure Close; virtual;
 
     {$IFDEF WINDOWS}
     (* The Windows open itself. PUBLIC ONLY SO A UNIT TEST CAN REACH IT
@@ -175,19 +177,19 @@ type
       byte stream: text goes through WriteString (encoded to ASCII bytes here),
       binary goes through WriteBytes/ReadBytes. Never write a UTF-16 string's
       code units as if they were wire bytes. *)
-    procedure WriteBytes(const Data: TBytes);
-    function ReadBytes(MaxLen: Integer): TBytes;
+    procedure WriteBytes(const Data: TBytes); virtual;
+    function ReadBytes(MaxLen: Integer): TBytes; virtual;
     (* WHAT THE DRIVER SAYS OF THE LINK, for the log when a device stops
       answering: bytes not sent yet, bytes not read, line errors, what holds the
       transmitter, and the lines. ClearCommError is called here because nothing in
       tr4wserial or the RTL answers the first four. '' off Windows. *)
-    function DriverState: string;
+    function DriverState: string; virtual;
     (* IS THE DEVICE STILL THERE? False once a USB adapter is unplugged, and for a
       port that is not open. Sends nothing. On Windows a read of a missing adapter
       looks like a quiet line, and ClearCommError fails (error 5 on NY4I's
       WinKeyer, 2026-12-24). On Linux and macOS the device node goes, or the
       driver answers that the device is gone. *)
-    function IsPresent: Boolean;
+    function IsPresent: Boolean; virtual;
 
     property PortName: string read FPortName;
     property IsOpen: Boolean read GetIsOpen;
