@@ -7,17 +7,7 @@ unit uTestMessageBoxes;
   expects one listens (OnTestBox). A box nobody listens for is a failed check of
   the test that is running, with the box's words, and the run goes on.
 
-  WHY NOT InterfaceBase.PromptDialogFunction, the hook that is made for this: it
-  is only what the LCL's own TWidgetSet.PromptUser asks. gtk2 and Cocoa override
-  PromptUser with a box of their own and never look at it, and Win32 looks at it
-  only where the newer task dialog is not to be had. So on Linux a test that had
-  replaced it waited for ever.
-
-  EVERY BOX GOES THROUGH THREE VIRTUAL METHODS OF THE WIDGET SET: ShowMessage,
-  MessageDlg and Application.MessageBox through PromptUser, the ...Pos forms
-  through PromptUserAtXY, QuestionDlg through AskUser. The class below overrides
-  them and nothing else, and KeepBoxesFromOpening makes the one widget set the
-  program has an instance of it.
+  uWidgetSetBoxes catches the box, for the tests as for --unattended.
 
   A window shown with ShowModal waits as well. That raises, which RunSuite turns
   into a failure with the test's name. *)
@@ -52,37 +42,9 @@ implementation
 
 uses
    SysUtils, Forms, Dialogs, Controls, LCLType,   (* MB_OKCANCEL *)
-   InterfaceBase,
-   {$IFDEF WINDOWS}
-   Win32Int;
-   {$ENDIF}
-   {$IFDEF DARWIN}
-   CocoaInt;
-   {$ENDIF}
-   {$IFDEF LINUX}
-   Gtk2Int;
-   {$ENDIF}
+   uWidgetSetBoxes;
 
 type
-   TPlatformWidgetSet = {$IFDEF WINDOWS}TWin32WidgetSet{$ENDIF}
-                        {$IFDEF DARWIN}TCocoaWidgetSet{$ENDIF}
-                        {$IFDEF LINUX}TGtk2WidgetSet{$ENDIF};
-
-   (* No field of its own: an instance of the platform's class becomes one. *)
-   TBoxlessWidgetSet = class(TPlatformWidgetSet)
-   public
-      function PromptUser(const DialogCaption, DialogMessage: AnsiString;
-                          DialogType: longint; Buttons: PLongint;
-                          ButtonCount, DefaultIndex, EscapeResult: longint): longint; override;
-      function PromptUserAtXY(const DialogCaption, DialogMessage: AnsiString;
-                              DialogType: longint; Buttons: PLongint;
-                              ButtonCount, DefaultIndex, EscapeResult: longint;
-                              X, Y: longint): longint; override;
-      function AskUser(const DialogCaption, DialogMessage: AnsiString;
-                       DialogType: longint; Buttons: TDialogButtons;
-                       HelpCtx: longint): longint; override;
-   end;
-
    TModalGuard = class
       procedure ModalBeginning(Sender: TObject);
    end;
@@ -90,44 +52,16 @@ type
 var
    GModalGuard: TModalGuard = nil;
 
-procedure Heard(const aMessage: AnsiString);
-var
-   said: string;
+procedure Heard(const aMessage: string);
 begin
-   said := UTF8Decode(aMessage);
    if Assigned(OnTestBox) then
       begin
-      OnTestBox(said);
+      OnTestBox(aMessage);
       end
    else
       begin
-      FailRunningTest('a message box nobody expects: ' + said);
+      FailRunningTest('a message box nobody expects: ' + aMessage);
       end;
-end;
-
-function TBoxlessWidgetSet.PromptUser(const DialogCaption, DialogMessage: AnsiString;
-                                      DialogType: longint; Buttons: PLongint;
-                                      ButtonCount, DefaultIndex, EscapeResult: longint): longint;
-begin
-   Heard(DialogMessage);
-   Result := EscapeResult;
-end;
-
-function TBoxlessWidgetSet.PromptUserAtXY(const DialogCaption, DialogMessage: AnsiString;
-                                          DialogType: longint; Buttons: PLongint;
-                                          ButtonCount, DefaultIndex, EscapeResult: longint;
-                                          X, Y: longint): longint;
-begin
-   Heard(DialogMessage);
-   Result := EscapeResult;
-end;
-
-function TBoxlessWidgetSet.AskUser(const DialogCaption, DialogMessage: AnsiString;
-                                   DialogType: longint; Buttons: TDialogButtons;
-                                   HelpCtx: longint): longint;
-begin
-   Heard(DialogMessage);
-   Result := mrCancel;
 end;
 
 procedure TModalGuard.ModalBeginning(Sender: TObject);
@@ -144,15 +78,7 @@ begin
       begin
       Exit;
       end;
-   if (WidgetSet.ClassType <> TPlatformWidgetSet) or
-      (TBoxlessWidgetSet.InstanceSize <> TPlatformWidgetSet.InstanceSize) then
-      begin
-      raise Exception.Create('the widget set is not the one the tests know: '
-                             + string(WidgetSet.ClassName));
-      end;
-   (* An object's first field is its class. *)
-   PPointer(WidgetSet)^ := Pointer(TBoxlessWidgetSet);
-
+   CatchMessageBoxes(Heard);
    GModalGuard := TModalGuard.Create;
    Application.AddOnModalBeginHandler(GModalGuard.ModalBeginning);
 end;

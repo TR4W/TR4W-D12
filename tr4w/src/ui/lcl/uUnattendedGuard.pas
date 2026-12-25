@@ -3,13 +3,18 @@ unit uUnattendedGuard;
 (* THE BACKSTOP FOR --unattended (see uStartupArgs): no window that waits for an
   answer may open when nobody is there to answer it.
 
-  ONE HOOK, NOT A TEST AT EACH DIALOG.  Application.ModalStarted is what the LCL
-  calls for a modal form, a message box, a Windows task dialog and a file
-  dialog, so a dialog added next year is covered without anybody remembering to.
+  TWO HOOKS, NOT A TEST AT EACH DIALOG, so a dialog added next year is covered
+  without anybody remembering to:
 
-  It cannot say WHICH question was asked -- the event carries no text -- so it
-  writes the call stack.  Those are ADDRESSES in tr4w-early.log; the build's
-  .dbg file resolves them to the routine that asked, as for a crash report. *)
+     a message box    uWidgetSetBoxes, on every platform. Its words go to the log.
+     a modal form     Application.ModalStarted, which the LCL also calls for a file
+                      dialog. It carries no text.
+
+  Until 2026-12-25 the second was the only one, and on Linux it never hears of a
+  message box: the run waited for ever (issue 543).
+
+  WHO ASKED is the call stack, written to tr4w-early.log as ADDRESSES; the build's
+  .dbg file resolves them to the routine, as for a crash report. *)
 
 {$IFDEF FPC}{$MODE Delphi}{$MODESWITCH UnicodeStrings}{$ENDIF}
 
@@ -27,6 +32,7 @@ implementation
 uses
    Classes, SysUtils, Forms,
    uCrashLog,
+   uWidgetSetBoxes,
    VC;
 
 type
@@ -37,21 +43,30 @@ type
 var
    guard: TUnattendedGuard;
 
-procedure TUnattendedGuard.ModalBeginning(Sender: TObject);
+procedure EndTheRun(const aWhat: string);
 const
    MAX_FRAMES = 24;
 var
    frames: array[0..MAX_FRAMES - 1] of CodePointer;
    count, i: integer;
 begin
-   EarlyTrace('[Unattended] a window that waits for an answer was about to '
-              + 'open; ending the run. Called from:');
+   EarlyTrace('[Unattended] ' + aWhat + '; ending the run. Called from:');
    count := CaptureBacktrace(1, MAX_FRAMES, @frames[0]);
    for i := 0 to count - 1 do
       begin
       EarlyTrace('[Unattended]   ' + string(BackTraceStrFunc(frames[i])));
       end;
    Halt(EXITCODE_UNATTENDED);
+end;
+
+procedure BoxCaught(const aMessage: string);
+begin
+   EndTheRun('a message box was about to open: "' + aMessage + '"');
+end;
+
+procedure TUnattendedGuard.ModalBeginning(Sender: TObject);
+begin
+   EndTheRun('a window that waits for an answer was about to open');
 end;
 
 function UnattendedGuardInstalled: boolean;
@@ -67,6 +82,7 @@ begin
       end;
    guard := TUnattendedGuard.Create;
    Application.AddOnModalBeginHandler(guard.ModalBeginning);
+   CatchMessageBoxes(BoxCaught);
 end;
 
 finalization

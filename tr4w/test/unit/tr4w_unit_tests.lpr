@@ -274,6 +274,7 @@ uses
    uTestSpotText        in 'uTestSpotText.pas',
    uTestCrashLogGone    in 'uTestCrashLogGone.pas',
    uTestFrameworkIsolation in 'uTestFrameworkIsolation.pas',
+   uWidgetSetBoxes in '..\..\src\ui\lcl\uWidgetSetBoxes.pas',
    uTestMessageBoxes in 'uTestMessageBoxes.pas',
    uTestRoverDupeKey    in 'uTestRoverDupeKey.pas',
    uTestNYQPRover       in 'uTestNYQPRover.pas',

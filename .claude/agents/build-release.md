@@ -428,7 +428,9 @@ working directory, `--settings`, `--unattended`, a time limit that ends the proc
 124) and prints the exit code. A new test runner that launches the app passes
 `--unattended` and a time limit itself, with `MSYS_NO_PATHCONV=1` from bash. Exit 5 means
 the run could not finish by itself; `tr4w-early.log` in the working directory says why.
-`tr4w/test/Test-Unattended.ps1` checks this against the built program.
+`tr4w/test/Test-Unattended.ps1` checks this against the built program. **A message box is
+caught at the widget set (`uWidgetSetBoxes`, shared with the unit tests), because on gtk2 it
+never raises `Application.ModalStarted`** (issue 543): a Linux run waited at one for ever.
 
 ## Non-negotiable git rules
 
