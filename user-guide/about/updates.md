@@ -1,8 +1,12 @@
 # Recent guide updates
 
+## December 25, 2026 — published 5.1.27
+
+Updated the [What's new page](../features.md), [4.x upgrade comparison](../features-since-4.md), homepage and guide navigation after verifying the [published 5.1.27 release](https://github.com/TR4W/TR4W-D12/releases/tag/v5.1.27) and its downloads. The 5.1.24–5.1.27 changes are now described as released. Updated the multi-op note to name protocol 9 in 5.1.27. This was an editorial release-status check; no package or station test was run.
+
 ## December 24, 2026 — What's new through the published 5.1.23 release
 
-Refreshed the [What's new page](../features.md), homepage highlights and guide navigation against `RELEASE_NOTES.md`. The latest published GitHub release checked for this edit was 5.1.23; 5.1.24–5.1.27 entries in the notes are marked as work on `main`, not as downloadable releases. This editorial update did not test application behavior or release packages.
+Refreshed the [What's new page](../features.md), homepage highlights and guide navigation against `RELEASE_NOTES.md`. At this check, the latest published GitHub release was 5.1.23; the newer entries were published the following day. This editorial update did not test application behavior or release packages.
 
 Expanded the [4.x upgrade page](../features-since-4.md) and highlights for POTA N-fers, rover locations, reusable station equipment, the rotator window, K4 spectrum and Tailcat. Direct Flex and Kenwood LAN control and county-line contacts are described as continuing capabilities from 4.x. Corrected the current Tailcat guide to require matching network protocols; the published 5.1.23 build uses protocol 9.
 

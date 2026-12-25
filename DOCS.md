@@ -4,7 +4,7 @@ Source of truth: **main**. Editorial source: `user-guide/`. Configuration: `mkdo
 
 MkDocs builds the product landing page from [user-guide/index.md](user-guide/index.md). The **Operator guide** link opens `guide.html`, which comes from [user-guide/guide.md](user-guide/guide.md). The landing-page styles live in [landing.css](user-guide/assets/stylesheets/landing.css).
 
-The MkDocs toolchain was adopted into main on November 8, 2026. The old `docs/mkdocs-prototype` branch records that history. The detailed operating instructions began with a **5.1.0** review, tagged at `4a0707be1`; later pages record their own source scope. The command, radio and contest references name their generated source revisions. The What's new page was refreshed on December 24, 2026 against the release notes and the published 5.1.23 download. Getting-started and installation instructions retain their page-specific release checks.
+The MkDocs toolchain was adopted into main on November 8, 2026. The old `docs/mkdocs-prototype` branch records that history. The detailed operating instructions began with a **5.1.0** review, tagged at `4a0707be1`; later pages record their own source scope. The command, radio and contest references name their generated source revisions. The What's new page was checked on December 25, 2026 against the release notes and the published 5.1.27 download. Getting-started and installation instructions retain their page-specific release checks.
 
 The existing engineering `docs/` folder is intentionally not the site's input: it mixes plans, investigations, historical manuals, and current instructions. The operator guide selects and reconciles sources rather than presenting every Markdown file as current documentation.
 

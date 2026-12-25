@@ -1,8 +1,8 @@
 # What's new in TR4W 5.1
 
-The latest [published download](https://github.com/TR4W/TR4W-D12/releases/latest) checked on December 24, 2026 was **5.1.23**. These highlights cover published changes after 5.1.0. For every fix and contest rule change, read the [release notes](https://github.com/TR4W/TR4W-D12/blob/main/RELEASE_NOTES.md).
+The latest [published download](https://github.com/TR4W/TR4W-D12/releases/latest) checked on December 25, 2026 was **5.1.27**. These highlights cover published changes after 5.1.0. For every fix and contest rule change, read the [release notes](https://github.com/TR4W/TR4W-D12/blob/main/RELEASE_NOTES.md).
 
-## Published since 5.1.0, through 5.1.23
+## Published since 5.1.0, through 5.1.27
 
 ### Digital operation
 
@@ -23,9 +23,9 @@ BARTG HF RTTY, BARTG January Sprint, and Marconi Club QSO Party Day joined the c
 
 The Setup Wizard can find an old `tr4w.ini` outside the usual folder. TR4W also offers a 64-bit Raspberry Pi download, alongside Windows, Linux, and Mac builds; check the [latest release assets](https://github.com/TR4W/TR4W-D12/releases/latest) for what is available now. [Move from 4.x](start/ini-to-json.md) · [Install TR4W](start/install.md)
 
-## Recorded after the latest published download
+## Added in the 5.1.27 release
 
-The [release notes](https://github.com/TR4W/TR4W-D12/blob/main/RELEASE_NOTES.md) also describe 5.1.24–5.1.27 work on `main`. These changes were **not in the latest published download** when this page was checked on December 24. They include clearer backup failures, separate folders for logs, exports and reports, two-radio CW safety fixes, and WinKeyer recovery. [Files and folders](start/files.md) · [Release notes](https://github.com/TR4W/TR4W-D12/blob/main/RELEASE_NOTES.md)
+The published 5.1.27 download includes the main changes recorded under 5.1.24–5.1.27 in the [release notes](https://github.com/TR4W/TR4W-D12/blob/main/RELEASE_NOTES.md): clearer backup failures, separate folders for logs, exports and reports, two-radio CW safety fixes, and WinKeyer recovery. [Files and folders](start/files.md) · [Release notes](https://github.com/TR4W/TR4W-D12/blob/main/RELEASE_NOTES.md)
 
 ### POTA across multiple parks
 

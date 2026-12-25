@@ -34,7 +34,7 @@ hide:
 
 ## What's new in TR4W 5.1 { #whats-new }
 
-These highlights cover published releases through **5.1.23**, the latest download checked on December 24, 2026. [Check the latest release](https://github.com/TR4W/TR4W-D12/releases/latest) for newer packages.
+These highlights cover published releases through **5.1.27**, the latest download checked on December 25, 2026. [Check the latest release](https://github.com/TR4W/TR4W-D12/releases/latest) for newer packages.
 
 Moving from 4.x? [Why upgrade](features-since-4.md) covers reusable station profiles, the rotator window, K4 spectrum, rover locations, multi-op and the steps to bring your logs forward.
 
@@ -92,9 +92,9 @@ The Setup Wizard can find an old `tr4w.ini` in a folder you choose. Download the
 
 <div markdown>
 
-### See what is on main next
+### Activate multiple parks
 
-The release notes describe multi-park POTA activations on `main`: one N-fer contact and one ADIF record, plus a park picker and operator switching. Versions 5.1.24–5.1.27 were not published downloads at the December 24 check.
+The 5.1.27 release supports multi-park POTA activations: one N-fer contact and one ADIF record, plus a park picker and operator switching.
 
 [POTA operation](operating/pota.md) · [Release notes](https://github.com/TR4W/TR4W-D12/blob/main/RELEASE_NOTES.md)
 

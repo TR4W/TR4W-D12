@@ -1,7 +1,7 @@
 # Multi-station networking
 
 !!! warning "Upgrade the server and all stations together"
-    Use a server and stations with the same network protocol. The published 5.1.23 release uses **protocol 9**; 5.1.0 used protocol 5, so those builds cannot join one another. A compatible Python TR4WServerPy build is an alternative to the bundled TR4WServer. A different application build on the same protocol can connect and may show a version notice.
+    Use a server and stations with the same network protocol. The published 5.1.27 release uses **protocol 9**; 5.1.0 used protocol 5, so those builds cannot join one another. A compatible Python TR4WServerPy build is an alternative to the bundled TR4WServer. A different application build on the same protocol can connect and may show a version notice.
 
 The 5.1.0 protocol-5 migration introduced a server database named `SERVERLOG.tr4wsrv`. Preserve the old `SERVERLOG.TRW` and the contest databases from every station before upgrading. The server leaves the old file in place and starts with an empty database. Reconnect each station to restore the contacts it originally logged through catch-up.
 

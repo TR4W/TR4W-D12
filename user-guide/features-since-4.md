@@ -2,7 +2,7 @@
 
 TR4W 5.1 makes it easier to protect a contest log, recall a station setup, and work newer contests. It keeps the keyboard-driven workflow familiar to 4.x operators. The band map, SO2R, POTA, CW keying, WSJT-X, and Cabrillo and ADIF exports were already part of 4.x; the changes below improve those workflows. [TR4W 4.x features](https://tr4w.net/whytr4w.html)
 
-The comparison below covers the **5.1 line through the published 5.1.23 download**. Work recorded after that release is labelled separately. Check [What's new in 5.1](features.md) and the [release notes](https://github.com/TR4W/TR4W-D12/blob/main/RELEASE_NOTES.md) for the version you plan to install.
+The comparison below covers the **5.1 line through the published 5.1.27 download**. Check [What's new in 5.1](features.md) and the [release notes](https://github.com/TR4W/TR4W-D12/blob/main/RELEASE_NOTES.md) for the version you plan to install.
 
 ## What you gain in 5.1
 
@@ -18,7 +18,7 @@ The comparison below covers the **5.1 line through the published 5.1.23 download
 
 ## Parks and multiple locations
 
-POTA was already in 4.x. In the work recorded for 5.1.24–5.1.27, an activator can select several parks for an N-fer, log one contact and export one ADIF record listing those parks. A hunter can keep a log with no activating park; worked stations at several parks also stay in one contact. The park picker searches by name or reference, and operator switching helps when passing the mic. If the on-air callsign changes, use a separate log and export. These changes were **not in the latest published 5.1.23 download** when checked on December 24, 2026. [POTA operation](operating/pota.md) · [Latest release](https://github.com/TR4W/TR4W-D12/releases/latest)
+POTA was already in 4.x. In 5.1.27, an activator can select several parks for an N-fer, log one contact and export one ADIF record listing those parks. A hunter can keep a log with no activating park; worked stations at several parks also stay in one contact. The park picker searches by name or reference, and operator switching helps when passing the mic. If the on-air callsign changes, use a separate log and export. [POTA operation](operating/pota.md) · [Latest release](https://github.com/TR4W/TR4W-D12/releases/latest)
 
 ## Contests added since 4.x
 
