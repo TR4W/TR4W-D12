@@ -724,6 +724,15 @@ caption can trail while sending on the inactive radio.
 (OTRSP switching and stereo); only the parallel transport went. Band-decoder
 output lapses until OTRSP AUX is wired.
 
+## The YCCC box, run for the first time on 64-bit (NY4I's box, 2026-12-25)
+
+- **No 64-bit build before this found a box**: `YCCCFindDevice` gave Windows the 32-bit structure sizes. A
+  compile-time check holds them now, and a search that fails is an Error in the log.
+- NY4I confirmed RX2, and the box answered stereo and RX2 (`OTRSP=RX2`, `OTRSP=STEREO`). CW by the box from TR4W is NOT run yet.
+- The box answers each command with the same two bytes (`30 xx`, `11 xx`, `12 xx`), a character with `13 00`,
+  then `1D <char>` as it starts, `17 01` at its end and `17 02` when idle; an abort with `15 01`, `17 02`.
+  `0A`..`0D` come with each element and are ignored. HID only: it shows no COM port and no WinKeyer.
+
 ## There is no YCCC box off Windows (issue #141, 2026-10-27)
 
 `uYCCCSO2R`'s non-Windows arm has no HID: `YCCCSetActiveRadio` does nothing and

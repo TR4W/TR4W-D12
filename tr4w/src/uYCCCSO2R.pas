@@ -148,10 +148,9 @@ type
       cbSize:             DWORD;
       InterfaceClassGuid: TGUID;
       Flags:              DWORD;
-      Reserved:           DWORD;
+      Reserved:           PtrUInt;   (* ULONG_PTR: eight bytes on 64-bit Windows *)
    end;
 
-   { cbSize must be 5 on 32-bit (sizeof(DWORD) + 1 char) }
    TSP_DEVICE_INTERFACE_DETAIL_DATA = record
       cbSize:     DWORD;
       DevicePath: array[0..511] of AnsiChar;
@@ -169,7 +168,18 @@ type
       val: byte;
    end;
 
+(* WINDOWS CHECKS cbSize AND REFUSES EVERY OTHER VALUE. The 32-bit sizes stayed
+  here when TR4W became 64-bit (2026-11-12), so the first call failed with error
+  1784 and no box was ever found (NY4I, 2026-12-25). 8 is what the SDK's structure
+  measures there: a DWORD and one character, padded to four. *)
+{$IF SizeOf(TSP_DEVICE_INTERFACE_DATA) <> 32}
+   {$FATAL SP_DEVICE_INTERFACE_DATA is 32 bytes on 64-bit Windows}
+{$IFEND}
+
 const
+   DETAIL_DATA_CBSIZE    = 8;
+   ERROR_NO_MORE_ITEMS   = 259;
+
    DIGCF_PRESENT         = $00000002;
    DIGCF_DEVICEINTERFACE = $00000010;
 
@@ -453,6 +463,7 @@ var
    detailData: TSP_DEVICE_INTERFACE_DETAIL_DATA;
    attrs:      THIDD_ATTRIBUTES;
    reqSize:    DWORD;
+   err:        DWORD;
    idx:        integer;
    h:          THandle;
 begin
@@ -475,17 +486,25 @@ begin
 
          if not SetupDiEnumDeviceInterfaces(devInfo, nil, hidGuid, idx, ifData) then
             begin
+            err := GetLastError;
+            if err <> ERROR_NO_MORE_ITEMS then
+               begin
+               logger.Error('YCCC: the search for USB devices failed after %d: error %d',
+                            [idx, Integer(err)]);
+               end;
             Break;
             end;
          Inc(idx);
 
          reqSize := 0;
          FillChar(detailData, SizeOf(detailData), 0);
-         detailData.cbSize := 5;   { 32-bit: sizeof(DWORD) + 1 char = 5 }
+         detailData.cbSize := DETAIL_DATA_CBSIZE;
 
          if not SetupDiGetDeviceInterfaceDetailA(devInfo, @ifData,
                @detailData, SizeOf(detailData), reqSize, nil) then
             begin
+            logger.Error('YCCC: USB device %d gave no name: error %d',
+                         [idx, Integer(GetLastError)]);
             Continue;
             end;
 
