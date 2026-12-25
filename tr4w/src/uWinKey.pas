@@ -66,6 +66,9 @@ uses
   with no station (the headless /EXPORT, the unit tests). *)
 procedure wkStop;
 procedure wkStart;
+(* THE KEYER IS THE ONE IN A YCCC SO2R BOX, by its port. For what the operator reads
+  only: it is called the YCCC keyer (NY4I). *)
+function wkIsYCCC: boolean;
 (* A KEYER THAT WENT, OR WAS NOT THERE AT THE START, IS OPENED WHEN IT IS BACK
   (NY4I, 2026-12-24: the operator should not have to activate a profile). Main
   thread, from OneSecondTick; the open itself runs on its worker. *)
@@ -424,7 +427,8 @@ uses
    utils_text,     // ValChecked
    uPortAddress,   // SerialDeviceName -- the one port-name rule
    uStartupArgs,   // CommandLineStartupArgs
-   uWinKeyerTestPort,   // NewWinKeyerPort -- the serial port, or a test program
+   uWinKeyerPorts,      // NewWinKeyerPort -- a serial port, the YCCC box or the emulator
+   uWinKeyerTestPort,
    uSettingsModel, // Settings.Cq.AutoDelay
    uAppStrings,    // SWinKeyerNotResponding
    uAppTimers,   (* StartAppTimer / StopAppTimer -- LCL TTimers, not SetTimer *)
@@ -526,6 +530,11 @@ var
    wkMemoryPort: string = '';
    wkMemorySidetone: TWKSidetoneFrequency = stf800;
 
+function wkIsYCCC: boolean;
+begin
+  Result := SameDeviceName(WinKeySettings.wksWinKey2PortName, PORT_YCCC_BOX);
+end;
+
 (* CLOSE THE PORT AND FREE ITS OBJECT -- the second half of a stop, and what a
   start does first with a port a timed-out stop left behind. Only when no
   thread of ours can reach it: the caller has seen both flags down. *)
@@ -567,7 +576,14 @@ begin
      end;
   logger.Error('[WinKey] the WinKeyer on %s did not open: %s. CW now goes to the %s',
                [portName, aReason, keyerName]);
-  QuickDisplay(UnicodeFormat(TC_WINKEYERDIDNOTOPEN, [portName]));
+  if wkIsYCCC then
+     begin
+     QuickDisplay(SYCCCKeyerDidNotOpen);
+     end
+  else
+     begin
+     QuickDisplay(UnicodeFormat(TC_WINKEYERDIDNOTOPEN, [portName]));
+     end;
   NoteKeyingMayHaveChanged;      (* the CW cell: WK, grey *)
 end;
 
@@ -1094,7 +1110,14 @@ begin
         begin
         if wkRetrying then
            begin
-           QuickDisplay(UnicodeFormat(SWinKeyerConnected, [WinKeyPort.PortName]));
+           if wkIsYCCC then
+              begin
+              QuickDisplay(SYCCCKeyerConnected);
+              end
+           else
+              begin
+              QuickDisplay(UnicodeFormat(SWinKeyerConnected, [WinKeyPort.PortName]));
+              end;
            end;
         end
      else if wkRetrying then
@@ -1361,7 +1384,14 @@ begin
       wkCWSentAt := 0;
       logger.Error('[WinKey] CW was sent to the keyer and it reported nothing within %d ms; port: %s',
                    [WK_NO_ANSWER_MS, WinKeyPort.DriverState]);
-      QuickDisplay(SWinKeyerNotResponding);
+      if wkIsYCCC then
+         begin
+         QuickDisplay(SYCCCKeyerNotResponding);
+         end
+      else
+         begin
+         QuickDisplay(SWinKeyerNotResponding);
+         end;
       wkNoteAnswering(False);
       (* IS IT THERE AT ALL? A keyer in host mode answers the status request with
         a status byte; one that restarted answers only the echo test, with $55. *)
@@ -1390,7 +1420,14 @@ begin
    wkPortMissing := True;
    wkUnanswered := 0;
    WinKeyPort.Close;
-   QuickDisplay(UnicodeFormat(SWinKeyerDisconnected, [WinKeyPort.PortName]));
+   if wkIsYCCC then
+      begin
+      QuickDisplay(SYCCCKeyerDisconnected);
+      end
+   else
+      begin
+      QuickDisplay(UnicodeFormat(SWinKeyerDisconnected, [WinKeyPort.PortName]));
+      end;
    wkDispayState;
    NoteKeyingMayHaveChanged;
 end;

@@ -154,6 +154,7 @@ uses
    uTestWinKeyWire      in 'uTestWinKeyWire.pas',
    uTestWinKeyerTestPort in 'uTestWinKeyerTestPort.pas',
    uTestWinKeyerEmulator in 'uTestWinKeyerEmulator.pas',
+   uTestYCCCKeyerPort   in 'uTestYCCCKeyerPort.pas',
    uK4SpectrumThread    in '..\..\src\radioFactory\uK4SpectrumThread.pas',
    uTestK4Spectrum      in 'uTestK4Spectrum.pas',
    uTestSpectrumMapping in 'uTestSpectrumMapping.pas',
@@ -659,7 +660,6 @@ uses
    uCWKeyerBase in '..\..\src\uCWKeyerBase.pas',
    uCWKeyerCAT in '..\..\src\uCWKeyerCAT.pas',
    uCWKeyerWinKey in '..\..\src\uCWKeyerWinKey.pas',
-   uCWKeyerYCCC in '..\..\src\uCWKeyerYCCC.pas',
    uCWKeyerCPU in '..\..\src\uCWKeyerCPU.pas',
    uTestCWKeyer in 'uTestCWKeyer.pas',
    uDigitalEngine in '..\..\src\domain\uDigitalEngine.pas',
@@ -1753,6 +1753,7 @@ begin
    RegisterSuite(THamLibIDTests.Create('HamLibIDs'));
    RegisterSuite(TCWKeyerTests.Create('CWKeyer'));
    RegisterSuite(TWinKeyerEmulatorTests.Create('WinKeyerEmulator'));
+   RegisterSuite(TYCCCKeyerPortTests.Create('YCCCKeyerPort'));
    RegisterSuite(TDigitalEngineTests.Create('DigitalEngine'));
    RegisterSuite(TMmttyProtocolTests.Create('MmttyProtocol'));
    RegisterSuite(TDigitalWiringTests.Create('DigitalWiring'));

@@ -197,6 +197,10 @@ begin
       wkKeysRadio(CPUKeyerCellRadio)    then
       begin
       Result := 'WK';
+      if wkIsYCCC then
+         begin
+         Result := 'YCCC';
+         end;
       end;
 end;
 

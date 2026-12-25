@@ -72,6 +72,11 @@ function TCWKeyerWinKey.MethodLabel: string;
 var
    family, version: integer;
 begin
+   if wkIsYCCC then
+      begin
+      Result := 'YCCC';
+      Exit;
+      end;
    (* Family 0 means nothing has identified itself -- at start-up and after a
      close -- so 'WK', not 'WK0 v0'. Moved from uStateBridge.ApplyKeyer. *)
    family := 0;

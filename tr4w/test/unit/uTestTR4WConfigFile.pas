@@ -145,6 +145,9 @@ begin
       CheckEquals(2, keyers2.KeyerCount, 'the keyer section survived');
       CheckEquals('Desk WinKey', keyers2.Keyer(0).Name, 'and in order');
       CheckEquals('SERIAL 7', keyers2.Keyer(0).Port, 'with its fields');
+      (* Issue 547: a stored YCCC keyer is one on the port of the box. *)
+      CheckTrue(keyers2.Keyer(1).Kind = kkWinKeyer, 'the old YCCC type is read as a keyer');
+      CheckEquals('YCCC SO2R BOX', keyers2.Keyer(1).Port, 'on the box');
    finally
       keyers2.Free;
       radios2.Free;

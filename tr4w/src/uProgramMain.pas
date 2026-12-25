@@ -457,7 +457,6 @@ uses
   uCWKeyerBase,
   uCWKeyerCAT,
   uCWKeyerWinKey,
-  uCWKeyerYCCC,
   uCWKeyerCPU,
   uRadioFlexAPI,
   uRadioBand,

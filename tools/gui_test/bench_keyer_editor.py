@@ -58,9 +58,9 @@ def box_of(control):
 
 
 def group_of(window):
-   found = [c for c in window.descendants() if c.is_visible() and c.window_text() == "WinKeyer settings"]
+   found = [c for c in window.descendants() if c.is_visible() and c.window_text() == "Keyer settings"]
    if len(found) != 1:
-      raise RuntimeError("The WinKeyer settings group is not shown once: " + str(len(found)))
+      raise RuntimeError("The Keyer settings group is not shown once: " + str(len(found)))
    return found[0]
 
 
@@ -92,7 +92,7 @@ def tab_stops(window, start, count):
 
 
 def judge(run, window, name):
-   """The editor in WINDOW, shown with type WINKEYER. Every finding is kept and
+   """The editor in WINDOW. Every finding is kept and
    told together, so that one does not hide the next."""
    wrong = []
 
@@ -130,6 +130,33 @@ def judge(run, window, name):
    run.save()
    expect(not wrong, "; ".join(wrong))
    return "as wanted"
+
+
+def yccc_box(run, window):
+   """Issue 547: the box is in the port list, and what its keyer has not is gray.
+   No box is plugged in, so its row says so."""
+   port = search_boxes(window)[0]
+   rows = [row for row in port.matches() if row.startswith("YCCC SO2R box")]
+   expect(len(rows) == 1 and "not present" in rows[0], "The port list has " + repr(rows))
+
+   def enabled():
+      group = box_of(group_of(window))
+      first = [box for box in search_boxes(window) if group[1] <= box.rectangle().mid_point().y <= group[3]]
+      checks = {c.window_text(): c.is_enabled() for c in window.descendants(class_name="Button")
+         if c.is_visible() and c.window_text() in CHECKS}
+      checks["Sidetone"], checks["Keyer mode"] = first[1].is_enabled(), first[0].is_enabled()
+      return checks
+
+   before = port.window_text()
+   port.choose(rows[0])
+   time.sleep(0.3)
+   gray = [name for name, on in enabled().items() if not on]
+   capture(window, run.output / "editor-yccc.png")
+   port.choose(before)
+   time.sleep(0.3)
+   seen = {"row": rows[0], "gray": sorted(gray), "gray_again": [name for name, on in enabled().items() if not on]}
+   expect(seen["gray"] == ["Paddle-only sidetone", "Sidetone", "Sidetone on"] and not seen["gray_again"], repr(seen))
+   return seen
 
 
 def hosted(run, look):
@@ -172,10 +199,9 @@ def steps(run):
       spec.wait("visible enabled", timeout=10)
       editor = run.app.window(handle=spec.handle)
       try:
-         kind = search_boxes(editor)[0]
-         if kind.window_text() != KIND:
-            kind.choose(KIND)
-         return judge(run, editor, "preferences")
+         judged = judge(run, editor, "preferences")
+         run.facts["yccc"] = yccc_box(run, editor)
+         return judged
       finally:
          run.journal.perform("Cancel the editor", editor.child_window(title="Cancel", class_name="Button").click_input)
          answer_question(run.app, "Save your changes", run.journal, timeout=1)
@@ -211,7 +237,7 @@ def absent_port(window):
       present = 0
    if present:
       raise RuntimeError("Windows has a serial port, and this case may open none")
-   rows = [row for row in search_boxes(window)[1].matches() if row.startswith("COM")]
+   rows = [row for row in search_boxes(window)[0].matches() if row.startswith("COM")]
    if not rows:
       raise RuntimeError("TR4W lists no port to choose")
    return rows[0]
@@ -256,11 +282,8 @@ def sidetone_steps(run, absent=False):
       run.open()
       select_page(run.prefs, run.log, KEYERS_PAGE)
       window = editor_from("Add...")
-      kind = search_boxes(window)[0]
-      if kind.window_text() != KIND:
-         kind.choose(KIND)
       capture(window, run.output / "new-keyer.png")
-      seen = {"sidetone": sidetone(window).window_text(), "on": sidetone_on(window), "ports": search_boxes(window)[1].matches()}
+      seen = {"sidetone": sidetone(window).window_text(), "on": sidetone_on(window), "ports": search_boxes(window)[0].matches()}
       close(window, "Cancel")
       run.cancel()
       expect((seen["sidetone"], seen["on"]) == (OWN, True), "A new keyer shows " + repr(seen))
@@ -271,12 +294,9 @@ def sidetone_steps(run, absent=False):
       run.open()
       select_page(run.prefs, run.log, KEYERS_PAGE)
       window = editor_from("Add...")
-      kind = search_boxes(window)[0]
-      if kind.window_text() != KIND:
-         kind.choose(KIND)
       run.type_over(plain_edits(window)[0], "ADDED")
       port = absent_port(window)
-      search_boxes(window)[1].choose(port)
+      search_boxes(window)[0].choose(port)
       close(window, "Save and close")
       run.save_prefs(close=True)
       seen = {"port": port, "stored": stored("ADDED")}
@@ -291,7 +311,7 @@ def sidetone_steps(run, absent=False):
 
       def look(_, window, name):
          seen["port"] = absent_port(window)
-         search_boxes(window)[1].choose(seen["port"])
+         search_boxes(window)[0].choose(seen["port"])
          next_page(window, "Create configuration", run.journal)
          time.sleep(3.0)
          seen["result"] = result_memo(window).window_text()
@@ -348,7 +368,7 @@ def sidetone_steps(run, absent=False):
 
       def look(_, window, name):
          seen["sidetone"], seen["on"] = sidetone(window).window_text(), sidetone_on(window)
-         seen["ports"] = search_boxes(window)[1].matches()
+         seen["ports"] = search_boxes(window)[0].matches()
          capture(window, run.output / "wizard-keyer.png")
       hosted(run, look)
       expect((seen["sidetone"], seen["on"]) == (OWN, True), "The wizard's page shows " + repr(seen))

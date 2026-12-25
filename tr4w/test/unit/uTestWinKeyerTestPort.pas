@@ -10,7 +10,7 @@ interface
 
 uses
    SysUtils, IdTCPServer, IdContext, IdGlobal,
-   uTR4WTestFramework, uSerialPort, uWinKeyerTestPort;
+   uTR4WTestFramework, uSerialPort, uWinKeyerTestPort, uWinKeyerPorts, uYCCCKeyerPort;
 
 type
    TWinKeyerTestPortTests = class(TTestCase)
@@ -117,6 +117,13 @@ begin
       CheckEquals(8088, TWinKeyerTestPort(port).TcpPort, 'on the number given');
       CheckEquals('COM250', port.PortName, 'under the configured name');
       CheckFalse(port.IsOpen, 'not opened');
+   finally
+      port.Free;
+   end;
+   port := NewWinKeyerPort('YCCC SO2R BOX', ['a.db'], reason);
+   try
+      CheckTrue(port is TYCCCKeyerPort, 'the YCCC box, by its name');
+      CheckFalse(port.IsOpen, 'not opened either');
    finally
       port.Free;
    end;

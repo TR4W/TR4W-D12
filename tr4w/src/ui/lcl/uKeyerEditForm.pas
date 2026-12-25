@@ -63,8 +63,6 @@ type
       pnlContent: TPanel;
       lblName: TLabel;
       edtName: TEdit;
-      lblKind: TLabel;
-      cbxKind: TSearchBox;
       lblPort: TLabel;
       cbxPort: TSearchBox;
 
@@ -101,7 +99,7 @@ type
       btnOK: TButton;
       btnCancel: TButton;
 
-      procedure HandleKindChange(Sender: TObject);
+      procedure HandlePortChange(Sender: TObject);
       procedure HandleOK(Sender: TObject);
       procedure HandleCancel(Sender: TObject);
       procedure HandleShow(Sender: TObject);
@@ -121,10 +119,10 @@ type
       FBuilt: boolean;
 
       function SaveForClose: boolean;
-      procedure PopulateKindCombo;
       procedure PopulateWinKeyCombos;
       procedure PopulateSidetoneCombo;
       procedure PopulatePortCombo;
+      procedure AddYCCCBox;
       procedure LoadFromKeyer;
       function SaveToKeyer(out aError: string): boolean;
       procedure UpdateEnabledState;
@@ -159,6 +157,7 @@ uses
    uLCLTranslate,
    uAppStrings,
    uKeyerConfigApply,   // KeyerModeSpellings / SidetoneSpellings -- one vocabulary
+   uYCCCSO2R,           // YCCCBoxIsPresent
    uPortAddress,        // DeviceNameFromStoredPort -- reads a pre-ruling SERIAL n
    uAppPaths,           // HelpDir -- where the help catalogues are
    uEmbeddedTranslations, // ActiveUILanguage -- which help catalogue to load
@@ -183,7 +182,6 @@ begin
    OnCloseQuery := HandleCloseQuery;
 
    FBuilt := True;
-   PopulateKindCombo;
    PopulatePortCombo;
    PopulateWinKeyCombos;
    (* IN THE CONSTRUCTOR, not on show: EditKeyerIn moves pnlContent into the
@@ -195,7 +193,7 @@ end;
 (* EVERY FIELD'S TOOLTIP, the radio editor's pattern (uRadioEditForm).  The
   WinKeyer settings are the WK commands' own help: the definition's fields are
   what uKeyerConfigApply writes into WinKeySettings, the settings those
-  commands set.  The name, type and port are the editor's own. *)
+  commands set.  The name and the port are the editor's own. *)
 procedure TfrmKeyerEdit.ApplyFieldHelp;
 var
    help: TCommandHelp;
@@ -212,7 +210,6 @@ begin
    help := TCommandHelp.Create(HelpDir, ActiveUILanguage);
    try
       HintFromHelp(edtName,                 lblName,          'KEYER EDITOR NAME');
-      HintFromHelp(cbxKind,                 lblKind,          'KEYER EDITOR TYPE');
       HintFromHelp(cbxPort,                 lblPort,          'KEYER EDITOR PORT');
 
       // WinKeyer settings
@@ -236,19 +233,6 @@ begin
    finally
       help.Free;
    end;
-end;
-
-procedure TfrmKeyerEdit.PopulateKindCombo;
-var
-   k: TKeyerKind;
-begin
-   ClearComboItems(cbxKind);
-   // Built from the enum, so a device kind added later appears here with no
-   // change to this file.
-   for k := Low(TKeyerKind) to High(TKeyerKind) do
-      begin
-      AddComboItem(cbxKind, KeyerKindToStr(k), KeyerKindToStr(k));
-      end;
 end;
 
 procedure FillKeyPortCombo(const aCombo: TSearchBox);
@@ -315,6 +299,28 @@ begin
    end;
 end;
 
+(* THE KEYER IN A YCCC SO2R BOX IS A WINKEYER ON ANOTHER KIND OF PORT (NY4I, issue
+  547). Always listed, with the note a COM port gets when it is not there. *)
+procedure TfrmKeyerEdit.AddYCCCBox;
+var
+   shown, note: string;
+begin
+   shown := SPrefsYCCCBoxHeading;
+   if not YCCCBoxIsPresent then
+      begin
+      shown := shown + '  ' + TC_PREFS_PORT_NOT_PRESENT;
+      end;
+   if Assigned(FPortNote) then
+      begin
+      note := FPortNote(PORT_YCCC_BOX);
+      if note <> '' then
+         begin
+         shown := shown + '  ' + note;
+         end;
+      end;
+   AddComboItem(cbxPort, shown, PORT_YCCC_BOX);
+end;
+
 procedure TfrmKeyerEdit.PopulatePortCombo;
 var
    enumerator: TComPortEnumerator;
@@ -323,6 +329,9 @@ begin
    try
       enumerator.Refresh;
       FillSerialPortCombo(cbxPort, enumerator, FPortNote);
+      {$IFDEF WINDOWS}
+      AddYCCCBox;
+      {$ENDIF}
    finally
       enumerator.Free;
    end;
@@ -383,7 +392,6 @@ begin
       end;
 
    edtName.Text := FKeyer.Name;
-   SelectByTag(cbxKind, KeyerKindToStr(FKeyer.Kind));
    (* NORMALISED FIRST.  The combo tags are OS names, so a keyer stored before
      the 2026-09-13 ruling -- holding 'SERIAL 15' -- matched no tag and its
      port showed as unselected, which reads as "no port configured" for a
@@ -391,7 +399,14 @@ begin
      adapter unplugged -- is ADDED and selected, because SelectByTag's
      fallback is NONE and OK would have written that back.  The same rule
      as the radio editor, from the same routine. *)
-   SelectStoredPort(cbxPort, FKeyer.Port);
+   if FKeyer.Kind = kkYCCC then
+      begin
+      SelectStoredPort(cbxPort, PORT_YCCC_BOX);      (* the type it was, before it was a port *)
+      end
+   else
+      begin
+      SelectStoredPort(cbxPort, FKeyer.Port);
+      end;
 
    SelectByTag(cbxWKKeyerMode, FKeyer.WKKeyerMode);
    PopulateSidetoneCombo;
@@ -418,8 +433,6 @@ begin
 end;
 
 function TfrmKeyerEdit.SaveToKeyer(out aError: string): boolean;
-var
-   kind: TKeyerKind;
 begin
    aError := '';
    Result := False;
@@ -427,12 +440,6 @@ begin
    if Trim(edtName.Text) = '' then
       begin
       aError := 'The keyer needs a name.';
-      Exit;
-      end;
-
-   if not StrToKeyerKind(SelectedTag(cbxKind), kind) then
-      begin
-      aError := 'Choose a keyer type.';
       Exit;
       end;
 
@@ -445,7 +452,7 @@ begin
       end;
 
    FKeyer.Name := Trim(edtName.Text);
-   FKeyer.Kind := kind;
+   FKeyer.Kind := kkWinKeyer;
    FKeyer.Port := SelectedTag(cbxPort);
 
    FKeyer.WKKeyerMode         := SelectedTag(cbxWKKeyerMode);
@@ -473,33 +480,44 @@ begin
    Result := True;
 end;
 
+(* GREY WHAT THE KEYER HAS NOT. The box's keyer has no sidetone, no dit/dah ratio, no
+  switchpoint and no first extension (its manual, version 1.13); everything else it
+  has. Greyed, not hidden, and what is stored stays: the port may change back. *)
 procedure TfrmKeyerEdit.UpdateEnabledState;
 var
-   kind: TKeyerKind;
-   isWinKeyer: boolean;
+   hasThem: boolean;
+
+   procedure Allow(const aControls: array of TControl);
+   var
+      c: TControl;
+   begin
+      for c in aControls do
+         begin
+         c.Enabled := hasThem;
+         if not hasThem then
+            begin
+            c.Hint := SYCCCKeyerHasNoSetting;
+            end;
+         end;
+   end;
+
 begin
    if not FBuilt then
       begin
       Exit;
       end;
-
-   isWinKeyer := StrToKeyerKind(SelectedTag(cbxKind), kind) and (kind = kkWinKeyer);
-
-   // GREYED, not hidden: a group that vanishes makes the operator wonder
-   // whether the settings still exist. A YCCC box has none of these knobs --
-   // showing them enabled would invite setting something that is never sent.
-   grpWinKeyer.Enabled := isWinKeyer;
+   hasThem := not SameDeviceName(SelectedTag(cbxPort), PORT_YCCC_BOX);
+   if hasThem and (not lblWKSidetone.Enabled) then
+      begin
+      ApplyFieldHelp;      (* their own tooltips again *)
+      end;
+   Allow([lblWKSidetone, cbxWKSidetone, chkWKSidetoneEnable, chkWKPaddleOnlySidetone]);
+   Allow([lblWKRatio, edtWKRatio, lblWKSwitchpoint, edtWKSwitchpoint, lblWKFirstExt, edtWKFirstExt]);
 end;
 
-procedure TfrmKeyerEdit.HandleKindChange(Sender: TObject);
+procedure TfrmKeyerEdit.HandlePortChange(Sender: TObject);
 begin
-   // Guarded: PopulateKindCombo sets ItemIndex during construction, which fires
-   // this before the rest of the form exists.
-   if not FBuilt then
-      begin
-      Exit;
-      end;
-   UpdateEnabledState;
+   UpdateEnabledState;      (* does nothing until the form is built *)
 end;
 
 function TfrmKeyerEdit.AcceptEdits: boolean;

@@ -47,7 +47,7 @@ uses
    uKeyerState,
    uCWKeyerBase,
    uWinKey,
-   uWinKeyerTestPort,
+   uWinKeyerPorts,
    uPlatformProcess;
 
 const

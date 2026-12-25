@@ -2563,13 +2563,9 @@ msgid "The name this keying device is listed under in the keyer library and in a
 msgstr ""
 
 #. Config command: KEYER EDITOR PORT
+#, fuzzy
 msgctxt "TC_HELP_KEYER_EDITOR_PORT"
-msgid "The serial port the keyer is connected to. A keyer cannot be saved without one."
-msgstr ""
-
-#. Config command: KEYER EDITOR TYPE
-msgctxt "TC_HELP_KEYER_EDITOR_TYPE"
-msgid "What kind of device this is: a WinKeyer, or a YCCC SO2R+ box. The WinKeyer settings below apply only to a WinKeyer and are greyed for any other type."
+msgid "What the keyer is connected to: a serial port, or a YCCC SO2R box, whose own keyer is used. A keyer cannot be saved without one."
 msgstr ""
 
 #. Config command: NETWORK AUTO CONNECT   (default: FALSE)

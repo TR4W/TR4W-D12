@@ -3315,13 +3315,8 @@ msgstr "Tono lateral activado"
 
 #: tfrmkeyeredit.grpwinkeyer.caption
 #, fuzzy
-msgid "WinKeyer settings"
-msgstr "Ajustes de WinKeyer"
-
-#: tfrmkeyeredit.lblkind.caption
-#, fuzzy
-msgid "Keyer type"
-msgstr "Tipo de llavero"
+msgid "Keyer settings"
+msgstr ""
 
 #: tfrmkeyeredit.lblport.caption tfrmudpdestinationedit.lblport.caption
 #: tradioeditform.lblport.caption
@@ -15705,6 +15700,36 @@ msgstr ""
 #: uappstrings.swinkeyerconnected
 #, fuzzy
 msgid "WinKeyer on %s connected."
+msgstr ""
+
+#: uappstrings.syccckeyerdidnotopen
+#, fuzzy
+msgid "The YCCC keyer did not open (see tr4w.log)"
+msgstr ""
+
+#: uappstrings.syccckeyernotresponding
+#, fuzzy
+msgid "The YCCC keyer is not responding. The CW may not have been sent."
+msgstr ""
+
+#: uappstrings.syccckeyerdisconnected
+#, fuzzy
+msgid "YCCC keyer disconnected. TR4W connects again when it is back."
+msgstr ""
+
+#: uappstrings.syccckeyerconnected
+#, fuzzy
+msgid "YCCC keyer connected."
+msgstr ""
+
+#: uappstrings.syccctransmitswitch
+#, fuzzy
+msgid "CW not sent: the TX switch on the YCCC box selects radio %d."
+msgstr ""
+
+#: uappstrings.syccckeyerhasnosetting
+#, fuzzy
+msgid "The YCCC keyer does not have this setting."
 msgstr ""
 
 #: uappstrings.swinkeyerportnumber

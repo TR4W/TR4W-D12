@@ -3228,6 +3228,15 @@ resourcestring
    (* Unplugged while in use. %s is the port. On the notice line: keep it short. *)
    SWinKeyerDisconnected      = 'WinKeyer on %s disconnected. TR4W connects again when it is back.';
    SWinKeyerConnected         = 'WinKeyer on %s connected.';
+   (* The same for the CW keyer in a YCCC SO2R box, which has no port to name. *)
+   SYCCCKeyerDidNotOpen       = 'The YCCC keyer did not open (see tr4w.log)';
+   SYCCCKeyerNotResponding    = 'The YCCC keyer is not responding. The CW may not have been sent.';
+   SYCCCKeyerDisconnected     = 'YCCC keyer disconnected. TR4W connects again when it is back.';
+   SYCCCKeyerConnected        = 'YCCC keyer connected.';
+   (* The tooltip of a keyer setting that is gray for that reason. *)
+   SYCCCKeyerHasNoSetting     = 'The YCCC keyer does not have this setting.';
+   (* The switch on the front of the box is not on AUTO. %d is 1 or 2. *)
+   SYCCCTransmitSwitch        = 'CW not sent: the TX switch on the YCCC box selects radio %d.';
 
    (* THE STANDING POTA REMINDER (issue 507): shown on the main window, in a
      contest that offers the park tools, for as long as it is open. Ctrl-T is

@@ -26,7 +26,6 @@ uses
   uConfigValues,
 utils_text,
   uWinKey,
-  uYCCCSO2R,
   uMMTTY,
   TF,
   VC,
@@ -393,7 +392,6 @@ uses
   uCWKeyerBase,
   uCWKeyerCAT,
   uCWKeyerWinKey,
-  uCWKeyerYCCC,
   uCWKeyerCPU,
   (* The digital engine seam (issue #460): uMmttyEngine is listed so its
      initialization runs and installs MMTTY as the active engine. *)
@@ -741,7 +739,7 @@ procedure FlushCWBuffer;
 begin
 //  CPUKeyer.PTTUnForce;
   // BROADCAST, not routed -- every backend is flushed, in the historical order
-  // (CAT first, then the CPU keyer, the WinKeyer busy latch, and the YCCC box).
+  // (CAT first, then the CPU keyer, and the WinKeyer busy latch).
   // Each arm's body, and its guards, moved verbatim into that keyer's Flush.
   // Still a broadcast, but each arm now guards its OWN device: the CAT arm was
   // already gated per radio on IsCWByCATActive, and the WinKeyer arm is gated on
@@ -754,7 +752,6 @@ begin
   tAutoSendMode                                             := False;
   KeyerCPU.Flush;
   KeyerWinKey.Flush;   // Q1 resolved: this arm now owns the wkClearBuffer (task #22)
-  KeyerYCCC.Flush;
 end;
 
 procedure FlushCWBufferAndClearPTT(const fromWhere: string = '');
@@ -932,11 +929,8 @@ begin
      CodeSpeed                                               := Speed;
      KeyerCPU.SetSpeed(Speed);
      tSetPaddleElementLength;
-     // Broadcast, same order as before.  Each keyer guards itself;
-     // KeyerYCCC.SetSpeed is a no-op, preserving the commented-out
-     // YCCCSetSpeed (Q2).
+     // Broadcast, same order as before.  Each keyer guards itself.
      KeyerWinKey.SetSpeed(Speed);
-     KeyerYCCC.SetSpeed(Speed);
      end;
 end;
 

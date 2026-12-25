@@ -12,7 +12,7 @@ You own how TR4W turns text into keyed CW.
 | | |
 |---|---|
 | base + selection | `tr4w/src/uCWKeyerBase.pas` |
-| the four adapters | `uCWKeyerCAT.pas`, `uCWKeyerWinKey.pas`, `uCWKeyerYCCC.pas`, `uCWKeyerCPU.pas` |
+| the three adapters | `uCWKeyerCAT.pas`, `uCWKeyerWinKey.pas` (also the YCCC keyer), `uCWKeyerCPU.pas` |
 | WinKeyer transport | `tr4w/src/uWinKey.pas` (own thread) |
 | CPU keyer + element timing | `tr4w/src/trdos/logk1ea.pas` |
 | high-resolution monotonic clock (measurement half only) | `tr4w/src/utils/uHPTimer.pas` |
@@ -731,7 +731,24 @@ output lapses until OTRSP AUX is wired.
 - NY4I confirmed RX2, and the box answered stereo and RX2 (`OTRSP=RX2`, `OTRSP=STEREO`). CW by the box from TR4W is NOT run yet.
 - The box answers each command with the same two bytes (`30 xx`, `11 xx`, `12 xx`), a character with `13 00`,
   then `1D <char>` as it starts, `17 01` at its end and `17 02` when idle; an abort with `15 01`, `17 02`.
-  `0A`..`0D` come with each element and are ignored. HID only: it shows no COM port and no WinKeyer.
+  `0A`..`0D` are its debug reports and are ignored. The protocol is the designer's notes,
+  `docs/protocol/SO2R_Box_notes` (NY4I's copy, not tracked). **`12` (keyer configuration) is stored by the box:**
+  TR4W wrote 0 to it at every start until this day. Read it, and write only what differs. HID only: it shows no COM port and no WinKeyer.
+
+## The YCCC keyer is a WinKeyer on another port (NY4I, issue 547, 2026-12-25)
+
+- **One set of behavior**: `uYCCCKeyerPort.TYCCCKeyerPort` is a `TSerialPort` that reads uWinKey's bytes, tells the
+  box in its own commands and answers as a WinKeyer. Pot, Ignore speed pot, auto-send, clear, gray cell and
+  reconnect are uWinKey's. **Never add a YCCC branch to uWinKey**, except for what the operator READS: it is
+  called "YCCC keyer" (`wkIsYCCC`), and the cell says YCCC.
+- **`uWinKeyerPorts.NewWinKeyerPort` is the one place that picks the connection.** Expected in January 2027: an SO2R
+  box with a WinKeyer on a TCP socket. That is one more line there.
+- `uYCCCSO2R` owns the one USB connection, for switching and for the keyer, exclusively. The box is closed
+  when neither uses it. A box that comes back brings the switching with it if there is a keyer to reopen it;
+  **with switching alone nothing reopens it** (open).
+- The stored type YCCC is read as port `YCCC SO2R BOX`. `uCWKeyerYCCC` and `KeyerYCCC` are gone.
+- Its TX switch not on AUTO: CW for the other radio is refused aloud. Following the switches, and showing the
+  state of the box, is NY4I's to decide.
 
 ## There is no YCCC box off Windows (issue #141, 2026-10-27)
 

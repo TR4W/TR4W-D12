@@ -246,6 +246,7 @@ uses
   classes,
   IdGlobal,
   uWSJTX,
+  uYCCCSO2R,        // YCCCShutDown
   uDXLabPathfinder,
   Math,
   Log4D,
@@ -4931,6 +4932,10 @@ begin
   (* The digital program (fldigi / MMTTY) comes down only if TR4W started it
     (NY4I, 2026-12-14); one already running when TR4W met it is left alone. *)
   StopDigitalProgramIfOwned(True);
+
+  (* ExitProgram stopped the keyer. What that told the YCCC box is still being sent by
+    a thread, which ExitProcess would cut short: this waits for it. *)
+  YCCCShutDown;
 
   if IsDXLabPathfinderRunning then
      begin

@@ -1,12 +1,12 @@
 object frmKeyerEdit: TfrmKeyerEdit
   Left = 0
-  Height = 392
+  Height = 362
   Top = 0
   Width = 570
   BorderIcons = [biSystemMenu, biMinimize]
   BorderStyle = bsSingle
   Caption = 'CW keying device'
-  ClientHeight = 392
+  ClientHeight = 362
   ClientWidth = 570
   Position = poScreenCenter
   LCLVersion = '4.8.0.0'
@@ -14,11 +14,11 @@ object frmKeyerEdit: TfrmKeyerEdit
   OnShow = HandleShow
   object pnlContent: TPanel
     Left = 0
-    Height = 346
+    Height = 316
     Top = 0
     Width = 570
     BevelOuter = bvNone
-    ClientHeight = 346
+    ClientHeight = 316
     ClientWidth = 570
     TabOrder = 0
     object lblName: TLabel
@@ -37,28 +37,10 @@ object frmKeyerEdit: TfrmKeyerEdit
       AutoSize = False
       TabOrder = 0
     end
-    object lblKind: TLabel
-      Left = 12
-      Height = 17
-      Top = 46
-      Width = 130
-      AutoSize = False
-      Caption = 'Keyer type'
-      FocusControl = cbxKind
-    end
-    object cbxKind: TSearchBox
-      Left = 150
-      Height = 22
-      Top = 42
-      Width = 200
-      AutoSize = False
-      TabOrder = 1
-      OnChange = HandleKindChange
-    end
     object lblPort: TLabel
       Left = 12
       Height = 17
-      Top = 76
+      Top = 46
       Width = 130
       AutoSize = False
       Caption = 'Port'
@@ -67,20 +49,21 @@ object frmKeyerEdit: TfrmKeyerEdit
     object cbxPort: TSearchBox
       Left = 150
       Height = 22
-      Top = 72
+      Top = 42
       Width = 340
       AutoSize = False
-      TabOrder = 2
+      TabOrder = 1
+      OnChange = HandlePortChange
     end
     object grpWinKeyer: TGroupBox
       Left = 12
       Height = 222
-      Top = 110
+      Top = 80
       Width = 540
-      Caption = 'WinKeyer settings'
+      Caption = 'Keyer settings'
       ClientHeight = 222
       ClientWidth = 540
-      TabOrder = 3
+      TabOrder = 2
       object lblWKKeyerMode: TLabel
         Left = 12
         Height = 17
@@ -334,7 +317,7 @@ object frmKeyerEdit: TfrmKeyerEdit
     AnchorSideRight.Side = asrTop
     Left = 352
     Height = 25
-    Top = 352
+    Top = 322
     Width = 90
     Anchors = [akRight, akBottom]
     AutoSize = True
@@ -350,7 +333,7 @@ object frmKeyerEdit: TfrmKeyerEdit
     AnchorSideRight.Side = asrBottom
     Left = 452
     Height = 25
-    Top = 352
+    Top = 322
     Width = 90
     Anchors = [akRight, akBottom]
     AutoSize = True

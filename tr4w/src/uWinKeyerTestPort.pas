@@ -62,11 +62,10 @@ type
       property TcpPort: Word read FTcpPort;
    end;
 
-(* THE WINKEYER'S PORT OBJECT, not opened: the serial port, or the test one when
-  aArgs asks for it. nil, with aReason, when aArgs asks and names no port. *)
-function NewWinKeyerPort(const aPortName: string;
-                         const aArgs: array of string;
-                         out aReason: string): TSerialPort;
+(* The port object, not opened. nil, with aReason, when aValue names no TCP port. Only
+  uWinKeyerPorts calls it. *)
+function NewWinKeyerTestPort(const aPortName, aValue: string;
+                             out aReason: string): TSerialPort;
 
 implementation
 
@@ -80,28 +79,20 @@ const
    TEST_HOST = '127.0.0.1';
    CONNECT_TIMEOUT_MS = 1000;
 
-function NewWinKeyerPort(const aPortName: string;
-                         const aArgs: array of string;
-                         out aReason: string): TSerialPort;
+function NewWinKeyerTestPort(const aPortName, aValue: string;
+                             out aReason: string): TSerialPort;
 var
-   value: string;
    tcpPort: Word;
    code: integer;
 begin
    Result := nil;
    aReason := '';
-   if not WinKeyerTestPortOf(aArgs, value) then
-      begin
-      Result := TSerialPort.Create(aPortName);
-      Exit;
-      end;
-
    tcpPort := 0;
-   ValChecked(value, tcpPort, code);
+   ValChecked(aValue, tcpPort, code);
    if (code <> 0) or (tcpPort = 0) then
       begin
       aReason := UnicodeFormat('%s needs a port number from 1 to 65535, not "%s"',
-                               [SWITCH_WINKEYER_TEST_PORT, value]);
+                               [SWITCH_WINKEYER_TEST_PORT, aValue]);
       Exit;
       end;
    Result := TWinKeyerTestPort.Create(aPortName, tcpPort);

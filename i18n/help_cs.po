@@ -2881,14 +2881,10 @@ msgid "The name this keying device is listed under in the keyer library and in a
 msgstr "Název tohoto keyingového zařízení je uveden pod v keyerské knihovně a ve výkonech CW profilu stanice. Je to nutné. Profil odkazuje na keyera pomocí skryté identity, takže přejmenování je bezpečné."
 
 #. Config command: KEYER EDITOR PORT
+#, fuzzy
 msgctxt "TC_HELP_KEYER_EDITOR_PORT"
-msgid "The serial port the keyer is connected to. A keyer cannot be saved without one."
-msgstr "Sériový port, ke kterému je keyer připojen. Keyer nemůže být bez něj zachráněn."
-
-#. Config command: KEYER EDITOR TYPE
-msgctxt "TC_HELP_KEYER_EDITOR_TYPE"
-msgid "What kind of device this is: a WinKeyer, or a YCCC SO2R+ box. The WinKeyer settings below apply only to a WinKeyer and are greyed for any other type."
-msgstr "Co je to za zařízení: WinKeyer, nebo YCCC SO2R + box. Nastavení WinKeyer níže platí pouze pro WinKeyer a jsou šedé pro jakýkoli jiný typ."
+msgid "What the keyer is connected to: a serial port, or a YCCC SO2R box, whose own keyer is used. A keyer cannot be saved without one."
+msgstr ""
 
 #. Config command: NETWORK AUTO CONNECT   (default: FALSE)
 msgctxt "TC_HELP_NETWORK_AUTO_CONNECT"

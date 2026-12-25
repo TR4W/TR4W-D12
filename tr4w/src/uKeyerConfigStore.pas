@@ -69,6 +69,7 @@ interface
 uses
   uConfigValues,
    SysUtils, uDefinitionId,
+   uPortAddress,   (* PORT_YCCC_BOX *)
    Classes,
    uJSON,
    Generics.Collections;
@@ -365,6 +366,11 @@ begin
       Result := '(unnamed)';
       end;
 
+   if SameDeviceName(Port, PORT_YCCC_BOX) then
+      begin
+      Result := Result + ' [' + PORT_YCCC_BOX + ']';
+      Exit;
+      end;
    Result := Result + ' [' + KeyerKindToStr(Kind) + ' ' + Port + ']';
 end;
 
@@ -667,6 +673,12 @@ begin
       aKeyer.Kind := kind;
       end;
    aKeyer.Port := Str('port', PORT_NONE);
+   if aKeyer.Kind = kkYCCC then
+      begin
+      (* A YCCC box was a type of keyer until 2026-12-25; it is a port now. *)
+      aKeyer.Kind := kkWinKeyer;
+      aKeyer.Port := PORT_YCCC_BOX;
+      end;
 
    aKeyer.WKKeyerMode          := Str('wkKeyerMode', '');
    aKeyer.WKSidetoneFrequency  := Str('wkSidetoneFrequency', '');

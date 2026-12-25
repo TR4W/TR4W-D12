@@ -2563,14 +2563,10 @@ msgid "The name this keying device is listed under in the keyer library and in a
 msgstr "此密钥设备的名称在密钥库下以及一个站名配置的 CW 输出选择中列出. 这是必要的。 一个剖面图通过隐藏身份来指代键器,因此重命名是安全的."
 
 #. Config command: KEYER EDITOR PORT
+#, fuzzy
 msgctxt "TC_HELP_KEYER_EDITOR_PORT"
-msgid "The serial port the keyer is connected to. A keyer cannot be saved without one."
-msgstr "键器连接到的序列端口 。 密钥无法保存 。"
-
-#. Config command: KEYER EDITOR TYPE
-msgctxt "TC_HELP_KEYER_EDITOR_TYPE"
-msgid "What kind of device this is: a WinKeyer, or a YCCC SO2R+ box. The WinKeyer settings below apply only to a WinKeyer and are greyed for any other type."
-msgstr "什么样的设备是: WinKeyer,或YCCC SO2R+盒. 下面的 WinKeyer 设置仅适用于 WinKeyer , 对于任何其他类型都是灰色的."
+msgid "What the keyer is connected to: a serial port, or a YCCC SO2R box, whose own keyer is used. A keyer cannot be saved without one."
+msgstr ""
 
 #. Config command: NETWORK AUTO CONNECT   (default: FALSE)
 msgctxt "TC_HELP_NETWORK_AUTO_CONNECT"

@@ -102,6 +102,12 @@ type
 *)
 function SerialDeviceName(const aPort: PortType): string;
 
+const
+   (* A WINKEYER'S PORT THAT IS NO SERIAL PORT: the keyer in a YCCC SO2R box, over
+     USB (issue 547). Stored where 'COM7' would be, and offered by the keyer editor
+     alone. *)
+   PORT_YCCC_BOX = 'YCCC SO2R BOX';
+
 (*
   THE NAME TO ACTUALLY OPEN: the one that was CONFIGURED, if there is one, and
   otherwise the one the ordinal implies.

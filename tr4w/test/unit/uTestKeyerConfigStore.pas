@@ -32,7 +32,7 @@ interface
 
 uses
    SysUtils, Classes, uJSON,
-   uTR4WTestFramework, uKeyerConfigStore;
+   uTR4WTestFramework, uKeyerConfigStore, uPortAddress;
 
 type
    TKeyerConfigStoreTests = class(TTestCase)
@@ -181,9 +181,16 @@ begin
       CheckEquals(store.KeyerCount, reloaded.KeyerCount, 'every kind survives');
       for i := 0 to store.KeyerCount - 1 do
          begin
-         CheckEquals(KeyerKindToStr(store.Keyer(i).Kind),
-                     KeyerKindToStr(reloaded.Keyer(i).Kind),
-                     'kind ' + IntToStr(i));
+         (* The YCCC box is read as a keyer on the box's port (issue 547). *)
+         CheckTrue(reloaded.Keyer(i).Kind = kkWinKeyer, 'kind ' + IntToStr(i));
+         if store.Keyer(i).Kind = kkYCCC then
+            begin
+            CheckEquals(PORT_YCCC_BOX, reloaded.Keyer(i).Port, 'the box');
+            end
+         else
+            begin
+            CheckEquals('SERIAL 1', reloaded.Keyer(i).Port, 'its port');
+            end;
          end;
    finally
       reloaded.Free;
@@ -527,8 +534,8 @@ begin
       CheckTrue(Pos('SERIAL 5', k.DisplaySummary) > 0, 'the device shows its port');
       CheckTrue(Pos('WINKEYER', UpperCase(k.DisplaySummary)) > 0, 'and its kind');
 
-      k.Kind := kkYCCC;
-      CheckTrue(Pos('YCCC', UpperCase(k.DisplaySummary)) > 0, 'YCCC too');
+      k.Port := PORT_YCCC_BOX;
+      CheckEquals('Desk [YCCC SO2R BOX]', k.DisplaySummary, 'the YCCC keyer is not called a WinKeyer');
    finally
       k.Free;
    end;

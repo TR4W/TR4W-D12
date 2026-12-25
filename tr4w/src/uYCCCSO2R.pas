@@ -1,37 +1,17 @@
 { uYCCCSO2R.pas
 
-  YCCC SO2R+ box support via USB HID (OTRSP protocol).
-  VID = 0x16C0  PID = 0x065E
+  THE YCCC SO2R BOX OVER USB HID: one connection to it, for two uses -- switching the
+  radios and the headphones, and the CW keyer in it (uYCCCKeyerPort, which translates;
+  issue 547). VID = 0x16C0  PID = 0x065E. The protocol is docs/protocol/SO2R_Box_notes.
 
-  Reference: trlinux/src/keyeryccc.pas (uses hid_set_nonblocking — non-blocking I/O)
-             trlinux/src/ycccprotocol.pas
+  The device is opened with FILE_FLAG_OVERLAPPED, so no I/O call ever blocks, and for
+  TR4W alone.
 
-  Threading model
-  ---------------
-  The device is opened with FILE_FLAG_OVERLAPPED so no I/O call ever blocks.
-
-  Main thread  : calls YCCCSendCmd — enqueues cmd+val, signals FWriteEvent.
-                 Never touches FHandle directly. Always returns immediately.
-  Write thread : WaitForMultipleObjects([FWriteEvent, FStopEvent]);
-                 drains write queue via overlapped WriteFile (50ms timeout).
-  Read thread  : overlapped ReadFile + WaitForMultipleObjects([readOvl, FStopEvent]).
-                 Calls CancelIo and exits cleanly when FStopEvent fires.
-
-  Shutdown sequence (YCCCClose)
-  -----------------------------
-  1. SetEvent(FStopEvent)  -- wakes both threads
-  2. WaitForSingleObject   -- read thread: CancelIo then exits
-  3. WaitForSingleObject   -- write thread exits
-  4. CloseHandle(FHandle)  -- now safe (no pending I/O)
-  5. CloseHandle events
-
-  Phase 1 scope:
-    - HID device open/close (SetupAPI enumeration by VID/PID)
-    - TX switching  (TX1 / TX2) - driven by SwapRadios in logsubs1.pas
-    - RX switching  (RX1 / RX2 mono) - follows TX automatically
-    - CW keyer      - replaces WinKeyer when ycccActive is True
-    - Speed setting
-    - YCCC SO2R ENABLE config command
+  Any thread   : calls YCCCSendCmd, which enqueues a command and returns.
+  Write thread : sends the queue. It empties it before it ends.
+  Read thread  : hands every report to HeardFromBox, and that to the keyer. A read that
+                 fails means that the box was unplugged: FGone, and the next open
+                 starts afresh, with the switching if that was in use.
 }
 unit uYCCCSO2R;
 {$I tr4w.inc}
@@ -60,25 +40,70 @@ interface
   question the DLL rule in CLAUDE.md exists for), not a mechanical swap, and it
   needs the box on the bench to verify.  Gated today, ported deliberately. *)
 
-{ Global enable flag - target of the 'YCCC SO2R ENABLE' config command }
-var
-   (* YCCCSo2rEnable MOVED, 2026-09-10 -- Settings.Yccc.So2rEnable in
-     uSettingsModel. *)
+(* The commands, for the two users of the box. *)
+const
+   YCCC_QUERY           = $00;   (* queried itself: the firmware version, BCD *)
+   YCCC_PATCH_LEVEL     = $01;
+   YCCC_SPECIAL_VERSION = $02;
+   YCCC_KEYER_STATUS    = $10;
+   YCCC_KEYER_SPEED     = $11;
+   YCCC_KEYER_CONFIG    = $12;   (* kept by the box when it is off *)
+   YCCC_KEYER_CHAR      = $13;
+   YCCC_KEYER_OVERWRITE = $14;
+   YCCC_KEYER_ABORT     = $15;
+   YCCC_KEYER_CONTROL   = $16;
+   YCCC_KEYER_EVENT     = $17;
+   YCCC_KEYER_DELTA     = $18;
+   YCCC_PTT_BEFORE      = $19;
+   YCCC_PTT_AFTER       = $1A;
+   YCCC_KEYER_WEIGHT    = $1B;
+   YCCC_POT_SPEED       = $1C;
+   YCCC_SENDING_CHAR    = $1D;
+   YCCC_POT_MINIMUM     = $1E;
+   YCCC_POT_MAXIMUM     = $1F;
+   YCCC_SO2R_STATE      = $30;
+   YCCC_SWITCHES        = $32;
+   YCCC_COMPENSATION_1  = $50;
+   YCCC_COMPENSATION_2  = $51;
+   YCCC_KEYER_CONFIG2   = $54;   (* kept by the box when it is off *)
+   YCCC_UNKNOWN_COMMAND = $7F;
 
-{ True once the HID device is open and threads are running }
+type
+   (* What the box said, on its reading thread. *)
+   TYCCCReport = procedure(aCommand, aValue: Byte) of object;
+
+var
+   (* THE BOX SWITCHES RADIOS: YCCC SO2R ENABLE is on and the box is open. It says
+     nothing of the keyer, which is a WinKeyer to the rest of the program. *)
    ycccActive: boolean = False;
 
-{ Lifecycle }
-function  YCCCOpen: boolean;
-procedure YCCCClose;
+(* Is a box plugged in? Sends it nothing. False off Windows. *)
+function YCCCBoxIsPresent: boolean;
+(* The box that was open is not there any more, or none was opened. *)
+function YCCCBoxIsGone: boolean;
+
+(* FOR SWITCHING, once at the start. Logs why when it fails. *)
+function YCCCOpen: boolean;
+
+(* FOR THE KEYER. The box is closed when neither uses it. *)
+function YCCCOpenForKeyer(out aReason: string): boolean;
+procedure YCCCCloseForKeyer;
+(* AT THE END OF THE PROGRAM, after the keyer: what is still to be sent goes out, and
+  the box is closed. ExitProcess ends the threads and runs no finalization. *)
+procedure YCCCShutDown;
+(* Who is told what the box says; nil: nobody. Set before the open. *)
+procedure YCCCReportTo(const aReport: TYCCCReport);
+
+(* Never blocks; any thread. *)
+procedure YCCCSendCmd(cmd, val: byte);
 
 { SO2R switching - call from SwapRadios with 1=Radio1 or 2=Radio2 }
 procedure YCCCSetActiveRadio(radio: integer);
+(* Transmit alone: a message for the inactive radio, while the active is heard. *)
+procedure YCCCSetTransmitRadio(radio: integer);
+procedure YCCCSetPTT(aOn: boolean);
 
-(* WHICH RADIO THE BOX TRANSMITS ON: 2 when its TX2 bit is set, else 1 -- the
-  state YCCCSetActiveRadio last sent.  The YCCC keyer adapter answers
-  KeyedRadio from it (issue #97).  1 off Windows, where the box is never
-  opened. *)
+(* Which radio the box transmits on: 1 or 2, as last sent. 1 off Windows. *)
 function  YCCCTxRadio: integer;
 
 { Stereo RX toggle - call from ToggleStereoPin with current StereoPinState }
@@ -87,57 +112,31 @@ procedure YCCCSetStereo(stereo: boolean);
 { OTRSP RX focus - rx2=True means RX radio 2; stereo=True mixes both }
 procedure YCCCSetRxMode(rx2: boolean; stereo: boolean);
 
-{ CW keyer interface - mirrors WinKeyer API used in LogCW.pas }
-procedure YCCCAddCWMessageToBuffer(const msg: string);
-procedure YCCCFlushCWBuffer;
-function  YCCCCWBusy: boolean;
-function  YCCCDeleteLastChar: boolean;
-procedure YCCCSetSpeed(wpm: integer);
-
 implementation
 
 {$IFDEF WINDOWS}
 
 uses
-   uSettingsModel,   // Settings -- where retired CFGCA rows live
    Windows,
+   SyncObjs,
    Log4D, SysUtils,
-   uKeyerState,   (* KeyingMayHaveChanged -- ycccActive moves the CW method *)
    TF;   { tCreateThread -- guarded worker threads }
 
-{ ---- OTRSP protocol constants (from ycccprotocol.pas) ------------------- }
-
+(* docs/protocol/SO2R_Box_notes, the designer's own. Every message is a report number,
+  always 0, a command and a value. A query names the command whose value is asked for
+  and is answered as that command. *)
 const
    YCCC_VENDOR_ID  = $16C0;
    YCCC_PRODUCT_ID = $065E;
 
-   CMD_KEYER_SPEED     = $11;
-   CMD_KEYER_CONFIG    = $12;
-   CMD_KEYER_CHAR      = $13;
-   CMD_KEYER_OVERWRITE = $14;
-   CMD_KEYER_ABORT     = $15;
-   CMD_KEYER_EVENT     = $17;
-
-   CMD_SO2R_STATE = $30;
-
-   { SO2R state bitmask (so2r_state_t in ycccprotocol.pas) }
    SO2R_TX2    = $01;
    SO2R_RX2    = $02;
    SO2R_STEREO = $04;
    SO2R_PTT    = $08;
 
-   { Keyer event values }
-   KEYER_EVENT_END_CHAR = 1;
-   KEYER_EVENT_IDLE     = 2;
-   KEYER_EVENT_CLEAR    = 3;
-   KEYER_EVENT_PADDLE   = 4;
-
-   CW_BUFFER_SIZE   = 1024;
-   HID_PACKET_SIZE  = 3;    { report-ID byte + cmd + val }
-   WRITE_QUEUE_SIZE = 64;
-   WRITE_TIMEOUT_MS = 100;  { overlapped WriteFile timeout in milliseconds }
-
-   ERROR_IO_PENDING = 997;
+   HID_PACKET_SIZE  = 3;
+   WRITE_QUEUE_SIZE = 256;
+   WRITE_TIMEOUT_MS = 100;
 
 { ---- Windows SetupAPI / HID type declarations --------------------------- }
 
@@ -177,8 +176,10 @@ type
 {$IFEND}
 
 const
-   DETAIL_DATA_CBSIZE    = 8;
-   ERROR_NO_MORE_ITEMS   = 259;
+   DETAIL_DATA_CBSIZE      = 8;
+   ERROR_NO_MORE_ITEMS     = 259;
+   ERROR_IO_PENDING        = 997;
+   ERROR_SHARING_VIOLATION = 32;
 
    DIGCF_PRESENT         = $00000002;
    DIGCF_DEVICEINTERFACE = $00000010;
@@ -213,33 +214,36 @@ function CancelIo(hFile: THandle): BOOL; stdcall;
 
 { ---- Module state ------------------------------------------------------- }
 
+type
+   (* What the open box is for. It is closed when nothing uses it. *)
+   TYCCCUse = (yuSwitching, yuKeyer);
+
 var
+   (* FOpenLock: one open or close at a time -- the start opens for switching on the
+     main thread while the keyer opens on its worker. FLock: the state byte and the
+     write queue, which any thread may use. FReportLock: held while the keyer is told
+     something, so that it is never told after it has gone. Taken in that order. *)
+   FOpenLock:   SyncObjs.TCriticalSection = nil;
+   FReportLock: SyncObjs.TCriticalSection = nil;
+   FLock:       SyncObjs.TCriticalSection = nil;
+
+   FUses:       set of TYCCCUse = [];
    FHandle:     THandle = INVALID_HANDLE_VALUE;
+   FGone:       boolean = False;      (* unplugged: the reading thread saw it *)
+   FReport:     TYCCCReport = nil;
 
-   { SO2R state register - mirrors the box's internal state byte }
-   FSO2RState:  byte = 0;
-   FKeyerSpeed: integer = 25;
+   FSO2RState:  byte = 0;             (* the box's state byte, as last sent *)
 
-   { Local CW character buffer.
-     Main thread writes FCWBufEnd; read thread reads FCWBufStart. }
-   FCWBuffer:   array[0..CW_BUFFER_SIZE-1] of AnsiChar;
-   FCWBufStart: integer = 0;
-   FCWBufEnd:   integer = 0;
+   FFirmware:   byte = 0;             (* the reading thread's *)
+   FPatchLevel: byte = 0;
 
-   { FMirror: ASCII value of character currently in the keyer hardware (0 = free) }
-   FMirror:     integer = 0;
-   FKeyerIdle:  boolean = True;
-
-   { Write queue: main thread produces (FWriteQueueTail), write thread consumes (FWriteQueueHead) }
-   FWriteQueue:     array[0..WRITE_QUEUE_SIZE-1] of TWriteEntry;
+   FWriteQueue:     array[0..WRITE_QUEUE_SIZE - 1] of TWriteEntry;
    FWriteQueueHead: integer = 0;
    FWriteQueueTail: integer = 0;
 
-   { Synchronisation handles }
    FWriteEvent:  THandle = 0;   { auto-reset: signals write thread there is data }
    FStopEvent:   THandle = 0;   { manual-reset: signals both threads to stop }
 
-   { Overlapped structures for each thread's I/O }
    FReadOvl:    OVERLAPPED;
    FWriteOvl:   OVERLAPPED;
 
@@ -250,79 +254,69 @@ var
 
    logger: TLogLogger;
 
-{ ---- Internal helpers --------------------------------------------------- }
+{ ---- Sending ------------------------------------------------------------ }
 
-{ Enqueue a command and wake the write thread.  Never blocks - safe from any thread. }
+(* Never blocks, and any thread may call it. *)
 procedure YCCCSendCmd(cmd, val: byte);
 var
    nextTail: integer;
 begin
-   if FHandle = INVALID_HANDLE_VALUE then
-      begin
-      Exit;
-      end;
-   nextTail := (FWriteQueueTail + 1) mod WRITE_QUEUE_SIZE;
-   if nextTail = FWriteQueueHead then
-      begin
-      logger.Debug('YCCC write queue full, dropping cmd=$' + IntToHex(cmd, 2));
-      Exit;
-      end;
-   FWriteQueue[FWriteQueueTail].cmd := cmd;
-   FWriteQueue[FWriteQueueTail].val := val;
-   FWriteQueueTail := nextTail;
-   SetEvent(FWriteEvent);
+   FLock.Enter;
+   try
+      if (FHandle = INVALID_HANDLE_VALUE) or FGone then
+         begin
+         Exit;
+         end;
+      nextTail := (FWriteQueueTail + 1) mod WRITE_QUEUE_SIZE;
+      if nextTail = FWriteQueueHead then
+         begin
+         logger.Error('YCCC: command $%s not sent, the queue is full', [IntToHex(cmd, 2)]);
+         Exit;
+         end;
+      FWriteQueue[FWriteQueueTail].cmd := cmd;
+      FWriteQueue[FWriteQueueTail].val := val;
+      FWriteQueueTail := nextTail;
+      SetEvent(FWriteEvent);
+   finally
+      FLock.Leave;
+   end;
 end;
 
-{ Send the next CW character to the keyer.  Called from read thread only. }
-procedure YCCCSendNextChar;
+function NextToWrite(out aEntry: TWriteEntry): boolean;
 begin
-   if FMirror <> 0 then
-      begin
-      Exit;
-      end;
-   if FCWBufStart = FCWBufEnd then
-      begin
-      Exit;
-      end;
-   FMirror     := Ord(FCWBuffer[FCWBufStart]);
-   FCWBufStart := (FCWBufStart + 1) mod CW_BUFFER_SIZE;
-   FKeyerIdle  := False;
-   logger.Debug('YCCC CW send char: ' + Chr(FMirror));
-   YCCCSendCmd(CMD_KEYER_CHAR, byte(FMirror));
+   FLock.Enter;
+   try
+      Result := FWriteQueueHead <> FWriteQueueTail;
+      if Result then
+         begin
+         aEntry := FWriteQueue[FWriteQueueHead];
+         FWriteQueueHead := (FWriteQueueHead + 1) mod WRITE_QUEUE_SIZE;
+         end;
+   finally
+      FLock.Leave;
+   end;
 end;
-
-{ ---- Write thread ------------------------------------------------------- }
 
 function YCCCWriteThreadProc(param: Pointer): DWORD; stdcall;
 var
-   pkt:      array[0..HID_PACKET_SIZE-1] of byte;
+   pkt:      array[0..HID_PACKET_SIZE - 1] of byte;
    written:  DWORD;
    err:      DWORD;
    entry:    TWriteEntry;
    handles:  array[0..1] of THandle;
-   waitRes:  DWORD;
 begin
-   logger.Debug('YCCC write thread started');
    handles[0] := FWriteEvent;
    handles[1] := FStopEvent;
 
    while True do
       begin
-      waitRes := WaitForMultipleObjects(2, @handles[0], False, INFINITE);
-      if waitRes = WAIT_OBJECT_0 + 1 then
+      (* The queue first: what was sent before a close still goes out. *)
+      while NextToWrite(entry) do
          begin
-         Break;   { stop event }
-         end;
-
-      while FWriteQueueHead <> FWriteQueueTail do
-         begin
-         entry           := FWriteQueue[FWriteQueueHead];
-         FWriteQueueHead := (FWriteQueueHead + 1) mod WRITE_QUEUE_SIZE;
          pkt[0] := 0;
          pkt[1] := entry.cmd;
          pkt[2] := entry.val;
-         logger.Debug('YCCC TX: cmd=$' + IntToHex(entry.cmd, 2) +
-            ' val=$' + IntToHex(entry.val, 2));
+         logger.Trace('YCCC TX: $%s $%s', [IntToHex(entry.cmd, 2), IntToHex(entry.val, 2)]);
          ResetEvent(FWriteOvl.hEvent);
          written := 0;
          if not WriteFile(FHandle, pkt, HID_PACKET_SIZE, written, @FWriteOvl) then
@@ -330,132 +324,160 @@ begin
             err := GetLastError;
             if err = ERROR_IO_PENDING then
                begin
-               { Wait for write completion with timeout }
-               WaitForSingleObject(FWriteOvl.hEvent, WRITE_TIMEOUT_MS);
+               if WaitForSingleObject(FWriteOvl.hEvent, WRITE_TIMEOUT_MS) <> WAIT_OBJECT_0 then
+                  begin
+                  CancelIo(FHandle);
+                  GetOverlappedResult(FHandle, FWriteOvl, written, True);
+                  logger.Error('YCCC: command $%s was not taken by the box', [IntToHex(entry.cmd, 2)]);
+                  end;
                end
             else
                begin
-               logger.Debug('YCCC WriteFile error: ' + IntToStr(err));
+               logger.Error('YCCC: command $%s failed: error %d', [IntToHex(entry.cmd, 2), Integer(err)]);
                end;
             end;
          end;
-      end;
 
-   logger.Debug('YCCC write thread stopped');
+      if WaitForMultipleObjects(2, @handles[0], False, INFINITE) <> WAIT_OBJECT_0 then
+         begin
+         Break;
+         end;
+      end;
    Result := 0;
 end;
 
-{ ---- Read thread -------------------------------------------------------- }
+{ ---- Hearing ------------------------------------------------------------ }
+
+procedure ReportToKeyer(const aCmd, aValue: byte);
+begin
+   FReportLock.Enter;
+   try
+      if Assigned(FReport) then
+         begin
+         FReport(aCmd, aValue);
+         end;
+   finally
+      FReportLock.Leave;
+   end;
+end;
+
+function SwitchesText(const aValue: byte): string;
+
+   function Side(const aOne, aTwo: byte): string;
+   begin
+      if (aValue and aOne) <> 0 then
+         begin
+         Result := '1';
+         end
+      else if (aValue and aTwo) <> 0 then
+         begin
+         Result := '2';
+         end
+      else
+         begin
+         Result := 'auto';
+         end;
+   end;
+
+begin
+   Result := 'TX ' + Side($01, $02) + ', RX ' + Side($04, $08);
+end;
+
+procedure HeardFromBox(const aCmd, aValue: byte);
+begin
+   (* Four reports with every dit and dah that say nothing to us. *)
+   if aCmd in [$0A..$0D] then
+      begin
+      Exit;
+      end;
+   logger.Trace('YCCC RX: $%s $%s', [IntToHex(aCmd, 2), IntToHex(aValue, 2)]);
+   case aCmd of
+      YCCC_QUERY:
+         begin
+         FFirmware := aValue;
+         end;
+      YCCC_PATCH_LEVEL:
+         begin
+         FPatchLevel := aValue;
+         end;
+      YCCC_SPECIAL_VERSION:
+         begin
+         (* The last of the three asked for as it opens. *)
+         logger.Info('YCCC SO2R box connected: firmware %d.%d-%d(%d)',
+                     [Integer(FFirmware shr 4), Integer(FFirmware and $0F),
+                      Integer(FPatchLevel), Integer(aValue)]);
+         end;
+      YCCC_SWITCHES:
+         begin
+         logger.Info('YCCC SO2R box switches: %s', [SwitchesText(aValue)]);
+         end;
+      YCCC_UNKNOWN_COMMAND:
+         begin
+         logger.Error('YCCC: the box does not know command $%s', [IntToHex(aValue, 2)]);
+         end;
+   end;
+   ReportToKeyer(aCmd, aValue);
+end;
 
 function YCCCReadThreadProc(param: Pointer): DWORD; stdcall;
 var
-   buf:      array[0..HID_PACKET_SIZE-1] of byte;
+   buf:      array[0..HID_PACKET_SIZE - 1] of byte;
    nRead:    DWORD;
    err:      DWORD;
-   cmd, val: byte;
    handles:  array[0..1] of THandle;
-   waitRes:  DWORD;
+   stopped:  boolean;
 begin
-   logger.Debug('YCCC read thread started');
    handles[0] := FReadOvl.hEvent;
    handles[1] := FStopEvent;
+   stopped := False;
+   err := 0;
 
    while True do
       begin
       FillChar(buf, SizeOf(buf), 0);
       nRead := 0;
       ResetEvent(FReadOvl.hEvent);
-
-      if ReadFile(FHandle, buf, SizeOf(buf), nRead, @FReadOvl) then
-         begin
-         { Completed synchronously - fall through to process }
-         end
-      else
+      if not ReadFile(FHandle, buf, SizeOf(buf), nRead, @FReadOvl) then
          begin
          err := GetLastError;
          if err <> ERROR_IO_PENDING then
             begin
-            logger.Debug('YCCC ReadFile error: ' + IntToStr(err));
             Break;
             end;
-         { Wait for data or stop signal }
-         waitRes := WaitForMultipleObjects(2, @handles[0], False, INFINITE);
-         if waitRes = WAIT_OBJECT_0 + 1 then
+         if WaitForMultipleObjects(2, @handles[0], False, INFINITE) <> WAIT_OBJECT_0 then
             begin
-            { Stop event - cancel pending read and exit }
             CancelIo(FHandle);
-            logger.Debug('YCCC read thread: stop requested');
-            Break;
-            end;
-         if not GetOverlappedResult(FHandle, FReadOvl, nRead, False) then
-            begin
-            logger.Debug('YCCC GetOverlappedResult failed: ' + IntToStr(GetLastError));
+            GetOverlappedResult(FHandle, FReadOvl, nRead, True);
+            stopped := True;
             Break;
             end;
          end;
-
-      if nRead < 2 then
+      (* Asked in both cases: the count is only then sure. *)
+      if not GetOverlappedResult(FHandle, FReadOvl, nRead, False) then
          begin
-         Continue;
+         err := GetLastError;
+         Break;
          end;
-
-      { Windows HID prepends a report-ID byte (0x00) }
-      if (nRead = 3) and (buf[0] = 0) then
+      if nRead = HID_PACKET_SIZE then
          begin
-         cmd := buf[1];
-         val := buf[2];
-         end
-      else
-         begin
-         cmd := buf[0];
-         val := buf[1];
-         end;
-
-      logger.Debug('YCCC RX: $' + IntToHex(buf[0], 2) + ' $' +
-         IntToHex(buf[1], 2) + ' $' + IntToHex(buf[2], 2));
-
-      if cmd = CMD_KEYER_EVENT then
-         begin
-         logger.Debug('YCCC keyer event: ' + IntToStr(val));
-         case val of
-            KEYER_EVENT_END_CHAR:
-            begin
-               FMirror    := 0;
-               FKeyerIdle := False;
-               YCCCSendNextChar;
-            end;
-
-            KEYER_EVENT_IDLE:
-            begin
-               FMirror    := 0;
-               FKeyerIdle := True;
-               YCCCSendNextChar;
-            end;
-
-            KEYER_EVENT_CLEAR:
-            begin
-               FMirror    := 0;
-               FKeyerIdle := True;
-            end;
-
-            KEYER_EVENT_PADDLE:
-            begin
-               { Paddle grabbed the keyer - discard pending local buffer }
-               FCWBufStart := FCWBufEnd;
-               FMirror     := 0;
-               logger.Debug('YCCC paddle interrupt - CW buffer cleared');
-            end;
-         end;
+         HeardFromBox(buf[1], buf[2]);
          end;
       end;
 
-   logger.Debug('YCCC read thread stopped');
+   if not stopped then
+      begin
+      FGone := True;
+      ycccActive := False;
+      logger.Error('YCCC: the box is gone: error %d', [Integer(err)]);
+      end;
    Result := 0;
 end;
 
 { ---- HID device enumeration by VID / PID -------------------------------- }
 
-function YCCCFindDevice: THandle;
+(* THE BOX'S NAME, '' when none is plugged in. Each device is asked who it is with no
+  access at all, which works also for one that another program has open. *)
+function FindBoxPath: AnsiString;
 var
    hidGuid:    TGUID;
    devInfo:    HDEVINFO;
@@ -467,23 +489,21 @@ var
    idx:        integer;
    h:          THandle;
 begin
-   Result := INVALID_HANDLE_VALUE;
+   Result := '';
    HidD_GetHidGuid(hidGuid);
-
-   devInfo := SetupDiGetClassDevsA(@hidGuid, nil, 0,
-      DIGCF_PRESENT or DIGCF_DEVICEINTERFACE);
+   devInfo := SetupDiGetClassDevsA(@hidGuid, nil, 0, DIGCF_PRESENT or DIGCF_DEVICEINTERFACE);
    if devInfo = INVALID_HANDLE_VALUE then
       begin
-      logger.Debug('YCCC SetupDiGetClassDevsA failed');
+      logger.Error('YCCC: the list of USB devices is not to be had: error %d', [Integer(GetLastError)]);
       Exit;
       end;
 
    try
       idx := 0;
-      repeat
+      while Result = '' do
+         begin
          FillChar(ifData, SizeOf(ifData), 0);
          ifData.cbSize := SizeOf(TSP_DEVICE_INTERFACE_DATA);
-
          if not SetupDiEnumDeviceInterfaces(devInfo, nil, hidGuid, idx, ifData) then
             begin
             err := GetLastError;
@@ -499,7 +519,6 @@ begin
          reqSize := 0;
          FillChar(detailData, SizeOf(detailData), 0);
          detailData.cbSize := DETAIL_DATA_CBSIZE;
-
          if not SetupDiGetDeviceInterfaceDetailA(devInfo, @ifData,
                @detailData, SizeOf(detailData), reqSize, nil) then
             begin
@@ -508,206 +527,289 @@ begin
             Continue;
             end;
 
-         { Open with FILE_FLAG_OVERLAPPED so all I/O is non-blocking }
-         h := CreateFileA(detailData.DevicePath,
-            GENERIC_READ or GENERIC_WRITE,
-            FILE_SHARE_READ or FILE_SHARE_WRITE,
-            nil, OPEN_EXISTING, FILE_FLAG_OVERLAPPED, 0);
-
+         h := CreateFileA(detailData.DevicePath, 0, FILE_SHARE_READ or FILE_SHARE_WRITE,
+                          nil, OPEN_EXISTING, 0, 0);
          if h = INVALID_HANDLE_VALUE then
             begin
             Continue;
             end;
-
          FillChar(attrs, SizeOf(attrs), 0);
          attrs.Size := SizeOf(THIDD_ATTRIBUTES);
-
          if HidD_GetAttributes(h, attrs) and
             (attrs.VendorID  = YCCC_VENDOR_ID) and
             (attrs.ProductID = YCCC_PRODUCT_ID) then
             begin
-            logger.Debug('YCCC device found at HID index ' + IntToStr(idx - 1));
-            Result := h;
-            Exit;
+            Result := detailData.DevicePath;
             end;
-
          CloseHandle(h);
-      until False;
-
+         end;
    finally
       SetupDiDestroyDeviceInfoList(devInfo);
    end;
-
-   logger.Debug('YCCC device not found (VID=$16C0 PID=$065E)');
 end;
 
-{ ---- Public API --------------------------------------------------------- }
+{ ---- Opening and closing: FOpenLock is held ------------------------------ }
 
-function YCCCOpen: boolean;
+procedure CloseOneHandle(var aHandle: THandle);
 begin
-   Result := False;
+   if aHandle <> 0 then
+      begin
+      CloseHandle(aHandle);
+      aHandle := 0;
+      end;
+end;
 
-   logger.Debug('YCCC opening device');
+procedure EndThreadOf(var aThread: TThreadID);
+begin
+   if ThreadStarted(aThread) then
+      begin
+      WaitForThreadTerminate(aThread, 3000);
+      CloseThread(aThread);
+      ClearThread(aThread);
+      end;
+end;
 
-   FHandle := YCCCFindDevice;
+procedure CloseBox;
+var
+   h: THandle;
+begin
+   ycccActive := False;
    if FHandle = INVALID_HANDLE_VALUE then
       begin
-      logger.Debug('YCCC device not found');
+      Exit;
+      end;
+   (* The writer first: it empties its queue and then looks at the stop. *)
+   SetEvent(FStopEvent);
+   EndThreadOf(FWriteThread);
+   EndThreadOf(FReadThread);
+   FLock.Enter;
+   try
+      h := FHandle;
+      FHandle := INVALID_HANDLE_VALUE;
+   finally
+      FLock.Leave;
+   end;
+   CloseHandle(h);
+   CloseOneHandle(FReadOvl.hEvent);
+   CloseOneHandle(FWriteOvl.hEvent);
+   CloseOneHandle(FWriteEvent);
+   CloseOneHandle(FStopEvent);
+   logger.Info('YCCC SO2R box closed');
+end;
+
+function OpenBox(out aReason: string): boolean;
+var
+   path: AnsiString;
+   h:    THandle;
+   err:  DWORD;
+begin
+   aReason := '';
+   Result := (FHandle <> INVALID_HANDLE_VALUE) and (not FGone);
+   if Result then
+      begin
+      Exit;
+      end;
+   CloseBox;
+
+   path := FindBoxPath;
+   if path = '' then
+      begin
+      aReason := 'no YCCC SO2R box is plugged in';
+      Exit;
+      end;
+   (* FOR TR4W ALONE, as a serial port is (NY4I, 2026-12-25: "we do not need to share
+     it"): two programs would undo each other's radio and speed. *)
+   h := CreateFileA(PAnsiChar(path), GENERIC_READ or GENERIC_WRITE, 0,
+                    nil, OPEN_EXISTING, FILE_FLAG_OVERLAPPED, 0);
+   if h = INVALID_HANDLE_VALUE then
+      begin
+      err := GetLastError;
+      if err = ERROR_SHARING_VIOLATION then
+         begin
+         aReason := 'another program has the YCCC SO2R box open';
+         end
+      else
+         begin
+         aReason := UnicodeFormat('the YCCC SO2R box could not be opened: error %d', [Integer(err)]);
+         end;
       Exit;
       end;
 
-   { Initialise state }
-   FSO2RState      := 0;
-   FKeyerSpeed     := 25;
-   FCWBufStart     := 0;
-   FCWBufEnd       := 0;
-   FMirror         := 0;
-   FKeyerIdle      := True;
-   FWriteQueueHead := 0;
-   FWriteQueueTail := 0;
-
-   { Events }
-   FWriteEvent := CreateEvent(nil, False, False, nil);  { auto-reset }
-   FStopEvent  := CreateEvent(nil, True,  False, nil);  { manual-reset }
-
+   FWriteEvent := CreateEvent(nil, False, False, nil);
+   FStopEvent  := CreateEvent(nil, True,  False, nil);
    FillChar(FReadOvl,  SizeOf(FReadOvl),  0);
    FillChar(FWriteOvl, SizeOf(FWriteOvl), 0);
    FReadOvl.hEvent  := CreateEvent(nil, True, False, nil);
    FWriteOvl.hEvent := CreateEvent(nil, True, False, nil);
+   FLock.Enter;
+   try
+      FHandle := h;
+      FGone := False;
+      FWriteQueueHead := 0;
+      FWriteQueueTail := 0;
+   finally
+      FLock.Leave;
+   end;
 
-   if (FWriteEvent = 0) or (FStopEvent = 0) or
-      (FReadOvl.hEvent = 0) or (FWriteOvl.hEvent = 0) then
-      begin
-      logger.Debug('YCCC CreateEvent failed');
-      YCCCClose;
-      Exit;
-      end;
-
-   { Start write thread first so queued init commands get sent immediately }
    FWriteThread := tCreateThread(YCCCWriteThreadProc, FWriteThID);
-   if not ThreadStarted(FWriteThread) then
+   FReadThread  := tCreateThread(YCCCReadThreadProc, FReadThID);
+   if not (ThreadStarted(FWriteThread) and ThreadStarted(FReadThread)) then
       begin
-      logger.Debug('YCCC write thread creation failed');
-      YCCCClose;
+      aReason := 'a thread for the YCCC SO2R box could not be started';
+      CloseBox;
       Exit;
       end;
 
-   { Queue init commands }
-   YCCCSendCmd(CMD_SO2R_STATE,  FSO2RState);
-   YCCCSendCmd(CMD_KEYER_SPEED, FKeyerSpeed);
-   YCCCSendCmd(CMD_KEYER_CONFIG, 0);
-
-   { Start read thread }
-   FReadThread := tCreateThread(YCCCReadThreadProc, FReadThID);
-   if not ThreadStarted(FReadThread) then
-      begin
-      logger.Debug('YCCC read thread creation failed');
-      YCCCClose;
-      Exit;
-      end;
-
-   ycccActive := True;
-   Result     := True;
-   NoteKeyingMayHaveChanged;
-   logger.Debug('YCCC opened successfully (overlapped I/O)');
+   YCCCSendCmd(YCCC_QUERY, YCCC_QUERY);
+   YCCCSendCmd(YCCC_QUERY, YCCC_PATCH_LEVEL);
+   YCCCSendCmd(YCCC_QUERY, YCCC_SPECIAL_VERSION);
+   YCCCSendCmd(YCCC_QUERY, YCCC_SWITCHES);
+   YCCCSendCmd(YCCC_SO2R_STATE, FSO2RState);
+   Result := True;
 end;
 
-procedure YCCCClose;
+function YCCCBoxIsPresent: boolean;
 begin
-   ycccActive := False;
-   NoteKeyingMayHaveChanged;
+   Result := ((FHandle <> INVALID_HANDLE_VALUE) and (not FGone)) or (FindBoxPath <> '');
+end;
 
-   { Signal both threads to stop }
-   if FStopEvent <> 0 then
-      begin
-      SetEvent(FStopEvent);
-      end;
+function YCCCBoxIsGone: boolean;
+begin
+   Result := FGone or (FHandle = INVALID_HANDLE_VALUE);
+end;
 
-   { Wait for threads to exit cleanly.
-     Read thread calls CancelIo on itself when it sees FStopEvent.
-     Write thread exits its WaitForMultipleObjects loop. }
-   if ThreadStarted(FReadThread) then
-      begin
-      (* WaitForThreadTerminate / CloseThread -- the RTL's pair for a TThreadID,
-       which is what BeginThread returned. On Windows the wait IS
-       WaitForSingleObject, so the timeout behaves exactly as before.
-       OFF WINDOWS THE TIMEOUT IS IGNORED (cthreads joins the thread), so
-       a worker that never exits would hang the teardown there rather
-       than being abandoned. Noted, not solved -- it needs a real answer
-       when this program runs on those platforms. *)
-      WaitForThreadTerminate(FReadThread, 3000);
-      CloseThread(FReadThread);
-      ClearThread(FReadThread);
-      end;
+function YCCCOpen: boolean;
+var
+   reason: string;
+begin
+   FOpenLock.Enter;
+   try
+      (* Kept also when it fails: a keyer that finds the box later brings the
+        switching with it. *)
+      Include(FUses, yuSwitching);
+      Result := OpenBox(reason);
+      ycccActive := Result;
+      if not Result then
+         begin
+         logger.Error('YCCC: radio switching is off: %s', [reason]);
+         end;
+   finally
+      FOpenLock.Leave;
+   end;
+end;
 
-   if ThreadStarted(FWriteThread) then
-      begin
-      WaitForThreadTerminate(FWriteThread, 3000);
-      CloseThread(FWriteThread);
-      ClearThread(FWriteThread);
-      end;
+function YCCCOpenForKeyer(out aReason: string): boolean;
+begin
+   FOpenLock.Enter;
+   try
+      Result := OpenBox(aReason);
+      if Result then
+         begin
+         Include(FUses, yuKeyer);
+         ycccActive := yuSwitching in FUses;
+         end;
+   finally
+      FOpenLock.Leave;
+   end;
+end;
 
-   { Now safe to close the device handle }
-   if FHandle <> INVALID_HANDLE_VALUE then
-      begin
-      CloseHandle(FHandle);
-      FHandle := INVALID_HANDLE_VALUE;
-      end;
+procedure YCCCCloseForKeyer;
+begin
+   YCCCReportTo(nil);
+   FOpenLock.Enter;
+   try
+      Exclude(FUses, yuKeyer);
+      if (FUses = []) or FGone then
+         begin
+         CloseBox;
+         end;
+   finally
+      FOpenLock.Leave;
+   end;
+end;
 
-   if FReadOvl.hEvent <> 0 then
-      begin
-      CloseHandle(FReadOvl.hEvent);
-      FReadOvl.hEvent := 0;
-      end;
+procedure YCCCShutDown;
+begin
+   YCCCReportTo(nil);
+   FOpenLock.Enter;
+   try
+      FUses := [];
+      CloseBox;
+   finally
+      FOpenLock.Leave;
+   end;
+end;
 
-   if FWriteOvl.hEvent <> 0 then
-      begin
-      CloseHandle(FWriteOvl.hEvent);
-      FWriteOvl.hEvent := 0;
-      end;
+procedure YCCCReportTo(const aReport: TYCCCReport);
+begin
+   FReportLock.Enter;
+   try
+      FReport := aReport;
+   finally
+      FReportLock.Leave;
+   end;
+end;
 
-   if FWriteEvent <> 0 then
-      begin
-      CloseHandle(FWriteEvent);
-      FWriteEvent := 0;
-      end;
+{ ---- The state byte: radios, stereo, PTT --------------------------------- }
 
-   if FStopEvent <> 0 then
-      begin
-      CloseHandle(FStopEvent);
-      FStopEvent := 0;
-      end;
-
-   if logger <> nil then
-      begin
-      logger.Debug('YCCC closed');
-      end;
+procedure ChangeState(const aClear, aSet: byte; const aWhat: string);
+begin
+   FLock.Enter;
+   try
+      FSO2RState := (FSO2RState and not aClear) or aSet;
+      logger.Debug('YCCC: %s (state $%s)', [aWhat, IntToHex(FSO2RState, 2)]);
+      YCCCSendCmd(YCCC_SO2R_STATE, FSO2RState);
+   finally
+      FLock.Leave;
+   end;
 end;
 
 procedure YCCCSetActiveRadio(radio: integer);
 begin
    if radio = 2 then
       begin
-      FSO2RState := (FSO2RState or (SO2R_TX2 or SO2R_RX2)) and not SO2R_STEREO;
+      ChangeState(SO2R_STEREO, SO2R_TX2 or SO2R_RX2, 'radio 2');
       end
    else
       begin
-      FSO2RState := FSO2RState and not (SO2R_TX2 or SO2R_RX2 or SO2R_STEREO);
+      ChangeState(SO2R_TX2 or SO2R_RX2 or SO2R_STEREO, 0, 'radio 1');
       end;
-   logger.Debug('YCCC SO2R state -> radio ' + IntToStr(radio) +
-      ' (state=$' + IntToHex(FSO2RState, 2) + ')');
-   YCCCSendCmd(CMD_SO2R_STATE, FSO2RState);
+end;
+
+procedure YCCCSetTransmitRadio(radio: integer);
+begin
+   if radio = YCCCTxRadio then
+      begin
+      Exit;      (* told again, the box would stop the message it is sending *)
+      end;
+   if radio = 2 then
+      begin
+      ChangeState(0, SO2R_TX2, 'transmit on radio 2');
+      end
+   else
+      begin
+      ChangeState(SO2R_TX2, 0, 'transmit on radio 1');
+      end;
+end;
+
+procedure YCCCSetPTT(aOn: boolean);
+begin
+   if aOn then
+      begin
+      ChangeState(0, SO2R_PTT, 'PTT on');
+      end
+   else
+      begin
+      ChangeState(SO2R_PTT, 0, 'PTT off');
+      end;
 end;
 
 function YCCCTxRadio: integer;
 begin
+   Result := 1;
    if (FSO2RState and SO2R_TX2) <> 0 then
       begin
       Result := 2;
-      end
-   else
-      begin
-      Result := 1;
       end;
 end;
 
@@ -715,131 +817,101 @@ procedure YCCCSetStereo(stereo: boolean);
 begin
    if stereo then
       begin
-      FSO2RState := FSO2RState or SO2R_STEREO;
+      ChangeState(0, SO2R_STEREO, 'stereo');
       end
    else
       begin
-      FSO2RState := FSO2RState and not SO2R_STEREO;
+      ChangeState(SO2R_STEREO, 0, 'stereo off');
       end;
-   logger.Debug('YCCC stereo=' + BoolToStr(stereo) +
-      ' (state=$' + IntToHex(FSO2RState, 2) + ')');
-   YCCCSendCmd(CMD_SO2R_STATE, FSO2RState);
 end;
 
 procedure YCCCSetRxMode(rx2: boolean; stereo: boolean);
 begin
    if stereo then
       begin
-      FSO2RState := FSO2RState or SO2R_STEREO;
+      ChangeState(0, SO2R_STEREO, 'hear both');
       end
    else if rx2 then
       begin
-      FSO2RState := (FSO2RState or SO2R_RX2) and not SO2R_STEREO;
+      ChangeState(SO2R_STEREO, SO2R_RX2, 'hear radio 2');
       end
    else
       begin
-      FSO2RState := FSO2RState and not (SO2R_RX2 or SO2R_STEREO);
-      end;
-   logger.Debug('YCCC RX mode: rx2=' + BoolToStr(rx2) + ' stereo=' + BoolToStr(stereo) +
-      ' (state=$' + IntToHex(FSO2RState, 2) + ')');
-   YCCCSendCmd(CMD_SO2R_STATE, FSO2RState);
-end;
-
-procedure YCCCAddCWMessageToBuffer(const msg: string);
-var
-   i: integer;
-   c: AnsiChar;
-begin
-   for i := 1 to Length(msg) do
-      begin
-      c := AnsiChar(UpCase(msg[i]));
-      case c of
-         'A'..'Z', '0'..'9', ' ', '.', ',', '?', '/', '+', '=':
-         begin
-            FCWBuffer[FCWBufEnd] := c;
-            FCWBufEnd := (FCWBufEnd + 1) mod CW_BUFFER_SIZE;
-         end;
-      end;
-      end;
-
-   logger.Debug('YCCC CW buffer: "' + msg + '"');
-
-   { Kick off sending if the keyer is idle and nothing is in flight.
-     YCCCSendNextChar -> YCCCSendCmd -> SetEvent only, no blocking. }
-   if FKeyerIdle and (FMirror = 0) then
-      begin
-      YCCCSendNextChar;
+      ChangeState(SO2R_STEREO or SO2R_RX2, 0, 'hear radio 1');
       end;
 end;
 
-procedure YCCCFlushCWBuffer;
-begin
-   FCWBufStart := FCWBufEnd;
-   FMirror     := 0;
-   FKeyerIdle  := True;
-   logger.Debug('YCCC CW flush');
-   YCCCSendCmd(CMD_KEYER_ABORT, 0);
-end;
+initialization
+   logger := TLogLogger.GetLogger('uYCCCSO2R');
+   FOpenLock   := SyncObjs.TCriticalSection.Create;
+   FReportLock := SyncObjs.TCriticalSection.Create;
+   FLock       := SyncObjs.TCriticalSection.Create;
 
-function YCCCCWBusy: boolean;
-begin
-   Result := (not FKeyerIdle) or
-             (FCWBufStart <> FCWBufEnd) or
-             (FMirror <> 0);
-end;
-
-function YCCCDeleteLastChar: boolean;
-begin
-   if FCWBufStart <> FCWBufEnd then
-      begin
-      FCWBufEnd := (FCWBufEnd - 1 + CW_BUFFER_SIZE) mod CW_BUFFER_SIZE;
-      Result    := True;
-      Exit;
-      end;
-   Result := FMirror <> 0;
-   if Result then
-      begin
-      logger.Debug('YCCC CW delete last char (overwrite)');
-      YCCCSendCmd(CMD_KEYER_OVERWRITE, 0);
-      FMirror := 0;
-      end;
-end;
-
-procedure YCCCSetSpeed(wpm: integer);
-begin
-   if wpm < 2 then
-      begin
-      wpm := 2;
-      end;
-   if wpm > 99 then
-      begin
-      wpm := 99;
-      end;
-   FKeyerSpeed := wpm;
-   logger.Debug('YCCC CW speed ' + IntToStr(wpm) + ' wpm');
-   YCCCSendCmd(CMD_KEYER_SPEED, FKeyerSpeed);
-end;
+finalization
+   FOpenLock.Enter;
+   try
+      FReport := nil;
+      CloseBox;
+   finally
+      FOpenLock.Leave;
+   end;
+   FreeAndNil(FLock);
+   FreeAndNil(FReportLock);
+   FreeAndNil(FOpenLock);
 
 {$ELSE}
 
 (* NO HID OFF WINDOWS YET -- see the note at the top of this unit for what
   replaces this (HIDAPI.pas) and why it is a decision rather than a sweep.
 
-  Every routine is present so callers compile unchanged.  YCCCOpen reports
-  FAILURE rather than succeeding quietly, and ycccActive therefore stays False,
-  which is what makes the CW keyer chain pick its next interface instead of
-  sending into a box that is not there. *)
+  Every routine is present so callers compile unchanged, and every open says that it
+  failed and why: a keyer set to the box shows as not connected. *)
+function YCCCBoxIsPresent: boolean;
+begin
+   Result := False;
+end;
+
+function YCCCBoxIsGone: boolean;
+begin
+   Result := True;
+end;
 
 function YCCCOpen: boolean;
 begin
    Result := False;
 end;
 
-procedure YCCCClose;
+function YCCCOpenForKeyer(out aReason: string): boolean;
+begin
+   aReason := 'TR4W reaches the YCCC SO2R box on Windows only';
+   Result := False;
+end;
+
+procedure YCCCCloseForKeyer;
+begin
+end;
+
+procedure YCCCShutDown;
+begin
+end;
+
+procedure YCCCReportTo(const aReport: TYCCCReport);
+begin
+end;
+
+procedure YCCCSendCmd(cmd, val: byte);
 begin
 end;
 
 procedure YCCCSetActiveRadio(radio: integer);
+begin
+end;
+
+procedure YCCCSetTransmitRadio(radio: integer);
+begin
+end;
+
+procedure YCCCSetPTT(aOn: boolean);
 begin
 end;
 
@@ -856,38 +928,6 @@ procedure YCCCSetRxMode(rx2: boolean; stereo: boolean);
 begin
 end;
 
-procedure YCCCAddCWMessageToBuffer(const msg: string);
-begin
-end;
-
-procedure YCCCFlushCWBuffer;
-begin
-end;
-
-function YCCCCWBusy: boolean;
-begin
-   Result := False;
-end;
-
-function YCCCDeleteLastChar: boolean;
-begin
-   Result := False;
-end;
-
-procedure YCCCSetSpeed(wpm: integer);
-begin
-end;
-
-{$ENDIF}
-
-{$IFDEF WINDOWS}
-initialization
-   (* AT LOAD, not in YCCCOpen, where it used to be assigned: YCCCSetActiveRadio
-     and YCCCSetStereo log, and a call before the box was opened dereferenced
-     a nil logger.  The program only calls them while ycccActive, so it was
-     latent; a test asking the box which radio it keys found it (issue #97
-     review, 2026-10-26). *)
-   logger := TLogLogger.GetLogger('uYCCCSO2R');
 {$ENDIF}
 
 end.

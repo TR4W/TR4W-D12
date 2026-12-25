@@ -171,8 +171,9 @@ var
    savedCWByCAT: boolean;
    savedModel: InterfacedRadioType;
 begin
-   // T1: the pinned AddStringToBuffer order -- CAT -> WinKeyer -> YCCC -> CPU.
-   BeginTest('selection precedence: CAT -> WinKeyer -> YCCC -> CPU');
+   // T1: the pinned AddStringToBuffer order -- CAT -> WinKeyer -> CPU. The keyer in
+   // a YCCC box is a WinKeyer on another port (issue 547).
+   BeginTest('selection precedence: CAT -> WinKeyer -> CPU');
    savedWkActive := wkActive;
    savedYccc := ycccActive;
    savedCWByCAT := Radio1.CWByCAT;
@@ -185,16 +186,14 @@ begin
       CheckTrue(ActiveCWKeyer = KeyerCPU, 'everything off -> CPU keyer');
 
       ycccActive := True;
-      CheckTrue(ActiveCWKeyer = KeyerYCCC, 'YCCC active -> YCCC');
+      CheckTrue(ActiveCWKeyer = KeyerCPU, 'a YCCC box that only switches radios keys nothing');
 
       wkActive := True;
-      CheckTrue(ActiveCWKeyer = KeyerWinKey, 'WinKeyer open outranks YCCC');
+      CheckTrue(ActiveCWKeyer = KeyerWinKey, 'WinKeyer open -> WinKeyer');
 
       (* The profile's CW output for the active radio's slot is not the WinKeyer:
         an open one keyed that radio all the same (NY4I, 2026-12-24). *)
       SetWinKeyerRadios(ActiveRadioPtr <> @Radio1, ActiveRadioPtr <> @Radio2);
-      CheckTrue(ActiveCWKeyer = KeyerYCCC, 'the WinKeyer does not key this radio');
-      ycccActive := False;
       CheckTrue(ActiveCWKeyer = KeyerCPU, 'its own keyer port does');
       SetWinKeyerRadios(ActiveRadioPtr = @Radio1, ActiveRadioPtr = @Radio2);
       CheckTrue(ActiveCWKeyer = KeyerWinKey, 'the other radio''s output does not matter');
@@ -238,7 +237,7 @@ begin
       WinKeySettings.wksWinKey2Enable := True;   // configured...
       wkActive := False;                          // ...but the echo test never passed
       ycccActive := True;
-      CheckTrue(ActiveCWKeyer = KeyerYCCC,
+      CheckTrue(ActiveCWKeyer = KeyerCPU,
                 'selection must test wkActive (live), never wksWinKey2Enable (config)');
    finally
       wkActive := savedWkActive;
@@ -289,12 +288,10 @@ begin
    BeginTest('capability pins: tune, chaining, delete-last-char');
    CheckTrue(KeyerWinKey.Supports(ckTune), 'only the WinKeyer tunes today');
    CheckFalse(KeyerCPU.Supports(ckTune), 'CPU keyer has no tune (TuneWithDits is dead)');
-   CheckFalse(KeyerYCCC.Supports(ckTune), 'YCCC has no tune arm');
    CheckFalse(KeyerCAT.Supports(ckTune), 'tune is pinned to the WinKeyer even under CAT');
    CheckTrue(KeyerCAT.Supports(ckMessageChaining), 'CAT messages chain via the terminator');
    CheckTrue(KeyerCAT.Supports(ckDeleteLastChar), 'CAT retracts via DeleteLastCWCharacter');
    CheckTrue(KeyerWinKey.Supports(ckDeleteLastChar), 'WinKeyer retracts via BACKSPACE');
-   CheckTrue(KeyerYCCC.Supports(ckDeleteLastChar), 'YCCC retracts via YCCCDeleteLastChar');
    CheckTrue(KeyerCPU.Supports(ckDeleteLastChar), 'CPU keyer retracts from its buffer');
 end;
 
@@ -307,43 +304,38 @@ end;
 
 type
    TSavedKeyers = record
-      cat, wk, yccc, cpu: TCWKeyer;
+      cat, wk, cpu: TCWKeyer;
    end;
 
-function InstallSpies(out spyCAT, spyWK, spyYCCC, spyCPU: TSpyKeyer): TSavedKeyers;
+function InstallSpies(out spyCAT, spyWK, spyCPU: TSpyKeyer): TSavedKeyers;
 begin
    Result.cat := KeyerCAT;
    Result.wk := KeyerWinKey;
-   Result.yccc := KeyerYCCC;
    Result.cpu := KeyerCPU;
    spyCAT := TSpyKeyer.Create('CAT');
    spyWK := TSpyKeyer.Create('WK');
-   spyYCCC := TSpyKeyer.Create('YCCC');
    spyCPU := TSpyKeyer.Create('CPU');
    KeyerCAT := spyCAT;
    KeyerWinKey := spyWK;
-   KeyerYCCC := spyYCCC;
    KeyerCPU := spyCPU;
    SpyLog := '';
 end;
 
 procedure RestoreKeyers(const saved: TSavedKeyers;
-                        spyCAT, spyWK, spyYCCC, spyCPU: TSpyKeyer);
+                        spyCAT, spyWK, spyCPU: TSpyKeyer);
 begin
    KeyerCAT := saved.cat;
    KeyerWinKey := saved.wk;
-   KeyerYCCC := saved.yccc;
    KeyerCPU := saved.cpu;
    spyCAT.Free;
    spyWK.Free;
-   spyYCCC.Free;
    spyCPU.Free;
 end;
 
 procedure TCWKeyerTests.Test_FacadeSendRouting;
 var
    saved: TSavedKeyers;
-   spyCAT, spyWK, spyYCCC, spyCPU: TSpyKeyer;
+   spyCAT, spyWK, spyCPU: TSpyKeyer;
    savedWk: LongBool;
    savedYccc, savedCWByCAT, savedEnabled: boolean;
    savedModel: InterfacedRadioType;
@@ -353,7 +345,7 @@ begin
    // terminator reaches the CAT keyer even when the CW enables are off (it is
    // a control sentinel, not on-air content -- that bypass is deliberate).
    BeginTest('facade send routing follows the selected keyer');
-   saved := InstallSpies(spyCAT, spyWK, spyYCCC, spyCPU);
+   saved := InstallSpies(spyCAT, spyWK, spyCPU);
    savedWk := wkActive;
    savedYccc := ycccActive;
    savedCWByCAT := Radio1.CWByCAT;
@@ -399,14 +391,14 @@ begin
       Radio1.RadioModel := savedModel;
       CWEnabled := savedEnabled;
       ActiveMode := savedMode;
-      RestoreKeyers(saved, spyCAT, spyWK, spyYCCC, spyCPU);
+      RestoreKeyers(saved, spyCAT, spyWK, spyCPU);
    end;
 end;
 
 procedure TCWKeyerTests.Test_DigitalMessageNeverKeysCWByCAT;
 var
    saved: TSavedKeyers;
-   spyCAT, spyWK, spyYCCC, spyCPU: TSpyKeyer;
+   spyCAT, spyWK, spyCPU: TSpyKeyer;
    savedWk: LongBool;
    savedYccc, savedCWByCAT, savedEnabled, savedPtt: boolean;
    savedModel: InterfacedRadioType;
@@ -419,7 +411,7 @@ begin
      test of its own, so a Digital message on such a radio went out as a CW KY
      command (found 2026-12-12 in the fldigi design review). *)
    BeginTest('a digital message never reaches a CW keyer, CW by CAT included');
-   saved := InstallSpies(spyCAT, spyWK, spyYCCC, spyCPU);
+   saved := InstallSpies(spyCAT, spyWK, spyCPU);
    savedWk := wkActive;
    savedYccc := ycccActive;
    savedCWByCAT := Radio1.CWByCAT;
@@ -455,7 +447,7 @@ begin
       Radio1.RadioModel := savedModel;
       CWEnabled := savedEnabled;
       ActiveMode := savedMode;
-      RestoreKeyers(saved, spyCAT, spyWK, spyYCCC, spyCPU);
+      RestoreKeyers(saved, spyCAT, spyWK, spyCPU);
    end;
 end;
 
@@ -469,7 +461,7 @@ const
    TAG: array[TOutput] of string = ('CAT', 'WK', 'CPU');
 var
    saved: TSavedKeyers;
-   spyCAT, spyWK, spyYCCC, spyCPU: TSpyKeyer;
+   spyCAT, spyWK, spyCPU: TSpyKeyer;
    savedWk: LongBool;
    savedYccc, savedEnabled, savedPtt, savedSwapped: boolean;
    savedCAT: array[1..2] of boolean;
@@ -480,7 +472,7 @@ var
    what: string;
 begin
    BeginTest('the radio a message is for decides the keyer');
-   saved := InstallSpies(spyCAT, spyWK, spyYCCC, spyCPU);
+   saved := InstallSpies(spyCAT, spyWK, spyCPU);
    savedWk := wkActive;
    savedYccc := ycccActive;
    savedEnabled := CWEnabled;
@@ -555,82 +547,81 @@ begin
       KeyersSwapped := savedSwapped;
       CWEnabled := savedEnabled;
       ActiveMode := savedMode;
-      RestoreKeyers(saved, spyCAT, spyWK, spyYCCC, spyCPU);
+      RestoreKeyers(saved, spyCAT, spyWK, spyCPU);
    end;
 end;
 
 procedure TCWKeyerTests.Test_FacadeBusyAndDeleteRouting;
 var
    saved: TSavedKeyers;
-   spyCAT, spyWK, spyYCCC, spyCPU: TSpyKeyer;
+   spyCAT, spyWK, spyCPU: TSpyKeyer;
    savedWk: LongBool;
    savedYccc, savedCWByCAT: boolean;
 begin
    // T5: the busy and delete predicates hit EXACTLY the selected keyer -- the
    // old chains asked each backend in turn, so this pins the exclusivity.
    BeginTest('facade busy/delete route to exactly the selected keyer');
-   saved := InstallSpies(spyCAT, spyWK, spyYCCC, spyCPU);
+   saved := InstallSpies(spyCAT, spyWK, spyCPU);
    savedWk := wkActive;
    savedYccc := ycccActive;
    savedCWByCAT := Radio1.CWByCAT;
    try
       Radio1.CWByCAT := False;
-      wkActive := False;
-      ycccActive := True;
-      spyYCCC.BusyResult := True;
-      spyYCCC.DeleteResult := True;
+      wkActive := True;
+      spyWK.BusyResult := True;
+      spyWK.DeleteResult := True;
 
       SpyLog := '';
       CheckTrue(CWStillBeingSent, 'busy answer comes from the selected keyer');
-      CheckEquals('YCCC.Busy;', SpyLog, 'only the YCCC spy was asked');
+      CheckEquals('WK.Busy;', SpyLog, 'only the WinKeyer spy was asked');
 
       SpyLog := '';
       CheckTrue(DeleteLastCharacter, 'delete answer comes from the selected keyer');
-      CheckEquals('YCCC.Delete;', SpyLog, 'only the YCCC spy was asked');
+      CheckEquals('WK.Delete;', SpyLog, 'only the WinKeyer spy was asked');
    finally
       wkActive := savedWk;
       ycccActive := savedYccc;
       Radio1.CWByCAT := savedCWByCAT;
-      RestoreKeyers(saved, spyCAT, spyWK, spyYCCC, spyCPU);
+      RestoreKeyers(saved, spyCAT, spyWK, spyCPU);
    end;
 end;
 
 procedure TCWKeyerTests.Test_FlushOrderAndBroadcast;
 var
    saved: TSavedKeyers;
-   spyCAT, spyWK, spyYCCC, spyCPU: TSpyKeyer;
+   spyCAT, spyWK, spyCPU: TSpyKeyer;
    savedAutoSend: boolean;
 begin
    // T6: flush is a BROADCAST, not a route -- every backend, in the exact
    // historical order, and tAutoSendMode cleared between CAT and CPU.
-   BeginTest('flush broadcasts to all four keyers in the historical order');
-   saved := InstallSpies(spyCAT, spyWK, spyYCCC, spyCPU);
+   BeginTest('flush broadcasts to all three keyers in the historical order');
+   saved := InstallSpies(spyCAT, spyWK, spyCPU);
    savedAutoSend := tAutoSendMode;
    try
       tAutoSendMode := True;
       SpyLog := '';
       FlushCWBuffer;
-      CheckEquals('CAT.Flush;CPU.Flush;WK.Flush;YCCC.Flush;', SpyLog,
+      CheckEquals('CAT.Flush;CPU.Flush;WK.Flush;', SpyLog,
                   'flush order must match the pre-factory sequence');
       CheckFalse(tAutoSendMode, 'flush clears autosend mode');
    finally
       tAutoSendMode := savedAutoSend;
-      RestoreKeyers(saved, spyCAT, spyWK, spyYCCC, spyCPU);
+      RestoreKeyers(saved, spyCAT, spyWK, spyCPU);
    end;
 end;
 
 procedure TCWKeyerTests.Test_SetSpeedBroadcast;
 var
    saved: TSavedKeyers;
-   spyCAT, spyWK, spyYCCC, spyCPU: TSpyKeyer;
+   spyCAT, spyWK, spyCPU: TSpyKeyer;
    savedCode, savedDisplayed: integer;
    savedSync: boolean;
 begin
-   // T7: SetSpeed broadcasts to CPU/WinKeyer/YCCC (never the CAT keyer -- radio
+   // T7: SetSpeed broadcasts to CPU/WinKeyer (never the CAT keyer -- radio
    // speed-sync is a separate concern handled in the facade), and Speed = 0
    // updates only the displayed speed.
-   BeginTest('SetSpeed broadcasts to CPU/WK/YCCC and never the CAT keyer');
-   saved := InstallSpies(spyCAT, spyWK, spyYCCC, spyCPU);
+   BeginTest('SetSpeed broadcasts to CPU/WK and never the CAT keyer');
+   saved := InstallSpies(spyCAT, spyWK, spyCPU);
    savedCode := CodeSpeed;
    savedDisplayed := DisplayedCodeSpeed;
    savedSync := Radio1.CWSpeedSync;
@@ -640,7 +631,7 @@ begin
       SetSpeed(28);
       CheckEquals(28, CodeSpeed, 'CodeSpeed updated');
       CheckEquals(28, DisplayedCodeSpeed, 'DisplayedCodeSpeed updated');
-      CheckEquals('CPU.SetSpeed(28);WK.SetSpeed(28);YCCC.SetSpeed(28);', SpyLog,
+      CheckEquals('CPU.SetSpeed(28);WK.SetSpeed(28);', SpyLog,
                   'speed broadcast order, CAT excluded');
 
       SpyLog := '';
@@ -652,7 +643,7 @@ begin
       CodeSpeed := savedCode;
       DisplayedCodeSpeed := savedDisplayed;
       Radio1.CWSpeedSync := savedSync;
-      RestoreKeyers(saved, spyCAT, spyWK, spyYCCC, spyCPU);
+      RestoreKeyers(saved, spyCAT, spyWK, spyCPU);
    end;
 end;
 
@@ -717,7 +708,7 @@ const
    REASON = 'TX test mode';
 var
    saved: TSavedKeyers;
-   spyCAT, spyWK, spyYCCC, spyCPU: TSpyKeyer;
+   spyCAT, spyWK, spyCPU: TSpyKeyer;
    savedWk: LongBool;
    savedYccc, savedCWByCAT, savedEnabled, savedSwapped: boolean;
    savedDisc1, savedDisc2: boolean;
@@ -729,7 +720,7 @@ var
 begin
    BeginTest('trigger 1: a CW message on an inhibited radio warns at once, on the keyed radio');
    InstallCrashLog;      (* the main thread on record, so the review runs NOW *)
-   saved := InstallSpies(spyCAT, spyWK, spyYCCC, spyCPU);
+   saved := InstallSpies(spyCAT, spyWK, spyCPU);
    savedWk := wkActive;
    savedYccc := ycccActive;
    savedCWByCAT := Radio1.CWByCAT;
@@ -848,7 +839,7 @@ begin
       CWEnabled := savedEnabled;
       KeyersSwapped := savedSwapped;
       ActiveMode := savedMode;
-      RestoreKeyers(saved, spyCAT, spyWK, spyYCCC, spyCPU);
+      RestoreKeyers(saved, spyCAT, spyWK, spyCPU);
    end;
 end;
 
@@ -1009,7 +1000,7 @@ end;
 (* ITEM 3: EACH KEYER STATES THE RADIO IT KEYS, swapped and not.  CW-by-CAT and
   the WinKeyer follow the swap, and so does the CPU keyer since issue 546, which
   keys nothing when the other radio has no keyer port (uTestCPUKeyerTwoRadios has
-  the case where it has one); the YCCC box keys its own TX radio; and a CAT radio
+  the case where it has one); and a CAT radio
   whose CAT keying is off keys nothing. *)
 procedure TCWKeyerTests.Test_EachKeyerStatesTheRadioItKeys;
 var
@@ -1040,26 +1031,7 @@ begin
                 'CAT, swapped onto a radio whose CAT keying is off: nothing is keyed');
       Radio2.CWByCAT := True;
 
-      (* The box keys its TX radio, not the swap's.  Only where the box exists:
-        off Windows uYCCCSO2R has no HID, YCCCSetActiveRadio does nothing and
-        YCCCTxRadio is documented as 1 -- the box is never opened there, so
-        radio 1 is the right answer and the test must not ask for 2 (issue
-        #141: it failed on Linux for that reason). *)
-{$IFDEF WINDOWS}
-      KeyersSwapped := False;
-      YCCCSetActiveRadio(2);
-      CheckTrue(KeyerYCCC.KeyedRadio = @Radio2, 'YCCC switched to radio 2, not swapped: radio 2');
-      KeyersSwapped := True;
-      YCCCSetActiveRadio(1);
-      CheckTrue(KeyerYCCC.KeyedRadio = @Radio1, 'YCCC switched to radio 1, swapped: radio 1');
-{$ELSE}
-      KeyersSwapped := False;
-      YCCCSetActiveRadio(2);
-      CheckTrue(KeyerYCCC.KeyedRadio = @Radio1,
-                'no YCCC box off Windows: radio 1 whatever it was told');
-{$ENDIF}
    finally
-      YCCCSetActiveRadio(1);
       base.Free;
       fx.Free;
    end;
@@ -1155,7 +1127,7 @@ procedure TCWKeyerTests.Test_AFaultInTheReviewNeverReachesKeying;
 var
    fx: TTwoRadioFixture;
    saved: TSavedKeyers;
-   spyCAT, spyWK, spyYCCC, spyCPU: TSpyKeyer;
+   spyCAT, spyWK, spyCPU: TSpyKeyer;
    capture: TCaptureAppender;
    keep: ILogAppender;
    savedLevel: TLogLevel;
@@ -1221,7 +1193,7 @@ begin
       (* CW through the facade, on a spy keyer. *)
       ActiveMode := CW;
       Radio2.CWByCAT := False;
-      saved := InstallSpies(spyCAT, spyWK, spyYCCC, spyCPU);
+      saved := InstallSpies(spyCAT, spyWK, spyCPU);
       try
          raised := '';
          try
@@ -1236,7 +1208,7 @@ begin
          CheckEquals('CPU.SendString(CQ,700);', SpyLog, 'and the CW was still sent');
          CheckTrue(FaultLogged, 'with the fault logged');
       finally
-         RestoreKeyers(saved, spyCAT, spyWK, spyYCCC, spyCPU);
+         RestoreKeyers(saved, spyCAT, spyWK, spyCPU);
       end;
    finally
       TXInhibitFaultInjection := False;
@@ -1348,7 +1320,7 @@ end;
 procedure TCWKeyerTests.Test_CallWindowCWOffAndOnGoThroughSetCWState;
 var
    saved: TSavedKeyers;
-   spyCAT, spyWK, spyYCCC, spyCPU: TSpyKeyer;
+   spyCAT, spyWK, spyCPU: TSpyKeyer;
    capture: TCaptureAppender;
    keep: ILogAppender;
    savedLevel: TLogLevel;
@@ -1358,8 +1330,8 @@ var
    i: integer;
    tagged, untagged: integer;
 const
-   FLUSH_BROADCAST = 'CAT.Flush;CPU.Flush;WK.Flush;YCCC.Flush;';
-   SPEED_BROADCAST = 'CPU.SetSpeed(27);WK.SetSpeed(27);YCCC.SetSpeed(27);';
+   FLUSH_BROADCAST = 'CAT.Flush;CPU.Flush;WK.Flush;';
+   SPEED_BROADCAST = 'CPU.SetSpeed(27);WK.SetSpeed(27);';
 begin
    BeginTest('call window CWOFF / CWON go through SetCWState (issue 324)');
    savedCall := CallWindowString;
@@ -1372,7 +1344,7 @@ begin
    savedLevel := logger.Level;
    capture := TCaptureAppender.Create('cw-on-off');
    keep := capture;
-   saved := InstallSpies(spyCAT, spyWK, spyYCCC, spyCPU);
+   saved := InstallSpies(spyCAT, spyWK, spyCPU);
    try
       EnsureTestMainForm;
       Settings.Ptt.Enable := False;    (* PTTOff exits before any port *)
@@ -1442,7 +1414,7 @@ begin
       logger.Level := savedLevel;
       keep := nil;
       ReleaseTestMainForm;
-      RestoreKeyers(saved, spyCAT, spyWK, spyYCCC, spyCPU);
+      RestoreKeyers(saved, spyCAT, spyWK, spyCPU);
       CallWindowString := savedCall;
       CWEnabled := savedEnabled;
       tAutoSendMode := savedAutoSend;
@@ -1747,7 +1719,7 @@ var
    i: integer;
    before: string;
    saved: TSavedKeyers;
-   spyCAT, spyWK, spyYCCC, spyCPU: TSpyKeyer;
+   spyCAT, spyWK, spyCPU: TSpyKeyer;
 const
    MESSAGES: array[0..6] of AnsiString =
       ('{INACTIVE}CQ X', '{INACTIVE_SWAP}CQ X', #1'CQ X', #2'CQ X',
@@ -1785,13 +1757,13 @@ begin
       Switch := True;
       InactiveRigCallingCQ := True;
       before := fx.State;
-      saved := InstallSpies(spyCAT, spyWK, spyYCCC, spyCPU);
+      saved := InstallSpies(spyCAT, spyWK, spyCPU);
       try
          SpyLog := '';
          SendFunctionKeyMessage(F5, CQOpMode);
          CheckEquals('', SpyLog, 'no keyer was flushed, stopped or given anything');
       finally
-         RestoreKeyers(saved, spyCAT, spyWK, spyYCCC, spyCPU);
+         RestoreKeyers(saved, spyCAT, spyWK, spyCPU);
       end;
       CheckEquals(before, fx.State, 'and nothing else changed');
       CheckEquals(SMessageNeedsTwoRadioMode, fx.Notice, 'but the notice');
@@ -1960,7 +1932,7 @@ end;
 procedure TCWKeyerTests.Test_ASavedCWEnableReachesTheGateAndAltKDoesNotSave;
 var
    saved: TSavedKeyers;
-   spyCAT, spyWK, spyYCCC, spyCPU: TSpyKeyer;
+   spyCAT, spyWK, spyCPU: TSpyKeyer;
    savedEnabled, savedSetting, savedPtt, savedSync: boolean;
    savedCode, savedDisplayed: integer;
    savedMode: ModeType;
@@ -1973,7 +1945,7 @@ begin
    savedCode := CodeSpeed;
    savedDisplayed := DisplayedCodeSpeed;
    savedMode := ActiveMode;
-   saved := InstallSpies(spyCAT, spyWK, spyYCCC, spyCPU);
+   saved := InstallSpies(spyCAT, spyWK, spyCPU);
    try
       EnsureTestMainForm;
       Settings.Ptt.Enable := False;    (* PTTOff exits before any port *)
@@ -1994,7 +1966,7 @@ begin
       CheckTrue(Settings.Cw.Enable, 'and does not write the setting');
    finally
       ReleaseTestMainForm;
-      RestoreKeyers(saved, spyCAT, spyWK, spyYCCC, spyCPU);
+      RestoreKeyers(saved, spyCAT, spyWK, spyCPU);
       CWEnabled := savedEnabled;
       Settings.Cw.Enable := savedSetting;
       Settings.Ptt.Enable := savedPtt;
@@ -2012,7 +1984,7 @@ end;
 procedure TCWKeyerTests.Test_ASavedCodeSpeedReachesTheSessionAndAKeyDoesNotSave;
 var
    saved: TSavedKeyers;
-   spyCAT, spyWK, spyYCCC, spyCPU: TSpyKeyer;
+   spyCAT, spyWK, spyCPU: TSpyKeyer;
    savedSetting: TCwCodeSpeed;
    savedPtt, savedSync: boolean;
    savedCode, savedDisplayed: integer;
@@ -2023,7 +1995,7 @@ begin
    savedSync := Radio1.CWSpeedSync;
    savedCode := CodeSpeed;
    savedDisplayed := DisplayedCodeSpeed;
-   saved := InstallSpies(spyCAT, spyWK, spyYCCC, spyCPU);
+   saved := InstallSpies(spyCAT, spyWK, spyCPU);
    try
       EnsureTestMainForm;
       Settings.Ptt.Enable := False;
@@ -2034,7 +2006,7 @@ begin
       SpyLog := '';
       ApplySavedCodeSpeed;
       CheckEquals(31, CodeSpeed, 'a saved CODE SPEED is the session''s speed at once');
-      CheckEquals('CPU.SetSpeed(31);WK.SetSpeed(31);YCCC.SetSpeed(31);', SpyLog,
+      CheckEquals('CPU.SetSpeed(31);WK.SetSpeed(31);', SpyLog,
                   'and every keyer is told, through SetSpeed');
 
       (* THE SPEED KEYS, CW SPEED SYNC and a CW control code all land in
@@ -2044,7 +2016,7 @@ begin
       CheckEquals(31, Settings.Cw.CodeSpeed, 'and the saved CODE SPEED does not');
    finally
       ReleaseTestMainForm;
-      RestoreKeyers(saved, spyCAT, spyWK, spyYCCC, spyCPU);
+      RestoreKeyers(saved, spyCAT, spyWK, spyCPU);
       Settings.Cw.CodeSpeed := savedSetting;
       Settings.Ptt.Enable := savedPtt;
       Radio1.CWSpeedSync := savedSync;
@@ -2071,6 +2043,7 @@ end;
 procedure TCWKeyerTests.Test_EachKeyerNamesItsMethod;
 var
    savedFamily, savedVersion: integer;
+   savedPort: string;
    base: TCWKeyer;
 begin
    BeginTest('Test_EachKeyerNamesItsMethod');
@@ -2080,8 +2053,6 @@ begin
       CheckTrue(base.CanKeyNow, 'the base can key -- only the CPU keyer says otherwise');
       CheckEquals('CAT', KeyerCAT.MethodLabel, 'CW-by-CAT');
       CheckTrue(KeyerCAT.CanKeyNow, 'CAT is never dimmed');
-      CheckEquals('YCCC', KeyerYCCC.MethodLabel, 'the YCCC box');
-      CheckTrue(KeyerYCCC.CanKeyNow, 'YCCC is never dimmed');
 
       KeyerState.SetIdentity(0, 0);
       CheckEquals('WK', KeyerWinKey.MethodLabel, 'a WinKeyer that has not identified itself');
@@ -2093,6 +2064,10 @@ begin
       CheckEquals('WK3 v31', KeyerWinKey.MethodLabel, 'and keeps its name');
       wkNoteAnswering(True);
       CheckTrue(KeyerWinKey.CanKeyNow, 'until it answers again');
+      savedPort := WinKeySettings.wksWinKey2PortName;
+      WinKeySettings.wksWinKey2PortName := PORT_YCCC_BOX;
+      CheckEquals('YCCC', KeyerWinKey.MethodLabel, 'the one in a YCCC box is called the YCCC keyer');
+      WinKeySettings.wksWinKey2PortName := savedPort;
    finally
       KeyerState.SetIdentity(savedFamily, savedVersion);
       base.Free;

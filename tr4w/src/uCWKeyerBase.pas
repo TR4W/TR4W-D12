@@ -116,18 +116,17 @@ var
    // transitively vanishes when the chain changes (the uRadioIcomLegacy lesson).
    KeyerCAT: TCWKeyer = nil;
    KeyerWinKey: TCWKeyer = nil;
-   KeyerYCCC: TCWKeyer = nil;
    KeyerCPU: TCWKeyer = nil;
 
 // The active keyer, re-evaluated PER CALL (no cached selection, no hooks):
-//   CW-by-CAT -> WinKeyer -> YCCC -> CPU
+//   CW-by-CAT -> WinKeyer (the YCCC keyer is one, on another port) -> CPU
 // The first two are asked of the ACTIVE RADIO: CW BY CAT, and the CW output its
 // profile slot names (uWinKey.wkKeysRadio).
 // This pins today's AddStringToBuffer precedence and resolves the two hard
 // correctness points by construction:
 // - WinKeyer async open: wkActive only goes True once wkOpen (on its worker
 //   thread) has passed the echo test and is starting the reader; a WinKeyer
-//   that never opens falls through to YCCC/CPU exactly as today.
+//   that never opens falls through to the CPU keyer.
 // - Per-radio CW-by-CAT: IsCWByCATActive follows ActiveRadioPtr (config AND
 //   rcCWByCAT capability), so radio swaps and model changes need no
 //   re-selection events.
@@ -177,7 +176,7 @@ implementation
 
 uses
    uSettingsModel,   // Settings -- where retired CFGCA rows live
-   SysUtils, Log4D, MainUnit, uWinKey, uYCCCSO2R, uRadioRegistry,
+   SysUtils, Log4D, MainUnit, uWinKey, uRadioRegistry,
    LogWind,          // QuickDisplayError
    LogCW,            // KeyerOutputRadioPtr
    uAppStrings;      // SCWNotSentRadioCannotBeKeyed
@@ -264,10 +263,6 @@ begin
       begin
       Result := KeyerWinKey;
       end
-   else if ycccActive then
-      begin
-      Result := KeyerYCCC;
-      end
    else
       begin
       Result := KeyerCPU;
@@ -306,7 +301,7 @@ begin
       (Radio2.CWByCAT and Radio2.HasCapability(rcCWByCAT));
 
    Result := catConfigured and
-             (WinKeySettings.wksWinKey2Enable or Settings.Yccc.So2rEnable);
+             WinKeySettings.wksWinKey2Enable;
 end;
 
 const
@@ -342,19 +337,10 @@ end;
 
 procedure WarnIfKeyerConfigsConflict;
 begin
-   // STILL a conflict under a profile: both of these are global enables, only
-   // one can key, and YCCC SO2R ENABLE is csNew -- still owned by the ini, not
-   // by the keyer library. Revisit when YCCC joins the library.
-   if WinKeySettings.wksWinKey2Enable and Settings.Yccc.So2rEnable then
-      begin
-      logger.Warn('CW keyer config conflict: WINKEYER ENABLE and YCCC SO2R ENABLE are both set. '
-                + 'The WinKeyer wins when it opens; the YCCC box will not key CW.');
-      end;
-
    if CATAndHardwareKeyerIsAmbiguous then
       begin
       logger.Warn('CW keyer config conflict: CW BY CAT is enabled on a capable radio together with '
-                + 'a WinKeyer/YCCC keyer. CW-by-CAT wins while that radio is active; the hardware '
+                + 'a WinKeyer or YCCC keyer. CW-by-CAT wins while that radio is active; the hardware '
                 + 'keyer only keys when it is not.');
       end;
 end;
