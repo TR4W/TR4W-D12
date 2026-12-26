@@ -115,6 +115,8 @@ type
                                            var aExch: ContestExchange): boolean; override;
       function GetADIFSentExchange(const aMy: TMyStationExchange;
                                    const aQso: ContestExchange): string; override;
+      (* WHAT WE SEND, IN ORDER -- see TSentExchange. *)
+      procedure DescribeSentExchange(aSent: TSentExchange); override;
       function GetCabrilloSentExchange(const aMy: TMyStationExchange;
                                        const aQso: ContestExchange;
                                        const aCtx: TCabrilloQSOContext): string; override;
@@ -245,6 +247,12 @@ begin
       exchange had three specifiers for two arguments, raised, and
       STX_STRING carried a placeholder. *)
    Result := ADIFSentStateQSONumber2(aMy, aQso);
+end;
+
+procedure TContestYouthChampionshipRF.DescribeSentExchange(aSent: TSentExchange);
+begin
+   aSent.State;
+   aSent.Serial;
 end;
 
 function TContestYouthChampionshipRF.GetCabrilloSentExchange(const aMy: TMyStationExchange;

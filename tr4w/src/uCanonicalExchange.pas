@@ -28,14 +28,13 @@ unit uCanonicalExchange;
   (HamScore's RTC upload, the UDP contact broadcast) and the log's
   exchange_sent column want ONE spelling of each QSO. Each contest rebuilds
   its own from the QSO's typed fields: TContestBase.CanonicalReceivedExchange
-  and CanonicalSentExchange.
+  and, for what we send, SentExchange.
 
   THIS UNIT IS THE PART THAT IS NOT A RULE. uExchangeBuilder held both: these
   helpers and a `case RXData.ceContest of` that named fourteen contests' field
   orders. The orders are each contest's own now; what is left here is how a
-  default RST reads and how the CQ exchange template becomes what was sent --
-  the same for every contest, called by the contests' own code (design 1.3: a
-  helper is called by the class, never chosen for it).
+  default RST reads -- the same for every contest, called by the contests' own
+  code (design 1.3: a helper is called by the class, never chosen for it).
 
   A LEAF: VC, SysUtils and StrUtils, and no global. A contest class may call
   it, and a test can without booting TR4W. Moved from uExchangeBuilder line
@@ -66,17 +65,6 @@ function RSTReceivedText(const aQso: ContestExchange): string;
   year, which is built from the row rather than the CW template (so a phone
   QSO says 59, not the template's 599). *)
 function RSTSentText(const aQso: ContestExchange): string;
-
-(* WHAT WAS SENT, REBUILT FROM THE CQ EXCHANGE TEMPLATE -- the canonical sent
-  exchange of every contest that has not said otherwise.
-
-  '#' is our serial for this QSO, and the CW shorthand 5NN reads as 599: a
-  scoreboard wants a numeric RST, not keyer shorthand. With no template
-  configured the exchange as typed is the answer -- it still echoes the
-  received exchange, but no worse than before the template was read, and it
-  fabricates nothing. *)
-function CanonicalFromCQTemplate(const aQso: ContestExchange;
-                                 const aTemplate: string): string;
 
 implementation
 
@@ -149,26 +137,6 @@ begin
       begin
       Result := DefaultRST(aQso.Mode);
       end;
-end;
-
-function CanonicalFromCQTemplate(const aQso: ContestExchange;
-                                 const aTemplate: string): string;
-var
-   tpl: string;
-begin
-   tpl := aTemplate;
-   if tpl = '' then
-      begin
-      Result := Trim(string(aQso.ExchString));
-      Exit;
-      end;
-
-   (* '#' -> our sent serial number for this QSO. *)
-   tpl := StringReplace(tpl, '#', IntToStr(aQso.NumberSent), [rfReplaceAll]);
-   (* CW shorthand '5NN' -> '599' (T = N in CW). *)
-   tpl := StringReplace(tpl, '5NN', '599', [rfReplaceAll, rfIgnoreCase]);
-
-   Result := CollapseWhitespace(tpl);
 end;
 
 end.

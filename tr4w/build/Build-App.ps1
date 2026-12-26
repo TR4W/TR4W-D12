@@ -470,7 +470,7 @@ if ($countsAreComplete -and ($warnLines.Count -lt $WARN_CEILING))
 # 1102 -> 1100, 2026-12-25: a county leg's exchange text moved out of MainUnit
 # (issue 541); measured by the full build.
 # 1100 -> 1099, 2026-12-25: the message picker's rows (issue 561).
-$NARROW_CEILING = 1099
+$NARROW_CEILING = 1098
 
 $narrowLines = $output | Select-String -Pattern 'Implicit string type conversion with potential data loss'
 Write-Host "narrowing string conversions: $($narrowLines.Count) (ceiling $NARROW_CEILING)"

@@ -737,6 +737,10 @@ function ProcessRSTNameAndQTHExchange(Exchange: Str80; var RXData:
   see the implementation. In the interface for uTestRSTWordReading. *)
 function ProcessFreeFormRSTNameAndQTHExchange(Exchange: Str80; var RXData:
   ContestExchange): boolean;
+(* WHERE A PARK NUMBER TYPED ALONE IS: '1234' is a park of the operator's own
+  country (NY4I, 2026-12-26). MY PARK says which; with none, the station's
+  country does -- a VE station's '1234' is CA-1234. *)
+function OwnParkPrefix: string;
 function ProcessRSTAndPOTAPark(Exchange: ShortString; var RXData:
   ContestExchange): boolean;
 function ParseArray2(ExchangeString: Str80): boolean;
@@ -886,6 +890,7 @@ uses uNet,
   (* IsValidPOTAPark and LooksLikeAState -- the POTA exchange shape's two
     recognisers, in a leaf since POTA gained its class (2026-10-13). *)
   uPOTAReference,
+  uDXCCEntities,      (* ADIFDXCCOfCTYEntity -- OwnParkPrefix *)
   uReceivedParks,     (* SetReceivedParks, ReceivedParkList *)
   uPendingCounties,
   (* ExchangeModeAttribution -- which SETTING put this contest in
@@ -6102,6 +6107,15 @@ begin
   Result := slashes = 1;
 end;
 
+function OwnParkPrefix: string;
+begin
+  Result := Trim(Settings.My.ResolvedPark);
+  if Result = '' then
+     begin
+     Result := POTAPrefixOfDXCC(ADIFDXCCOfCTYEntity(string(Settings.My.Country)));
+     end;
+end;
+
 function ProcessRSTAndPOTAPark(Exchange: ShortString; var RXData:
   ContestExchange): boolean;
 // Parses a POTA exchange of the form:
@@ -6206,7 +6220,7 @@ begin
      // NormalizePOTAReference returns the original token unchanged when it is not
      // a park reference (e.g. an RST value like "57" or "599").
      // A park may carry its location, 'US-4562@US-CA' (issue 400).
-     Normalized := NormalizePOTAReference(Token, Settings.My.ResolvedPark);
+     Normalized := NormalizePOTAReference(Token, OwnParkPrefix);
 
      (* THE REPORTS (NY4I, 2026-12-22). A report typed alone is the one
        RECEIVED, as in every other contest: until today POTA alone stored it
@@ -8442,6 +8456,10 @@ begin
 
   Result := contestRules.ParseReceivedExchange(string(ExchangeString),
                                                session, RData, refusal);
+  if Result then
+     begin
+     CompleteReceivedContact(contestRules, RData);
+     end;
   if refusal <> '' then
      begin
      ExchangeErrorMessage := refusal;

@@ -1736,25 +1736,85 @@ type
    TOperatingAid = (oaSuperCheckPartial, oaDXCluster, oaScorePosting);
    TOperatingAids = set of TOperatingAid;
 
-   (* WHAT A SCORE-REPORTING CLIENT HANDS A CONTEST WITH THE QSO WHEN IT ASKS
-      FOR THE CANONICAL SENT EXCHANGE -- M9a. The contest reads no global;
-      these are the station's own values the canonical forms are built from.
-      A RECORD BECAUSE IT IS AN INTERFACE PARAMETER.
+   (* ONE PIECE OF WHAT WE SEND. sepLocation is what a contest sends in the
+      state's place: a state, province, county, prefix or DX. *)
+   TSentPart = (sepRST, sepSerial, sepCall, sepName, sepLocation, sepZone,
+                sepGrid, sepClass, sepSection, sepPrecedence, sepCheck,
+                sepPrefecture, sepMemberNo, sepPostalCode, sepYear, sepTime,
+                sepAge, sepCoordinates);
 
-      CQExchangeTemplate is CQ EXCHANGE CW as the session holds it -- the base
-      rebuilds what was SENT from it. MyGrid is MY GRID (the RTC's sent
-      exchange is its serial and grid).
+   (* THE EXCHANGE WE SEND, AS THE CONTEST STATES IT -- issue 577; NY4I,
+      2026-12-26: "shouldn't the exchange info all come from the contest class".
+      The contest names the parts in order (TContestBase.DescribeSentExchange);
+      the log's exchange_sent, the UDP broadcast, HamScore and the main window
+      read them here and work nothing out from a message.
 
-      SentYearText is THE LICENCE YEAR THIS QSO SENT, as the contest formats
-      it (issue 300): the row's year_sent for a stored QSO, the session's for
-      the QSO being logged now; '' when none. A contest that sends a year
-      builds its canonical sent exchange from the QSO's RST and this, not
-      from the CW template (which said 599 on phone and held the year as
-      literal text). *)
-   TCanonicalExchangeContext = record
-      CQExchangeTemplate: string;
-      MyGrid: string;
-      SentYearText: string;
+      The text is the logged spelling: 599, never 5NN. A part whose value is
+      empty is left out. *)
+   TSentExchange = class
+   private
+      FMyCall: string;
+      FMy: TMyStationExchange;
+      FQso: ContestExchange;
+      FParts: array of TSentPart;
+      FTexts: array of string;
+      function Joined(const aReport: string; aWithCall: boolean): string;
+   public
+      constructor Create(const aMyCall: string; const aMy: TMyStationExchange;
+                         const aQso: ContestExchange);
+      procedure Add(aPart: TSentPart; const aText: string);
+
+      procedure RST;
+      procedure Serial;
+      procedure Call;
+      procedure Name;
+      procedure State;
+      procedure StateOrDX;
+      procedure StateOrSerial;
+      procedure StateOrZone;
+      procedure Location(const aText: string);
+      procedure Zone;
+      procedure TwoDigitZone;
+      procedure Grid;
+      procedure GridOf(const aGrid: string);
+      (* The first four characters of MY GRID. *)
+      procedure Grid4;
+      procedure EntryClass;
+      procedure Section;
+      procedure Precedence;
+      procedure Check;
+      procedure Prefecture(const aText: string);
+      procedure MemberNo(const aText: string);
+      procedure PostalCode;
+      procedure Year(const aText: string);
+      procedure TimeUTC(const aText: string);
+
+      function Count: integer;
+      function Text: string;
+      (* For a line that already carries our call (Cabrillo). *)
+      function TextWithoutCall: string;
+      (* With the report as it goes out on the air: 5NN on CW. *)
+      function TextOnAir(const aReport: string): string;
+
+      property My: TMyStationExchange read FMy;
+      property Qso: ContestExchange read FQso;
+   end;
+
+   (* WHAT A CONTEST CAN TELL ABOUT THE WORKED STATION beyond the words it sent.
+      A member arrives with the first contest that needs it. *)
+   TWorkedStationFact = (wsfState);
+
+   (* See TContestBase.DescribeWorkedStation. *)
+   TWorkedStationFacts = class
+   private
+      FQso: ContestExchange;
+      FTexts: array[TWorkedStationFact] of string;
+      function GetText(aFact: TWorkedStationFact): string;
+   public
+      constructor Create(const aQso: ContestExchange);
+      procedure State(const aText: string);
+      property Qso: ContestExchange read FQso;
+      property Texts[aFact: TWorkedStationFact]: string read GetText;
    end;
 
    (* THE CONTEST'S YES/NO FACTS, AS ONE SET -- M10 S5, 2026-10-14.
@@ -1972,6 +2032,11 @@ type
          ADIFSentNotImplemented by name. *)
       function GetADIFSentExchange(const aMy: TMyStationExchange;
                                    const aQso: ContestExchange): string; virtual;
+
+      (* WHAT WE SEND, IN ORDER -- see TSentExchange (issue 577). THE BASE STATES
+         NOTHING, and a registered contest that leaves it there fails
+         uTestSentExchangeDisplay. *)
+      procedure DescribeSentExchange(aSent: TSentExchange); virtual;
 
       (* THE TWO CABRILLO EXCHANGE COLUMNS -- M11 S9c, 2026-10-14
          (docs/CONTEST_FACTORY_M11_PLAN.md S9c). The getters behind
@@ -4316,12 +4381,12 @@ type
          holds the shared pieces); the caller collapses the whitespace.
          A contest that states a received year gets the RST and the year from
          the record's field (RSTAndReceivedYearText, issue 298 stage 3).
-         SENT: the base rebuilds what was sent from the CQ exchange template --
-         '#' our serial, 5NN as 599 -- or, with no template, the typed exchange;
-         the RTC sends its serial and grid with no RST. *)
+         SENT: SentExchange, below. *)
       function CanonicalReceivedExchange(const aQso: ContestExchange): string; virtual;
-      function CanonicalSentExchange(const aQso: ContestExchange;
-                                     const aCtx: TCanonicalExchangeContext): string; virtual;
+      (* THE EXCHANGE WE SEND FOR ONE QSO, as DescribeSentExchange states it.
+         The caller frees it. *)
+      function SentExchange(const aMyCall: string; const aMy: TMyStationExchange;
+                            const aQso: ContestExchange): TSentExchange;
 
       (* THE EXCHANGE THE OPERATOR IS ABOUT TO SEND, AS ONE LINE FOR THE MAIN
          WINDOW -- issue 355 (NY4I, 2026-11-21: "That would have to come from
@@ -4335,18 +4400,9 @@ type
          what every exporter hands in); aMyCall is MY CALL as it stands now
          (Station.MyCall is a copy taken when the contest opened).
 
-         THE BASE ASKS THE CONTEST'S OWN ADIF STX_STRING GETTER
-         (GetADIFSentExchange) and squeezes its column padding, so what the
-         window shows and what the log exports are one statement. It calls
-         the getter directly, NOT TryFormatADIFSentExchange: a contest with no
-         layout raises there (ADIFSentNotImplemented), and that reporting
-         form would log an Error on every refresh. Any exception answers '',
-         and '' hides the label.
-
-         A CONTEST WHOSE ON-AIR EXCHANGE CARRIES WHAT ITS EXPORTED STRING DOES
-         NOT overrides -- Sweepstakes (TContestARRLSSBase) puts the call
-         between the precedence and the check. Override in a FAMILY base, not
-         per contest. *)
+         The parts are SentExchange's, so the window and the log are one
+         statement; on CW the report shows as it is sent, 5NN (NY4I,
+         2026-12-22). Sweepstakes overrides to write its number as '#123'. *)
       function SentExchangeDisplayText(const aMyCall: string;
                                        const aMy: TMyStationExchange;
                                        const aQso: ContestExchange): string; virtual;
@@ -4408,6 +4464,15 @@ type
          what the ADIF STATE says. POTA alone says yes. The base says no on
          purpose, and Test_OnlyPOTAEditsTheWorkedState pins every contest. *)
       property EditsWorkedState: boolean read GetEditsWorkedState;
+
+      (* "HERE IS THE CONTACT AS WE RECEIVED IT. WHAT ELSE DOES IT TELL YOU
+         ABOUT THE OTHER STATION?" (NY4I, 2026-12-26: the class was first asked
+         for a state, "too specific, as state just happens to be in this
+         contest"). The class names what it is certain of on aContact and
+         writes nothing itself; the base knows nothing. Callers use
+         CompleteReceivedContact and RecompleteReceivedContact, which hold the
+         rules: what was received always stands. POTA answers from the parks. *)
+      procedure DescribeWorkedStation(aContact: TWorkedStationFacts); virtual;
 
       (* IS THIS CONTEST'S LOG SUBMITTED THROUGH THE ARRL'S PORTAL? -- the
          sponsor's own log submission site, which Tools > Submit ARRL Log
@@ -6048,6 +6113,17 @@ function MyStationExchangeOfQSO(const aSession: TMyStationExchange;
 function SentZoneKindOfQSO(aContest: TContestBase;
                            aZoneMode: ZoneModeType): TSentZoneKind;
 
+(* A CONTACT BEING LOGGED OR IMPORTED: what the contest can tell about the other
+   station (DescribeWorkedStation) fills the fields still blank. What the
+   station sent, the operator typed or the file said is never replaced. *)
+procedure CompleteReceivedContact(aContest: TContestBase; var aQso: ContestExchange);
+
+(* A CONTACT WHOSE EXCHANGE WAS EDITED: where the new exchange tells something
+   else than the old one did, the field follows it -- unless this edit changed
+   that field itself. An edit that leaves the exchange alone changes nothing. *)
+procedure RecompleteReceivedContact(aContest: TContestBase; const aBefore: ContestExchange;
+                                    var aAfter: ContestExchange);
+
 (* DOES aContest's MY ZONE HOLD A STATION ZONE? -- see
    TContestBase.MyZoneIsAStationZone. nil answers True. *)
 function ContestMyZoneIsAStationZone(aContest: TContestBase): boolean;
@@ -6167,15 +6243,12 @@ uses
    (* FormatCabrilloMode -- the base's Cabrillo mode column (M9a). A leaf: VC
       and SysUtils only. *)
    uCabrilloFormat,
-   (* CanonicalFromCQTemplate -- the base's canonical sent exchange (M9a). A
-      leaf: VC, SysUtils and StrUtils only. *)
+   (* CollapseWhitespace, RSTSentText. A leaf: VC, SysUtils and StrUtils
+      only. *)
    uCanonicalExchange,
    (* ExchangeFieldsNone -- the base's received-exchange field list (M11
       S9a). A leaf: VC and SysUtils only. *)
    uExchangeFields,
-   (* SqueezedExchangeText -- SentExchangeDisplayText's one line (issue
-      355). A leaf: SysUtils and uCanonicalExchange only. *)
-   uSentExchangeDisplay,
    (* ResolveSRXString -- the received-exchange half of the ADIF SRX_STRING
       the base's FormatADIFReceivedExchange writes (M5b). The Field Day
       classes already reach uADIF the same way, from their implementation.
@@ -9615,32 +9688,251 @@ function TContestBase.SentExchangeDisplayText(const aMyCall: string;
                                               const aMy: TMyStationExchange;
                                               const aQso: ContestExchange): string;
 var
-   otherReport: ContestExchange;
+   sent: TSentExchange;
 begin
-   (* aMyCall is for an override; the exported string carries no call. *)
+   sent := SentExchange(aMyCall, aMy, aQso);
    try
-      Result := uSentExchangeDisplay.SqueezedExchangeText(GetADIFSentExchange(aMy, aQso));
-      (* ON CW THE REPORT IS SHOWN AS SENT: 5NN, the contest's own CW report
-         (DefaultSignalReport, what its CW messages send), never the logged
-         599 -- NY4I, 2026-12-22. The export is untouched. The line is built
-         again with another report, and only the word that changes is the
-         report (uSentExchangeDisplay.OnAirCWReportText). *)
-      if (Result <> '') and (aQso.Mode = CW) then
+      if aQso.Mode = CW then
          begin
-         otherReport := aQso;
-         otherReport.RSTSent := aQso.RSTSent + 1;
-         Result := uSentExchangeDisplay.OnAirCWReportText(
-                      Result,
-                      uSentExchangeDisplay.SqueezedExchangeText(GetADIFSentExchange(aMy, otherReport)),
-                      IntToStr(aQso.RSTSent),
-                      DefaultSignalReport);
+         Result := sent.TextOnAir(DefaultSignalReport);
+         end
+      else
+         begin
+         Result := sent.Text;
          end;
-   except
-      (* No layout (ADIFSentNotImplemented), or a getter that cannot build its
-         string from the probe: nothing to show, and nothing to report -- the
-         export reports it, once, where it matters. *)
-      Result := '';
+   finally
+      sent.Free;
    end;
+end;
+
+procedure TContestBase.DescribeSentExchange(aSent: TSentExchange);
+begin
+   (* Nothing -- see the declaration. *)
+end;
+
+function TContestBase.SentExchange(const aMyCall: string;
+                                   const aMy: TMyStationExchange;
+                                   const aQso: ContestExchange): TSentExchange;
+begin
+   Result := TSentExchange.Create(aMyCall, aMy, aQso);
+   DescribeSentExchange(Result);
+end;
+
+constructor TSentExchange.Create(const aMyCall: string;
+                                 const aMy: TMyStationExchange;
+                                 const aQso: ContestExchange);
+begin
+   inherited Create;
+   FMyCall := aMyCall;
+   FMy := aMy;
+   FQso := aQso;
+end;
+
+procedure TSentExchange.Add(aPart: TSentPart; const aText: string);
+var
+   value: string;
+begin
+   value := CollapseWhitespace(aText);
+   if value = '' then
+      begin
+      Exit;
+      end;
+   SetLength(FParts, Length(FParts) + 1);
+   FParts[High(FParts)] := aPart;
+   SetLength(FTexts, Length(FTexts) + 1);
+   FTexts[High(FTexts)] := value;
+end;
+
+procedure TSentExchange.RST;
+begin
+   (* An FT8 report is negative, so only 0 means no report was recorded. *)
+   if FQso.RSTSent <> 0 then
+      begin
+      Add(sepRST, IntToStr(FQso.RSTSent));
+      end
+   else
+      begin
+      Add(sepRST, RSTSentText(FQso));
+      end;
+end;
+
+procedure TSentExchange.Serial;
+begin
+   if FQso.NumberSent > 0 then
+      begin
+      Add(sepSerial, IntToStr(FQso.NumberSent));
+      end;
+end;
+
+procedure TSentExchange.Call;
+begin
+   Add(sepCall, FMyCall);
+end;
+
+procedure TSentExchange.Name;
+begin
+   Add(sepName, FMy.MyName);
+end;
+
+procedure TSentExchange.State;
+begin
+   Location(FMy.MyState);
+end;
+
+procedure TSentExchange.StateOrDX;
+begin
+   Location(SentStateOrDX(FMy));
+end;
+
+procedure TSentExchange.StateOrSerial;
+begin
+   if Trim(FMy.MyState) <> '' then
+      begin
+      State;
+      end
+   else
+      begin
+      Serial;
+      end;
+end;
+
+procedure TSentExchange.StateOrZone;
+begin
+   if Trim(FMy.MyState) <> '' then
+      begin
+      State;
+      end
+   else
+      begin
+      Zone;
+      end;
+end;
+
+procedure TSentExchange.Location(const aText: string);
+begin
+   Add(sepLocation, aText);
+end;
+
+procedure TSentExchange.Zone;
+begin
+   Add(sepZone, FMy.MyZone);
+end;
+
+procedure TSentExchange.TwoDigitZone;
+var
+   value: string;
+begin
+   value := Trim(FMy.MyZone);
+   if Length(value) = 1 then
+      begin
+      value := '0' + value;
+      end;
+   Add(sepZone, value);
+end;
+
+procedure TSentExchange.Grid;
+begin
+   GridOf(FMy.MyGrid);
+end;
+
+procedure TSentExchange.GridOf(const aGrid: string);
+begin
+   Add(sepGrid, aGrid);
+end;
+
+procedure TSentExchange.Grid4;
+begin
+   GridOf(Copy(Trim(FMy.MyGrid), 1, 4));
+end;
+
+procedure TSentExchange.EntryClass;
+begin
+   Add(sepClass, FMy.MyFDClass);
+end;
+
+procedure TSentExchange.Section;
+begin
+   Add(sepSection, FMy.MySection);
+end;
+
+procedure TSentExchange.Precedence;
+begin
+   Add(sepPrecedence, FMy.MyPrec);
+end;
+
+procedure TSentExchange.Check;
+begin
+   Add(sepCheck, FMy.MyCheck);
+end;
+
+procedure TSentExchange.Prefecture(const aText: string);
+begin
+   Add(sepPrefecture, aText);
+end;
+
+procedure TSentExchange.MemberNo(const aText: string);
+begin
+   Add(sepMemberNo, aText);
+end;
+
+procedure TSentExchange.PostalCode;
+begin
+   Add(sepPostalCode, FMy.MyPostalCode);
+end;
+
+procedure TSentExchange.Year(const aText: string);
+begin
+   Add(sepYear, aText);
+end;
+
+procedure TSentExchange.TimeUTC(const aText: string);
+begin
+   Add(sepTime, aText);
+end;
+
+function TSentExchange.Count: integer;
+begin
+   Result := Length(FParts);
+end;
+
+function TSentExchange.Joined(const aReport: string; aWithCall: boolean): string;
+var
+   i: integer;
+   part: string;
+begin
+   Result := '';
+   for i := 0 to High(FParts) do
+      begin
+      part := FTexts[i];
+      if (FParts[i] = sepRST) and (aReport <> '') then
+         begin
+         part := aReport;
+         end;
+      if (FParts[i] = sepCall) and (not aWithCall) then
+         begin
+         Continue;
+         end;
+      if Result <> '' then
+         begin
+         Result := Result + ' ';
+         end;
+      Result := Result + part;
+      end;
+end;
+
+function TSentExchange.Text: string;
+begin
+   Result := Joined('', True);
+end;
+
+function TSentExchange.TextWithoutCall: string;
+begin
+   Result := Joined('', False);
+end;
+
+function TSentExchange.TextOnAir(const aReport: string): string;
+begin
+   Result := Joined(aReport, True);
 end;
 
 function TContestBase.GetReceivesGridSquareExchange: boolean;
@@ -10289,23 +10581,6 @@ begin
       end;
 end;
 
-function TContestBase.CanonicalSentExchange(const aQso: ContestExchange;
-                                            const aCtx: TCanonicalExchangeContext): string;
-begin
-   (* A CONTEST THAT SENDS A LICENCE YEAR (issue 300) says what the QSO's own
-      record says: its sent RST and the year it sent -- the same two parts
-      its STX_STRING and Cabrillo column carry. Every other contest rebuilds
-      from the template, as before. *)
-   if ReceivedYearKind <> rykNone then
-      begin
-      Result := CollapseWhitespace(RSTSentText(aQso) + ' ' + aCtx.SentYearText);
-      end
-   else
-      begin
-      Result := CanonicalFromCQTemplate(aQso, aCtx.CQExchangeTemplate);
-      end;
-end;
-
 function TContestBase.ScorePostingMultiplierType(aKind: RemainingMultiplierType;
                                                  aAllModes: boolean): string;
 const
@@ -10433,6 +10708,133 @@ end;
 function TContestBase.GetOffersParkTools: boolean;
 begin
    Result := False;
+end;
+
+procedure TContestBase.DescribeWorkedStation(aContact: TWorkedStationFacts);
+begin
+   (* Nothing -- see the declaration. *)
+end;
+
+constructor TWorkedStationFacts.Create(const aQso: ContestExchange);
+begin
+   inherited Create;
+   FQso := aQso;
+end;
+
+procedure TWorkedStationFacts.State(const aText: string);
+begin
+   FTexts[wsfState] := Trim(aText);
+end;
+
+function TWorkedStationFacts.GetText(aFact: TWorkedStationFact): string;
+begin
+   Result := FTexts[aFact];
+end;
+
+(* THE RECORD'S FIELD FOR ONE FACT, read and written here only. *)
+function WorkedStationField(const aQso: ContestExchange; aFact: TWorkedStationFact): string;
+begin
+   Result := '';
+   case aFact of
+      wsfState:
+         begin
+         Result := string(aQso.DomesticQTH);
+         end;
+   end;
+end;
+
+procedure SetWorkedStationField(var aQso: ContestExchange; aFact: TWorkedStationFact;
+                                const aText: string);
+begin
+   case aFact of
+      wsfState:
+         begin
+         (* The key follows it: SetMultFlags fills the key only when blank. *)
+         aQso.DomesticQTH := ShortString(aText);
+         aQso.DomMultQTH := ShortString(aText);
+         end;
+   end;
+end;
+
+(* MAY THE FACT BE STORED IN THIS CONTEST? The state's field is the domestic
+   multiplier's too, so only where the state is no multiplier. *)
+function TakesWorkedStationFact(aContest: TContestBase; aFact: TWorkedStationFact): boolean;
+begin
+   Result := False;
+   case aFact of
+      wsfState:
+         begin
+         Result := aContest.EditsWorkedState;
+         end;
+   end;
+end;
+
+function WorkedStationFactsOf(aContest: TContestBase;
+                              const aQso: ContestExchange): TWorkedStationFacts;
+begin
+   Result := TWorkedStationFacts.Create(aQso);
+   aContest.DescribeWorkedStation(Result);
+end;
+
+procedure CompleteReceivedContact(aContest: TContestBase; var aQso: ContestExchange);
+var
+   facts: TWorkedStationFacts;
+   fact: TWorkedStationFact;
+begin
+   if aContest = nil then
+      begin
+      Exit;
+      end;
+   facts := WorkedStationFactsOf(aContest, aQso);
+   try
+      for fact := Low(TWorkedStationFact) to High(TWorkedStationFact) do
+         begin
+         if (facts.Texts[fact] <> '')                 and
+            (WorkedStationField(aQso, fact) = '')     and
+            TakesWorkedStationFact(aContest, fact)    then
+            begin
+            SetWorkedStationField(aQso, fact, facts.Texts[fact]);
+            end;
+         end;
+   finally
+      facts.Free;
+   end;
+end;
+
+procedure RecompleteReceivedContact(aContest: TContestBase; const aBefore: ContestExchange;
+                                    var aAfter: ContestExchange);
+var
+   was: TWorkedStationFacts;
+   now: TWorkedStationFacts;
+   fact: TWorkedStationFact;
+   held: string;
+begin
+   if aContest = nil then
+      begin
+      Exit;
+      end;
+   was := WorkedStationFactsOf(aContest, aBefore);
+   now := WorkedStationFactsOf(aContest, aAfter);
+   try
+      for fact := Low(TWorkedStationFact) to High(TWorkedStationFact) do
+         begin
+         held := WorkedStationField(aAfter, fact);
+         if (was.Texts[fact] <> now.Texts[fact])            and
+            (held = WorkedStationField(aBefore, fact))      and
+            TakesWorkedStationFact(aContest, fact)          then
+            begin
+            (* The new exchange says something else. One that says nothing
+               takes away only what the old one had given. *)
+            if (now.Texts[fact] <> '') or (held = was.Texts[fact]) then
+               begin
+               SetWorkedStationField(aAfter, fact, now.Texts[fact]);
+               end;
+            end;
+         end;
+   finally
+      now.Free;
+      was.Free;
+   end;
 end;
 
 function TContestBase.GetEditsWorkedState: boolean;

@@ -1216,7 +1216,6 @@ uses
      anything the units below already answered. Used QUALIFIED. *)
    uRemMultWorkState,  // ReadableTextOn -- the entry status panel's text colour
    uAppStrings,        // SEntryFieldCallName -- the entry fields' accessible names
-   uSentExchangeDisplay, // SentExchangeShown -- the sent-exchange panel (issue 355), QUALIFIED
    LOGSUBS2,           // ExitProgram -- the close path, see MainFormCloseQuery
    uLCLCoexist,        // ApplyStartupTaskBarBehavior -- the button, at the show
    uWindowSnap,       // SnapWindowToEdges -- shared by both drag paths
@@ -5197,7 +5196,7 @@ begin
       Exit;
       end;
 
-   if not uSentExchangeDisplay.SentExchangeShown(aText) then
+   if Trim(aText) = '' then
       begin
       panel.Visible := False;
       panel.Caption := '';

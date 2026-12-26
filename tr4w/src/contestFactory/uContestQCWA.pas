@@ -99,6 +99,8 @@ type
                                            var aExch: ContestExchange): boolean; override;
       function GetADIFSentExchange(const aMy: TMyStationExchange;
                                    const aQso: ContestExchange): string; override;
+      (* WHAT WE SEND, IN ORDER -- see TSentExchange. *)
+      procedure DescribeSentExchange(aSent: TSentExchange); override;
       function GetCabrilloSentExchange(const aMy: TMyStationExchange;
                                        const aQso: ContestExchange;
                                        const aCtx: TCabrilloQSOContext): string; override;
@@ -221,6 +223,14 @@ function TContestQCWA.GetADIFSentExchange(const aMy: TMyStationExchange;
                                           const aQso: ContestExchange): string;
 begin
    Result := ADIFSentNotImplemented(aMy, aQso);
+end;
+
+procedure TContestQCWA.DescribeSentExchange(aSent: TSentExchange);
+begin
+   (* The year first licensed, two digits: MY CHECK. *)
+   aSent.Year(aSent.My.MyCheck);
+   aSent.Name;
+   aSent.State;
 end;
 
 function TContestQCWA.GetCabrilloSentExchange(const aMy: TMyStationExchange;

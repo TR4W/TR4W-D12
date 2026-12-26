@@ -103,6 +103,8 @@ type
       procedure WriteDefaultExchangeMessages(aMessages: TExchangeMessageWriters); override;
       function GetADIFSentExchange(const aMy: TMyStationExchange;
                                    const aQso: ContestExchange): string; override;
+      (* WHAT WE SEND, IN ORDER -- see TSentExchange. *)
+      procedure DescribeSentExchange(aSent: TSentExchange); override;
       function GetCabrilloSentExchange(const aMy: TMyStationExchange;
                                        const aQso: ContestExchange;
                                        const aCtx: TCabrilloQSOContext): string; override;
@@ -353,6 +355,16 @@ begin
    else
       begin
       Result := ADIFSentRSTStateOrDX(aMy, aQso);
+      end;
+end;
+
+procedure TContestARRL160.DescribeSentExchange(aSent: TSentExchange);
+begin
+   (* "DX stations send a signal report" -- and nothing else. *)
+   aSent.RST;
+   if CountsDXMultiplier then
+      begin
+      aSent.State;
       end;
 end;
 

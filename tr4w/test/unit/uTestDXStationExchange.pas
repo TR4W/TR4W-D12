@@ -973,14 +973,13 @@ begin
       CheckEquals('K', Trim(Keyed('K', '{MY_DXCC_PREFIX}')), 'a US station''s own message');
       CheckEquals('GM', Trim(Keyed('*GM/s', '{MY_DXCC_PREFIX}')), 'nor the CQ list''s star');
 
-      (* The scoreboard's copy of what was sent. *)
+      (* The scoreboard's copy of what was sent is the contest's own statement
+         (issue 577), whatever the message says. *)
       Settings.My.DeriveCountry('DL');
-      Settings.Messages.CqExchangeCw := ' 5NN {MY_DXCC_PREFIX}';
+      Settings.Messages.CqExchangeCw := ' 5NN SOMETHING ELSE';
       rx.Clear;
       rx.ceContest := PartyHandle('OK-QSO-PARTY');
-      CheckEquals('599 DL', BuildSentExchangeText(rx), 'BuildSentExchangeText');
-      Settings.Messages.CqExchangeCw := '{INACTIVE} 5NN {MY_DXCC_PREFIX}';
-      CheckEquals('599 DL', BuildSentExchangeText(rx), 'nor the word that chooses the radio (issue 545)');
+      CheckEquals(0, Pos('SOMETHING', BuildSentExchangeText(rx)), 'BuildSentExchangeText');
    finally
       InstallDigitalEngine(previous);
       capture.Free;

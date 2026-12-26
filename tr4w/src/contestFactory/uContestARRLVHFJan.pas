@@ -91,6 +91,8 @@ type
                                            var aExch: ContestExchange): boolean; override;
       function GetADIFSentExchange(const aMy: TMyStationExchange;
                                    const aQso: ContestExchange): string; override;
+      (* WHAT WE SEND, IN ORDER -- see TSentExchange. *)
+      procedure DescribeSentExchange(aSent: TSentExchange); override;
       function GetCabrilloSentExchange(const aMy: TMyStationExchange;
                                        const aQso: ContestExchange;
                                        const aCtx: TCabrilloQSOContext): string; override;
@@ -341,6 +343,12 @@ function TContestARRLVHFJan.GetADIFSentExchange(const aMy: TMyStationExchange;
                                                 const aQso: ContestExchange): string;
 begin
    Result := ADIFSentRSTGrid(aMy, aQso);
+end;
+
+procedure TContestARRLVHFJan.DescribeSentExchange(aSent: TSentExchange);
+begin
+   aSent.RST;
+   aSent.Grid;
 end;
 
 function TContestARRLVHFJan.GetCabrilloSentExchange(const aMy: TMyStationExchange;

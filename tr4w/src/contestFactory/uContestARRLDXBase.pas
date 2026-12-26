@@ -122,6 +122,8 @@ type
                                            const aCtx: TCabrilloQSOContext): string; override;
       function GetADIFSentExchange(const aMy: TMyStationExchange;
                                    const aQso: ContestExchange): string; override;
+      (* WHAT WE SEND, IN ORDER -- see TSentExchange. *)
+      procedure DescribeSentExchange(aSent: TSentExchange); override;
    public
       (* SET-UP -- see TContestBase.DescribeSession. *)
       procedure DescribeSession(const aStation: TStationContext;
@@ -266,6 +268,13 @@ function TContestARRLDXBase.GetADIFSentExchange(const aMy: TMyStationExchange;
                                                 const aQso: ContestExchange): string;
 begin
    Result := Format('%-3d %-7s', [aQso.RSTSent, AsSent(aMy).MyState]);
+end;
+
+procedure TContestARRLDXBase.DescribeSentExchange(aSent: TSentExchange);
+begin
+   aSent.RST;
+   (* The state, or a DX entrant's power. *)
+   aSent.Location(AsSent(aSent.My).MyState);
 end;
 
 procedure TContestARRLDXBase.CalculateQSOPoints(var aQso: ContestExchange);

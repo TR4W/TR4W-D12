@@ -2190,6 +2190,7 @@ procedure ApplyADIFContestImport(const temps: TADIFRecordTemps;
                                  var exch: ContestExchange);
 begin
    ContestIdentity(exch.ceContest).ApplyADIFImport(temps, session, exch);
+   CompleteReceivedContact(ContestIdentity(exch.ceContest), exch);
 end;
 
 procedure InterpretADIFRecord(const temps: TADIFRecordTemps;

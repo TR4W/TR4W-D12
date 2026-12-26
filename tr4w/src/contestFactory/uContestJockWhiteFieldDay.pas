@@ -123,6 +123,8 @@ type
                                            var aExch: ContestExchange): boolean; override;
       function GetADIFSentExchange(const aMy: TMyStationExchange;
                                    const aQso: ContestExchange): string; override;
+      (* WHAT WE SEND, IN ORDER -- see TSentExchange. *)
+      procedure DescribeSentExchange(aSent: TSentExchange); override;
       function GetCabrilloSentExchange(const aMy: TMyStationExchange;
                                        const aQso: ContestExchange;
                                        const aCtx: TCabrilloQSOContext): string; override;
@@ -283,6 +285,14 @@ function TContestJockWhiteFieldDay.GetADIFSentExchange(const aMy: TMyStationExch
                                                        const aQso: ContestExchange): string;
 begin
    Result := ADIFSentNotImplemented(aMy, aQso);
+end;
+
+procedure TContestJockWhiteFieldDay.DescribeSentExchange(aSent: TSentExchange);
+begin
+   (* MY ZONE holds the NZART branch number (issue 287). *)
+   aSent.RST;
+   aSent.Serial;
+   aSent.Zone;
 end;
 
 function TContestJockWhiteFieldDay.GetCabrilloSentExchange(const aMy: TMyStationExchange;

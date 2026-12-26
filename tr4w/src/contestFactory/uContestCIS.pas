@@ -80,6 +80,8 @@ type
       procedure WriteDefaultExchangeMessages(aMessages: TExchangeMessageWriters); override;
       function GetADIFSentExchange(const aMy: TMyStationExchange;
                                    const aQso: ContestExchange): string; override;
+      (* WHAT WE SEND, IN ORDER -- see TSentExchange. *)
+      procedure DescribeSentExchange(aSent: TSentExchange); override;
       function GetCabrilloSentExchange(const aMy: TMyStationExchange;
                                        const aQso: ContestExchange;
                                        const aCtx: TCabrilloQSOContext): string; override;
@@ -248,6 +250,12 @@ function TContestCIS.GetADIFSentExchange(const aMy: TMyStationExchange;
                                          const aQso: ContestExchange): string;
 begin
    Result := ADIFSentRSTStateOrQSONumber(aMy, aQso);
+end;
+
+procedure TContestCIS.DescribeSentExchange(aSent: TSentExchange);
+begin
+   aSent.RST;
+   aSent.StateOrSerial;
 end;
 
 function TContestCIS.GetCabrilloSentExchange(const aMy: TMyStationExchange;

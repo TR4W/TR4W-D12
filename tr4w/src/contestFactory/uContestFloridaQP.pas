@@ -227,6 +227,8 @@ type
                                            const aCtx: TCabrilloQSOContext): string; override;
       function GetADIFSentExchange(const aMy: TMyStationExchange;
                                    const aQso: ContestExchange): string; override;
+      (* WHAT WE SEND, IN ORDER -- see TSentExchange. *)
+      procedure DescribeSentExchange(aSent: TSentExchange); override;
       (* ' 5NN ' and the county, state, province or DXCC prefix this station
          sends -- the header's EXCHANGE paragraph. *)
       function CQExchangeDefault(const aStation: TStationContext): string; override;
@@ -525,6 +527,12 @@ function TContestFloridaQP.GetADIFSentExchange(const aMy: TMyStationExchange;
                                                const aQso: ContestExchange): string;
 begin
    Result := Format('%-3d %-7s', [aQso.RSTSent, SentLocation(aMy).MyState]);
+end;
+
+procedure TContestFloridaQP.DescribeSentExchange(aSent: TSentExchange);
+begin
+   aSent.RST;
+   aSent.Location(SentLocation(aSent.My).MyState);
 end;
 
 (* "DX (including KP4, etc.) operators send DXCC prefix": a DX entrant has no

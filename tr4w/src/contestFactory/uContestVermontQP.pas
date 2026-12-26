@@ -320,6 +320,8 @@ type
                                            var aExch: ContestExchange): boolean; override;
       function GetADIFSentExchange(const aMy: TMyStationExchange;
                                    const aQso: ContestExchange): string; override;
+      (* WHAT WE SEND, IN ORDER -- see TSentExchange. *)
+      procedure DescribeSentExchange(aSent: TSentExchange); override;
       function GetCabrilloSentExchange(const aMy: TMyStationExchange;
                                        const aQso: ContestExchange;
                                        const aCtx: TCabrilloQSOContext): string; override;
@@ -676,6 +678,12 @@ function TContestVermontQP.GetADIFSentExchange(const aMy: TMyStationExchange;
                                                const aQso: ContestExchange): string;
 begin
    Result := ADIFSentRSTState(WithoutDXLocation(aMy), aQso);
+end;
+
+procedure TContestVermontQP.DescribeSentExchange(aSent: TSentExchange);
+begin
+   aSent.RST;
+   aSent.Location(SentLocation(WithoutDXLocation(aSent.My)).MyState);
 end;
 
 (* THE LOG'S SENT COLUMN: 10(C), "sent exchange (signal report and

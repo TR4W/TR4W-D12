@@ -5142,7 +5142,7 @@ begin
      Exit;
      end;
   park := TypedParkAt(EntryText(TR4WExchangeEdit), TR4WExchangeEdit.SelStart,
-                      Settings.My.ResolvedPark, complete);
+                      OwnParkPrefix, complete);
   if park = '' then
      begin
      Exit;

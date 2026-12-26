@@ -93,6 +93,8 @@ type
                                            var aExch: ContestExchange): boolean; override;
       function GetADIFSentExchange(const aMy: TMyStationExchange;
                                    const aQso: ContestExchange): string; override;
+      (* WHAT WE SEND, IN ORDER -- see TSentExchange. *)
+      procedure DescribeSentExchange(aSent: TSentExchange); override;
       function GetCabrilloSentExchange(const aMy: TMyStationExchange;
                                        const aQso: ContestExchange;
                                        const aCtx: TCabrilloQSOContext): string; override;
@@ -118,6 +120,7 @@ type
 implementation
 
 uses
+   SysUtils,
    uExchangeFields,
    uCabrilloExchange,
    uADIFExchange,
@@ -204,6 +207,13 @@ function TContestJALongPrefect.GetADIFSentExchange(const aMy: TMyStationExchange
                                                    const aQso: ContestExchange): string;
 begin
    Result := ADIFSentNotImplemented(aMy, aQso);
+end;
+
+procedure TContestJALongPrefect.DescribeSentExchange(aSent: TSentExchange);
+begin
+   (* The JCC/JCG number with the power letter joined to it. *)
+   aSent.RST;
+   aSent.Location(Trim(aSent.My.MyState) + Trim(aSent.My.MyPowerClass));
 end;
 
 function TContestJALongPrefect.GetCabrilloSentExchange(const aMy: TMyStationExchange;

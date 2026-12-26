@@ -1,16 +1,10 @@
 unit uTestSentExchangeDisplay;
 
-(* THE EXCHANGE THE OPERATOR IS ABOUT TO SEND -- issue 355.
+(* WHAT WE SEND, AS EACH CONTEST STATES IT -- issues 355 and 577.
 
-  - The leaf (uSentExchangeDisplay): the squeeze of an exported string, the
-    Sweepstakes line, and whether the label shows.
-  - The contest class (TContestBase.SentExchangeDisplayText): the default is
-    the contest's own ADIF STX_STRING getter, squeezed, so the display and
-    the export are one statement; Sweepstakes states the on-air order with
-    the call; a contest with no sent layout answers '' and logs nothing.
-
-  Every expected string is derived from the getter's Format spec, quoted
-  beside each check. *)
+  TContestBase.DescribeSentExchange names the parts in order; the main window
+  (SentExchangeDisplayText), the log, the UDP broadcast and HamScore read them.
+  Every registered contest is walked: one that states nothing fails. *)
 
 {$I ..\..\src\tr4w.inc}
 
@@ -22,19 +16,15 @@ uses
 type
    TSentExchangeDisplayTests = class(TTestCase)
    protected
-      procedure Test_TheSqueezeTrimsAndCollapsesBlanks;
-      procedure Test_TheSweepstakesLineIsNumberPrecCallCheckSection;
-      procedure Test_AnUnsetSweepstakesPartIsLeftOut;
-      procedure Test_TheLabelShowsOnlyWithText;
       procedure Test_SweepstakesClassStatesTheOnAirLine;
-      procedure Test_RSTAndSerialComesFromTheExportGetter;
-      procedure Test_RSTAndZoneComesFromTheExportGetter;
-      procedure Test_RSTAndStateComesFromTheExportGetter;
-      procedure Test_AContestWithNoSentLayoutShowsNothing;
-      procedure Test_OnlyTheReportWordBecomesTheOnAirReport;
+      procedure Test_RSTAndSerialIsWhatTheContestStates;
+      procedure Test_RSTAndZoneIsWhatTheContestStates;
+      procedure Test_RSTAndStateIsWhatTheContestStates;
       procedure Test_CWShowsTheReportAsSent;
       procedure Test_ASerialEqualToTheReportStaysASerial;
       procedure Test_PhoneAndRTTYShowTheReportAsLogged;
+      procedure Test_EveryContestStatesWhatItSends;
+      procedure Test_TheCabrilloLineLeavesOurCallOut;
    public
       procedure RunAllTests; override;
    end;
@@ -45,7 +35,8 @@ uses
    VC,
    uContestBase,
    uContestRegistry,
-   uSentExchangeDisplay;
+   (* ContestsToWalk, ContestWho -- the registry walk. *)
+   uTestRegisteredContests;
 
 (* A probe for the next contact: serial, RST, CW on 20 m. *)
 function Probe(const aSerial, aRST: integer): ContestExchange;
@@ -66,6 +57,7 @@ begin
    Result.MyZone := '5';
    Result.MyState := 'SP';
    Result.MyName := 'TOM';
+   Result.MyGrid := 'EL88';
 end;
 
 (* The probe on another mode. *)
@@ -73,43 +65,6 @@ function ProbeOn(const aSerial, aRST: integer; aMode: ModeType): ContestExchange
 begin
    Result := Probe(aSerial, aRST);
    Result.Mode := aMode;
-end;
-
-procedure TSentExchangeDisplayTests.Test_TheSqueezeTrimsAndCollapsesBlanks;
-begin
-   BeginTest('Test_TheSqueezeTrimsAndCollapsesBlanks');
-   CheckEquals('599 05', SqueezedExchangeText('599 05     '), 'trailing column padding goes');
-   CheckEquals('123 U 99 CT', SqueezedExchangeText('  123  U 99 CT  '), 'runs become one space');
-   CheckEquals('599 SP', SqueezedExchangeText('599'#9'SP'), 'a tab is a blank');
-   CheckEquals('', SqueezedExchangeText('    '), 'blanks only is nothing');
-   CheckEquals('', SqueezedExchangeText(''), 'nothing stays nothing');
-end;
-
-procedure TSentExchangeDisplayTests.Test_TheSweepstakesLineIsNumberPrecCallCheckSection;
-begin
-   BeginTest('Test_TheSweepstakesLineIsNumberPrecCallCheckSection');
-   CheckEquals('#123 U K1ABC 99 CT', SweepstakesSentDisplayText(123, 'U', 'K1ABC', '99', 'CT'),
-               'NY4I''s order: number, precedence, call, check, section');
-   CheckEquals('#1 A NY4I 72 WCF', SweepstakesSentDisplayText(1, 'A', 'NY4I', '72', 'WCF'),
-               'the first contact');
-end;
-
-procedure TSentExchangeDisplayTests.Test_AnUnsetSweepstakesPartIsLeftOut;
-begin
-   BeginTest('Test_AnUnsetSweepstakesPartIsLeftOut');
-   CheckEquals('#123 K1ABC 99 CT', SweepstakesSentDisplayText(123, '', 'K1ABC', '99', 'CT'),
-               'no precedence: no gap');
-   CheckEquals('U K1ABC 99 CT', SweepstakesSentDisplayText(0, 'U', 'K1ABC', '99', 'CT'),
-               'serial 0 is not a number the program sends');
-   CheckEquals('', SweepstakesSentDisplayText(0, '', '', '', ''), 'nothing set: nothing');
-end;
-
-procedure TSentExchangeDisplayTests.Test_TheLabelShowsOnlyWithText;
-begin
-   BeginTest('Test_TheLabelShowsOnlyWithText');
-   CheckTrue(SentExchangeShown('599 05'), 'a text shows');
-   CheckFalse(SentExchangeShown(''), 'no text hides');
-   CheckFalse(SentExchangeShown('   '), 'blanks hide');
 end;
 
 procedure TSentExchangeDisplayTests.Test_SweepstakesClassStatesTheOnAirLine;
@@ -122,9 +77,9 @@ begin
                'Sweepstakes CW');
 end;
 
-procedure TSentExchangeDisplayTests.Test_RSTAndSerialComesFromTheExportGetter;
+procedure TSentExchangeDisplayTests.Test_RSTAndSerialIsWhatTheContestStates;
 begin
-   BeginTest('Test_RSTAndSerialComesFromTheExportGetter');
+   BeginTest('Test_RSTAndSerialIsWhatTheContestStates');
    (* CQ WPX: '%-3d %03d ' -- '599 123 ' squeezed; on CW the report is
       shown as sent, 5NN. *)
    CheckEquals('5NN 123',
@@ -132,46 +87,22 @@ begin
                'CQ WPX CW: RST and serial');
 end;
 
-procedure TSentExchangeDisplayTests.Test_RSTAndZoneComesFromTheExportGetter;
+procedure TSentExchangeDisplayTests.Test_RSTAndZoneIsWhatTheContestStates;
 begin
-   BeginTest('Test_RSTAndZoneComesFromTheExportGetter');
+   BeginTest('Test_RSTAndZoneIsWhatTheContestStates');
    (* CQ WW: '%-3d %-7.2d' over zone 5 -- '599 05     ' squeezed, 5NN on CW. *)
    CheckEquals('5NN 05',
                ContestIdentity(CQWWCW).SentExchangeDisplayText('K1ABC', Station, Probe(123, 599)),
                'CQ WW CW: RST and zone');
 end;
 
-procedure TSentExchangeDisplayTests.Test_RSTAndStateComesFromTheExportGetter;
+procedure TSentExchangeDisplayTests.Test_RSTAndStateIsWhatTheContestStates;
 begin
-   BeginTest('Test_RSTAndStateComesFromTheExportGetter');
+   BeginTest('Test_RSTAndStateIsWhatTheContestStates');
    (* CQMM: ADIFSentRSTState, '%-3d %-7s' -- '599 SP     ' squeezed, 5NN on CW. *)
    CheckEquals('5NN SP',
                ContestIdentity(CQMM).SentExchangeDisplayText('K1ABC', Station, Probe(123, 599)),
                'CQMM: RST and state');
-end;
-
-procedure TSentExchangeDisplayTests.Test_AContestWithNoSentLayoutShowsNothing;
-begin
-   BeginTest('Test_AContestWithNoSentLayoutShowsNothing');
-   (* ARCI's getter is ADIFSentNotImplemented, which raises; the display
-      answers '' and the label hides. *)
-   CheckEquals('',
-               ContestIdentity(ARCI).SentExchangeDisplayText('K1ABC', Station, Probe(123, 599)),
-               'ARCI: no layout, no line');
-end;
-
-procedure TSentExchangeDisplayTests.Test_OnlyTheReportWordBecomesTheOnAirReport;
-begin
-   BeginTest('Test_OnlyTheReportWordBecomesTheOnAirReport');
-   CheckEquals('5NN 05', OnAirCWReportText('599 05', '600 05', '599', '5NN'),
-               'the word that changed and reads 599');
-   CheckEquals('599 TOM', OnAirCWReportText('599 TOM', '599 TOM', '599', '5NN'),
-               'a 599 that did not change is not the report');
-   CheckEquals('5NN 599', OnAirCWReportText('599 599', '600 599', '599', '5NN'),
-               'report and serial both 599: only the report');
-   CheckEquals('599 05', OnAirCWReportText('599 05', '600', '599', '5NN'),
-               'different word counts: unchanged');
-   CheckEquals('', OnAirCWReportText('', '', '599', '5NN'), 'nothing stays nothing');
 end;
 
 procedure TSentExchangeDisplayTests.Test_CWShowsTheReportAsSent;
@@ -183,10 +114,6 @@ begin
    CheckEquals('5NN 5',
                ContestIdentity(CROATIAN).SentExchangeDisplayText('K1ABC', Station, Probe(123, 599)),
                'CROATIAN CW: 5NN and the zone');
-   (* THE LOG KEEPS 599: the export getter is not touched. *)
-   CheckEquals('599 5',
-               SqueezedExchangeText(ContestIdentity(CROATIAN).FormatADIFSentExchange(Station, Probe(123, 599))),
-               'CROATIAN: STX_STRING still says 599');
 end;
 
 procedure TSentExchangeDisplayTests.Test_ASerialEqualToTheReportStaysASerial;
@@ -213,21 +140,57 @@ begin
                'RTTY: 599');
 end;
 
+procedure TSentExchangeDisplayTests.Test_EveryContestStatesWhatItSends;
+var
+   contests: TContestIdentityList;
+   k: integer;
+   sent: TSentExchange;
+   missing: string;
+begin
+   BeginTest('Test_EveryContestStatesWhatItSends');
+   contests := ContestsToWalk;
+   missing := '';
+   for k := 0 to High(contests) do
+      begin
+      sent := contests[k].SentExchange('K1ABC', Station, Probe(123, 599));
+      try
+         if sent.Count = 0 then
+            begin
+            missing := missing + ' [' + ContestWho(contests[k]) + ']';
+            end;
+      finally
+         sent.Free;
+      end;
+      end;
+   CheckEquals('', missing,
+               'contests that state no sent exchange (DescribeSentExchange, docs/ADDING_A_CONTEST.md)');
+end;
+
+procedure TSentExchangeDisplayTests.Test_TheCabrilloLineLeavesOurCallOut;
+var
+   sent: TSentExchange;
+begin
+   BeginTest('Test_TheCabrilloLineLeavesOurCallOut');
+   sent := ContestIdentity(ARRLSSCW).SentExchange('K1ABC', Station, Probe(123, 599));
+   try
+      CheckEquals('123 U K1ABC 99 CT', sent.Text, 'the exchange as sent');
+      CheckEquals('123 U 99 CT', sent.TextWithoutCall, 'a line that has a call column of its own');
+   finally
+      sent.Free;
+   end;
+end;
+
 procedure TSentExchangeDisplayTests.RunAllTests;
 begin
-   Test_TheSqueezeTrimsAndCollapsesBlanks;
-   Test_TheSweepstakesLineIsNumberPrecCallCheckSection;
-   Test_AnUnsetSweepstakesPartIsLeftOut;
-   Test_TheLabelShowsOnlyWithText;
    Test_SweepstakesClassStatesTheOnAirLine;
-   Test_RSTAndSerialComesFromTheExportGetter;
-   Test_RSTAndZoneComesFromTheExportGetter;
-   Test_RSTAndStateComesFromTheExportGetter;
-   Test_AContestWithNoSentLayoutShowsNothing;
-   Test_OnlyTheReportWordBecomesTheOnAirReport;
+   Test_RSTAndSerialIsWhatTheContestStates;
+   Test_RSTAndZoneIsWhatTheContestStates;
+   Test_RSTAndStateIsWhatTheContestStates;
    Test_CWShowsTheReportAsSent;
    Test_ASerialEqualToTheReportStaysASerial;
    Test_PhoneAndRTTYShowTheReportAsLogged;
+   Test_EveryContestStatesWhatItSends;
+   Test_TheCabrilloLineLeavesOurCallOut;
 end;
 
 end.

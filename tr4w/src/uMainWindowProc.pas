@@ -299,7 +299,7 @@ begin
       words := TypedWords(text);
       for i := 0 to High(words) do
          begin
-         found := TypedParkAt(text, words[i].Start, Settings.My.ResolvedPark, complete);
+         found := TypedParkAt(text, words[i].Start, OwnParkPrefix, complete);
          left  := TextWidthInFont(edit.Font, UTF8Encode(Copy(text, 1, words[i].Start - 1)));
          if (found <> '') and
             ((not whole) or

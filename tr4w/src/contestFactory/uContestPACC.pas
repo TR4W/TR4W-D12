@@ -123,6 +123,8 @@ type
                                        const aCtx: TCabrilloQSOContext): string; override;
       function GetADIFSentExchange(const aMy: TMyStationExchange;
                                    const aQso: ContestExchange): string; override;
+      (* WHAT WE SEND, IN ORDER -- see TSentExchange. *)
+      procedure DescribeSentExchange(aSent: TSentExchange); override;
       function GetCabrilloReceivedExchange(const aMy: TMyStationExchange;
                                            const aQso: ContestExchange;
                                            const aCtx: TCabrilloQSOContext): string; override;
@@ -213,6 +215,19 @@ begin
    else
       begin
       Result := Format('%-3d %-7s', [aQso.RSTSent, IntToStr(aQso.NumberSent)]);
+      end;
+end;
+
+procedure TContestPACC.DescribeSentExchange(aSent: TSentExchange);
+begin
+   aSent.RST;
+   if IsDutchEntrant then
+      begin
+      aSent.StateOrSerial;
+      end
+   else
+      begin
+      aSent.Serial;
       end;
 end;
 

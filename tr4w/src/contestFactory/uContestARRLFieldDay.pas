@@ -118,6 +118,8 @@ type
                                            const aCtx: TCabrilloQSOContext): string; override;
       function GetADIFSentExchange(const aMy: TMyStationExchange;
                                    const aQso: ContestExchange): string; override;
+      (* WHAT WE SEND, IN ORDER -- see TSentExchange. *)
+      procedure DescribeSentExchange(aSent: TSentExchange); override;
 
       (* THE WORKED STATION'S ADIF FIELDS -- see the implementation. *)
       function EmitADIFContestFields(const aQso: ContestExchange): string; override;
@@ -352,6 +354,12 @@ function TContestARRLFieldDay.GetADIFSentExchange(const aMy: TMyStationExchange;
                                                   const aQso: ContestExchange): string;
 begin
    Result := Format('%-3s %-7s ', [aMy.MyFDClass, aMy.MySection]);
+end;
+
+procedure TContestARRLFieldDay.DescribeSentExchange(aSent: TSentExchange);
+begin
+   aSent.EntryClass;
+   aSent.Section;
 end;
 
 function TContestARRLFieldDay.GetDisplayName: string;

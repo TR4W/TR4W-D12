@@ -94,6 +94,8 @@ type
                                            var aExch: ContestExchange): boolean; override;
       function GetADIFSentExchange(const aMy: TMyStationExchange;
                                    const aQso: ContestExchange): string; override;
+      (* WHAT WE SEND, IN ORDER -- see TSentExchange. *)
+      procedure DescribeSentExchange(aSent: TSentExchange); override;
       function GetCabrilloSentExchange(const aMy: TMyStationExchange;
                                        const aQso: ContestExchange;
                                        const aCtx: TCabrilloQSOContext): string; override;
@@ -282,6 +284,19 @@ function TContestLZDX.GetADIFSentExchange(const aMy: TMyStationExchange;
                                           const aQso: ContestExchange): string;
 begin
    Result := ADIFSentRSTZoneOrState(aMy, aQso);
+end;
+
+procedure TContestLZDX.DescribeSentExchange(aSent: TSentExchange);
+begin
+   aSent.RST;
+   if Station.MyCountry = 'LZ' then
+      begin
+      aSent.StateOrZone;
+      end
+   else
+      begin
+      aSent.Zone;
+      end;
 end;
 
 function TContestLZDX.GetCabrilloSentExchange(const aMy: TMyStationExchange;

@@ -863,8 +863,7 @@ the target shape, the M-step migration order and the open questions.
     the row through `MyStationExchangeOfQSO` (they were today's settings, so
     a Sweepstakes precedence changed after logging rewrote the sent line). A
     formatter keeps reading `aMy`; it never reads `Settings` itself.
-    `CanonicalSentExchange` (HamScore's line) still rebuilds from today's CQ
-    template -- not yet the row's.
+    `SentExchange` (HamScore's line) is built from the row's too.
   - **Never call `ActiveContest` inside a rule**: it runs `SetStation` and
     would wipe the overlay (the engine already avoids it, see
     `EngineIsNewMultiplierAnywhere`).
@@ -1443,10 +1442,7 @@ the target shape, the M-step migration order and the open questions.
   (issue 300, 2026-11-13): `SentLicenseYearValue` is the number
   `SentLicenseYearText` formats and `qso.year_sent` stores;
   `MyStationExchangeOfQSO(..., aYearKind)` puts the row's year in the zone
-  slot; and the base `CanonicalSentExchange` BRANCHES ON `ReceivedYearKind` --
-  a year contest's canonical sent exchange is the QSO's sent RST and
-  `TCanonicalExchangeContext.SentYearText`, not the CW template (which said
-  `599` on phone). The licence-year parser names a YEAR in its refusals
+  slot, and a year contest's `DescribeSentExchange` sends it from there. The licence-year parser names a YEAR in its refusals
   (`SExchangeNoLicenseYear` / `SExchangeImproperLicenseYear`), never the
   zone parser's `TC_IMPROPERZONENUMBER`; `SummarySheet` (PostUnit);
   `ReportsRunningScore` (hour totals); `CabrilloContestName`,
@@ -1771,6 +1767,27 @@ the target shape, the M-step migration order and the open questions.
   run and pin the edges. `MainUnit.ParametersOkay` stamps the live QSO
   BEFORE scoring it -- a scoring path that runs before the stamp would see a
   cleared record's hour 00, which is inside both windows.
+- **WHAT WE SEND IS STATED ONCE, IN `DescribeSentExchange`** (issue 577, NY4I
+  2026-12-26: *"shouldn't the exchange info all come from the contest class"*).
+  The class names the parts in order on a `TSentExchange` (`aSent.RST;
+  aSent.State;`). The log's `exchange_sent`, the UDP `<SentExchange>`, HamScore
+  and the main window read it (`PostUnit.SentExchangeOfQSO`,
+  `SentExchangeDisplayText`). **It was rebuilt from the CQ EXCHANGE CW message**,
+  so a log with no CQ message recorded the RECEIVED exchange as sent. No
+  consumer may work it out from a message again. `uTestSentExchangeDisplay`
+  walks the registry: a contest with no part fails. A filled MY STATE does not
+  mean "this entrant sends a state": test the KIND of entrant the sponsor
+  names (LZ DX, the DARC Christmas contest). The ADIF and Cabrillo sent columns
+  are still stated beside it; building them from the parts is the next step.
+- **WHAT A CONTACT TELLS BEYOND THE WORDS SENT IS `DescribeWorkedStation`**
+  (NY4I, 2026-12-26; first asked as "which state?", refused as too specific).
+  The class names what it is CERTAIN of on a `TWorkedStationFacts`; the shared
+  `CompleteReceivedContact` (logging, ADIF import: blanks only) and
+  `RecompleteReceivedContact` (Edit QSO: follows a changed exchange, never a
+  field edited in the same save) hold the rules. POTA: the one state its parks
+  share. The state is stored in `DomesticQTH`, the multiplier's field, so only
+  a contest with `EditsWorkedState` takes it; issue 382 gives it a field of
+  its own.
 - **A contest formats its own export, and every exporter asks it** (M4,
   2026-10-01). PostUnit's Cabrillo writer and ADIF tail and
   `uADIF.EmitADIFRecord` call `ContestIdentity(c)`; **`FormatsExchange` is

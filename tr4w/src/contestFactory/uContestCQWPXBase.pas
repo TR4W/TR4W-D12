@@ -70,6 +70,8 @@ type
                                            const aCtx: TCabrilloQSOContext): string; override;
       function GetADIFSentExchange(const aMy: TMyStationExchange;
                                    const aQso: ContestExchange): string; override;
+      (* WHAT WE SEND, IN ORDER -- see TSentExchange. *)
+      procedure DescribeSentExchange(aSent: TSentExchange); override;
    public
       (* THE CANONICAL RECEIVED EXCHANGE -- see
          TContestBase.CanonicalReceivedExchange (M9a). *)
@@ -124,6 +126,12 @@ function TContestCQWPXBase.GetADIFSentExchange(const aMy: TMyStationExchange;
                                                const aQso: ContestExchange): string;
 begin
    Result := Format('%-3d %03d ', [aQso.RSTSent, aQso.NumberSent]);
+end;
+
+procedure TContestCQWPXBase.DescribeSentExchange(aSent: TSentExchange);
+begin
+   aSent.RST;
+   aSent.Serial;
 end;
 
 procedure TContestCQWPXBase.CalculateQSOPoints(var aQso: ContestExchange);

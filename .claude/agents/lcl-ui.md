@@ -1304,12 +1304,10 @@ bold. Their `AccessibleName` is set (reaches nothing on win32 today).
 `pnlSentExchange` (designed `TElementPanel`, bottom band, `uMainLayout.SentExchangeRect`:
 columns 17..23 of band row 0, above the call field; a `HAND_BLOCKS` row in
 `gen_main_elements.py`) shows `PostUnit.SessionSentExchangeDisplayText`, which asks the
-active contest's `SentExchangeDisplayText` (default: its own ADIF STX_STRING getter
-over a probe, squeezed; Sweepstakes' family base states `#serial prec call check
-section`). **On CW the report is shown as SENT, `5NN`, never the logged 599**
-(NY4I, 2026-12-22): the base builds the line again with another report and swaps
-only the word that changed for `DefaultSignalReport`
-(`uSentExchangeDisplay.OnAirCWReportText`), so a serial equal to 599 stays a serial.
+active contest's `SentExchangeDisplayText` (the parts its `DescribeSentExchange`
+states, issue 577; Sweepstakes puts `#` before the serial). **On CW the report is shown as SENT, `5NN`, never the logged 599**
+(NY4I, 2026-12-22): only the report part is replaced by
+`DefaultSignalReport`, so a serial equal to 599 stays a serial.
 Phone and digital show the report as logged; the exports keep 599. NOT below the spot comment: that is `pnlUserInfo`, and the quick-command
 row is under it. The auto-send arrow travels over these cells, so the panel is sent to
 the back. Refreshed by `MainUnit.RefreshSentExchange(For)` from

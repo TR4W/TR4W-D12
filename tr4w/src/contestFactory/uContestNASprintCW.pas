@@ -87,6 +87,8 @@ type
                                            const aCtx: TCabrilloQSOContext): string; override;
       function GetADIFSentExchange(const aMy: TMyStationExchange;
                                    const aQso: ContestExchange): string; override;
+      (* WHAT WE SEND, IN ORDER -- see TSentExchange. *)
+      procedure DescribeSentExchange(aSent: TSentExchange); override;
    public
       (* SET-UP -- see TContestBase.DescribeSession. *)
       procedure DescribeSession(const aStation: TStationContext;
@@ -269,6 +271,13 @@ begin
       begin
       Result := Format('%-4d %-7s %-8s', [aQso.NumberSent, aMy.MyName, aMy.MyState]);
       end;
+end;
+
+procedure TContestNASprintCW.DescribeSentExchange(aSent: TSentExchange);
+begin
+   aSent.Serial;
+   aSent.Name;
+   aSent.StateOrDX;
 end;
 
 (* SET-UP -- FCONTEST.FoundContest's arm for this contest, moved here as

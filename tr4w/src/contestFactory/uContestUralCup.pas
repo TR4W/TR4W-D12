@@ -97,6 +97,8 @@ type
                                            var aExch: ContestExchange): boolean; override;
       function GetADIFSentExchange(const aMy: TMyStationExchange;
                                    const aQso: ContestExchange): string; override;
+      (* WHAT WE SEND, IN ORDER -- see TSentExchange. *)
+      procedure DescribeSentExchange(aSent: TSentExchange); override;
 
       (* Its yes/no facts -- see TContestBase.GetFlags (M10 S5). *)
       function GetFlags: TContestFlags; override;
@@ -299,6 +301,12 @@ function TContestUralCup.GetADIFSentExchange(const aMy: TMyStationExchange;
                                              const aQso: ContestExchange): string;
 begin
    Result := ADIFSentStateThenQSONumber(aMy, aQso);
+end;
+
+procedure TContestUralCup.DescribeSentExchange(aSent: TSentExchange);
+begin
+   aSent.State;
+   aSent.Serial;
 end;
 
 function TContestUralCup.GetFlags: TContestFlags;

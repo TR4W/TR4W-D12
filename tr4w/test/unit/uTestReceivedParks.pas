@@ -52,6 +52,7 @@ type
       procedure Test_AStaleListIsNeverRead;
       procedure Test_AQTHReadBackFromTheLog;
       procedure Test_WhatAnOperatorTypesInTheParksBox;
+      procedure Test_ANumberAloneIsAParkOfOurCountry;
       procedure Test_EntryMakesOneRecordOfEveryPark;
       procedure Test_AContactAfterAnNferHasNoParks;
       procedure Test_TheMostThatCanBeTypedFits;
@@ -260,6 +261,41 @@ begin
    CheckEquals('ABCDEFGHIJ', string(qso.QTHString), 'ten characters, as before');
    SetReceivedQTHText(qso, AnsiString(Parks(40)));
    CheckEquals('US-10001', ReceivedParkList(qso), 'a longer list than any TR4W writes: one whole park');
+end;
+
+procedure TReceivedParksTests.Test_ANumberAloneIsAParkOfOurCountry;
+var
+   savedCountry: string;
+
+   function ParksOf(const aCountry, aMyPark, aTyped: string): string;
+   var
+      rx: ContestExchange;
+   begin
+      Settings.My.Country := aCountry;
+      Settings.TryOverrideForContest('MY PARK', aMyPark);
+      rx.Clear;
+      CheckTrue(ProcessRSTAndPOTAPark(ShortString(aTyped), rx), aTyped);
+      Result := ReceivedParkList(rx);
+   end;
+
+begin
+   BeginTest('Test_ANumberAloneIsAParkOfOurCountry');
+   savedCountry := string(Settings.My.Country);
+   (* MY PARK counts only while a contest with parks is open (issue 512). *)
+   SetUpSession(POTA, ['K', 'VE'], '');
+   try
+      CheckEquals('US-2253,US-4572,US-10180', ParksOf('K', '', '2253 4572 10180'), 'a hunter in the US');
+      CheckEquals('CA-1234', ParksOf('VE', '', '1234'), 'a hunter in Canada');
+      CheckEquals('US-1234', ParksOf('KL', '', '1234'), 'Alaska''s parks are US');
+      CheckEquals('CA-1234', ParksOf('K', 'CA-0001', '1234'), 'MY PARK comes first');
+      CheckEquals('CA-1234', ParksOf('K', '', 'CA1234'), 'a prefix typed stands');
+      CheckEquals('', ParksOf('K', '', '59'), 'a report is no park');
+      CheckEquals('', ParksOf('', '', '1234'), 'no country known: nothing assumed');
+   finally
+      Settings.My.ClearContestOverride(sfPark);
+      Settings.My.Country := savedCountry;
+      RestoreSession;
+   end;
 end;
 
 procedure TReceivedParksTests.Test_WhatAnOperatorTypesInTheParksBox;
@@ -986,6 +1022,7 @@ begin
    Test_AStaleListIsNeverRead;
    Test_AQTHReadBackFromTheLog;
    Test_WhatAnOperatorTypesInTheParksBox;
+   Test_ANumberAloneIsAParkOfOurCountry;
    Test_EntryMakesOneRecordOfEveryPark;
    Test_AContactAfterAnNferHasNoParks;
    Test_TheMostThatCanBeTypedFits;

@@ -15,9 +15,12 @@ unit uExchangeBuilder;
   THE CONTEST BUILDS ITS OWN CANONICAL FORM -- M9a, 2026-10-02. This unit
   held a `case RXData.ceContest of` naming fourteen contests' field orders
   and an `if ceContest = RTC` for the sent side; each is that contest's
-  TContestBase.CanonicalReceivedExchange / CanonicalSentExchange now, and
-  the shared pieces (whitespace, the default RST, the CQ-template rebuild)
-  are the leaf uCanonicalExchange. What is left here is what a contest may
+  TContestBase.CanonicalReceivedExchange / SentExchange now, and the shared
+  pieces (whitespace, the default RST) are the leaf uCanonicalExchange.
+
+  THE SENT EXCHANGE IS THE CONTEST'S (issue 577, 2026-12-26). It was rebuilt
+  from the CQ EXCHANGE CW message, so a contact made in S&P recorded the CQ
+  text, and a log with no CQ message recorded the RECEIVED exchange. What is left here is what a contest may
   not do itself: read the session's settings, and ask the QSO's contest
   (ContestIdentity -- the QSO's own, as the `case` keyed on it).
 
@@ -56,80 +59,31 @@ function BuildRxExchangeText  (const RXData: ContestExchange): string;
 
   A row that never captured its station (NotCapturedMyFacts) is built from the
   session, as before (NY4I, ruling A); so is the just-logged QSO, where the
-  session IS what is being recorded. The CQ exchange template is the one input
-  with no per-QSO copy but exchange_sent, and is today's. *)
+  session IS what is being recorded.
+
+  aWithCall False leaves our call out, for a Cabrillo line, which has a column
+  for it (Sweepstakes sends the call inside the exchange). *)
 function BuildSentExchangeTextOf(const RXData: ContestExchange;
                                  const aFacts: TQsoMyFacts;
-                                 const aRecordedSent: AnsiString): string;
+                                 const aRecordedSent: AnsiString;
+                                 aWithCall: boolean = True): string;
 
 implementation
 
 uses
-  (* LogCW went with the CQ exchange template, 2026-09-12: that global was
-    the only symbol this unit took from it. *)
-  uSettingsModel,      // the CQ exchange template, and Settings.My.ResolvedGrid
-  uContestBase,        // TCanonicalExchangeContext
   uContestRegistry,    // ContestIdentity -- the QSO's contest
-  (* SessionLicenseYearSent -- the year the session sends (issue 300). *)
-  uContestFactory,
-  uMessageText,        // ExpandMessageToken
-  FCONTEST,            // MyDXCCPrefix
+  PostUnit,            // SentExchangeOfQSO
   uCanonicalExchange;  // CollapseWhitespace
-
-(* THE ONE BUILDER: the session's CQ template, and a grid and a sent licence
-  year HANDED IN. *)
-function BuildSentExchangeWith(const RXData: ContestExchange;
-                               const aGrid, aSentYearText: string): string;
-var
-   ctx: TCanonicalExchangeContext;
-   template: AnsiString;
-begin
-   (* THE SESSION'S VALUES, HANDED IN -- the contest reads no global. The
-      template is CQ EXCHANGE CW as it stands; the RTC builds from MY GRID
-      instead, with no RST (its HamScore organizer, 2026-05); a contest that
-      sends a licence year builds from the QSO's RST and the year (issue
-      300). *)
-   (* {MY_DXCC_PREFIX} is written out: a DX entrant's default message holds it
-      in several QSO parties (issue 481). The words that choose the radio are
-      no part of the exchange (issue 545). *)
-   template := ExpandMessageToken(
-      UTF8Encode(Settings.Messages.CqExchangeCw), MESSAGE_TOKEN_MY_DXCC_PREFIX,
-      UTF8Encode(MyDXCCPrefix));
-   template := ExpandMessageToken(template, MESSAGE_WORD_INACTIVE, '');
-   template := ExpandMessageToken(template, MESSAGE_WORD_INACTIVE_SWAP, '');
-   ctx.CQExchangeTemplate := UTF8Decode(template);
-   ctx.MyGrid := aGrid;
-   ctx.SentYearText := aSentYearText;
-   Result := ContestIdentity(RXData.ceContest).CanonicalSentExchange(RXData, ctx);
-end;
-
-(* THE YEAR THIS SESSION SENDS IN aContest, as text -- '' where it sends
-  none. *)
-function SessionSentYearText(aContest: TContestBase): string;
-var
-   value: integer;
-begin
-   Result := '';
-   if SessionLicenseYearSent(aContest, value) then
-      begin
-      Result := ReceivedYearText(ContestReceivedYearKind(aContest), value);
-      end;
-end;
 
 function BuildSentExchangeText(const RXData: ContestExchange): string;
 begin
-   Result := BuildSentExchangeWith(RXData, Settings.My.ResolvedGrid,
-                                   SessionSentYearText(ContestIdentity(RXData.ceContest)));
+   Result := BuildSentExchangeTextOf(RXData, NotCapturedMyFacts, '');
 end;
 
 function BuildSentExchangeTextOf(const RXData: ContestExchange;
                                  const aFacts: TQsoMyFacts;
-                                 const aRecordedSent: AnsiString): string;
-var
-   session, my: TMyStationExchange;
-   contest: TContestBase;
-   yearKind: TReceivedYearKind;
-   yearText: string;
+                                 const aRecordedSent: AnsiString;
+                                 aWithCall: boolean = True): string;
 begin
    (* AN IMPORTED ROW SENT WHAT ITS FILE SAYS -- the rule the ADIF writer
       applies; a logged row returns '' and is rebuilt. *)
@@ -139,24 +93,7 @@ begin
       Exit;
       end;
 
-   (* THE STATION AS IT WAS FOR THIS QSO: the session's, overlaid by what the
-      row recorded -- the same function the final export asks. The grid is
-      read, and in a contest that sends a licence year the year the ROW sent
-      (issue 300): the zone slot carries it, so the zone kind is the
-      contest's own (szkStatedMyZone there, which overlays no zone). *)
-   contest := ContestIdentity(RXData.ceContest);
-   yearKind := ContestReceivedYearKind(contest);
-   session := Default(TMyStationExchange);
-   session.MyGrid := Settings.My.ResolvedGrid;
-   session.MyZone := SessionSentYearText(contest);
-   my := MyStationExchangeOfQSO(session, aFacts, False,
-                                SentZoneKindOfQSO(contest, CQZoneMode), yearKind);
-   yearText := '';
-   if yearKind <> rykNone then
-      begin
-      yearText := my.MyZone;
-      end;
-   Result := BuildSentExchangeWith(RXData, my.MyGrid, yearText);
+   Result := SentExchangeOfQSO(RXData, aFacts, aWithCall);
 end;
 
 function BuildRxExchangeText(const RXData: ContestExchange): string;

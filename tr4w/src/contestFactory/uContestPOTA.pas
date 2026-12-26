@@ -104,6 +104,8 @@ type
                                            var aExch: ContestExchange): boolean; override;
       function GetADIFSentExchange(const aMy: TMyStationExchange;
                                    const aQso: ContestExchange): string; override;
+      (* WHAT WE SEND, IN ORDER -- see TSentExchange. *)
+      procedure DescribeSentExchange(aSent: TSentExchange); override;
       function GetCabrilloSentExchange(const aMy: TMyStationExchange;
                                        const aQso: ContestExchange;
                                        const aCtx: TCabrilloQSOContext): string; override;
@@ -174,6 +176,8 @@ type
       function ContestSpecificValues: TContestSpecificValues; override;
       (* THE PARKS IN THE LOG'S NAME -- see TContestBase.LogNameDetail. *)
       function LogNameDetail(const aMyPark: string): string; override;
+      (* The state the parks are in -- see TContestBase.DescribeWorkedStation. *)
+      procedure DescribeWorkedStation(aContact: TWorkedStationFacts); override;
       (* THE NEW CONTEST DIALOG'S CATEGORY-MODE -- see
          TContestBase.DefaultCategoryMode (2026-12-15). *)
       function DefaultCategoryMode: tCategoryMode; override;
@@ -395,6 +399,11 @@ begin
    Result := aParsers.ParseRSTAndPOTAPark(aText, aExch);
 end;
 
+procedure TContestPOTA.DescribeWorkedStation(aContact: TWorkedStationFacts);
+begin
+   aContact.State(StateOfWorkedParks(ReceivedParkList(aContact.Qso)));
+end;
+
 function TContestPOTA.ExchangeTextMayHoldGridSquare: boolean;
 begin
    Result := True;
@@ -404,6 +413,20 @@ function TContestPOTA.GetADIFSentExchange(const aMy: TMyStationExchange;
                                           const aQso: ContestExchange): string;
 begin
    Result := ADIFSentPark(aMy, aQso);
+end;
+
+procedure TContestPOTA.DescribeSentExchange(aSent: TSentExchange);
+begin
+   (* NY4I, 2026-12-26. An activation states the state it is in (issue 400). *)
+   aSent.RST;
+   if aSent.My.MyStatedState <> '' then
+      begin
+      aSent.Location(aSent.My.MyStatedState);
+      end
+   else
+      begin
+      aSent.State;
+      end;
 end;
 
 function TContestPOTA.GetCabrilloSentExchange(const aMy: TMyStationExchange;

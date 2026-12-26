@@ -228,7 +228,7 @@ function PossibleCallColumnWidth(const aWS: integer): integer;
 function EntryStatusRect(const aWS: integer): TRect;
 function EntryStatusFontHeight(const aWS: integer): integer;
 
-(* THE EXCHANGE THE OPERATOR IS ABOUT TO SEND (issue 355, uSentExchangeDisplay).
+(* THE EXCHANGE THE OPERATOR IS ABOUT TO SEND (issue 355, TContestBase.SentExchangeDisplayText).
 
   NOT BELOW THE SPOT COMMENT, because there is no room there. The spot
   comment is in the user-info panel (TWindows[] row 11, columns 15..25, one

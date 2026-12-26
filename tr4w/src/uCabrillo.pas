@@ -115,7 +115,7 @@ var
    sMode := AnsiString(ContestIdentity(RXData.ceContest).CabrilloModeString(
                RXData.Mode, RXData.ExtMode));
 
-   sentExch := BuildSentExchangeTextOf(RXData, aFacts, aRecordedSent);
+   sentExch := BuildSentExchangeTextOf(RXData, aFacts, aRecordedSent, False);
    rcvExch  := BuildRxExchangeText(RXData);
 
    (* AS STORED (log schema 10): the operator's flag or the contest's rule

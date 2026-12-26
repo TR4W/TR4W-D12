@@ -101,6 +101,8 @@ type
                                      out aErrorMessage: string): boolean; override;
       function GetADIFSentExchange(const aMy: TMyStationExchange;
                                    const aQso: ContestExchange): string; override;
+      (* WHAT WE SEND, IN ORDER -- see TSentExchange. *)
+      procedure DescribeSentExchange(aSent: TSentExchange); override;
       function GetCabrilloSentExchange(const aMy: TMyStationExchange;
                                        const aQso: ContestExchange;
                                        const aCtx: TCabrilloQSOContext): string; override;
@@ -309,6 +311,13 @@ function TContestDARC10M.GetADIFSentExchange(const aMy: TMyStationExchange;
                                              const aQso: ContestExchange): string;
 begin
    Result := ADIFSentRSTQSONumberState(aMy, aQso);
+end;
+
+procedure TContestDARC10M.DescribeSentExchange(aSent: TSentExchange);
+begin
+   aSent.RST;
+   aSent.Serial;
+   aSent.State;
 end;
 
 function TContestDARC10M.GetCabrilloSentExchange(const aMy: TMyStationExchange;

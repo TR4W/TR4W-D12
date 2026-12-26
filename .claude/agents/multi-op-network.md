@@ -492,7 +492,7 @@ A peer's QSO (`NET_QSOINFO`, then `LogContact`, then `tAddQSOToLog`) is
 stamped with THIS station's MY_ values and marked `my_source = 'assumed'`
 (ruling D). The store tells it from ours by the record's computer id. It
 stores NO `exchange_sent`: the V1 packet carries the peer's serial
-(`NumberSent`, kept) but not its CQ template, so our template would be
+(`NumberSent`, kept) but not its station's values, so ours would be
 invented text. A `NET_EDITEDQSO` edit changes the QSO's fields and leaves
 the station and the sent exchange as they were. Nothing here changed the
 wire or `uNet`. Detail: `docs/SQLITE_LOG_SCHEMA_PLAN.md` section 12h.

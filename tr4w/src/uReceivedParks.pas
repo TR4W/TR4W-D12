@@ -90,7 +90,8 @@ function TypedParksAsList(const aText: string; const aMyPark: string): string;
   logged contact was, as the exchange box takes it -- its parks with their
   locations, then the state it gave: 'US-0663 US-1234', 'US-1880 FL', 'CA'.
   NY4I, 2026-12-22: the mic is passed outside a park too, so a contact at no
-  park repeats its state. No report: two operators give different reports,
+  park repeats its state. A state the parks settle is not repeated: they
+  settle it again. No report: two operators give different reports,
   and the operator types it. '' when the contact gave neither. *)
 function RepeatedLocationText(const aQso: ContestExchange): string;
 
@@ -99,6 +100,7 @@ implementation
 uses
    SysUtils,
    uPOTAReference,     (* the reference and list functions *)
+   uPOTAActivation,    (* StateOfWorkedParks *)
    uPOTAParkChoice;    (* SplitTypedParks *)
 
 function HoldsParkList(const aQso: ContestExchange): boolean;
@@ -130,11 +132,13 @@ end;
 
 function RepeatedLocationText(const aQso: ContestExchange): string;
 var
+   parks: string;
    state: string;
 begin
-   Result := UnicodeStringReplace(ReceivedParkList(aQso), ',', ' ', [rfReplaceAll]);
+   parks := ReceivedParkList(aQso);
+   Result := UnicodeStringReplace(parks, ',', ' ', [rfReplaceAll]);
    state := Trim(string(aQso.DomesticQTH));
-   if state <> '' then
+   if (state <> '') and (state <> StateOfWorkedParks(parks)) then
       begin
       if Result <> '' then
          begin

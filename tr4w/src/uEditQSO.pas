@@ -152,6 +152,9 @@ const
   //  SETLIMITTEXTARRAY           : array[0..3] of integer;
 var
   EditableQSORXData: ContestExchange;
+  (* THE SAME QSO AS IT WAS LOADED, which a refused save does not change: what
+    RecompleteReceivedContact compares the edited exchange with. *)
+  LoadedQSORXData: ContestExchange;
   //const  eqMultsArray                          : array[1..5] of PBoolean = (nil, nil, nil, nil, nil);
 
 implementation
@@ -324,6 +327,7 @@ begin
       Exit;
       end;
    LogSourceClose;
+   LoadedQSORXData := EditableQSORXData;
 
    if EditableQSORXData.ceRecordKind = rkNote then
       begin
@@ -786,7 +790,7 @@ begin
     cannot hold. An empty box is no park, and the QTH box is read below. *)
   if EditQSOReceivedParksText <> '' then
      begin
-     TempString := TypedParksAsList(EditQSOReceivedParksText, Settings.My.ResolvedPark);
+     TempString := TypedParksAsList(EditQSOReceivedParksText, OwnParkPrefix);
      if TempString = '' then
         begin
         showwarning(SStationFieldPark);
@@ -1086,6 +1090,10 @@ begin
      loggers, the network packet and the stored row all carry the answer.
      The operator's flag above is never written from it. *)
   StampOffContest(EditableQSORXData);
+
+  (* WHAT ELSE THE EDITED EXCHANGE TELLS ABOUT THE STATION, by its contest. *)
+  RecompleteReceivedContact(ContestIdentity(EditableQSORXData.ceContest),
+                            LoadedQSORXData, EditableQSORXData);
 
   (* WHAT THE EDIT EVENT CARRIES IS READ NOW, BEFORE THE WRITE, and the event
      is posted only AFTER THE COMMIT (issue 349). This posted to the external

@@ -137,6 +137,8 @@ type
       procedure WriteDefaultExchangeMessages(aMessages: TExchangeMessageWriters); override;
       function GetADIFSentExchange(const aMy: TMyStationExchange;
                                    const aQso: ContestExchange): string; override;
+      (* WHAT WE SEND, IN ORDER -- see TSentExchange. *)
+      procedure DescribeSentExchange(aSent: TSentExchange); override;
       function GetCabrilloSentExchange(const aMy: TMyStationExchange;
                                        const aQso: ContestExchange;
                                        const aCtx: TCabrilloQSOContext): string; override;
@@ -327,6 +329,12 @@ function TContestTennesseeQP.GetADIFSentExchange(const aMy: TMyStationExchange;
 begin
    (* A DX entrant has no state and sends its prefix. *)
    Result := ADIFSentRSTState(SentLocation(aMy), aQso);
+end;
+
+procedure TContestTennesseeQP.DescribeSentExchange(aSent: TSentExchange);
+begin
+   aSent.RST;
+   aSent.Location(SentLocation(aSent.My).MyState);
 end;
 
 function TContestTennesseeQP.GetCabrilloSentExchange(const aMy: TMyStationExchange;

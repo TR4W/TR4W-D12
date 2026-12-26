@@ -3425,9 +3425,8 @@ begin
             #9 + '<IsClaimedQso>' + Format('%d',[IfThen(RxData.ceQSO_Deleted or StoredQSOIsXQSO(RxData),0,1)]) + '</IsClaimedQso>' + sLineBreak +
             #9 + '<oldtimestamp>' + sTimestamp + '</oldtimestamp>' + sLineBreak +
             #9 + '<oldcall>' + RXData.Callsign + '</oldcall>' + sLineBreak +
-            // SentExchange built from the CQ exchange template, not the
-            // received string. Pre-fix this echoed RxData.ExchString,
-            // which is wrong for any contest. See uExchangeBuilder.
+            // What the contest class says we send (issue 577), never the
+            // received string. See uExchangeBuilder.
             #9 + '<SentExchange>' + BuildSentExchangeText(RxData) + '</SentExchange>' + sLineBreak +
 
       '</' + sRecType + '>'+ sLineBreak ;

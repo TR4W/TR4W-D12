@@ -72,6 +72,7 @@ type
       procedure Test_POTAImportsAParkOrAState;
       procedure Test_OnlyPOTAOffersTheParkTools;
       procedure Test_OnlyPOTAEditsTheWorkedState;
+      procedure Test_TheParksSettleTheState;
       procedure Test_LooksLikeAState;
       procedure Test_LooksLikeGridSquare;
       (* Pointer audit 5.6 (2026-11-05): the startup load's parsed list is
@@ -471,9 +472,11 @@ begin
    CheckEquals('US-0663,US-0664',
                contest.FormatADIFSentExchange(MyPark('US-0663,US-0664'), POTAQso('CT', '')),
                'STX_STRING holds both parks');
-   CheckEquals('US-0663,US-0664',
-               contest.SentExchangeDisplayText('NY4I', MyPark('US-0663,US-0664'), POTAQso('CT', '')),
-               'the panel shows both parks');
+   (* What goes out on the air is the report and the state (issue 577). *)
+   CheckEquals('5NN FL',
+               contest.SentExchangeDisplayText('NY4I',
+                  MyStationExchangeWithState(MyPark('US-0663,US-0664'), 'FL'), POTAQso('CT', '')),
+               'the panel shows the report and the state');
    CheckEquals('US-0663,US-0664,US-0002',
                contest.FormatADIFSentExchange(MyPark('US-0663, US-0664 ,US-0002'), POTAQso('CT', '')),
                'three parks, typed with spaces, in ADIF list form');
@@ -964,6 +967,64 @@ end;
 
 (* ONLY POTA lets the state be typed in Edit QSO: the box writes the domestic
    multiplier key, so a contest that counts states must not say yes. *)
+procedure TContestPOTATests.Test_TheParksSettleTheState;
+
+   function LoggedState(const aParks, aGiven: string): string;
+   var
+      q: ContestExchange;
+   begin
+      q := POTAQso(aParks, '');
+      q.DomesticQTH := ShortString(aGiven);
+      CompleteReceivedContact(ContestIdentity(POTA), q);
+      Result := string(q.DomesticQTH);
+   end;
+
+   (* aHeld is the state before the edit, aTyped the State box as saved. *)
+   function EditedState(const aOldPark, aHeld, aNewPark, aTyped: string): string;
+   var
+      before: ContestExchange;
+      after: ContestExchange;
+   begin
+      before := POTAQso(aOldPark, '');
+      before.DomesticQTH := ShortString(aHeld);
+      after := POTAQso(aNewPark, '');
+      after.DomesticQTH := ShortString(aTyped);
+      RecompleteReceivedContact(ContestIdentity(POTA), before, after);
+      Result := string(after.DomesticQTH);
+   end;
+
+var
+   q: ContestExchange;
+begin
+   BeginTest('Test_TheParksSettleTheState');
+   LoadParkFixture;
+   CheckEquals('GA', LoggedState('US-0663', ''), 'one park in one state');
+   CheckEquals('BC', LoggedState('CA-0001', ''), 'a Canadian park');
+   CheckEquals('', LoggedState('US-4562', ''), 'a park in three states settles nothing');
+   CheckEquals('', LoggedState('US-9999', ''), 'a park the list does not hold');
+   CheckEquals('', LoggedState('GB-0349', ''), 'a country with no states here');
+   CheckEquals('', LoggedState('', ''), 'no park');
+   CheckEquals('FL', LoggedState('US-0663', 'FL'), 'the state the station gave stands');
+
+   CheckEquals('GA', StateOfWorkedParks('US-0663,US-0664'), 'two parks in one state');
+   CheckEquals('CA', StateOfWorkedParks('US-4562,US-1100'), 'the one state both are in');
+   CheckEquals('', StateOfWorkedParks('US-0663,US-0700'), 'two parks that share no state');
+   CheckEquals('', StateOfWorkedParks('US-4562@US-CA,US-1100@US-OR'),
+               'two locations that disagree, though the list has both parks in one state');
+   CheckEquals('', StateOfWorkedParks('US-1100,US-9999'), 'one of the parks is not known');
+   CheckEquals('OR', StateOfWorkedParks('US-4562@US-OR'), 'the location given with the park');
+
+   CheckEquals('GA', EditedState('', 'FL', 'US-0663', 'FL'), 'edit: a park given, the state follows');
+   CheckEquals('SC', EditedState('', 'FL', 'US-0663', 'SC'), 'edit: the state typed in it stands');
+   CheckEquals('FL', EditedState('US-0663', 'FL', 'US-0663', 'FL'), 'edit: the same park changes nothing');
+   CheckEquals('', EditedState('US-0663', 'GA', 'US-4562', 'GA'), 'edit: the old park''s state goes with it');
+   CheckEquals('FL', EditedState('US-0663', 'FL', 'US-4562', 'FL'), 'edit: a state the station gave stays');
+
+   q := POTAQso('US-0663', '');
+   CompleteReceivedContact(ContestIdentity(CQWWCW), q);
+   CheckEquals('', string(q.DomesticQTH), 'no other contest reads a park');
+end;
+
 procedure TContestPOTATests.Test_OnlyPOTAEditsTheWorkedState;
 var
    identities: TContestIdentityList;
@@ -1062,6 +1123,7 @@ begin
    Test_POTAImportsAParkOrAState;
    Test_OnlyPOTAOffersTheParkTools;
    Test_OnlyPOTAEditsTheWorkedState;
+   Test_TheParksSettleTheState;
    Test_LooksLikeAState;
    Test_LooksLikeGridSquare;
    Test_ApplyLoadedParksTakesTheParsedList;

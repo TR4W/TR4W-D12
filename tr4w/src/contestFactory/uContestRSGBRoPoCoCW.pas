@@ -95,6 +95,8 @@ type
                                            var aExch: ContestExchange): boolean; override;
       function GetADIFSentExchange(const aMy: TMyStationExchange;
                                    const aQso: ContestExchange): string; override;
+      (* WHAT WE SEND, IN ORDER -- see TSentExchange. *)
+      procedure DescribeSentExchange(aSent: TSentExchange); override;
       function GetCabrilloSentExchange(const aMy: TMyStationExchange;
                                        const aQso: ContestExchange;
                                        const aCtx: TCabrilloQSOContext): string; override;
@@ -221,6 +223,14 @@ function TContestRSGBRoPoCoCW.GetADIFSentExchange(const aMy: TMyStationExchange;
                                                   const aQso: ContestExchange): string;
 begin
    Result := ADIFSentRSTPostalCode(aMy, aQso);
+end;
+
+procedure TContestRSGBRoPoCoCW.DescribeSentExchange(aSent: TSentExchange);
+begin
+   (* The first QSO sends our own postcode; a later one passes on the postcode
+      received before it, which this record does not hold. *)
+   aSent.RST;
+   aSent.PostalCode;
 end;
 
 function TContestRSGBRoPoCoCW.GetCabrilloSentExchange(const aMy: TMyStationExchange;

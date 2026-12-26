@@ -149,6 +149,8 @@ type
    protected
       function GetADIFSentExchange(const aMy: TMyStationExchange;
                                    const aQso: ContestExchange): string; override;
+      (* WHAT WE SEND, IN ORDER -- see TSentExchange. *)
+      procedure DescribeSentExchange(aSent: TSentExchange); override;
       function GetCabrilloSentExchange(const aMy: TMyStationExchange;
                                        const aQso: ContestExchange;
                                        const aCtx: TCabrilloQSOContext): string; override;
@@ -179,9 +181,6 @@ type
       (* THE CANONICAL RECEIVED EXCHANGE -- see
          TContestBase.CanonicalReceivedExchange (M9a). *)
       function CanonicalReceivedExchange(const aQso: ContestExchange): string; override;
-      (* THE CANONICAL SENT EXCHANGE -- M9a. *)
-      function CanonicalSentExchange(const aQso: ContestExchange;
-                                     const aCtx: TCanonicalExchangeContext): string; override;
    public
       (* THE DOMESTIC QTH -- see TContestBase.DomesticMultiplierFromQTH
          (M11 S6). *)
@@ -442,6 +441,13 @@ begin
    Result := ADIFSentRSTQSONumberGrid(aMy, aQso);
 end;
 
+procedure TContestRTC.DescribeSentExchange(aSent: TSentExchange);
+begin
+   (* The rules permit an RST; NY4I's RTC upload leaves it out (2026-05). *)
+   aSent.Serial;
+   aSent.Grid;
+end;
+
 function TContestRTC.GetCabrilloSentExchange(const aMy: TMyStationExchange;
                                              const aQso: ContestExchange;
                                              const aCtx: TCabrilloQSOContext): string;
@@ -528,18 +534,6 @@ function TContestRTC.CanonicalReceivedExchange(const aQso: ContestExchange): str
 begin
    Result := IntToStr(aQso.NumberReceived) + ' ' + Trim(string(aQso.QTHString));
 end;
-
-(* THE CANONICAL SENT EXCHANGE IS OUR SERIAL AND OUR GRID, WITH NO RST --
-   uExchangeBuilder's `ceContest = RTC` test, moved here at M9a (2026-10-02).
-   The rules permit an RST on air, and an operator may put 5NN in the CQ
-   exchange template; the template is deliberately not read, so none leaks
-   into the upload. On-air keying is unaffected. *)
-function TContestRTC.CanonicalSentExchange(const aQso: ContestExchange;
-                                           const aCtx: TCanonicalExchangeContext): string;
-begin
-   Result := CollapseWhitespace(IntToStr(aQso.NumberSent) + ' ' + Trim(aCtx.MyGrid));
-end;
-
 
 (* THE DOMESTIC QTH -- M11 S6 part 1, 2026-10-14, moved from LOGDOM.GetDomQTH's
    GridSquares arm (the trait): a four- or six-character grid square gives its key; the QTH is the text. Anything

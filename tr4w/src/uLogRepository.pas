@@ -548,8 +548,8 @@ type
          known-divergences are that defect.
 
          So it is captured HERE, at log time, by the caller that knows --
-         uExchangeBuilder.BuildSentExchangeText, which reads the live
-         CQ exchange template and substitutes this QSO's serial.
+         uExchangeBuilder.BuildSentExchangeText, which asks the QSO's
+         contest what it sends.
 
          AN IMPORT LEAVES IT EMPTY, and must. A binary log does not record what
          was sent, and inventing it from today's globals would be exactly the

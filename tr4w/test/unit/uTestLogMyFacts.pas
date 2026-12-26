@@ -1762,8 +1762,8 @@ begin
 
       MakeQSO(qso, 1);
       qso.ceComputerID := Settings.Computer.Id;
-      (* What the exchange builder falls back to with no CQ template, so a
-        sent exchange is built for BOTH rows unless the store refuses one. *)
+      (* The RECEIVED exchange, which no sent exchange is built from. *)
+      qso.ceContest := ContestHandleOf(CQWWSSB);
       qso.ExchString := '599 05';
       CheckTrue(LogStoreAppendQSO(qso), 'our QSO is logged');
 
@@ -1822,7 +1822,7 @@ begin
 
          (* D4 (stage 5): WHAT EACH ROW SENT. Ours, built as it was logged;
            the peer's, unknown -- the V1 packet does not carry it, and this
-           station's CQ template is not the peer's. *)
+           station's values are not the peer's. *)
          q := TSQLQuery.Create(nil);
          try
             q.DataBase := logDb.Connection;
@@ -2014,10 +2014,12 @@ begin
       Settings.My.Call := 'N0AAA';
       Settings.Messages.CqExchangeCw := '5nn #';
       MakeQSO(qso, 1);
+      qso.ceContest := ContestHandleOf(CQWPXCW);
       qso.ceComputerID := Settings.Computer.Id;
       qso.NumberSent := 7;
       CheckTrue(LogStoreAppendQSO(qso), 'the first QSO is logged');
       MakeQSO(qso, 2);
+      qso.ceContest := ContestHandleOf(CQWPXCW);
       qso.ceComputerID := Settings.Computer.Id;
       qso.NumberSent := 8;
       CheckTrue(LogStoreAppendQSO(qso), 'the second QSO is logged');
@@ -2080,6 +2082,7 @@ begin
       Settings.My.Call := 'N0AAA';
       Settings.Messages.CqExchangeCw := '5nn #';
       MakeQSO(qso, 1);
+      qso.ceContest := ContestHandleOf(CQWPXCW);
       qso.ceComputerID := Settings.Computer.Id;
       qso.NumberSent := 7;
       CheckTrue(LogStoreAppendQSO(qso), 'the QSO is logged');
@@ -2122,6 +2125,7 @@ begin
       Settings.My.Call := 'N0AAA';
       Settings.Messages.CqExchangeCw := '5nn #';
       MakeQSO(qso, 1);
+      qso.ceContest := ContestHandleOf(CQWPXCW);
       qso.ceComputerID := Settings.Computer.Id;
       qso.NumberSent := 7;
 

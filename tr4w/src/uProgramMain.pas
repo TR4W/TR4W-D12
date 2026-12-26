@@ -260,7 +260,6 @@ uses
   uTotalsModeText,
   uEntryStatus,
   uMinitour,
-  uSentExchangeDisplay,
   uRadioPanelState,
   uClockChange,
   uContestDates,

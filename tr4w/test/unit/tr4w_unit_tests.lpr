@@ -103,7 +103,6 @@ uses
    uTestEntryStatus     in 'uTestEntryStatus.pas',
    uMinitour            in '..\..\src\uMinitour.pas',
    uTestMinitourDuration in 'uTestMinitourDuration.pas',
-   uSentExchangeDisplay in '..\..\src\uSentExchangeDisplay.pas',
    uTestSentExchangeDisplay in 'uTestSentExchangeDisplay.pas',
    uRadioPanelState     in '..\..\src\uRadioPanelState.pas',
    uTestRadioPanelState in 'uTestRadioPanelState.pas',

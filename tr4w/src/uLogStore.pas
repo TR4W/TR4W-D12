@@ -4426,7 +4426,8 @@ begin
         new value. Two of the four corpus known-divergences are that defect.
 
         BuildSentExchangeText is the canonical builder already used for the UDP
-        broadcast, and it reads the LIVE CQ exchange template. Calling it here,
+        broadcast: the contest's own statement of what it sends (issue 577),
+        over the station's values as they are now. Calling it here,
         at the moment of the QSO, records what actually went out -- including a
         stale grid if the operator changed one mid-contest, because that is
         what was sent. An event source records the event, not today's opinion
@@ -4436,7 +4437,7 @@ begin
 
         ONLY A QSO HAS EITHER (log schema 3, stage 5). A note or a QTC record
         is not a contact: it has no station of ours and no exchange we sent,
-        and stamping them (the CQ template rebuilt over a note's fields) put
+        and stamping them put
         invented text into the log.
 
         PER LEG, AT THE MOMENT OF THE ATTEMPT: a busy retry captures again,
@@ -4452,8 +4453,8 @@ begin
          (* A PEER'S QSO SENT WHAT THE PEER SENT, AND THE V1 PACKET DOES NOT
            SAY WHAT THAT WAS (D4, stage 5). The serial is in the record, and
            is stored as serial_sent; the rest of the sent exchange is the
-           peer's CQ template, which never crosses the wire. Building it from
-           THIS station's template would invent the peer's text, so a peer's
+           peer's station, which never crosses the wire. Building it from
+           THIS station's values would invent the peer's text, so a peer's
            QSO stores none: unknown, not ours. Its station is still stamped
            with ours, MARKED assumed (ruling D) -- the export rebuilds its
            sent columns from that and from the record, and never reads an

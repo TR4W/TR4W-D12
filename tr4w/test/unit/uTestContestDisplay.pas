@@ -2208,7 +2208,7 @@ begin
    savedTemplate := Settings.Messages.CqExchangeCw;
    savedGrid := Settings.My.Grid;
    try
-      q := StoredQSO(CQWWCW);
+      q := StoredQSO(CQWPXCW);
 
       (* A: the station as the QSO was logged. The store captures the facts
          and BuildSentExchangeText's output at that moment. *)
@@ -2231,10 +2231,9 @@ begin
       CheckEquals('599', LineWord(atLogTime, 7), 'just logged: RST sent');
       CheckEquals('7', LineWord(atLogTime, 8), 'just logged: serial sent');
 
-      (* B: the operator changes MY CALL and the grid. (The CQ exchange
-         template is changed further down: it is a session setting, not a
-         fact the QSO recorded, so a stored QSO follows today's -- NY4I,
-         2026-10-23: the sent exchange is rebuilt from the record.) *)
+      (* B: the operator changes MY CALL, the grid and the CQ message, which
+         no sent exchange is read from (issue 577). *)
+      Settings.Messages.CqExchangeCw := 'TEST #';
       Settings.My.Call := 'K9BBB';
       Settings.My.Grid := 'FN42';
 
@@ -2248,12 +2247,11 @@ begin
 
       (* A ROW THAT NEVER CAPTURED ITS STATION (written before schema 3) FALLS
          BACK TO THE SESSION, exactly as the final export does (ruling A). *)
-      Settings.Messages.CqExchangeCw := 'TEST #';
       legacy := string(BuildSingleQsoCabrilloLine(q, NotCapturedMyFacts, ''));
       CheckEquals(ExportCallFor(NotCapturedMyFacts), LineWord(legacy, 6),
                   'a legacy row''s call is the final export''s fallback');
       CheckEquals('K9BBB', LineWord(legacy, 6), 'which is the session''s call');
-      CheckEquals('TEST', LineWord(legacy, 7), 'and the session''s CQ exchange');
+      CheckEquals('599', LineWord(legacy, 7), 'and the report');
       CheckEquals('7', LineWord(legacy, 8), 'filled with the QSO''s serial');
 
       (* AN IMPORTED ROW SENT WHAT ITS FILE SAYS, verbatim. *)
@@ -2315,14 +2313,13 @@ begin
       CheckTrue(Pos('12', exportSent) > 0,
                 'the final export sends the same serial: ' + exportSent);
 
-      (* A template contest: the serial comes through the CQ template. *)
-      q := StoredQSO(CQWWCW);
+      q := StoredQSO(CQWPXCW);
       facts := LoggedFacts('N0AAA', 'EL88');
       staleSent := AnsiString(BuildSentExchangeText(q));
       q.NumberSent := 12;
       edited := string(BuildSingleQsoCabrilloLine(q, facts, staleSent));
-      CheckEquals('599', LineWord(edited, 7), 'CQ WW: RST');
-      CheckEquals('12', LineWord(edited, 8), 'CQ WW: the edited serial');
+      CheckEquals('599', LineWord(edited, 7), 'CQ WPX: RST');
+      CheckEquals('12', LineWord(edited, 8), 'CQ WPX: the edited serial');
 
       (* AN IMPORTED ROW CANNOT BE REBUILT: its file's text is what it sent. *)
       facts.Source := mfsImported;
@@ -2561,6 +2558,7 @@ var
    identities: TContestIdentityList;
    k: integer;
    q: ContestExchange;
+   withMessage: string;
    savedTemplate: string;
    savedGrid: string;
    savedYear: string;
@@ -2579,32 +2577,25 @@ begin
       for k := 0 to High(identities) do
          begin
          q := CanonicalQSO(HandleOf(identities[k]));
-         if IsLegacyContest(identities[k], RTC) then
+         (* NEVER THE RECEIVED EXCHANGE, with a CQ message or without (issue
+            577): a POTA log with no CQ message recorded IA as sent. *)
+         Settings.Messages.CqExchangeCw := ' 5nn  # ';
+         withMessage := BuildSentExchangeText(q);
+         CheckEquals(0, Pos('raw', withMessage), ContestWho(identities[k]) + ': not what was received');
+         Settings.Messages.CqExchangeCw := '';
+         CheckEquals(withMessage, BuildSentExchangeText(q),
+                     ContestWho(identities[k]) + ': the message is not read');
+         if ContestReceivedYearKind(identities[k]) <> rykNone then
             begin
-            CheckEquals('7 FN42', BuildSentExchangeText(q), 'RTC: serial and grid, no RST');
-            end
-         else if ContestReceivedYearKind(identities[k]) <> rykNone then
-            begin
-            (* A CONTEST THAT SENDS A LICENCE YEAR builds from the QSO's RST and
-              the year it sends -- not the template (issue 300). *)
+            (* A CONTEST THAT SENDS A LICENCE YEAR (issue 300). *)
             CheckEquals('599 ' + SentLicenseYearText(ContestReceivedYearKind(identities[k]),
                                                      '1985', 2026),
                         BuildSentExchangeText(q),
                         ContestWho(identities[k]) + ': its RST and the year it sends');
-            end
-         else
-            begin
-            CheckEquals('599 7', BuildSentExchangeText(q),
-                        ContestWho(identities[k]) + ': the template, filled');
             end;
          end;
-
-      (* No template: the exchange as typed, trimmed and NOT collapsed. *)
-      Settings.Messages.CqExchangeCw := '';
-      CheckEquals('raw   exch', BuildSentExchangeText(CanonicalQSO(CQWWCW)),
-                  'no template: the typed exchange');
-      CheckEquals('7 FN42', BuildSentExchangeText(CanonicalQSO(RTC)),
-                  'RTC reads no template');
+      CheckEquals('7 FN42', BuildSentExchangeText(CanonicalQSO(RTC)), 'RTC: serial and grid, no RST');
+      CheckEquals('599 7', BuildSentExchangeText(CanonicalQSO(CQWPXCW)), 'CQ WPX: RST and serial');
    finally
       Settings.Messages.CqExchangeCw := savedTemplate;
       Settings.My.Grid := savedGrid;

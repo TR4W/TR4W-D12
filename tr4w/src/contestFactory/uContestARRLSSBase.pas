@@ -66,6 +66,8 @@ type
                                            const aCtx: TCabrilloQSOContext): string; override;
       function GetADIFSentExchange(const aMy: TMyStationExchange;
                                    const aQso: ContestExchange): string; override;
+      (* WHAT WE SEND, IN ORDER -- see TSentExchange. *)
+      procedure DescribeSentExchange(aSent: TSentExchange); override;
 
       (* THE SWEEPSTAKES EXCHANGE AS IT GOES ON THE AIR -- issue 355:
          number, precedence, call, check, section ('#123 U K1ABC 99 CT').
@@ -173,9 +175,7 @@ uses
    (* ScanSweepstakesExchange -- the engine's own reading of the words. *)
    uExchangeTokens,
    uAppStrings,
-   uTR4WStrings,
-   (* SweepstakesSentDisplayText -- the on-air line (issue 355). A leaf. *)
-   uSentExchangeDisplay;
+   uTR4WStrings;
 
 (* THE ENGINE'S PARSE FIRST, then the refusal's reason.
 
@@ -385,6 +385,15 @@ begin
                     [aQso.NumberSent, aMy.MyPrec, aMy.MyCheck, aMy.MySection]);
 end;
 
+procedure TContestARRLSSBase.DescribeSentExchange(aSent: TSentExchange);
+begin
+   aSent.Serial;
+   aSent.Precedence;
+   aSent.Call;
+   aSent.Check;
+   aSent.Section;
+end;
+
 (* THE RECEIVED EXCHANGE IN THE SPONSOR'S ORDER: SERIAL, PRECEDENCE, CHECK,
    SECTION -- NY4I, 2026-11-27: "Sweepstakes add the space in ADIF". The
    parser needs a precedence joined to its serial when two numbers could each
@@ -416,8 +425,12 @@ function TContestARRLSSBase.SentExchangeDisplayText(const aMyCall: string;
                                                     const aMy: TMyStationExchange;
                                                     const aQso: ContestExchange): string;
 begin
-   Result := SweepstakesSentDisplayText(aQso.NumberSent, aMy.MyPrec, aMyCall,
-                                        aMy.MyCheck, aMy.MySection);
+   (* '#123', so the number cannot be read as the check. *)
+   Result := inherited SentExchangeDisplayText(aMyCall, aMy, aQso);
+   if aQso.NumberSent > 0 then
+      begin
+      Result := '#' + Result;
+      end;
 end;
 
 (* THE WORKED STATION'S SECTION GOES TO ADIF ARRL_SECT -- M4, 2026-10-01,

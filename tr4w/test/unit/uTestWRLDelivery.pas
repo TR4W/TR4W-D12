@@ -671,7 +671,7 @@ begin
       obj := Payload('599 US-4562@US-CA', '');
       try
          CheckTrue(Pos('<POTA_REF:13>US-4562@US-CA', adif) > 0, 'the ADIF keeps the location: ' + adif);
-         CheckEquals('<none>', ADIFState, 'and writes no STATE');
+         CheckEquals('CA', ADIFState, 'and its state is the contact''s (NY4I, 2026-12-26)');
          CheckEquals('US-4562', Refs(obj, 'theirActivities'), 'WRL: the park alone');
          CheckEquals('CA', WRLState(obj), 'WRL: the state the location names');
       finally
@@ -695,7 +695,7 @@ begin
       end;
 
       (* THE ADIF STATE WINS: a record that has one keeps it. *)
-      obj := Payload('599 US-4562@US-CA', '<STATE:2>NV');
+      obj := Payload('599 US-4562@US-CA NV', '');
       try
          CheckEquals('NV', WRLState(obj), 'ADIF STATE first');
       finally

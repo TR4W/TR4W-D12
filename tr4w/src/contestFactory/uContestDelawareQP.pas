@@ -191,6 +191,8 @@ type
                                            var aExch: ContestExchange): boolean; override;
       function GetADIFSentExchange(const aMy: TMyStationExchange;
                                    const aQso: ContestExchange): string; override;
+      (* WHAT WE SEND, IN ORDER -- see TSentExchange. *)
+      procedure DescribeSentExchange(aSent: TSentExchange); override;
       function GetCabrilloSentExchange(const aMy: TMyStationExchange;
                                        const aQso: ContestExchange;
                                        const aCtx: TCabrilloQSOContext): string; override;
@@ -381,6 +383,12 @@ begin
    (* "Stations outside Delaware send signal report and state, province or
       DX": a DX entrant has no state, so it sends DX (2026-11-20 audit). *)
    Result := ADIFSentRSTStateOrDX(aMy, aQso);
+end;
+
+procedure TContestDelawareQP.DescribeSentExchange(aSent: TSentExchange);
+begin
+   aSent.RST;
+   aSent.StateOrDX;
 end;
 
 function TContestDelawareQP.GetCabrilloSentExchange(const aMy: TMyStationExchange;

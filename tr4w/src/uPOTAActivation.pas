@@ -101,6 +101,13 @@ function ParksWithLocation(const aParks, aState: string): string;
   contest's values: everywhere a POTA log's parks or state are edited. *)
 function ParkStateConflict(const aParks, aState: string): string;
 
+(* THE ONE STATE THE PARKS A STATION GAVE ARE IN (NY4I, 2026-12-26: a station in
+  US-0987 and US-10660, both Illinois), 'IL'; '' when the parks do not settle
+  it: they share several states or none, or the list does not hold one of them.
+  A location given with a park ('US-4562@US-CA') settles it, and two that
+  name different states leave it unsettled whatever the list holds. *)
+function StateOfWorkedParks(const aParks: string): string;
+
 (* THE PARKS OF aParks THAT THE PARK LIST DOES NOT HOLD, in their order: a
   mistyped number, or a park newer than the list. None while no list is
   loaded: nothing can be judged then. *)
@@ -299,6 +306,22 @@ begin
    else if Length(aStates) > 1 then
       begin
       Result := psqChoose;
+      end;
+end;
+
+function StateOfWorkedParks(const aParks: string): string;
+var
+   states: TPOTAParkArray;
+   noSharedState: boolean;
+begin
+   Result := '';
+   if Pos('@', aParks) > 0 then
+      begin
+      Result := SharedStateOfPOTAReferences(aParks);
+      end
+   else if ParkStateQuestion(aParks, states, noSharedState) = psqKnown then
+      begin
+      Result := states[0];
       end;
 end;
 

@@ -89,6 +89,8 @@ type
       procedure WriteDefaultExchangeMessages(aMessages: TExchangeMessageWriters); override;
       function GetADIFSentExchange(const aMy: TMyStationExchange;
                                    const aQso: ContestExchange): string; override;
+      (* WHAT WE SEND, IN ORDER -- see TSentExchange. *)
+      procedure DescribeSentExchange(aSent: TSentExchange); override;
       function GetCabrilloSentExchange(const aMy: TMyStationExchange;
                                        const aQso: ContestExchange;
                                        const aCtx: TCabrilloQSOContext): string; override;
@@ -223,6 +225,12 @@ function TContestSouthAmericanWW.GetADIFSentExchange(const aMy: TMyStationExchan
                                                      const aQso: ContestExchange): string;
 begin
    Result := ADIFSentRSTState(aMy, aQso);
+end;
+
+procedure TContestSouthAmericanWW.DescribeSentExchange(aSent: TSentExchange);
+begin
+   aSent.RST;
+   aSent.State;
 end;
 
 function TContestSouthAmericanWW.GetCabrilloSentExchange(const aMy: TMyStationExchange;

@@ -95,6 +95,8 @@ type
                                            var aExch: ContestExchange): boolean; override;
       function GetADIFSentExchange(const aMy: TMyStationExchange;
                                    const aQso: ContestExchange): string; override;
+      (* WHAT WE SEND, IN ORDER -- see TSentExchange. *)
+      procedure DescribeSentExchange(aSent: TSentExchange); override;
       function GetCabrilloSentExchange(const aMy: TMyStationExchange;
                                        const aQso: ContestExchange;
                                        const aCtx: TCabrilloQSOContext): string; override;
@@ -279,6 +281,12 @@ begin
       fixed 2026-10-14 (NY4I): the machine's format for this exchange
       ('%-3s' of a number) raised, and STX_STRING carried a placeholder. *)
    Result := ADIFSentQSONumberStateShort(aMy, aQso);
+end;
+
+procedure TContestCupRFDIG.DescribeSentExchange(aSent: TSentExchange);
+begin
+   aSent.Serial;
+   aSent.State;
 end;
 
 function TContestCupRFDIG.GetCabrilloSentExchange(const aMy: TMyStationExchange;

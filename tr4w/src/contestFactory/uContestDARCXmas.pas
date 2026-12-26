@@ -120,6 +120,8 @@ type
       procedure WriteDefaultExchangeMessages(aMessages: TExchangeMessageWriters); override;
       function GetADIFSentExchange(const aMy: TMyStationExchange;
                                    const aQso: ContestExchange): string; override;
+      (* WHAT WE SEND, IN ORDER -- see TSentExchange. *)
+      procedure DescribeSentExchange(aSent: TSentExchange); override;
       function GetCabrilloSentExchange(const aMy: TMyStationExchange;
                                        const aQso: ContestExchange;
                                        const aCtx: TCabrilloQSOContext): string; override;
@@ -172,6 +174,7 @@ type
 implementation
 
 uses
+   SysUtils,
    uExchangeFields,
    uCabrilloExchange,
    uADIFExchange,
@@ -334,6 +337,23 @@ function TContestDARCXmas.GetADIFSentExchange(const aMy: TMyStationExchange;
                                               const aQso: ContestExchange): string;
 begin
    Result := ADIFSentRSTStateOrQSONumber(aMy, aQso);
+end;
+
+procedure TContestDARCXmas.DescribeSentExchange(aSent: TSentExchange);
+begin
+   aSent.RST;
+   if Station.MyCountry <> 'DL' then
+      begin
+      aSent.Serial;
+      end
+   else if Trim(aSent.My.MyState) <> '' then
+      begin
+      aSent.State;
+      end
+   else
+      begin
+      aSent.Location('NM');
+      end;
 end;
 
 function TContestDARCXmas.GetCabrilloSentExchange(const aMy: TMyStationExchange;

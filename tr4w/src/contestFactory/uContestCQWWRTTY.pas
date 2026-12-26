@@ -90,6 +90,8 @@ type
       procedure WriteDefaultExchangeMessages(aMessages: TExchangeMessageWriters); override;
       function GetADIFSentExchange(const aMy: TMyStationExchange;
                                    const aQso: ContestExchange): string; override;
+      (* WHAT WE SEND, IN ORDER -- see TSentExchange. *)
+      procedure DescribeSentExchange(aSent: TSentExchange); override;
       function GetCabrilloSentExchange(const aMy: TMyStationExchange;
                                        const aQso: ContestExchange;
                                        const aCtx: TCabrilloQSOContext): string; override;
@@ -304,6 +306,13 @@ begin
       exchange ('%02u' of a ShortString zone) raised, and STX_STRING carried a
       placeholder. *)
    Result := ADIFSentRSTZoneStateDX(aMy, aQso);
+end;
+
+procedure TContestCQWWRTTY.DescribeSentExchange(aSent: TSentExchange);
+begin
+   aSent.RST;
+   aSent.TwoDigitZone;
+   aSent.StateOrDX;
 end;
 
 function TContestCQWWRTTY.GetCabrilloSentExchange(const aMy: TMyStationExchange;

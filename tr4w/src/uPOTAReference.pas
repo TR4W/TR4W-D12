@@ -57,8 +57,8 @@ interface
 function IsValidPOTAPark(const park: string): boolean;
 
 (* A TYPED TOKEN AS A REFERENCE: 'us-1274' and 'US1274' are 'US-1274', and
-  '1274' (four digits or more) takes the prefix of aMyPark, the operator's own
-  park ('' when it has none to give). Anything else -- '59', a word -- comes
+  '1274' (four digits or more) takes the prefix of aMyPark: a park ('US-0663')
+  or a prefix alone ('US'); '' has none to give. Anything else -- '59', a word -- comes
   back unchanged, so the exchange parser still sees it; ask IsValidPOTAPark
   about the answer. MOVED FROM uPOTAParks 2026-12-20 (issue 398): it reads no
   list, and the park list control's rules (uPOTAParkChoice) need it too. *)
@@ -157,6 +157,12 @@ function ResolvePOTAParkFromADIF(const aPOTARef, aSIG, aSIGInfo: string): string
   its 13,408 parks are Alaska (6) or Hawaii (110); that is the rule NY4I
   stated, and a park in the list is never answered from here. *)
 function POTAPrefixDXCC(const aReference: string): integer;
+
+(* THE PREFIX OF THE PARKS IN A DXCC ENTITY: 'US' for 291, and for Alaska (6)
+  and Hawaii (110); 'CA' for 1; 'GB' for Scotland (279). '' for an entity with
+  no parks. Every entity in the park list of 2026-12, the prefix most of its
+  parks carry. Not the inverse of POTAPrefixDXCC, which must be certain. *)
+function POTAPrefixOfDXCC(aDXCC: integer): string;
 
 (* A US state, DC or a Canadian province, as its two upper-case letters --
   what a POTA hunter sends when he is not in a park. CASE-SENSITIVE, as Tree's
@@ -323,14 +329,12 @@ begin
    // Tokens with 2-3 digits (e.g. '59', '599') are RST values -- ignored.
    if IsAllDigits(S) and (Length(S) >= 4) then
       begin
-      DashPos := Pos('-', AMyPark);
-      if DashPos >= 2 then
+      DashPos := Pos('-', AMyPark + '-');
+      Prefix := UpperCase(Copy(AMyPark, 1, DashPos - 1));
+      if (Length(Prefix) < 1) or (Length(Prefix) > 2) or
+         not IsAllAlpha(Prefix) then
          begin
-         Prefix := UpperCase(Copy(AMyPark, 1, DashPos - 1))
-         end
-      else
-         begin
-         Exit;  // MyPark not set or has no hyphen -- cannot determine prefix
+         Exit;  // nothing to take the prefix from
          end;
       Result := Prefix + '-' + S;
       Exit;
@@ -640,6 +644,249 @@ end;
 function IsPOTAParkList(const aText: string): boolean;
 begin
    Result := NormalizedPOTAParkList(aText) <> '';
+end;
+
+function POTAPrefixOfDXCC(aDXCC: integer): string;
+begin
+   Result := '';
+   case aDXCC of
+      203: Result := 'AD';
+      391: Result := 'AE';
+      3: Result := 'AF';
+      94: Result := 'AG';
+      12: Result := 'AI';
+      7: Result := 'AL';
+      14: Result := 'AM';
+      401: Result := 'AO';
+      13, 199, 238, 241: Result := 'AQ';
+      100: Result := 'AR';
+      9, 537: Result := 'AS';
+      206: Result := 'AT';
+      111, 147, 150, 153, 171, 303: Result := 'AU';
+      91: Result := 'AW';
+      167, 530: Result := 'AX';
+      18: Result := 'AZ';
+      501: Result := 'BA';
+      62: Result := 'BB';
+      305: Result := 'BD';
+      209: Result := 'BE';
+      480: Result := 'BF';
+      212: Result := 'BG';
+      304: Result := 'BH';
+      404: Result := 'BI';
+      416: Result := 'BJ';
+      516: Result := 'BL';
+      64: Result := 'BM';
+      345: Result := 'BN';
+      104: Result := 'BO';
+      520, 524: Result := 'BQ';
+      56, 108: Result := 'BR';
+      60: Result := 'BS';
+      306: Result := 'BT';
+      24: Result := 'BV';
+      402: Result := 'BW';
+      27: Result := 'BY';
+      66: Result := 'BZ';
+      1, 211, 252: Result := 'CA';
+      38: Result := 'CC';
+      414: Result := 'CD';
+      408: Result := 'CF';
+      412: Result := 'CG';
+      287: Result := 'CH';
+      428: Result := 'CI';
+      191, 234: Result := 'CK';
+      47, 112, 125: Result := 'CL';
+      406: Result := 'CM';
+      318, 506: Result := 'CN';
+      116, 216: Result := 'CO';
+      37, 308: Result := 'CR';
+      70: Result := 'CU';
+      409: Result := 'CV';
+      517: Result := 'CW';
+      35: Result := 'CX';
+      215, 283: Result := 'CY';
+      503: Result := 'CZ';
+      230: Result := 'DE';
+      382: Result := 'DJ';
+      221: Result := 'DK';
+      95: Result := 'DM';
+      72: Result := 'DO';
+      400: Result := 'DZ';
+      71, 120: Result := 'EC';
+      52: Result := 'EE';
+      478: Result := 'EG';
+      302: Result := 'EH';
+      51: Result := 'ER';
+      21, 29, 32, 281: Result := 'ES';
+      53: Result := 'ET';
+      224: Result := 'FI';
+      176: Result := 'FJ';
+      141: Result := 'FK';
+      173: Result := 'FM';
+      222: Result := 'FO';
+      36, 214, 227, 509: Result := 'FR';
+      420: Result := 'GA';
+      223, 265, 279, 294: Result := 'GB';
+      77: Result := 'GD';
+      75: Result := 'GE';
+      63: Result := 'GF';
+      106: Result := 'GG';
+      424: Result := 'GH';
+      233: Result := 'GI';
+      237: Result := 'GL';
+      422: Result := 'GM';
+      107: Result := 'GN';
+      79: Result := 'GP';
+      49: Result := 'GQ';
+      236, 534, 535, 536: Result := 'GR';
+      235, 240: Result := 'GS';
+      76: Result := 'GT';
+      103: Result := 'GU';
+      109: Result := 'GW';
+      129: Result := 'GY';
+      321: Result := 'HK';
+      80: Result := 'HN';
+      497: Result := 'HR';
+      239: Result := 'HU';
+      327: Result := 'ID';
+      245: Result := 'IE';
+      336: Result := 'IL';
+      114: Result := 'IM';
+      324, 531: Result := 'IN';
+      333: Result := 'IQ';
+      330: Result := 'IR';
+      242: Result := 'IS';
+      225, 248: Result := 'IT';
+      122: Result := 'JE';
+      82: Result := 'JM';
+      342: Result := 'JO';
+      192, 339: Result := 'JP';
+      430: Result := 'KE';
+      135: Result := 'KG';
+      312: Result := 'KH';
+      31, 525, 526, 527: Result := 'KI';
+      411: Result := 'KM';
+      249: Result := 'KN';
+      137: Result := 'KR';
+      348: Result := 'KW';
+      69: Result := 'KY';
+      130: Result := 'KZ';
+      143: Result := 'LA';
+      354: Result := 'LB';
+      97: Result := 'LC';
+      251: Result := 'LI';
+      315: Result := 'LK';
+      434: Result := 'LR';
+      432: Result := 'LS';
+      146: Result := 'LT';
+      254: Result := 'LU';
+      145: Result := 'LV';
+      436: Result := 'LY';
+      446: Result := 'MA';
+      260: Result := 'MC';
+      179: Result := 'MD';
+      514: Result := 'ME';
+      213: Result := 'MF';
+      438: Result := 'MG';
+      168: Result := 'MH';
+      502: Result := 'MK';
+      442: Result := 'ML';
+      309: Result := 'MM';
+      363: Result := 'MN';
+      152: Result := 'MO';
+      166: Result := 'MP';
+      84: Result := 'MQ';
+      444: Result := 'MR';
+      96: Result := 'MS';
+      257: Result := 'MT';
+      4, 165, 207: Result := 'MU';
+      159: Result := 'MV';
+      440: Result := 'MW';
+      50, 533: Result := 'MX';
+      46, 299: Result := 'MY';
+      181: Result := 'MZ';
+      464: Result := 'NA';
+      162, 512: Result := 'NC';
+      187: Result := 'NE';
+      189: Result := 'NF';
+      450: Result := 'NG';
+      86: Result := 'NI';
+      263: Result := 'NL';
+      118, 259, 266: Result := 'NO';
+      369: Result := 'NP';
+      157: Result := 'NR';
+      188: Result := 'NU';
+      16, 34, 133, 170: Result := 'NZ';
+      370: Result := 'OM';
+      88: Result := 'PA';
+      136: Result := 'PE';
+      175, 508: Result := 'PF';
+      163: Result := 'PG';
+      375: Result := 'PH';
+      372: Result := 'PK';
+      269: Result := 'PL';
+      528: Result := 'PM';
+      43, 202: Result := 'PR';
+      149, 256, 272: Result := 'PT';
+      22: Result := 'PW';
+      132: Result := 'PY';
+      376: Result := 'QA';
+      453: Result := 'RE';
+      275: Result := 'RO';
+      296: Result := 'RS';
+      15, 54, 126, 538: Result := 'RU';
+      454: Result := 'RW';
+      378: Result := 'SA';
+      185, 507: Result := 'SB';
+      379: Result := 'SC';
+      466: Result := 'SD';
+      284: Result := 'SE';
+      381: Result := 'SG';
+      205, 250, 274: Result := 'SH';
+      499: Result := 'SI';
+      504: Result := 'SK';
+      458: Result := 'SL';
+      278: Result := 'SM';
+      456: Result := 'SN';
+      232: Result := 'SO';
+      140: Result := 'SR';
+      521: Result := 'SS';
+      219: Result := 'ST';
+      74: Result := 'SV';
+      518: Result := 'SX';
+      384: Result := 'SY';
+      468: Result := 'SZ';
+      89: Result := 'TC';
+      410: Result := 'TD';
+      10, 41, 99, 124, 131: Result := 'TF';
+      483: Result := 'TG';
+      387: Result := 'TH';
+      270: Result := 'TK';
+      511: Result := 'TL';
+      474: Result := 'TN';
+      160: Result := 'TO';
+      390: Result := 'TR';
+      90: Result := 'TT';
+      386: Result := 'TW';
+      470: Result := 'TZ';
+      288: Result := 'UA';
+      286: Result := 'UG';
+      20, 123, 174, 182, 197, 297: Result := 'UM';
+      6, 110, 138, 291: Result := 'US';
+      144: Result := 'UY';
+      98: Result := 'VC';
+      148: Result := 'VE';
+      65: Result := 'VG';
+      285: Result := 'VI';
+      293: Result := 'VN';
+      158: Result := 'VU';
+      190: Result := 'WS';
+      492: Result := 'YE';
+      169: Result := 'YT';
+      201, 462: Result := 'ZA';
+      482: Result := 'ZM';
+      452: Result := 'ZW';
+   end;
 end;
 
 function POTAPrefixDXCC(const aReference: string): integer;

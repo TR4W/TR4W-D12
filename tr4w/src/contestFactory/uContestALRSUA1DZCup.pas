@@ -83,6 +83,8 @@ type
       procedure WriteDefaultExchangeMessages(aMessages: TExchangeMessageWriters); override;
       function GetADIFSentExchange(const aMy: TMyStationExchange;
                                    const aQso: ContestExchange): string; override;
+      (* WHAT WE SEND, IN ORDER -- see TSentExchange. *)
+      procedure DescribeSentExchange(aSent: TSentExchange); override;
       function GetCabrilloSentExchange(const aMy: TMyStationExchange;
                                        const aQso: ContestExchange;
                                        const aCtx: TCabrilloQSOContext): string; override;
@@ -360,6 +362,19 @@ function TContestALRSUA1DZCup.GetADIFSentExchange(const aMy: TMyStationExchange;
                                                   const aQso: ContestExchange): string;
 begin
    Result := ADIFSentRSTStateOrDX(aMy, aQso);
+end;
+
+procedure TContestALRSUA1DZCup.DescribeSentExchange(aSent: TSentExchange);
+begin
+   aSent.RST;
+   if RussianID(string(Station.MyCountry)) then
+      begin
+      aSent.State;
+      end
+   else
+      begin
+      aSent.Grid4;
+      end;
 end;
 
 function TContestALRSUA1DZCup.GetCabrilloSentExchange(const aMy: TMyStationExchange;

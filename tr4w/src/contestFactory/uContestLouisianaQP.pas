@@ -259,6 +259,8 @@ type
          aParsers: TExchangeParsers; var aExch: ContestExchange): boolean; override;
       function GetADIFSentExchange(const aMy: TMyStationExchange;
          const aQso: ContestExchange): string; override;
+      (* WHAT WE SEND, IN ORDER -- see TSentExchange. *)
+      procedure DescribeSentExchange(aSent: TSentExchange); override;
       function GetCabrilloSentExchange(const aMy: TMyStationExchange;
          const aQso: ContestExchange; const aCtx: TCabrilloQSOContext): string; override;
       function GetCabrilloReceivedExchange(const aMy: TMyStationExchange;
@@ -439,6 +441,12 @@ function TContestLouisianaQP.GetADIFSentExchange(const aMy: TMyStationExchange;
    const aQso: ContestExchange): string;
 begin
    Result := ADIFSentRSTState(SentLocation(aMy), aQso);
+end;
+
+procedure TContestLouisianaQP.DescribeSentExchange(aSent: TSentExchange);
+begin
+   aSent.RST;
+   aSent.Location(SentLocation(aSent.My).MyState);
 end;
 
 function TContestLouisianaQP.GetCabrilloSentExchange(const aMy: TMyStationExchange;

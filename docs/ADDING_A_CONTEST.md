@@ -267,6 +267,8 @@ public seams in `public`. Copy the declaration layout of your template.
 | `GetExchangeKind`, `GetInitialExchangeKind` | the `ExchangeType` / `InitialExchangeType` member (table below) | none; the initial exchange and the matrix's `active.exchange` read them. The operator's `INITIAL EXCHANGE SOURCE` (issue 391) can override the initial exchange kind for one contest; the class states its default and never reads the setting |
 | `GetReceivedExchangeFields` | call the `uExchangeFields` helper for what the exchange carries. **This is also your ADIF export's received tags** | `uTestContestStatesItsRules` |
 | `ParseReceivedExchangeFormat` | `Result := aParsers.Parse<Format>(aText, aExch);` | `uTestContestStatesItsRules` -- the base parses nothing |
+| `DescribeWorkedStation` (optional) | what the received contact tells about the other station BEYOND the words sent, where it is certain: `aContact.State(...)` from the parks in POTA. Name facts only; the shared code fills blanks on logging and import, and follows a changed exchange in Edit QSO. Leave it out when the exchange tells nothing more | the contest's own test, as `uTestContestPOTA.Test_TheParksSettleTheState` |
+| `DescribeSentExchange` | what WE send, part by part, in the sponsor's order: `aSent.RST; aSent.State;`. The log, the UDP broadcast, HamScore and the main window read it. Where the exchange depends on the entrant, test the kind of entrant the rules name, never whether MY STATE is filled | `uTestSentExchangeDisplay.Test_EveryContestStatesWhatItSends` |
 | `GetADIFSentExchange` | call a `uADIFExchange` helper | `uTestContestStatesItsRules` -- the base raises |
 | `GetCabrilloSentExchange`, `GetCabrilloReceivedExchange` | call `uCabrilloExchange` helpers | `uTestContestStatesItsRules` -- the base writes `ERROR EXCHANGE NOT HANDLED` |
 | `GetFlags` | e.g. `[cfQSOByBand, cfQSOByMode, cfMultByMode, cfVHFBandsEnabled]`; `[]` if none applies. `cfVHFBandsEnabled` if 6 m or up is credited | `uTestContestStatesItsRules` |
@@ -1381,8 +1383,8 @@ really "the stations that send a state" -- a country list, not a place --
 offer it as `OfferIAmInCaption(SNewContestBoxSendsStateOrProvince)` (or
 `...ARRLOrRACSection`), NY4I 2026-11-19: the check still asks, in the
 caption's words), `GetTotalsDisplay`,
-`GetSummarySheet`, `GetReportsRunningScore`, `CanonicalReceivedExchange` /
-`CanonicalSentExchange`, `ScorePostingMultiplierType`,
+`GetSummarySheet`, `GetReportsRunningScore`, `CanonicalReceivedExchange`,
+`ScorePostingMultiplierType`,
 `GetPermittedOperatingAids`, `GetOffersQTCs`, `GetOffersParkTools`,
 `GetCabrilloOverlayCategories` (the CATEGORY-OVERLAY values the sponsor's
 rules name, in its spelling -- the Cabrillo summary adds the ones its standard

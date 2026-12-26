@@ -79,6 +79,8 @@ type
                                            var aExch: ContestExchange): boolean; override;
       function GetADIFSentExchange(const aMy: TMyStationExchange;
                                    const aQso: ContestExchange): string; override;
+      (* WHAT WE SEND, IN ORDER -- see TSentExchange. *)
+      procedure DescribeSentExchange(aSent: TSentExchange); override;
       function GetCabrilloSentExchange(const aMy: TMyStationExchange;
                                        const aQso: ContestExchange;
                                        const aCtx: TCabrilloQSOContext): string; override;
@@ -225,6 +227,15 @@ function TContestARCI.GetADIFSentExchange(const aMy: TMyStationExchange;
                                           const aQso: ContestExchange): string;
 begin
    Result := ADIFSentNotImplemented(aMy, aQso);
+end;
+
+procedure TContestARCI.DescribeSentExchange(aSent: TSentExchange);
+begin
+   (* Members send their number; a non-member sends power, which no
+      setting holds. *)
+   aSent.RST;
+   aSent.State;
+   aSent.MemberNo(aSent.My.MyMemberNo);
 end;
 
 function TContestARCI.GetCabrilloSentExchange(const aMy: TMyStationExchange;

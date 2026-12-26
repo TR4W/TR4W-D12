@@ -112,6 +112,8 @@ type
                                            var aExch: ContestExchange): boolean; override;
       function GetADIFSentExchange(const aMy: TMyStationExchange;
                                    const aQso: ContestExchange): string; override;
+      (* WHAT WE SEND, IN ORDER -- see TSentExchange. *)
+      procedure DescribeSentExchange(aSent: TSentExchange); override;
       function GetCabrilloSentExchange(const aMy: TMyStationExchange;
                                        const aQso: ContestExchange;
                                        const aCtx: TCabrilloQSOContext): string; override;
@@ -336,6 +338,12 @@ begin
       (* With nothing of ours to send the field stays left out (plan F26). *)
       Result := UnicodeFormat('%d %s', [integer(aQso.RSTSent), Result]);
       end;
+end;
+
+procedure TContestAllJA.DescribeSentExchange(aSent: TSentExchange);
+begin
+   aSent.RST;
+   aSent.Prefecture(aSent.My.MyPrefecture + UpperCase(aSent.My.MyPowerClass));
 end;
 
 (* THE CABRILLO SENT COLUMNS: the RST we sent, then our prefecture and power

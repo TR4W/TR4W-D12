@@ -123,6 +123,8 @@ type
                                            const aCtx: TCabrilloQSOContext): string; override;
       function GetADIFSentExchange(const aMy: TMyStationExchange;
                                    const aQso: ContestExchange): string; override;
+      (* WHAT WE SEND, IN ORDER -- see TSentExchange. *)
+      procedure DescribeSentExchange(aSent: TSentExchange); override;
       procedure ApplyADIFImport(const aTemps: TADIFRecordTemps;
                                 const aSession: TADIFImportSession;
                                 var aExch: ContestExchange); override;
@@ -260,6 +262,12 @@ function TContestFOCMarathon.GetADIFSentExchange(const aMy: TMyStationExchange;
                                                  const aQso: ContestExchange): string;
 begin
    Result := Format('%-3d %-7s', [aQso.RSTSent, aMy.MyFOCNumber]);
+end;
+
+procedure TContestFOCMarathon.DescribeSentExchange(aSent: TSentExchange);
+begin
+   aSent.RST;
+   aSent.MemberNo(aSent.My.MyFOCNumber);
 end;
 
 (* Power holds his membership number. ADIF 3.1.6 has no field for it, so the

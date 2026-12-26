@@ -1036,7 +1036,7 @@ section 12m-bis.
   the row's year in the zone slot; logged/edited/imported-with-none sends
   none; never-captured-with-none AND `assumed`-with-none are the session's
   (a peer's column stays NULL; the export sends what it did before schema 8). A year contest's
-  `CanonicalSentExchange` is RST + `ctx.SentYearText`, not the template.
+  `DescribeSentExchange` is the RST and that year.
 - **Migration: ALTER + the session_state mark `LOG_YEAR_SENT_BACKFILL_KEY`
   (only when the log has rows), one commit. The BACKFILL is the store's**,
   after set-up (`LogStoreApplyContestConfigWith`), through
@@ -1270,9 +1270,8 @@ call is ASSEMBLED from its parts, never stripped (ruling 6).
   VE3FRV/W2/KIN/QUE, ONE ADIF record (STATION_CALLSIGN the setting, MY_STATE
   NY, MY_CNTY/CNTY the first counties, both USACA pairs), and each row's
   station as Edit QSO's panel reads it (State NY, County its own county).
-- **Not the row's yet**: HamScore's one-QSO line rebuilds the SENT exchange
-  from today's CQ template (`uExchangeBuilder.BuildSentExchangeTextOf`), not
-  from `my_sent_unit`; only its call is the row's (`CabrilloCallFor`).
+- HamScore's one-QSO line and `exchange_sent` are the contest's own statement
+  over the row's station (`PostUnit.SentExchangeOfQSO`, issue 577).
 
 ## SCHEMA 15: MY MEMBER NO, A STATION FACT OFF THE WIRE (2026-12-10)
 

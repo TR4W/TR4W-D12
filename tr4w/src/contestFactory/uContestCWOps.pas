@@ -90,6 +90,8 @@ type
       procedure WriteDefaultExchangeMessages(aMessages: TExchangeMessageWriters); override;
       function GetADIFSentExchange(const aMy: TMyStationExchange;
                                    const aQso: ContestExchange): string; override;
+      (* WHAT WE SEND, IN ORDER -- see TSentExchange. *)
+      procedure DescribeSentExchange(aSent: TSentExchange); override;
       (* THE QTH SLOT HOLDS A STATE OR PROVINCE OR A DX PREFIX, NEVER A CITY
          (NY4I, 2026-12-17), so the ADIF QTH is never written -- see
          ADIFReceivedQTHFields. A member number is TenTenNum since #486. *)
@@ -674,6 +676,12 @@ function TContestCWOps.GetADIFSentExchange(const aMy: TMyStationExchange;
                                            const aQso: ContestExchange): string;
 begin
    Result := ADIFSentNameState(aMy, aQso);
+end;
+
+procedure TContestCWOps.DescribeSentExchange(aSent: TSentExchange);
+begin
+   aSent.Name;
+   aSent.State;
 end;
 
 function TContestCWOps.GetCabrilloSentExchange(const aMy: TMyStationExchange;

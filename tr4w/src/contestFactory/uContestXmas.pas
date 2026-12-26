@@ -92,6 +92,8 @@ type
                                            var aExch: ContestExchange): boolean; override;
       function GetADIFSentExchange(const aMy: TMyStationExchange;
                                    const aQso: ContestExchange): string; override;
+      (* WHAT WE SEND, IN ORDER -- see TSentExchange. *)
+      procedure DescribeSentExchange(aSent: TSentExchange); override;
       function GetCabrilloSentExchange(const aMy: TMyStationExchange;
                                        const aQso: ContestExchange;
                                        const aCtx: TCabrilloQSOContext): string; override;
@@ -212,6 +214,13 @@ function TContestXmas.GetADIFSentExchange(const aMy: TMyStationExchange;
                                           const aQso: ContestExchange): string;
 begin
    Result := ADIFSentNotImplemented(aMy, aQso);
+end;
+
+procedure TContestXmas.DescribeSentExchange(aSent: TSentExchange);
+begin
+   (* A five-letter group follows; the program does not know which was sent. *)
+   aSent.RST;
+   aSent.Serial;
 end;
 
 function TContestXmas.GetCabrilloSentExchange(const aMy: TMyStationExchange;

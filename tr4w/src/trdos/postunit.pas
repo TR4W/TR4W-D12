@@ -241,6 +241,14 @@ function GoodLookingQSO: boolean;
 (* THE EXCHANGE THE OPERATOR IS ABOUT TO SEND on aMode and aBand, stated by
   the active contest (issue 355); '' where it cannot be stated simply. *)
 function SessionSentExchangeDisplayText(aMode: ModeType; aBand: BandType): string;
+
+(* WHAT WE SENT IN ONE QSO, as its contest states it (TContestBase.SentExchange,
+  issue 577), from the station half every exporter hands the contest: the
+  session's, overlaid by what the row recorded and by the place a rover sent
+  from. Callers ask uExchangeBuilder, which knows an imported row too. *)
+function SentExchangeOfQSO(const aQso: ContestExchange;
+                           const aFacts: TQsoMyFacts;
+                           aWithCall: boolean): string;
 // function CorrectContestExchange: boolean;
 
 var
@@ -2703,6 +2711,34 @@ begin
    (* AND WHERE A ROVER SENT IT FROM (log schema 12): the record's
      ceRoverQTH, '' for every QSO not sent while roving. *)
    Result := MyStationExchangeWithRoverPlace( Result, aRoverQTH );
+end;
+
+function SentExchangeOfQSO(const aQso: ContestExchange;
+                           const aFacts: TQsoMyFacts;
+                           aWithCall: boolean): string;
+var
+   qsoContest: TContestBase;
+   sent: TSentExchange;
+begin
+   (* The session's object when the QSO is of its contest: it holds the
+     station, which decides what several contests send. *)
+   qsoContest := LoggedQSOContest(aQso.ceContest);
+   sent := qsoContest.SentExchange(ExportCallFor(aFacts),
+                                   CurrentMyStationExchange(qsoContest, aFacts,
+                                                            string(aQso.ceRoverQTH)),
+                                   aQso);
+   try
+      if aWithCall then
+         begin
+         Result := sent.Text;
+         end
+      else
+         begin
+         Result := sent.TextWithoutCall;
+         end;
+   finally
+      sent.Free;
+   end;
 end;
 
 (* OUR CALL FOR ONE LOGGED QSO is uLogSource.ExportCallFor (D5, log schema 3,
