@@ -344,7 +344,7 @@ var
    worked, places: TStringList;
    rover: TRoverState;
    copies: TRoverLegs;
-   first, problem, domestic, key: string;
+   first, firstWorked, problem, domestic, key: string;
    leadsWithSerial: boolean;
    i, n: integer;
 
@@ -381,20 +381,42 @@ begin
    try
       leadsWithSerial := ContestPerQSOExchangeLeadsWithSerial(rules);
 
+      (* BOTH LISTS ARE CHECKED BEFORE A ROW IS MADE: the import says that a record with
+        a problem is one QSO, so one bad list leaves the good one unused as well. *)
+
       (* THE OTHER STATION'S. *)
       if ReadADIFCounties(Field(ADIF_APP_COUNTIES_ALT), Field('USACA_COUNTIES'),
                           counties, problem) then
          begin
          (* The QTH of the record, when the contest knows it; a town's name, as
            another program may write it, names no place and is replaced. *)
-         first := '';
+         firstWorked := '';
          if DomesticQTHAndKeyOf(string(aQso.QTHString), domestic, key) then
             begin
-            first := UpperCase(Trim(string(aQso.QTHString)));
+            firstWorked := UpperCase(Trim(string(aQso.QTHString)));
             end;
-         if lookup.PlacesOf(counties, first, worked, problem) then
+         lookup.PlacesOf(counties, firstWorked, worked, problem);
+         end;
+      aProblem := problem;
+
+      (* OURS. *)
+      if ReadADIFCounties(Field(ADIF_APP_MY_COUNTIES_ALT), Field('MY_USACA_COUNTIES'),
+                          counties, problem) then
+         begin
+         first := PlaceNamedIn(lookup, string(aSent), counties);
+         lookup.PlacesOf(counties, first, places, problem);
+         end;
+      if aProblem = '' then
+         begin
+         aProblem := problem;
+         end;
+
+      if aProblem = '' then
+         begin
+         (* A row for each county of the other station ... *)
+         if worked.Count > 0 then
             begin
-            if first = '' then
+            if firstWorked = '' then
                begin
                aQsos[0].QTHString := ShortString(worked[0]);
                FoundDomesticQTH(aQsos[0]);
@@ -409,15 +431,9 @@ begin
                   string(aQsos[i].ExchString), aQsos[i].RSTReceived));
                end;
             end;
-         end;
-      aProblem := problem;
 
-      (* OURS: the rows again from each further place. *)
-      if ReadADIFCounties(Field(ADIF_APP_MY_COUNTIES_ALT), Field('MY_USACA_COUNTIES'),
-                          counties, problem) then
-         begin
-         first := PlaceNamedIn(lookup, string(aSent), counties);
-         if lookup.PlacesOf(counties, first, places, problem) then
+         (* ... and those again from each further place of ours. *)
+         if places.Count > 0 then
             begin
             for i := 0 to High(aQsos) do
                begin
@@ -432,10 +448,6 @@ begin
                aQsos[n + i] := copies[i];
                end;
             end;
-         end;
-      if aProblem = '' then
-         begin
-         aProblem := problem;
          end;
 
       if Length(aQsos) > 1 then

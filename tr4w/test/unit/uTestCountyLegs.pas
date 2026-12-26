@@ -469,6 +469,7 @@ var
    savedCounties: boolean;
    handle: TContestHandle;
    problem: string;
+   goodWorked, goodOurs: string;
    qsos: TRoverLegs;
    factsOf: TQsoMyFactsArray;
    sentOf: TSentExchangeArray;
@@ -540,6 +541,31 @@ begin
                   'one county of ours');
       CheckTrue(problem <> '', 'reported: ' + problem);
       CheckEquals('', string(qsos[0].ceRoverQTH), 'and we were not roving');
+
+      (* ONE GOOD LIST AND ONE BAD ONE IS STILL ONE QSO, whichever is bad: the import
+        reports it as one. *)
+      goodWorked := EmitADIFField('USACA_COUNTIES', 'NY,CATTARAUGUS:NY,CAYUGA');
+      goodOurs := EmitADIFField('MY_USACA_COUNTIES', 'NY,CATTARAUGUS:NY,CAYUGA');
+      CheckEquals('[CAT][CAY][CAT][CAY]', QTHs('CAT', goodWorked + goodOurs),
+                  'both good: two counties from two places');
+      CheckEquals('', problem, 'both good: no problem');
+      CheckEquals('[CAT]', QTHs('CAT', goodWorked +
+                     EmitADIFField('MY_USACA_COUNTIES', 'NY,KINGS:FL,PINELLAS')),
+                  'theirs good, a county of ours unknown');
+      CheckTrue(Pos('FL,PINELLAS', problem) > 0, 'named: ' + problem);
+      CheckEquals('[CAT]', QTHs('CAT', goodWorked + EmitADIFField('MY_USACA_COUNTIES', 'NY,KINGS')),
+                  'theirs good, ours malformed');
+      CheckTrue(problem <> '', 'reported: ' + problem);
+      CheckEquals('[OLEAN]', UpperCase(QTHs('Olean', goodWorked +
+                     EmitADIFField('MY_USACA_COUNTIES', 'NY,KINGS'))),
+                  'and the record''s own QTH is as it was read');
+      CheckEquals('[CAT]', QTHs('CAT', goodOurs +
+                     EmitADIFField('USACA_COUNTIES', 'NY,CATTARAUGUS:FL,PINELLAS')),
+                  'ours good, theirs unknown');
+      CheckTrue(Pos('FL,PINELLAS', problem) > 0, 'named: ' + problem);
+      CheckEquals('', string(qsos[0].ceRoverQTH), 'and no place of ours is stamped');
+      CheckEquals(1, Length(factsOf), 'one station');
+      CheckEquals(1, Length(sentOf), 'one sent exchange');
 
       (* HAWAII'S COUNTIES HOLD SEVERAL DISTRICTS. *)
       CheckTrue(FindContestById('HI-QSO-PARTY', handle), 'Hawaii is registered');

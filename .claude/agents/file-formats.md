@@ -600,7 +600,8 @@ A new county writer needs no code of its own.
   disagree. **Nothing is guessed:** a malformed list, a county the party has not, more
   than its `CountyLineCountiesMax`, a county that several places lie in (Hawaii's only;
   `uTestCountyLegs` walks every party) or one that contradicts the record's own QTH is
-  reported and the record stays one QSO. A contest that writes no county leaves the
+  reported and the record stays one QSO: both lists are checked before a row is made, so
+  one bad list leaves the good one unused too. A contest that writes no county leaves the
   fields alone. A rover's row keeps its place when the operator answers that this
   contest's station applies (`KeepRoverPlace`). `CountyLegOf` makes a leg for a typed
   entry too. The WSJT-X and N1MM paths read one record as one QSO, as before. The `CNTY` tag itself
