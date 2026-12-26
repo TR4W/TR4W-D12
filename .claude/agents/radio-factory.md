@@ -526,6 +526,12 @@ as `tCreateThread`'s parameter. It was `procedure(rig: RadioPtr); stdcall`,
 which the untyped thread start never checked. Start it bare,
 `tCreateThread(BeginPolling, ...)`; `Lint-TypedCodePointers` fails on `@`.
 
+**A CHANGE OF BAND ALWAYS SENDS THE MODE** (NY4I's K4, 2026-12-25). A redundant
+mode command clears split on a K4, so the Elecraft drivers skip it, but only
+through `ModeStaysSetAt(freq, mode, vfo)`, never `ModeAlreadySet` alone: on
+another band the radio recalls the mode it last used there. `uRadioFLRig` and
+`uRadioDXLabCommander` still ask `ModeAlreadySet` alone (not changed, not proven).
+
 **THE SPLIT TX VFO IS THE RADIO'S ANSWER, NOT 'B'** (issue 38, 2026-11-08).
 The `-` entry writes the TX frequency to `RadioObject.SplitTransmitVFOLetter`,
 which asks the virtual `SplitTransmitVFO` (base: `nrVFOB`, the old fixed

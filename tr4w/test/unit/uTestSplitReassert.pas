@@ -19,11 +19,9 @@ unit uTestSplitReassert;
 
   1. VFO B WAS ALREADY IN CW.  MD$3; commanded a mode the radio was already in.
      That command had no business being on the wire at all, and it is what
-     provoked the state burst.  TR4W did not always send it: TK4Radio.SetFrequency
-     gained an unconditional SetMode on 2026-01-05 (6f89fd80), and the D7 tree
-     writes FA/FB and nothing else.  So this is a regression with a date, which
-     is exactly what NY4I suspected when he said he had never seen the behaviour
-     before.
+     provoked the state burst.  It is skipped ONLY when the VFO stays on its
+     band: a K4 that changes band recalls the mode it last used there, so the
+     mode must then be sent (NY4I, 2026-12-25; D7 sent it every time).
 
   2. WIRE ORDER CANNOT FIX IT.  FT1; was already last.  The rig's side effect
      lands AFTER it has accepted and acknowledged the split, so the only remedy
@@ -59,6 +57,7 @@ type
       procedure TestCommandingSplitOffDisarmsIt;
       procedure TestRadioWithoutTheTraitNeverReasserts;
       procedure TestModeAlreadySetMatchesPerVFO;
+      procedure TestAChangeOfBandAlwaysCommandsTheMode;
       procedure TestModeNoneIsNeverAlreadySet;
       procedure TestDataModesAreNeverAlreadySet;
       procedure TestOnlyTheK4DeclaresTheTrait;
@@ -231,6 +230,31 @@ begin
    end;
 end;
 
+procedure TSplitReassertTests.TestAChangeOfBandAlwaysCommandsTheMode;
+var
+   r: TFactoryRadioBase;
+begin
+   BeginTest('TestAChangeOfBandAlwaysCommandsTheMode');
+   r := NewK4;
+   try
+      TRadioProbe(r).vfo[nrVFOA].mode := rmUSB;
+      CheckFalse(r.ModeStaysSetAt(14320000, rmUSB, nrVFOA),
+                 'the radio has not said where it is, so the mode is sent');
+
+      TRadioProbe(r).vfo[nrVFOA].frequency := 14320000;
+      CheckTrue(r.ModeStaysSetAt(14253000, rmUSB, nrVFOA),
+                'the same band and mode: nothing to send');
+      CheckFalse(r.ModeStaysSetAt(14041000, rmCW, nrVFOA),
+                 'the same band, another mode');
+      CheckFalse(r.ModeStaysSetAt(21257000, rmUSB, nrVFOA),
+                 'another band: the K4 recalls its own mode there');
+      CheckFalse(r.ModeStaysSetAt(0, rmUSB, nrVFOA),
+                 'no frequency is no band');
+   finally
+      r.Free;
+   end;
+end;
+
 procedure TSplitReassertTests.TestModeNoneIsNeverAlreadySet;
 var
    r: TFactoryRadioBase;
@@ -327,6 +351,7 @@ begin
    TestCommandingSplitOffDisarmsIt;
    TestRadioWithoutTheTraitNeverReasserts;
    TestModeAlreadySetMatchesPerVFO;
+   TestAChangeOfBandAlwaysCommandsTheMode;
    TestModeNoneIsNeverAlreadySet;
    TestDataModesAreNeverAlreadySet;
    TestOnlyTheK4DeclaresTheTrait;

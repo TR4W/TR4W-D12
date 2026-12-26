@@ -1219,6 +1219,10 @@ Type TFactoryRadioBase = class(TObject)
       // rcSplitClearedByModeChange), which is why this is a guard and not a
       // micro-optimisation.
       function ModeAlreadySet(aMode: TRadioMode; aVFO: TVFO): boolean;
+      // True when tuning this VFO to aFreq LEAVES it in aMode with no mode
+      // command.  False on a change of band: the radio recalls the mode it last
+      // used there, so the mode we know belongs to the band being left.
+      function ModeStaysSetAt(aFreq: longint; aMode: TRadioMode; aVFO: TVFO): boolean;
       // Record that TR4W has commanded split on or off, and refresh the
       // re-assert budget.  Called by drivers whose Split() can be undone by the
       // radio itself.
@@ -1642,7 +1646,8 @@ implementation
 // factory replaced.  Removed 2026-08-08.  If a future change here needs
 // something from LogRadio, that is the signal the concept belongs ON THE RADIO,
 // not that this uses clause should come back.
-Uses TypInfo,   // TypInfo: GetEnumName, for CapabilitiesAsText
+Uses uBandLookup,   // CalculateBandMode, for ModeStaysSetAt
+     TypInfo,   // TypInfo: GetEnumName, for CapabilitiesAsText
      uIndyLink;   // IndyLinkIsOpen and IndyLinkOwnHandler: the two rules for a shared Indy link
 
 const
@@ -3959,6 +3964,33 @@ begin
       end;
 
    Result := Self.vfo[aVFO].mode = aMode;
+end;
+
+(* NY4I, 2026-12-25, a K4 on 14.320 USB: a click on a spot at 21.257 sent the
+  frequency alone, because the VFO was "already" in USB, and the K4 came up on
+  15 m in the CW it was last used in there. A frequency on no known band, or not
+  known yet, counts as a change: one mode command too many is the cheap error. *)
+function TFactoryRadioBase.ModeStaysSetAt(aFreq: longint; aMode: TRadioMode; aVFO: TVFO): boolean;
+var
+   bandNow: BandType;
+   bandThen: BandType;
+   planMode: ModeType;
+begin
+   Result := False;
+
+   if (aFreq <= 0) or (not Self.ModeAlreadySet(aMode, aVFO)) then
+      begin
+      Exit;
+      end;
+
+   if Self.vfo[aVFO].frequency <= 0 then
+      begin
+      Exit;
+      end;
+
+   CalculateBandMode(Cardinal(Self.vfo[aVFO].frequency), bandNow, planMode);
+   CalculateBandMode(Cardinal(aFreq), bandThen, planMode);
+   Result := (bandThen <> NoBand) and (bandThen = bandNow);
 end;
 
 procedure TFactoryRadioBase.NoteSplitCommanded(aOn: boolean);
