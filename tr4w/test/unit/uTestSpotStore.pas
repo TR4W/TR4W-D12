@@ -53,6 +53,7 @@ type
       procedure Test_ExpiredRunsAreRemoved;
       procedure Test_EverythingExpiredEmptiesTheStore;
       procedure Test_DecrementOnEmptyStoreIsHarmless;
+      procedure Test_LoadLeavesOutSpotsPastTheDecayTime;
       procedure Test_ResetTimesAndDupes;
       procedure Test_UpdateDupeStatusMatchesCallBandMode;
       procedure Test_MutatorsRaiseTheRepaintToken;
@@ -64,6 +65,11 @@ type
    end;
 
 implementation
+
+uses
+   LogWind,       (* SaveBandMap, LoadBandMap *)
+   uFileText,     (* TempDirectory, CombinePath, DeleteFileIfExists *)
+   utils_text;    (* CharBufferText, SetCharBuffer *)
 
 const
    BASE_FREQ = 14000000;
@@ -424,6 +430,41 @@ begin
    CheckEquals(0, SpotsList.Count, 'still empty');
 end;
 
+(* Issue 574: the band map started full of spots from the last session and lost
+  them all at the first minute tick. *)
+procedure TSpotStoreTests.Test_LoadLeavesOutSpotsPastTheDecayTime;
+var
+   wasDecay: integer;
+   wasFile:  string;
+   fn:       string;
+   age:      integer;
+begin
+   BeginTest('a loaded band map holds no expired spot, and shows real ages');
+   wasDecay := Settings.BandMap.DecayTime;
+   wasFile  := CharBufferText(TR4W_BANDMAPBIN_FILENAME);
+   fn       := CombinePath(TempDirectory, 'tr4w-test-bandmap.bin');
+   try
+      SetCharBuffer(TR4W_BANDMAPBIN_FILENAME, fn);
+      Settings.BandMap.DecayTime := 15;
+      Empty;
+      PutAged(BASE_FREQ + 100, 'K1OLD', 17 * 60);
+      PutAged(BASE_FREQ + 200, 'K1NEW', 5 * 60);
+      SaveBandMap;
+      Empty;
+      LoadBandMap;
+      CheckEquals(1, SpotsList.Count, 'the expired one is not loaded');
+      CheckEquals('K1NEW', string(SpotsList.Get(0).FCall), 'the other one is');
+      age := SpotsList.Get(0).FAgeSeconds;
+      Check((age >= 299) and (age <= 310),
+            'its age is its real age, not the saved 0: ' + IntToStr(age));
+   finally
+      SetCharBuffer(TR4W_BANDMAPBIN_FILENAME, wasFile);
+      Settings.BandMap.DecayTime := wasDecay;
+      DeleteFileIfExists(fn);
+      Empty;
+   end;
+end;
+
 procedure TSpotStoreTests.Test_ResetTimesAndDupes;
 var
    spot: TSpotRecord;
@@ -665,6 +706,7 @@ begin
       Test_ExpiredRunsAreRemoved;
       Test_EverythingExpiredEmptiesTheStore;
       Test_DecrementOnEmptyStoreIsHarmless;
+      Test_LoadLeavesOutSpotsPastTheDecayTime;
       Test_ResetTimesAndDupes;
       Test_UpdateDupeStatusMatchesCallBandMode;
       Test_MutatorsRaiseTheRepaintToken;

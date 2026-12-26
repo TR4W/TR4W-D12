@@ -2553,6 +2553,18 @@ begin
         end;
      end;
   1: FileClose(h);
+
+  (* AGED HERE, NOT AT THE NEXT MINUTE (issue 574). The file holds each spot as
+    it was when the program closed, with the age it had then. Until the clock's
+    minute tick ran, spots long past BAND MAP DECAY TIME were on the map, and
+    then left it all together. *)
+  c := SpotsList.Count;
+  SpotsList.DecrementSpotsTimes;
+  if c > 0 then
+     begin
+     logger.Info('[BandMap] %d saved spots loaded, %d of them past the decay time and dropped',
+                 [c, c - SpotsList.Count]);
+     end;
 end;
 
 

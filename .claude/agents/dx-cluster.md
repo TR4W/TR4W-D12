@@ -337,6 +337,12 @@ You own how spots reach TR4W and how they are shown.
   do NOT bypass BAND MAP MULTS ONLY or the dupe filter -- a special call that is a dupe is
   hidden when dupes are.
 
+## Loading the band map ages it at once (issue 574, 2026-12-26)
+
+`logwind.LoadBandMap` calls `SpotsList.DecrementSpotsTimes` after reading the file. Without it the
+spots of the last session stood on the map until the next clock minute and then all left together.
+The log line `[BandMap] n saved spots loaded, n of them past the decay time and dropped` says so.
+
 ## Open
 
 **`uSpots` `ERangeError` is STILL OPEN** — see the `winter-fd-corpus-crash`
