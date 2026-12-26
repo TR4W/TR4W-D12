@@ -41,6 +41,7 @@ type
       procedure Test_PostQsoEventMakesOneMessageForTheUDPSink;
       procedure Test_AContestWithNoLegacyNumberGetsADerivedContestnr;
       procedure Test_LookupGoesToTheLookupStream;
+      procedure Test_AnAcceptedCallSendsOneLookup;
       procedure Test_ScoreIsADynamicResults;
       procedure Test_ScoreTotalRowWithTwoModesIsPerMode;
       procedure Test_WRTCScoreIsSentWithItsMultipliers;
@@ -55,6 +56,7 @@ type
 implementation
 
 uses
+   MainUnit,           (* BroadcastLookupForAcceptedCall *)
    uQsoMyFacts,        (* NotCapturedMyFacts *)
    uContestRegistry,   (* ContestHandleOf -- a legacy contest's handle, Q108 S2 *)
    uContestTestFixture, (* TEST_FIXTURE_CONTEST_ID -- a contest with no legacy number *)
@@ -396,6 +398,40 @@ begin
    CheckEquals('NY4I', TagValue(xml, 'mycall'), 'mycall');
 end;
 
+procedure TUDPDatagramTests.Test_AnAcceptedCallSendsOneLookup;
+begin
+   BeginTest('issue 573: Enter or F1 on a call sends one lookup, until the call window is emptied');
+   ConfigureAllStreams(True);
+   ResetCapture;
+   ForgetBroadcastLookup;
+
+   BroadcastLookupForAcceptedCall('');
+   BroadcastLookupForAcceptedCall('W1');
+   CheckEquals(0, Length(gSent), 'nothing for no call or a two-letter entry');
+
+   BroadcastLookupForAcceptedCall('W1AW');
+   CheckEquals(1, Length(gSent), 'the first Enter');
+   CheckEquals('lookupinfo', RootOf(string(gSent[0].Payload)), 'root element');
+   CheckEquals('W1AW', TagValue(string(gSent[0].Payload), 'call'), 'call');
+   BroadcastLookupForAcceptedCall('W1AW');
+   CheckEquals(1, Length(gSent), 'a second Enter repeats nothing');
+
+   BroadcastLookupForAcceptedCall('W1AW/4');
+   CheckEquals(2, Length(gSent), 'a different call is sent');
+
+   ForgetBroadcastLookup;
+   BroadcastLookupForAcceptedCall('W1AW/4');
+   CheckEquals(3, Length(gSent), 'the same call again, once the window was emptied');
+
+   BroadcastLookupForCall('NY4I');
+   CheckEquals(4, Length(gSent), 'Space or a spot click');
+   BroadcastLookupForAcceptedCall('NY4I');
+   CheckEquals(4, Length(gSent), 'Enter after Space repeats nothing');
+   BroadcastLookupForCall('NY4I');
+   CheckEquals(5, Length(gSent), 'Space itself always sends');
+   ForgetBroadcastLookup;
+end;
+
 procedure SetScoreGlobals;
 begin
    Contest := ContestHandleOf(CQWWCW);
@@ -674,6 +710,7 @@ begin
       Test_PostQsoEventMakesOneMessageForTheUDPSink;
       Test_AContestWithNoLegacyNumberGetsADerivedContestnr;
       Test_LookupGoesToTheLookupStream;
+      Test_AnAcceptedCallSendsOneLookup;
       Test_ScoreIsADynamicResults;
       Test_ScoreTotalRowWithTwoModesIsPerMode;
       Test_WRTCScoreIsSentWithItsMultipliers;

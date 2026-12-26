@@ -278,6 +278,20 @@ the radio's frequency on 53 QSOs across four bands. Only `lookupinfo` (the call 
 typed NOW) reads the live radio. `<operator>` is `RXData.ceOperator`. Pinned in
 `uTestUDPContactXml`.
 
+## `lookupinfo` goes out when the call is ACCEPTED (issue 573, 2026-12-26)
+
+N1MM sends it on Space, which moves to the exchange; in TR4W that is Enter, or F1 in S&P (NY4I).
+`MainUnit.BroadcastLookupForAcceptedCall` is called there and sends ONE per call: Space, a spot
+click and Enter share `LookupSentForCall`, which emptying the call window forgets.
+
+## Play recording asks qsorder, in the background (issue 575, 2026-12-26)
+
+`uQsoRecording` (the question, the answer, the words) and `ui/lcl/uPlayRecording` (the act).
+`GET http://127.0.0.1:<QSORDER PORT>/api/qso?id=&time=&call=`; `id` is the QSO's `<ID>` in
+`contactinfo`. TR4W keeps no file name: qsorder may rename the file. Only an existing `.mp3` is
+opened, and never while either radio transmits or CW is being sent; that is checked again when the
+answer comes, up to 30 s later. Same computer only. Rows that share an id share a recording.
+
 ## A WSJT-X grid names a state only when it lies in ONE (issue 52, 2026-11-22)
 
 `uGridLookup` holds the ARRL's `vuccgrids.dat` (v1.6, from TrustedQSL) COMPILED IN as a

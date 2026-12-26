@@ -666,6 +666,12 @@ procedure tr4w_log_qso_without_cw;
   same thing of a lookup listener such as DXView. Does nothing when the lookup
   stream is off. *)
 procedure BroadcastLookupForCall(const aCall: CallString);
+(* THE CALL WAS ACCEPTED -- Enter, or F1 in S&P, which move on to the exchange
+  as Space does in N1MM (issue 573). Sends the lookup unless the call in the
+  window already had one, from here, Space or a spot click. *)
+procedure BroadcastLookupForAcceptedCall(const aCall: CallString);
+(* The call window was emptied: the next call is a new station. *)
+procedure ForgetBroadcastLookup;
 (* THE MAIN WINDOW'S NATIVE HANDLE, derived, never cached.
 
   For the handful of Windows-only APIs that take one -- DWM, HtmlHelp, MAPI
@@ -2580,7 +2586,9 @@ begin
   // is empty, copy the county to the exchange and move focus there so
   // the operator can confirm with another Enter.
   PrefillExchangeFromRoverCallSuffix;
-   
+
+  BroadcastLookupForAcceptedCall(CallWindowString);
+
   if (length(CallWindowString) <> 0)    and 
      (length(ExchangeWindowString) = 0) and
      SwitchNext                         then // 4.52.8
@@ -2833,6 +2841,8 @@ begin
 
   // if tr4w_CallWindowActive then
   if (length(CallWindowString) >= 3) then
+  BroadcastLookupForAcceptedCall(CallWindowString);
+
      begin
      tCreateAndAddNewSpot(CallWindowString, tCallWindowStringIsDupe,
        ActiveRadioPtr);
@@ -4802,6 +4812,25 @@ end;
 
 procedure BroadcastLookupForCall(const aCall: CallString);
 var
+var
+   (* THE CALL THE LAST LOOKUP WAS SENT FOR, '' once the call window has been
+     emptied. Written by the routines below and by nothing else. *)
+   LookupSentForCall: CallString;
+
+procedure ForgetBroadcastLookup;
+begin
+   LookupSentForCall := '';
+end;
+
+procedure BroadcastLookupForAcceptedCall(const aCall: CallString);
+begin
+   if (Length(aCall) < 3) or (aCall = LookupSentForCall) then
+      begin
+      Exit;
+      end;
+   BroadcastLookupForCall(aCall);
+end;
+
    lookup: ContestExchange;
 begin
    if not UDPBroadcaster.Enabled(usLookup) then
@@ -4824,6 +4853,7 @@ begin
    LookupInfoToUDP(lookup);
 end;
 
+   LookupSentForCall := aCall;
 procedure tr4w_log_qso_without_cw;
 var
   PeviousCWEnable: boolean;
@@ -5240,6 +5270,7 @@ begin
      ExchangeHasBeenSent := False;
      ShowElement(mweNewMultStatus, False);
      if OpMode = CQOpMode then
+     ForgetBroadcastLookup;
         begin
         if OpMode2 = SearchAndPounceOpMode then
            begin

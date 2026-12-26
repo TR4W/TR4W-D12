@@ -1639,6 +1639,8 @@ begin
            end;
         if length(CallWindowString) > 2 then
            begin
+           (* F1 accepts the call as Enter does (issue 573). *)
+           BroadcastLookupForAcceptedCall(CallWindowString);
            tExchangeWindowSetFocus;
            end;
         if ExchangeWindowString = '' then
