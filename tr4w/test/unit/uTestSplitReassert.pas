@@ -58,6 +58,7 @@ type
       procedure TestRadioWithoutTheTraitNeverReasserts;
       procedure TestModeAlreadySetMatchesPerVFO;
       procedure TestAChangeOfBandAlwaysCommandsTheMode;
+      procedure TestTheBandIsAskedBeforeTheRadioIsTold;
       procedure TestModeNoneIsNeverAlreadySet;
       procedure TestDataModesAreNeverAlreadySet;
       procedure TestOnlyTheK4DeclaresTheTrait;
@@ -68,13 +69,55 @@ type
 implementation
 
 uses
-   SysUtils, uFactoryRadioBase, uRadioRegistry, uRadioElecraftK4, VC;
+   SysUtils, uFactoryRadioBase, uRadioRegistry, uRadioElecraftK4, uRadioElecraftK3, VC;
 
 type
    // Reaches the protected VFO array.  A descendant may touch its inherited
    // protected members from another unit, and the test needs to say "the radio
    // is already in CW" without a transport to say it through.
    TRadioProbe = class(TFactoryRadioBase);
+
+   (* Radios whose answer to a frequency is read before SendToRadio returns: the worst
+     the reading thread can do to SetFrequency. *)
+   TPromptK4 = class(TK4Radio)
+      Sent: string;
+      procedure SendToRadio(s: string); overload; override;
+      procedure SetMode(mode: TRadioMode; vfo: TVFO = nrVFOA); override;
+   end;
+
+   TPromptK3 = class(TK3Radio)
+      Sent: string;
+      procedure SendToRadio(s: string); overload; override;
+      procedure SetMode(mode: TRadioMode; vfo: TVFO = nrVFOA); override;
+   end;
+
+procedure TPromptK4.SetMode(mode: TRadioMode; vfo: TVFO = nrVFOA);
+begin
+   Sent := Sent + 'MODE';
+end;
+
+procedure TPromptK4.SendToRadio(s: string);
+begin
+   Sent := Sent + s;
+   if Copy(s, 1, 2) = 'FA' then
+      begin
+      Self.vfo[nrVFOA].frequency := StrToInt(Copy(s, 3, 11));
+      end;
+end;
+
+procedure TPromptK3.SetMode(mode: TRadioMode; vfo: TVFO = nrVFOA);
+begin
+   Sent := Sent + 'MODE';
+end;
+
+procedure TPromptK3.SendToRadio(s: string);
+begin
+   Sent := Sent + s;
+   if Copy(s, 1, 2) = 'FA' then
+      begin
+      Self.vfo[nrVFOA].frequency := StrToInt(Copy(s, 3, 11));
+      end;
+end;
 
 // The K4 is the radio the defect was found on and the only one that declares
 // the trait.  Built through the registry so the test exercises the same
@@ -255,6 +298,37 @@ begin
    end;
 end;
 
+procedure TSplitReassertTests.TestTheBandIsAskedBeforeTheRadioIsTold;
+var
+   k4: TPromptK4;
+   k3: TPromptK3;
+begin
+   BeginTest('TestTheBandIsAskedBeforeTheRadioIsTold');
+   k4 := TPromptK4.Create;
+   try
+      k4.vfo[nrVFOA].frequency := 14320000;
+      k4.vfo[nrVFOA].mode := rmUSB;
+      k4.Sent := '';
+      k4.SetFrequency(21257000, nrVFOA, rmUSB);
+      CheckEquals('FA00021257000;MODE', k4.Sent, 'K4, another band: the mode goes too');
+      k4.Sent := '';
+      k4.SetFrequency(21300000, nrVFOA, rmUSB);
+      CheckEquals('FA00021300000;', k4.Sent, 'K4, the same band: the frequency alone');
+   finally
+      k4.Free;
+   end;
+   k3 := TPromptK3.Create;
+   try
+      k3.vfo[nrVFOA].frequency := 14320000;
+      k3.vfo[nrVFOA].mode := rmUSB;
+      k3.Sent := '';
+      k3.SetFrequency(21257000, nrVFOA, rmUSB);
+      CheckEquals('FA00021257000;MODE', k3.Sent, 'K3, another band: the mode goes too');
+   finally
+      k3.Free;
+   end;
+end;
+
 procedure TSplitReassertTests.TestModeNoneIsNeverAlreadySet;
 var
    r: TFactoryRadioBase;
@@ -352,6 +426,7 @@ begin
    TestRadioWithoutTheTraitNeverReasserts;
    TestModeAlreadySetMatchesPerVFO;
    TestAChangeOfBandAlwaysCommandsTheMode;
+   TestTheBandIsAskedBeforeTheRadioIsTold;
    TestModeNoneIsNeverAlreadySet;
    TestDataModesAreNeverAlreadySet;
    TestOnlyTheK4DeclaresTheTrait;

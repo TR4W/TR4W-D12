@@ -266,7 +266,9 @@ begin
 end;
 
 procedure TElecraftSerial.SetFrequency(freq: longint; vfo: TVFO; mode: TRadioMode);
-var sCmd: string;
+var
+   sCmd: string;
+   modeStays: boolean;
 begin
    case vfo of
       nrVFOA: sCmd := 'FA';
@@ -277,6 +279,9 @@ begin
          Exit;
          end;
       end;
+   (* ASKED BEFORE THE RADIO IS TOLD: its answer to the new frequency may be read, on
+     another thread, before the next line runs, and the band then looks unchanged. *)
+   modeStays := Self.ModeStaysSetAt(freq, mode, vfo);
    Self.SendToRadio(Format('%2s%.11d;',[sCmd,freq]));
 
    (* DO NOT COMMAND A MODE THE RADIO IS ALREADY IN AND WILL STAY IN. On a K4 a
@@ -287,7 +292,7 @@ begin
 
      A CHANGE OF BAND ALWAYS COMMANDS THE MODE, because the radio recalls the
      one it last used there (ModeStaysSetAt). D7 sent the mode every time. *)
-   if not Self.ModeStaysSetAt(freq, mode, vfo) then
+   if not modeStays then
       begin
       Self.SetMode(mode, vfo);
       end;
