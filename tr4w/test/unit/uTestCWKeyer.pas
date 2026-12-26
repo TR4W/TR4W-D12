@@ -48,6 +48,9 @@ type
       procedure Test_AFaultInTheReviewNeverReachesKeying;
       procedure Test_CATPTTIsNotSentInCWAndRXFollowsTX;
       procedure Test_AutoSendKeysNoPossibleCallKey;
+      procedure Test_AClearedCallEndsAutoSend;
+      procedure Test_AutoSendByCATIsNotPadded;
+      procedure Test_TheCATBusyWindowAddsUp;
       procedure Test_CallWindowCWOffAndOnGoThroughSetCWState;
       procedure Test_PhoneEnterWithTheDVKOffSendsNothing;
       procedure Test_AWinKeyerThatCannotOpenSaysWhy;
@@ -1259,6 +1262,79 @@ end;
   that differed from the one on the screen.  The rule follows the SETTINGS --
   a remapped key is filtered and the freed default is keyed again -- and the
   start-sending-now exclusion it absorbed is unchanged. *)
+(* The K4 keys the pad as a space: "W5A F C ". *)
+procedure TCWKeyerTests.Test_AutoSendByCATIsNotPadded;
+var
+   fx: TTwoRadioFixture;
+   savedAutoSend: boolean;
+begin
+   savedAutoSend := tAutoSendMode;
+   fx := TTwoRadioFixture.Create;
+   try
+      tAutoSendMode := True;
+      KeyerCAT.SendString('W5A', 0);
+      KeyerCAT.SendString(CWByCATBufferTerminator, 0);
+      KeyerCAT.SendChar('F');
+      CheckEquals('BufferCW(W5A);SendCW;BufferCW(F);SendCW;', fx.Rec1.Log,
+                  'text sent as it is typed has nothing added');
+
+      tAutoSendMode := False;
+      fx.Rec1.Log := '';
+      KeyerCAT.SendString('TU', 0);
+      KeyerCAT.SendString(CWByCATBufferTerminator, 0);
+      CheckEquals('BufferCW( TU' + StringOfChar(' ', 19) + ');SendCW;', fx.Rec1.Log,
+                  'the exchange is a new word, and padded');
+
+      fx.Rec1.Log := '';
+      KeyerCAT.SendString('TU', 0);
+      KeyerCAT.SendString(CWByCATBufferTerminator, 0);
+      CheckEquals('BufferCW(TU' + StringOfChar(' ', 20) + ');SendCW;', fx.Rec1.Log,
+                  'a message after a padded one is as before');
+   finally
+      tAutoSendMode := savedAutoSend;
+      fx.Free;
+   end;
+end;
+
+(* Each letter left only its own time, so Escape took the radio for idle. *)
+procedure TCWKeyerTests.Test_TheCATBusyWindowAddsUp;
+var
+   fx: TTwoRadioFixture;
+begin
+   fx := TTwoRadioFixture.Create;
+   try
+      Radio1.CWByCATBusyUntil := 0;
+      Radio1.EnableCWBYCATTimer(5000);
+      Radio1.CWByCAT_Sending := True;
+      Radio1.EnableCWBYCATTimer(1000);
+      CheckTrue(Radio1.tmrCWByCAT.Interval > 5000, 'a letter adds to what is being sent');
+      CheckTrue(Radio1.tmrCWByCAT.Interval <= 6000, 'and adds its own time only');
+
+      Radio1.StopSendingCW;
+      Radio1.EnableCWBYCATTimer(1000);
+      CheckEquals(1000, Radio1.tmrCWByCAT.Interval, 'nothing is left after a stop');
+   finally
+      Radio1.CWByCATBusyUntil := 0;
+      fx.Free;
+   end;
+end;
+
+(* Escape after the CW had gone out left auto-send on, and the next call was sent
+  from its first letter. *)
+procedure TCWKeyerTests.Test_AClearedCallEndsAutoSend;
+var
+   savedAutoSend: boolean;
+begin
+   savedAutoSend := tAutoSendMode;
+   try
+      tAutoSendMode := True;
+      tCleareCallWindow('test');
+      CheckFalse(tAutoSendMode, 'clearing the call ends auto-send');
+   finally
+      tAutoSendMode := savedAutoSend;
+   end;
+end;
+
 procedure TCWKeyerTests.Test_AutoSendKeysNoPossibleCallKey;
 var
    savedLeft: Char;
@@ -1912,6 +1988,9 @@ begin
    Test_AFaultInTheReviewNeverReachesKeying;
    Test_CATPTTIsNotSentInCWAndRXFollowsTX;
    Test_AutoSendKeysNoPossibleCallKey;
+   Test_AClearedCallEndsAutoSend;
+   Test_AutoSendByCATIsNotPadded;
+   Test_TheCATBusyWindowAddsUp;
    Test_CallWindowCWOffAndOnGoThroughSetCWState;
    Test_PhoneEnterWithTheDVKOffSendsNothing;
    Test_AWinKeyerThatCannotOpenSaysWhy;

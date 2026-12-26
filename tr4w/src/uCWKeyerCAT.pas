@@ -238,39 +238,48 @@ begin
    // table and the transport test are gone.
    frameRule := radio.tFactoryObject.Capabilities.CWFrame;
 
+   (* TEXT SENT AS IT IS TYPED IS NOT PADDED (NY4I on a K4, 2026-12-25). The
+     radio keys a run of trailing spaces as ONE space, so a padded letter per
+     command sent "W1A W ". The pad is for a short message that follows an
+     abort; these follow the operator's key.
+
+     The message after it is a new word, and that space was the pad's. A radio
+     that was never padded never had one, and is left as it was. *)
+   if frameRule.pad then
+      begin
+      if tAutoSendMode then
+         begin
+         frameRule.pad := False;
+         radio.CWByCATWordIsOpen := True;
+         end
+      else
+         begin
+         if radio.CWByCATWordIsOpen and radio.CWByCAT_Sending and (text[1] <> ' ') then
+            begin
+            text := ' ' + text;
+            end;
+         radio.CWByCATWordIsOpen := False;
+         end;
+      end;
+
    // Only one radio may key at a time.  Note this ALSO issues the keyer abort
    // when the other radio is mid-message, and TElecraftSerial.StopCW carries a
    // settle delay after its RX -- without which a short following message
    // never keys (bench, 2026-08-01).
    KeyerCAT.EnsureSoleTransmitter(radio.active);
 
+   // The busy window covers the WHOLE message, however many commands it takes.
+   // Count elements on the UNPADDED text: the radio does not key every pad
+   // space, so counting them inflates the busy window (a 1-char '?' padded to
+   // 22 once gave a bogus ~8 s). Issue 153.
+   elements := CalculateElements(text);
+   logger.trace('Total CW Elements (unpadded) = %d', [elements]);
+   radio.EnableCWBYCATTimer(
+      Round( (1200 / DisplayedCodeSpeed) * elements * frameRule.busyFactor));
+
    for chunkIx := 1 to uCWFraming.CWChunkCount(text, frameRule) do
       begin
       chunk := uCWFraming.CWChunk(text, frameRule, chunkIx);
-      // Count elements on the UNPADDED text: the radio trims trailing pad
-      // spaces instead of keying them, so counting them inflates the busy
-      // window (a 1-char '?' padded to 22 once gave a bogus ~8 s). Issue 153.
-      elements := CalculateElements(
-                     uCWFraming.CWChunkUnpadded(text, frameRule, chunkIx));
-      logger.trace('Total CW Elements (unpadded) = %d', [elements]);
-      // The busy window must cover the WHOLE message, not just the last chunk.
-      // EnableCWBYCATTimer always SETS the interval -- its "add to a running
-      // timer" branch is commented out with the note that updating a live timer
-      // "does not work properly" -- so calling it per chunk would leave a
-      // multi-chunk message with a window sized to its final chunk, expiring
-      // early and letting the poll thread step on CW still being keyed.
-      // AddTimeToCWByCATTimer exists for exactly this: arm on the first chunk,
-      // extend on the rest.
-      if chunkIx = 1 then
-         begin
-         radio.EnableCWBYCATTimer(
-            Round( (1200 / DisplayedCodeSpeed) * elements * frameRule.busyFactor));
-         end
-      else
-         begin
-         radio.AddTimeToCWByCATTimer(
-            Round( (1200 / DisplayedCodeSpeed) * elements * frameRule.busyFactor));
-         end;
       radio.CWByCAT_Sending := True;
       // Fresh message: we have not seen this one transmit yet.  Until we do, a
       // TX-off or PTT-off poll must not be read as "finished" (CWByCAT_SawTX).

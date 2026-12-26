@@ -556,6 +556,18 @@ for the inactive radio by the active one. NY4I: "make that work as it logically 
 - **EDITING A KEYER NEVER OPENS IT.** The editor shows the stored values and what an earlier
   open read. The first Sidetone line stores ''. Two entries may share a port; two WinKeyers
   in one PROFILE are refused at Save (`DescribeTwoWinKeyers`).
+- **TEXT SENT AS IT IS TYPED IS NOT PADDED (2026-12-25).** `CWFrame.pad` fills a KY command with
+  spaces and a K4 keys the run as ONE space (its `TB` count shows it), so auto-send went out as
+  "W1A W ". `CWByCATSend` drops the pad while `tAutoSendMode` is on; the next message then starts
+  with the space the pad used to give (`CWByCATWordIsOpen`). `EnableCWBYCATTimer` ADDS to what the
+  radio still has to send. Only the K4 is measured; K3, Kenwood and Flex CAT share the rule.
+- **A NUMBER LEFT EMPTY IS THE KEYER'S OWN (issue 564).** `WK_FROM_KEYER` in the definition;
+  `wksTimingsStated` holds what the operator chose. `wkReadOwnSettings` reads the rest from a
+  WinKeyer 3's memory (host closed, one dump), `WK_STANDARD_TIMINGS` stand in where it was not
+  read or holds a number the keyer cannot be set to. The editor shows them in gray italics
+  (`TextHint`) and the box stays empty, so nothing is stored for having been shown. Its Test
+  button is what opens a keyer that is not in use (`uWinKeyerCheck`, a thread); one in use by
+  TR4W is reported, not opened.
 - **THE SILENCE ITSELF IS NOT EXPLAINED.** A WK3 stopped answering after a pot turn, with
   no byte sent between the good message and the lost one, then never again. The same bytes
   worked from two scripts and through `TSerialPort` (`bench_winkeyer`). Do not call it

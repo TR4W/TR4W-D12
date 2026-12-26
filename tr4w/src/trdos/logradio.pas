@@ -295,6 +295,10 @@ type
       // Radios that cannot report TX status (no rcReadTXStatus) never set this
       // and fall back to tmrCWByCAT, which is what they already relied on.
       CWByCAT_SawTX: boolean;
+      (* When the CW handed to this radio will have been sent (GetTickCount64). *)
+      CWByCATBusyUntil: QWord;
+      (* The last text went out as it was typed, with no space after it. *)
+      CWByCATWordIsOpen: boolean;
       CATSerialLock:   TRTLCriticalSection;        // serialize a poll cycle vs a CW-by-CAT write on this radio's serial port
       UseHamLib:       boolean;
       WideCWFilter:    boolean;
@@ -495,8 +499,8 @@ type
       // says so and says why.
       procedure LogRadioConfiguration;
       procedure CheckAndInitializePorts_ForThisRadio;
+      (* ms more CW for this radio: added to what it still has to send. *)
       procedure EnableCWBYCATTimer(ms: integer);
-      procedure AddTimeToCWByCATTimer(ms: integer);
 
       //    property fddd;
    end;
@@ -1781,33 +1785,24 @@ begin
       end;
 end;
 
+(* A new Interval starts the timer again from now, so what is left of the CW
+  before this has to be added. Each auto-send letter used to leave only its own
+  time, and Escape then took a radio that was still sending for an idle one. *)
 procedure RadioObject.EnableCWBYCATTimer(ms: integer);
+var
+   now: QWord;
+   total: QWord;
 begin
-{ Updating the time in a timer does not work properly. Need to come up up with a better way for that. NY4I
-   if Self.tmrCWBYCAT.enabled then
+   now := GetTickCount64;
+   total := ms;
+   if Self.CWByCAT_Sending and (Self.CWByCATBusyUntil > now) then
       begin
-      // Add the time
-      DebugMsg('Adding ' + IntToStr(ms) + ' mS to tmrCWByCAT timer - Interval now = to ' + IntToStr(Self.tmrCWByCAT.interval) + ' mS.');
-      Self.tmrCWByCAT.interval := Self.tmrCWByCAT.interval + ms;
-      end
-   else }
-      begin
-      logger.trace('Setting tmrCWByCAT timer to %d ms',[ms]);
-      Self.tmrCWByCAT.interval := ms;
-      Self.tmrCWByCat.enabled := true;
+      total := total + (Self.CWByCATBusyUntil - now);
       end;
-end;
-{-------------------------------------------------------------------------------}
-procedure RadioObject.AddTimeToCWByCATTimer(ms: integer);    // ny4i Issue 159 - Added procedure
-begin
-   if Self.tmrCWBYCAT.enabled then
-      begin
-      Self.tmrCWByCAT.interval := Self.tmrCWByCAT.interval + ms;
-      end
-   else
-      begin
-      DebugMsg('[AddTimerToCWByCATTimer] Trying to add ' + IntToStr(ms) + ' ms but timer is disabled');
-      end;
+   Self.CWByCATBusyUntil := now + total;
+   logger.trace('Setting tmrCWByCAT timer to %d ms', [Int64(total)]);
+   Self.tmrCWByCAT.interval := integer(total);
+   Self.tmrCWByCat.enabled := true;
 end;
 
 //------------------------------------------------------------------------------
@@ -1848,6 +1843,8 @@ end;
 //------------------------------------------------------------------------------
 procedure RadioObject.StopSendingCW;
 begin
+   Self.CWByCATBusyUntil := 0;
+   Self.CWByCATWordIsOpen := False;
    // Every per-model abort is now in its own driver's StopCW: the Elecraft
    // 'KY <abort>;RX;' (TElecraftSerial, with TK2Radio overriding the abort
    // character), the Kenwood 'KY0;'+'RX;', the Flex 'ZZSS;' and the Icom CI-V

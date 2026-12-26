@@ -7749,6 +7749,9 @@ begin
                 AddStringToBuffer(CallWindowString, CWToneNow);
                 if IsCWByCATActive then
                    begin
+                   (* Before the terminator, which sends the text: more of this
+                     call follows (uCWKeyerCAT.CWByCATSend). *)
+                   tAutoSendMode := True;
                    DebugMsg('[CallWindowKeyDownProc] Calling AddStringToBuffer with CWByCATBufferTerminator');
                    AddStringToBuffer(CWByCATBufferTerminator, CWToneNow);
                    end;
@@ -9490,6 +9493,10 @@ begin
      begin
      logger.debug('Clearing main call window (%s)', [aReason]);
      end;
+  (* AUTO-SEND IS OF THE CALL IN THE FIELD, so it ends with it. Escape after the
+    CW had gone out cleared the call and left the mode on, and the first letter
+    of the next call was sent at once (NY4I, 2026-12-25). *)
+  tAutoSendMode := False;
   SetEntryText(TR4WCallEdit, '');
   (* A DISCARD ends a refusal that is still showing (uEntryStatus). *)
   RefreshEntryStatus;

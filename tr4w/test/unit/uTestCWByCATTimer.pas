@@ -19,7 +19,7 @@ unit uTestCWByCATTimer;
   or a crash.  It shows up as CW timing being subtly wrong on the air, which is
   the worst way to find out.  The VCL quirks are therefore pinned deliberately,
   including the one that looks like a bug (setting Interval RESTARTS a running
-  timer rather than extending it) because LOGRADIO.AddTimeToCWByCATTimer is
+  timer rather than extending it) because LOGRADIO.EnableCWBYCATTimer is
   written around it.
 
   THE MESSAGE PUMP.  WM_TIMER is delivered to the thread's message queue, and a
@@ -270,7 +270,7 @@ begin
    BeginTest('Test_SettingIntervalRestartsARunningTimer');
    // THE QUIRK, PINNED.  In the VCL, assigning Interval to a running timer
    // kills and recreates it, so the countdown starts again -- it does not add
-   // to the time remaining.  LOGRADIO.AddTimeToCWByCATTimer sets
+   // to the time remaining.  LOGRADIO.EnableCWBYCATTimer sets
    // Interval := Interval + ms to lengthen the CW busy window and depends on
    // exactly this; the comment there ("does not work properly") is about this
    // behaviour.  If a future rewrite makes Interval extend rather than restart,
@@ -283,7 +283,7 @@ begin
       t.Interval := 400;
       t.Enabled := True;
 
-      // 100 ms in, extend it the way AddTimeToCWByCATTimer does.  If Interval
+      // 100 ms in, extend it the way EnableCWBYCATTimer does.  If Interval
       // merely extended the remaining time, the total wait would be ~700 ms
       // from the start; because it RESTARTS, it is ~800 ms from here.
       PumpUntilFired(1, 100);
