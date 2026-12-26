@@ -400,7 +400,7 @@ end;
 
 procedure TUDPDatagramTests.Test_AnAcceptedCallSendsOneLookup;
 begin
-   BeginTest('issue 573: Enter or F1 on a call sends one lookup, until the call window is emptied');
+   BeginTest('issue 573: Enter, F1 or Space on a call sends one lookup, until the call window is emptied');
    ConfigureAllStreams(True);
    ResetCapture;
    ForgetBroadcastLookup;
@@ -424,11 +424,11 @@ begin
    CheckEquals(3, Length(gSent), 'the same call again, once the window was emptied');
 
    BroadcastLookupForCall('NY4I');
-   CheckEquals(4, Length(gSent), 'Space or a spot click');
+   CheckEquals(4, Length(gSent), 'a spot click');
    BroadcastLookupForAcceptedCall('NY4I');
-   CheckEquals(4, Length(gSent), 'Enter after Space repeats nothing');
+   CheckEquals(4, Length(gSent), 'Enter after a spot click repeats nothing');
    BroadcastLookupForCall('NY4I');
-   CheckEquals(5, Length(gSent), 'Space itself always sends');
+   CheckEquals(5, Length(gSent), 'a spot click always sends');
    ForgetBroadcastLookup;
 end;
 

@@ -281,8 +281,9 @@ typed NOW) reads the live radio. `<operator>` is `RXData.ceOperator`. Pinned in
 ## `lookupinfo` goes out when the call is ACCEPTED (issue 573, 2026-12-26)
 
 N1MM sends it on Space, which moves to the exchange; in TR4W that is Enter, or F1 in S&P (NY4I).
-`MainUnit.BroadcastLookupForAcceptedCall` is called there and sends ONE per call: Space, a spot
-click and Enter share `LookupSentForCall`, which emptying the call window forgets.
+`MainUnit.BroadcastLookupForAcceptedCall` is called there and by Space, and sends ONE per attempt at a
+call, because qsorder starts the recording at the latest one: `LookupSentForCall` holds the call until
+the call window is emptied. A spot click always sends.
 
 ## Play recording asks qsorder, in the background (issue 575, 2026-12-26)
 

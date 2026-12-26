@@ -662,13 +662,13 @@ procedure tClearDupesheet;
 procedure tr4w_add_note_in_log;
 procedure tr4w_log_qso_without_cw;
 (* THE UDP "lookupinfo" BROADCAST FOR A CALL THE OPERATOR IS LOOKING AT (issue
-  49): Space in the call window, and a band-map click that fills it, ask the
-  same thing of a lookup listener such as DXView. Does nothing when the lookup
-  stream is off. *)
+  49), sent every time it is called. A band-map click calls it: a click is a new
+  look. Everything else goes through BroadcastLookupForAcceptedCall. Does
+  nothing when the lookup stream is off. *)
 procedure BroadcastLookupForCall(const aCall: CallString);
-(* THE CALL WAS ACCEPTED -- Enter, or F1 in S&P, which move on to the exchange
-  as Space does in N1MM (issue 573). Sends the lookup unless the call in the
-  window already had one, from here, Space or a spot click. *)
+(* THE CALL WAS ACCEPTED -- Enter, F1 in S&P, or Space (issue 573). Sends the
+  lookup unless the call in the window already had one, from here or from a
+  spot click: ONE FOR EACH ATTEMPT, because a QSO recorder starts at it. *)
 procedure BroadcastLookupForAcceptedCall(const aCall: CallString);
 (* The call window was emptied: the next call is a new station. *)
 procedure ForgetBroadcastLookup;
@@ -2188,7 +2188,8 @@ begin
            begin
            WindowDupeCheck;
            end;
-        BroadcastLookupForCall(CallWindowString);
+        (* Once for each call: a recorder starts at it (issue 573). *)
+        BroadcastLookupForAcceptedCall(CallWindowString);
         end;
      end;
 end;
