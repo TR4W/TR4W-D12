@@ -224,6 +224,15 @@ $platformPatterns = [ordered]@{
 # leave a rule naming two files that a reader has to ask about. Do not lower
 # this by moving the code; lower it by deleting the files once Lazarus' win32
 # widget set lets a STATIC answer DLGC_STATIC (an upstream report, issue 278).
+#
+# WHY type.HWND IS 16 AND NOT 11 (2026-12-26, NY4I's decision): five sites, all
+# in uMainForm.pas, bring a message box to the front when TR4W comes back to the
+# front (DialogOver's parameter and result, declared and implemented, and one
+# local in RaiseNativeDialogs). ShowMessage and MessageDlg are Windows' own
+# message box and not a TForm: every other window is disabled until it is
+# answered, so a covered box cannot be reached, and the LCL gives no handle, list
+# or event for it. The window can only be found by its handle. Lower this by
+# deleting the two routines, once TR4W's message boxes are LCL forms.
 $patternFileExclusions = @{ }
 
 $patternGroups = [ordered]@{
