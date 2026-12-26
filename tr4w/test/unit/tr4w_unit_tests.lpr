@@ -882,6 +882,7 @@ uses
    uNetPass             in '..\..\src\uNetPass.pas',
    uRoverSession        in '..\..\src\uRoverSession.pas',
    uCountyLegs          in '..\..\src\uCountyLegs.pas',
+   uWinKeyerCheck       in '..\..\src\uWinKeyerCheck.pas',
    uNewContestHome      in '..\..\src\uNewContestHome.pas',
    uDomInclude          in '..\..\src\uDomInclude.pas',
    uContestNames        in '..\..\src\uContestNames.pas',

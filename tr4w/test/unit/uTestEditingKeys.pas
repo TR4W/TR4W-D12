@@ -38,7 +38,8 @@ interface
 
 uses
    SysUtils, Classes, Controls, Forms, StdCtrls, Grids, ComCtrls, LCLType,
-   uTR4WTestFramework, uEditingKeys, uPrefsForm, uRadioEditForm, uMainForm;
+   uTR4WTestFramework, uEditingKeys, uPrefsForm, uRadioEditForm, uMainForm,
+   uKeyerEditForm, uUDPDestinationEditForm, uExternalLoggersForm, uSetupWizardForm;
 
 type
    TEditingKeysTests = class(TTestCase)
@@ -432,6 +433,10 @@ begin
              'Preferences owns the keyboard');
    CheckTrue(FormClassOwnsTheKeyboard(TRadioEditForm),
              'the radio editor owns the keyboard');
+   CheckTrue(FormClassOwnsTheKeyboard(TfrmKeyerEdit), 'the keyer editor');
+   CheckTrue(FormClassOwnsTheKeyboard(TfrmUDPDestinationEdit), 'the UDP editor');
+   CheckTrue(FormClassOwnsTheKeyboard(TExternalLoggersForm), 'the external loggers');
+   CheckTrue(FormClassOwnsTheKeyboard(TfrmSetupWizard), 'the setup wizard');
    CheckFalse(FormClassOwnsTheKeyboard(TForm),
               'an ordinary form does not');
    CheckFalse(FormClassOwnsTheKeyboard(TTR4WMainForm),

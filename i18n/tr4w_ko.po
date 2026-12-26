@@ -4450,8 +4450,8 @@ msgstr "항상 블라인드 CQ 호출"
 #: tprefsform.chkautocallterminate.caption
 #: usettingscaptions.rs_operating_autocallterminate
 #, fuzzy
-msgid "Stop sending when the call window changes"
-msgstr "호출 창이 변경 될 때 전송 중지"
+msgid "Send the exchange as soon as the call is sent"
+msgstr ""
 
 #: tprefsform.chkautoconnect.caption
 #: ulclformhelpers.tc_prefs_autoconnect
@@ -16648,5 +16648,68 @@ msgstr ""
 #: uappstrings.sreadinessmysectionmissing
 #, fuzzy
 msgid "MY SECTION is empty and this contest sends your section."
+msgstr ""
+
+#: uappstrings.shelppressf1
+#, fuzzy
+msgid "Press F1 for more."
+msgstr ""
+
+#: uappstrings.skeyerblankown
+#, fuzzy
+msgid "The number in gray italics is the keyer's own. It is used while this box is empty, and it is not saved."
+msgstr ""
+
+#: uappstrings.skeyerblankstandard
+#, fuzzy
+msgid "The number in gray italics is the standard value TR4W gives the keyer while this box is empty. It is not saved. Press Test to read the keyer's own from a WinKeyer 3."
+msgstr ""
+
+#: uappstrings.skeyernumberrange
+#, fuzzy
+msgid "%0:s: type a number from %1:d to %2:d, or leave it empty."
+msgstr ""
+
+#: uappstrings.skeyertest
+#, fuzzy
+msgctxt "uappstrings.skeyertest"
+msgid "Test"
+msgstr ""
+
+#: uappstrings.skeyertestanswered
+#, fuzzy
+msgid "WinKeyer %0:d, version %1:d, answered on %2:s."
+msgstr ""
+
+#: uappstrings.skeyertesting
+#, fuzzy
+msgid "Testing..."
+msgstr ""
+
+#: uappstrings.skeyertestinuse
+#, fuzzy
+msgid "WinKeyer %0:d, version %1:d, on %2:s is connected and in use by TR4W."
+msgstr ""
+
+#: uappstrings.skeyertestnotopened
+#, fuzzy
+msgid ""
+"%0:s could not be opened. It may be missing, or another program may have it.\n"
+"(%1:s)"
+msgstr ""
+
+#: uappstrings.skeyertestnowinkeyer
+#, fuzzy
+msgid "Something answered on %s, but it is not a WinKeyer."
+msgstr ""
+
+#: uappstrings.skeyertestopening
+#, fuzzy
+msgid "TR4W is connecting to the keyer on %s now. Try again in a few seconds."
+msgstr ""
+
+#: uappstrings.skeyertestsilent
+#, fuzzy
+msgid "Nothing answered on %s. Check that the keyer has power and that this is its port."
 msgstr ""
 

@@ -159,7 +159,7 @@ type
   Hint and ShowHint from aHelp.Describe(aCommand), formatted by
   FormatHelpHint; AccessibleDescription from the same text, whole and
   unwrapped (a description is read, not laid out in a hover box, so it is not
-  cut to the tooltip's length). A nil help, a nil control or a command with
+  cut to the tooltip's length). F1 shows that whole text (uSettingHelpForm). A nil help, a nil control or a command with
   no help leaves the control as it was. Public for the hand-wired Preferences
   controls, which have a command name but no binding -- TSettingBindings uses
   it for the rest, so there is one rule for both. *)
@@ -184,6 +184,7 @@ implementation
 
 uses
    uInputCaption,  // AccessibleNameFromCaption -- the caption as it is read
+   uAppStrings,    (* SHelpPressF1 *)
    MainUnit,       // logger
    uCFG;           // NoteSharedPreferenceChange -- an edit the peers are told of
 
@@ -204,7 +205,7 @@ begin
       end;
    (* UTF8Encode: the LCL's Hint is a UTF-8 AnsiString, and this unit's
      strings are UTF-16. *)
-   aControl.Hint     := UTF8Encode(FormatHelpHint(text));
+   aControl.Hint     := UTF8Encode(FormatHelpHint(text, SHelpPressF1));
    aControl.ShowHint := True;
    aControl.AccessibleDescription := UTF8Encode(Trim(text));
 end;

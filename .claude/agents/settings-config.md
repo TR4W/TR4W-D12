@@ -41,7 +41,8 @@ Preferences showed three rows for one value. They went; the parser still resolve
 `uTestAllSettings.Test_NoTwoSettingsShareAProperty` fails a second
 registration of any property. Hand-wired controls get the same hint
 from `AddHandWiredToSearchIndex` via `uSettingsBinding.ApplyCommandHelpHint`. The
-help text comes only from `help_*.po`; the `commands_help_*.ini` files were removed 2026-12-19.
+tooltip of a text over `HELP_HINT_MAX_CHARS` ends at a sentence and says to press F1, which
+shows it all (issue 568, `uSettingHelpForm`). The help text comes only from `help_*.po`; the `commands_help_*.ini` files were removed 2026-12-19.
 **The help is SEARCHED too (issue 396, 2026-12-02):** the Preferences
 search box scores with `uPrefsSearch.TPrefsQuestion` (pure, no LCL) -- the
 old all-words pass first (its hits always rank on top), then a question pass:

@@ -3210,12 +3210,31 @@ resourcestring
    SInBandLockoutRefused      =
       'Not tuned: radio %0:d would move to %1:s, where radio %2:d is. In Band Lockout is on.';
 
+   (* The last line of a setting's tooltip when its help text is longer than the
+     tooltip shows. *)
+   SHelpPressF1               = 'Press F1 for more.';
+
    (* The keyer editor's choices for the WinKeyer key port wired to a radio. *)
    SWinKeyerPortNumber        = 'Port %d';
    (* The first choice of its Sidetone list: none chosen here, so the keyer's
      own is used. The second text once TR4W has read it from the keyer. *)
    SKeyerOwnSidetone          = 'Keyer''s own setting';
    SKeyerOwnSidetoneRead      = 'Keyer''s own: %s Hz';
+   (* The keyer editor's Test button, and what it says. %0 the WinKeyer's
+     generation (1, 2 or 3), %1 its version number, the last one the port. *)
+   (* %0 the setting, %1 and %2 the numbers it takes. *)
+   SKeyerNumberRange          = '%0:s: type a number from %1:d to %2:d, or leave it empty.';
+   SKeyerBlankOwn             = 'The number in gray italics is the keyer''s own. It is used while this box is empty, and it is not saved.';
+   SKeyerBlankStandard        = 'The number in gray italics is the standard value TR4W gives the keyer while this box is empty. It is not saved. Press Test to read the keyer''s own from a WinKeyer 3.';
+   SKeyerTest                 = 'Test';
+   SKeyerTesting              = 'Testing...';
+   SKeyerTestAnswered         = 'WinKeyer %0:d, version %1:d, answered on %2:s.';
+   SKeyerTestInUse            = 'WinKeyer %0:d, version %1:d, on %2:s is connected and in use by TR4W.';
+   SKeyerTestOpening          = 'TR4W is connecting to the keyer on %s now. Try again in a few seconds.';
+   (* %0 the port, %1 the system's reason. *)
+   SKeyerTestNotOpened        = '%0:s could not be opened. It may be missing, or another program may have it.'#13'(%1:s)';
+   SKeyerTestSilent           = 'Nothing answered on %s. Check that the keyer has power and that this is its port.';
+   SKeyerTestNoWinKeyer       = 'Something answered on %s, but it is not a WinKeyer.';
    (* A serial port in a list, and what already uses it: a name, or a name and
      how many more. *)
    SPortUsedBy                = '(used by %s)';

@@ -2386,6 +2386,7 @@ begin
      nCmdShow := SW_HIDE;
      end;
   ShowElement(mweAutoSendCount, nCmdShow <> SW_HIDE);
+  KeepSentExchangeRightOfArrow;
 end;
 
 

@@ -64,7 +64,7 @@ const
 
    (* THE HINT SHAPE -- see FormatHelpHint. *)
    HELP_HINT_WIDTH     = 70;
-   HELP_HINT_MAX_CHARS = 600;
+   HELP_HINT_MAX_CHARS = 300;
 
 type
    (* ONE help catalogue: msgctxt -> the text to show. *)
@@ -130,12 +130,15 @@ function HelpCatalogueFile(const aHelpDir, aLanguageCode: string): string;
 
   Whitespace runs collapse to one space. '|' becomes '/', because the LCL
   splits a Hint at the first '|' into a short and a long hint and would show
-  only the part before it. Text longer than aMaxChars is cut at the last space
-  before the limit and ends in ' ...'. The result is wrapped at word
+  only the part before it. Text longer than aMaxChars ends with the last whole
+  sentence inside the limit, or, when there is none, at the last space and with
+  ' ...'; aMore ("Press F1 for more.") then follows on a line of its own. The
+  result is wrapped at word
   boundaries to aWidth columns with LineEnding, since a hint window is only as
   wide as its longest line and some descriptions run to 900 characters. A word
   longer than aWidth gets a line of its own rather than being broken. *)
 function FormatHelpHint(const aText: string;
+                        const aMore: string = '';
                         const aWidth: integer = HELP_HINT_WIDTH;
                         const aMaxChars: integer = HELP_HINT_MAX_CHARS): string;
 
@@ -245,13 +248,44 @@ begin
       end;
 end;
 
-function FormatHelpHint(const aText: string; const aWidth: integer;
-                        const aMaxChars: integer): string;
+(* WHERE THE LAST WHOLE SENTENCE WITHIN aMaxChars ENDS, 0 for none.
+
+  A period ends one when a space follows, the word before it has three letters
+  or more and the next does not start in lower case: "z. B. an" and "e.g. this"
+  are not ends. The full-width marks of Chinese and Japanese always are. *)
+function SentenceEndWithin(const aText: string; const aMaxChars: integer): integer;
+var
+   i: integer;
+   next: string;
+begin
+   for i := aMaxChars downto 4 do
+      begin
+      if (aText[i] = #$3002) or (aText[i] = #$FF01) or (aText[i] = #$FF1F) then
+         begin
+         Exit(i);
+         end;
+      if ((aText[i] = '.') or (aText[i] = '!') or (aText[i] = '?')) and
+         (i + 2 <= Length(aText)) and (aText[i + 1] = ' ') and
+         (aText[i - 1] <> ' ') and (aText[i - 2] <> ' ') and (aText[i - 3] <> ' ') then
+         begin
+         next := aText[i + 2];
+         if (next = UnicodeUpperCase(next)) then
+            begin
+            Exit(i);
+            end;
+         end;
+      end;
+   Result := 0;
+end;
+
+function FormatHelpHint(const aText: string; const aMore: string;
+                        const aWidth: integer; const aMaxChars: integer): string;
 var
    flat: string;
    i: integer;
    lastWasSpace: boolean;
    cut: integer;
+   more: string;
    wordEnd: integer;
    line: string;
    w: string;
@@ -282,23 +316,36 @@ begin
          end;
       end;
 
+   more := '';
    if (aMaxChars > 0) and (Length(flat) > aMaxChars) then
       begin
-      cut := aMaxChars;
-      while (cut > 1) and (flat[cut] <> ' ') do
+      if aMore <> '' then
          begin
-         Dec(cut);
+         more := LineEnding + aMore;
          end;
-      if cut <= 1 then
+      cut := SentenceEndWithin(flat, aMaxChars);
+      if cut > 0 then
          begin
-         cut := aMaxChars;   // one enormous word: cut it where it stands
+         flat := Copy(flat, 1, cut);
+         end
+      else
+         begin
+         cut := aMaxChars;
+         while (cut > 1) and (flat[cut] <> ' ') do
+            begin
+            Dec(cut);
+            end;
+         if cut <= 1 then
+            begin
+            cut := aMaxChars;   // one enormous word: cut it where it stands
+            end;
+         flat := TrimRight(Copy(flat, 1, cut)) + ' ...';
          end;
-      flat := TrimRight(Copy(flat, 1, cut)) + ' ...';
       end;
 
    if aWidth <= 0 then
       begin
-      Result := flat;
+      Result := flat + more;
       Exit;
       end;
 
@@ -335,7 +382,7 @@ begin
          line   := w;
          end;
       end;
-   Result := Result + line;
+   Result := Result + line + more;
 end;
 
 (* ------------------------------------------------- the .po subset reader - *)

@@ -48,6 +48,7 @@ uses
    uCWKeyerBase,
    uWinKey,
    uWinKeyerPorts,
+   uWinKeyerCheck,
    uPlatformProcess;
 
 const
@@ -171,11 +172,13 @@ begin
    until Result or (GetTickCount64 - started > 20000);
 end;
 
-(* Every byte the emulator was sent, in hexadecimal. *)
+(* Every byte the emulator was sent, in hexadecimal. The file is opened with nothing
+  denied: the emulator may be writing to it, and a write that is refused ends it. *)
 function TWinKeyerEmulatorTests.Received: string;
 const
    KEY = '"rx": "';
 var
+   source: TFileStream;
    lines: TStringList;
    i: integer;
    line: string;
@@ -183,7 +186,12 @@ begin
    Result := '';
    lines := TStringList.Create;
    try
-      lines.LoadFromFile(AnsiString(FRecord));
+      source := TFileStream.Create(FRecord, fmOpenRead or fmShareDenyNone);
+      try
+         lines.LoadFromStream(source);
+      finally
+         source.Free;
+      end;
       for i := 0 to lines.Count - 1 do
          begin
          line := string(lines[i]);
@@ -204,6 +212,7 @@ var
    sidetone: TWKSidetoneFrequency;
    reason: string;
    started: QWord;
+   says: string;
 begin
    BeginTest('Test_OpenSendLoseAndOpenAgain');
    FPython := FindPython;
@@ -227,6 +236,8 @@ begin
       WinKeySettings.wksWinKey2Port     := NoPort;
       WinKeySettings.wksWinKey2PortName := PORT_NAME;
       WinKeySettings.wksSidetoneStated  := False;
+      WinKeySettings.wksTimingsStated   := [wtTail];
+      wkSetTiming(wtTail, 7);
       WinKeySettings.wksIgnoreSpeedSpot := False;
       WinKeySettings.wksKeysRadio1      := True;
       WinKeySettings.wksKeysRadio2      := True;
@@ -242,7 +253,16 @@ begin
       CheckEquals('WK3 v31', UnicodeFormat('WK%d v%d', [family, version]), 'what it says it is');
       CheckTrue(wkOwnSidetone(PORT_NAME, sidetone) and (sidetone = stf500),
                 'the keyer''s own sidetone was read from its memory');
+      (* THE EDITOR'S TEST BUTTON (issue 564) does not open a second time what is open. *)
+      CheckTrue(CheckWinKeyer(PORT_NAME, ['--winkeyer-test-port', string(IntToStr(FTcpPort))], says), says);
+      CheckEquals('WinKeyer 3, version 31, on ' + PORT_NAME + ' is connected and in use by TR4W.', says,
+                  'the test of a keyer in use');
       CheckTrue(WaitFor(PotWasRead, 2000), 'the pot sets the speed: ' + string(IntToStr(CodeSpeed)));
+      (* Weight, lead-in, tail, the pot's two, first extension, compensation, 18,
+        switchpoint, ratio: the keyer's own, but for the tail that was chosen.
+        They went out before the pot was asked. *)
+      CheckTrue(Pos('3702070a280405122d34', Received) > 0,
+                'the keyer got its own numbers back and the tail that was chosen: ' + Received);
 
       KeyerWinKey.SetSpeed(50);
       KeyerWinKey.SendString('CQ TEST', 0);
@@ -268,6 +288,15 @@ begin
       CheckTrue(OpenKeyer(reason), 'opened again when it is back; the reason if not: ' + reason);
       wkStop;
       CheckTrue(WinKeyPort = nil, 'a stop leaves no port behind');
+
+      CheckTrue(CheckWinKeyer(PORT_NAME, ['--winkeyer-test-port', string(IntToStr(FTcpPort))], says), says);
+      CheckEquals('WinKeyer 3, version 31, answered on ' + PORT_NAME + '.', says, 'the test of a free one');
+      CheckTrue(CheckWinKeyer(PORT_NAME, ['--winkeyer-test-port', string(IntToStr(FTcpPort))], says),
+                'and again: it closed the port behind it');
+      StopEmulator;
+      CheckFalse(CheckWinKeyer(PORT_NAME, ['--winkeyer-test-port', string(IntToStr(FTcpPort))], says),
+                 'and none');
+      CheckTrue(Pos(PORT_NAME + ' could not be opened', says) = 1, 'says so: ' + says);
    finally
       wkStop;
       StopEmulator;

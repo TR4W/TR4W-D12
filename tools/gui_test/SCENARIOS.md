@@ -108,7 +108,7 @@ What Save and a refusal do (written 2026-12-23, first run 2026-12-24; what is st
 | `keyer-absent` | 565 | A WinKeyer made in the wizard on a port that is not there: the CW box says WK, and for a minute TR4W tries the port every two seconds and answers all the while. |
 | `keyer-editor` also | 547 | The YCCC SO2R box is a choice in the port list, and grays only what its keyer has not. |
 | `keyer-editor` also | | A message of the editor, opened over Preferences, is in front and has the keyboard after a turn to another program and Alt-Tab back, twice. |
-| `keyer-peer` | 565 | The WinKeyer emulator (`tools/winkey_peer`) over `--winkeyer-test-port`: the CW box says WK3 v31, F1 sends the CQ and the keyer is busy and then idle, WK after the emulator is stopped, and WK3 v31 again by itself when it is back. No serial port is opened and nothing is keyed. |
+| `keyer-peer` | 565 | The WinKeyer emulator (`tools/winkey_peer`) over `--winkeyer-test-port`: the CW box says WK3 v31, F1 sends the CQ and the keyer is busy and then idle, WK after the emulator is stopped, and WK3 v31 again by itself when it is back. Empty number boxes give the keyer its own numbers back; a typed 0 is stored and sent, and emptied again it is neither. No serial port is opened and nothing is keyed. |
 | `park-spot-map` | 500 | The same as `park-spot` on the band map, over another park the log knows, with no park, and in CQ WW. |
 | `adif-florida`, `adif-rttyru` | 562 | ADIF imported and exported through the File menu: a DX station's prefix is no state, and the state or province of a contact counts and comes back. In the Florida log a county too. |
 | `cty-newer` | | THE INTERNET: an old CTY.DAT, and the line that a newer one is there. Runs only when named; nothing is downloaded. |

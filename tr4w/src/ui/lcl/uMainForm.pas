@@ -733,6 +733,9 @@ function IsActivationEcho(const aNowMs, aLastRaiseMs: QWord): boolean;
 const
    ACTIVATION_ECHO_MS = 1000;
 
+(* Call when the auto-send arrow moved, showed or hid. *)
+procedure KeepSentExchangeRightOfArrow;
+
 (* WHICH WINDOWS GO UP WITH THE MAIN ONE: a showing, top-level, non-minimised
   form that is not the main window and not a hint. *)
 function RaisedWithTheMainWindow(const aIsMain, aShowing, aMinimized,
@@ -5078,6 +5081,11 @@ begin
    FitEntryStatusFont(panel, panel.Caption);
 end;
 
+var
+   (* What the layout gave the sent exchange. *)
+   GSentExchangeCells: TRect = (Left: 0; Top: 0; Right: 0; Bottom: 0);
+   GSentExchangeFontHeight: integer = 0;
+
 procedure SetSentExchangeBounds(const aLeft, aTop, aWidth, aHeight: integer;
                                 const aFontHeight: integer);
 var
@@ -5092,15 +5100,41 @@ begin
       begin
       Exit;
       end;
-   panel.SetBounds(aLeft, aTop, aWidth, aHeight);
-   (* BEHIND ITS SIBLINGS: the auto-send arrow (pnlAutoSendCount) travels
-     along this row with AUTO-SEND CHARACTER COUNT, and a live keying marker
-     must not be hidden by a reminder. Nothing else shares these cells. *)
+   GSentExchangeCells := Bounds(aLeft, aTop, aWidth, aHeight);
+   GSentExchangeFontHeight := aFontHeight;
    panel.SendToBack;
-   if aFontHeight > 0 then
+   KeepSentExchangeRightOfArrow;
+end;
+
+(* THE AUTO-SEND ARROW TRAVELS ALONG THIS ROW with the character count, and from 3 on
+  it stood on the first letters of the exchange (NY4I, 2026-12-25). The exchange
+  begins right of it while it shows, and has all its cells when it does not. *)
+procedure KeepSentExchangeRightOfArrow;
+var
+   panel: TElementPanel;
+   left: integer;
+   arrow: TControl;
+begin
+   if (TR4WMainForm = nil) or (TR4WMainForm.pnlSentExchange = nil) then
+      begin
+      Exit;
+      end;
+   panel := TR4WMainForm.pnlSentExchange;
+   left := GSentExchangeCells.Left;
+   if ElementUsable(mweAutoSendCount) then
+      begin
+      arrow := GElements[mweAutoSendCount];
+      if arrow.Visible and (arrow.Left + arrow.Width > left) then
+         begin
+         left := arrow.Left + arrow.Width;
+         end;
+      end;
+   panel.SetBounds(left, GSentExchangeCells.Top, GSentExchangeCells.Right - left,
+                   GSentExchangeCells.Bottom - GSentExchangeCells.Top);
+   if GSentExchangeFontHeight > 0 then
       begin
       (* The fitted font: the panel shrinks it until the caption fits. *)
-      panel.SetFittedFontHeight(-aFontHeight);
+      panel.SetFittedFontHeight(-GSentExchangeFontHeight);
       end;
 end;
 

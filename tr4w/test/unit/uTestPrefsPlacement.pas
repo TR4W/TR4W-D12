@@ -1746,7 +1746,7 @@ begin
 
       for i := Low(boxes) to High(boxes) do
          begin
-         expected := UTF8Encode(FormatHelpHint(help.Describe(boxes[i].Command)));
+         expected := UTF8Encode(FormatHelpHint(help.Describe(boxes[i].Command), SHelpPressF1));
          CheckTrue(expected <> '', boxes[i].Command + ' has help in help_en.po');
          CheckEquals(string(expected), string(boxes[i].Edit.Hint),
                      boxes[i].Command + ': the box''s tooltip is its help');

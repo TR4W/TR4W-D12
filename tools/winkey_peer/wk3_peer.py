@@ -193,9 +193,13 @@ class WK3Peer:
       return bytes(replies)
 
    def _memory(self):
-      """CONSTRUCTED: byte 2 is 62500 / Hz, for the first of two users. The rest is empty."""
+      """CONSTRUCTED: byte 2 is 62500 / Hz, for the first of two users, with its weight 55,
+      lead-in 2, tail 3, first extension 4, compensation 5, switchpoint 45 and ratio 52.
+      The rest is empty."""
       memory = bytearray(MEMORY_BYTES)
       memory[2] = round(62500 / self.sidetone_hz)
+      for place, value in ((3, 55), (4, 2), (5, 3), (8, 4), (9, 5), (11, 45), (12, 52)):
+         memory[place] = value
       return bytes(memory)
 
    def _finish(self, now):

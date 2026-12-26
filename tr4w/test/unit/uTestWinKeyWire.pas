@@ -35,6 +35,7 @@ type
       procedure Test_PinConfigurationNamesTheKeyPort;
       procedure Test_ThePotRangeFitsItsByte;
       procedure Test_TheKeyersOwnSidetoneIsReadFromItsMemory;
+      procedure Test_TheKeyersOwnNumbersAreReadFromItsMemory;
       procedure Test_AnAnswerIsFoundBehindThePotAndTheStatus;
       procedure Test_AnUnchosenSidetoneIsNotStated;
       procedure Test_AReadSidetoneBelongsToItsPort;
@@ -189,6 +190,51 @@ begin
    CheckFalse(wkOwnSidetone('', f), 'nor one with no port');
 end;
 
+(* NY4I, 2026-12-25: a blank number is the keyer's own. *)
+procedure TWinKeyWireTests.Test_TheKeyersOwnNumbersAreReadFromItsMemory;
+const
+   USER: array[0..15] of Byte = (0, 0, 78, 55, 2, 3, 10, 40, 4, 5, 18, 45, 52, 6, 0, 0);
+var
+   memory: TBytes;
+   t: TwkTimings;
+   i: integer;
+begin
+   BeginTest('Test_TheKeyersOwnNumbersAreReadFromItsMemory');
+   memory := nil;
+   SetLength(memory, 288);
+   for i := 0 to High(USER) do
+      begin
+      memory[i] := USER[i];
+      memory[16 + i] := USER[i];
+      end;
+   CheckTrue(wkTimingsFromMemory(memory, t), 'read');
+   CheckEquals('55 2 3 4 5 45 52', Format('%d %d %d %d %d %d %d',
+      [Integer(t[wtWeight]), Integer(t[wtLeadIn]), Integer(t[wtTail]), Integer(t[wtFirstExtension]),
+       Integer(t[wtCompensation]), Integer(t[wtSwitchpoint]), Integer(t[wtRatio])]), 'each from its place');
+
+   memory[16 + 3] := 60;
+   memory[14] := $80;
+   CheckTrue(wkTimingsFromMemory(memory, t) and (t[wtWeight] = 60), 'the second user is in use');
+
+   memory[16 + 12] := 0;
+   CheckFalse(wkTimingsFromMemory(memory, t), 'a ratio no keyer can have: none is believed');
+   CheckEquals(50, t[wtWeight], 'and the standard ones are given');
+   SetLength(memory, 100);
+   CheckFalse(wkTimingsFromMemory(memory, t), 'a dump cut short');
+
+   try
+      wkRememberOwnSidetone('COM20', stf666);
+      CheckFalse(wkOwnTimings('COM20', t), 'a sidetone alone');
+      t[wtLeadIn] := 9;
+      wkRememberOwnTimings(t);
+      CheckTrue(wkOwnTimings('COM20', t) and (t[wtLeadIn] = 9), 'of the port that was read');
+      CheckFalse(wkOwnTimings('COM21', t), 'and no other');
+      CheckEquals(0, t[wtLeadIn], 'which gets the standard ones');
+   finally
+      wkForgetOwnSidetone;
+   end;
+end;
+
 (* What was read is one value with its port, and a read that failed is no answer:
   the next open asks again. *)
 procedure TWinKeyWireTests.Test_AReadSidetoneBelongsToItsPort;
@@ -213,20 +259,18 @@ begin
    end;
 end;
 
-(* What a keyer sends, one byte at a time, and then nothing. *)
-var
-   FedBytes: array of Byte;
-   FedNext: integer;
+type
+   (* What a keyer sends, one byte at a time, and then nothing. Never opened. *)
+   TFedPort = class(TSerialPort)
+   public
+      Bytes: TBytes;
+      function ReadBytes(MaxLen: Integer): TBytes; override;
+   end;
 
-function NextFedByte(out aByte: Byte): boolean;
+function TFedPort.ReadBytes(MaxLen: Integer): TBytes;
 begin
-   aByte := 0;
-   Result := FedNext <= High(FedBytes);
-   if Result then
-      begin
-      aByte := FedBytes[FedNext];
-      Inc(FedNext);
-      end;
+   Result := Copy(Bytes, 0, 1);
+   Delete(Bytes, 0, 1);
 end;
 
 (* NY4I's bench, 2026-12-24: the keyer was opened again as its settings were
@@ -239,15 +283,20 @@ var
 
    function Fed(const aBytes: array of Byte): boolean;
    var
+      keyer: TFedPort;
       i: integer;
    begin
-      SetLength(FedBytes, Length(aBytes));
-      for i := 0 to High(aBytes) do
-         begin
-         FedBytes[i] := aBytes[i];
-         end;
-      FedNext := 0;
-      Result := wkReadAnswer(@NextFedByte, answer);
+      keyer := TFedPort.Create('COM249');
+      try
+         SetLength(keyer.Bytes, Length(aBytes));
+         for i := 0 to High(aBytes) do
+            begin
+            keyer.Bytes[i] := aBytes[i];
+            end;
+         Result := wkReadAnswer(keyer, answer);
+      finally
+         keyer.Free;
+      end;
    end;
 
 begin
@@ -344,6 +393,7 @@ procedure TWinKeyWireTests.RunAllTests;
 begin
    Test_ThePotRangeFitsItsByte;
    Test_TheKeyersOwnSidetoneIsReadFromItsMemory;
+   Test_TheKeyersOwnNumbersAreReadFromItsMemory;
    Test_AnAnswerIsFoundBehindThePotAndTheStatus;
    Test_AnUnchosenSidetoneIsNotStated;
    Test_AReadSidetoneBelongsToItsPort;

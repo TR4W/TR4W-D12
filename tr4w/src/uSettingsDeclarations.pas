@@ -297,7 +297,8 @@ begin
                          RS_PTT_TXINHIBITBEEP);
 
    { Operating and PTT, 2026-08-15. Captions follow each command's help entry:
-     AUTO CALL TERMINATE stops sending when the call window changes, and
+     AUTO CALL TERMINATE sends the exchange as soon as an auto-sent call has
+     gone out (ReturnInCQOpMode), and
      CONFIRM EDIT CHANGES asks before an edited QSO is written back. }
    RegisterModelSetting( 'ptt.viaCommands',                   'PTT VIA COMMANDS',
                          RS_PTT_VIACOMMANDS);

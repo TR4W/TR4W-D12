@@ -6,6 +6,9 @@
                       echo test and the host open. The sidetone is the keyer's own, so
                       its memory is read. F1 sends the CQ: the emulator gets the text,
                       and TR4W sees busy and then idle. TR4W answers all the while.
+                      The keyer gets its own numbers back for the boxes that are empty.
+                      A 0 typed as the lead-in is stored and sent; emptied again, it is
+                      neither. own-numbers.png is for a person: gray italics.
 
 No serial port is opened: the keyer's port is COM77, which does not exist, and the
 switch sends TR4W to 127.0.0.1. Nothing is keyed. A real adapter that is pulled out
@@ -20,10 +23,13 @@ import time
 
 from PIL import ImageGrab
 
+from bench_keyer_editor import KEYERS_PAGE, group_of
 from bench_parks398 import expect
+from preferences_audit import select_page
 from prefs_run import PrefsRun, guarded
 from qso_entry import entry_fields
-from session import launch
+from search_box import plain_edits
+from session import capture, launch
 
 PORT = 8088
 KEYER = "TEST WINKEYER"
@@ -92,7 +98,61 @@ def steps(run, emulator):
       time.sleep(1)
       seen["received"] = emulator.received()
       expect("131313000455" in seen["received"] and "0002" in seen["received"], "The emulator received " + repr(seen))
+      # weight, lead-in, tail, the pot's two, first extension, compensation, 18, switchpoint, ratio
+      expect("3702030a280405122d34" in seen["received"], "The keyer's own numbers did not go back to it: " + repr(seen))
       expect("own sidetone is 500 Hz (288 bytes" in log, "The keyer's own sidetone was not read")
+      return seen
+
+   def editor():
+      run.open()
+      select_page(run.prefs, run.log, KEYERS_PAGE)
+      edit, = [c for c in run.prefs.descendants(class_name="Button") if c.is_visible() and c.window_text() == "Edit..."]
+      run.journal.perform("Edit the keyer", edit.click_input)   # the one keyer there is, and so the selected one
+      spec = run.app.window(title="CW keying device", class_name="Window", visible_only=True)
+      spec.wait("visible enabled", timeout=10)
+      return run.app.window(handle=spec.handle)
+
+   def numbers(window):
+      group = group_of(window).rectangle()
+      found = [c for c in plain_edits(window) if group.top < c.rectangle().mid_point().y < group.bottom]
+      return sorted(found, key=lambda c: (c.rectangle().top // 10, c.rectangle().left))
+
+   def save(window):
+      run.journal.perform("Save the keyer", window.child_window(title="Save and close", class_name="Button").click_input)
+      window.wait_not("visible", timeout=10)
+      run.save_prefs(close=True)
+      time.sleep(8)   # the keyer is opened again
+
+   def own_numbers():
+      window = editor()
+      boxes = numbers(window)
+      texts = [c.window_text() for c in boxes]
+      capture(window, run.output / "own-numbers.png")
+      expect(texts == [""] * 7, "The boxes hold " + repr(texts))
+      # Weight, ratio, switchpoint, then lead-in.
+      run.type_over(boxes[0], "300")
+      window.child_window(title="Save and close", class_name="Button").click_input()
+      refused = run.app.window(class_name="#32770", visible_only=True)
+      refused.wait("visible enabled", timeout=10)
+      capture(refused, run.output / "number-refused.png")
+      refused.type_keys("{ENTER}")
+      refused.wait_not("visible", timeout=10)
+      run.type_over(boxes[0], "")
+      run.type_over(boxes[3], "0")
+      capture(window, run.output / "own-numbers-lead-in-0.png")
+      before = len(emulator.received())
+      save(window)
+      keyer = run.data()["keyers"][0]
+      seen = {"stored": {k: v for k, v in keyer.items() if k in ("wkWeight", "wkLeadInTime")}, "sent": emulator.received()[before:]}
+      expect(seen["stored"] == {"wkLeadInTime": 0}, "Stored: " + repr(seen))
+      expect("3700030a280405122d34" in seen["sent"], "The 0 did not reach the keyer: " + repr(seen))
+      window = editor()
+      run.type_over(numbers(window)[3], "")
+      before = len(emulator.received())
+      save(window)
+      seen["emptied"] = emulator.received()[before:]
+      expect("wkLeadInTime" not in run.data()["keyers"][0], "Still stored: " + repr(run.data()["keyers"][0]))
+      expect("3702030a280405122d34" in seen["emptied"], "The keyer's own did not come back: " + repr(seen))
       return seen
 
    def message():
@@ -139,6 +199,7 @@ def steps(run, emulator):
    if run.step("start", start) and run.step("connected", connected):
       run.step("stays", stays)
       run.step("message", message)
+      run.step("own-numbers", own_numbers)
       if run.step("lost", lost):
          run.step("back", back)
 

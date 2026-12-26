@@ -117,6 +117,10 @@ const
 
    PORT_NONE = 'NONE';
 
+   (* A WinKeyer number the operator has not stated: the keyer's own is used. Not 0,
+     which is a real lead-in, tail, compensation and first extension. *)
+   WK_FROM_KEYER = -1;
+
 type
    { ONE keyer definition.  Fields are flat and kind-specific groups sit
      together, exactly as TRadioDefinition keeps serial and network fields flat
@@ -271,10 +275,15 @@ begin
    (* A NEW KEYER IS HEARD (NY4I, 2026-12-24). A saved one keeps what it has:
      KeyerFromJSON states every field. *)
    WKSidetoneEnable := True;
-   // Zeroes elsewhere mean "leave it to the device default", the same
-   // convention the radio store uses for BaudRate and ReceiverAddress. A store
-   // that invented WinKeyer timings here would fight the hardware's own
+   // A store that invented WinKeyer timings here would fight the hardware's own
    // settings for no reason.
+   WKWeight := WK_FROM_KEYER;
+   WKLeadInTime := WK_FROM_KEYER;
+   WKTailTime := WK_FROM_KEYER;
+   WKDitDahRatio := WK_FROM_KEYER;
+   WKFirstExtension := WK_FROM_KEYER;
+   WKKeyerCompensation := WK_FROM_KEYER;
+   WKPaddleSwitchpoint := WK_FROM_KEYER;
 end;
 
 procedure TKeyerDefinition.Assign(const aSource: TKeyerDefinition);
@@ -573,6 +582,16 @@ end;
 { ------------------------------------------------------------------ JSON --- }
 
 function TKeyerConfigStore.KeyerToJSON(const aKeyer: TKeyerDefinition): TJSONObject;
+
+   (* Not stated: not written. An older TR4W reads that as its own blank. *)
+   procedure AddTiming(const aKey: string; const aValue: integer);
+   begin
+      if aValue <> WK_FROM_KEYER then
+         begin
+         KeyerToJSON.AddPair(aKey, TJSONNumber.Create(aValue));
+         end;
+   end;
+
 begin
    Result := TJSONObject.Create;
    // NAME IS A VALUE, not a key. The ini encoded a definition's name in its
@@ -591,13 +610,15 @@ begin
    Result.AddPair('wkPaddleOnlySidetone', TJSONBool.Create(aKeyer.WKPaddleOnlySidetone));
    Result.AddPair('wkPaddleSwap', TJSONBool.Create(aKeyer.WKPaddleSwap));
    Result.AddPair('wkSidetoneEnable', TJSONBool.Create(aKeyer.WKSidetoneEnable));
-   Result.AddPair('wkWeight', TJSONNumber.Create(aKeyer.WKWeight));
-   Result.AddPair('wkLeadInTime', TJSONNumber.Create(aKeyer.WKLeadInTime));
-   Result.AddPair('wkTailTime', TJSONNumber.Create(aKeyer.WKTailTime));
-   Result.AddPair('wkDitDahRatio', TJSONNumber.Create(aKeyer.WKDitDahRatio));
-   Result.AddPair('wkFirstExtension', TJSONNumber.Create(aKeyer.WKFirstExtension));
-   Result.AddPair('wkKeyerCompensation', TJSONNumber.Create(aKeyer.WKKeyerCompensation));
-   Result.AddPair('wkPaddleSwitchpoint', TJSONNumber.Create(aKeyer.WKPaddleSwitchpoint));
+   AddTiming('wkWeight', aKeyer.WKWeight);
+   AddTiming('wkLeadInTime', aKeyer.WKLeadInTime);
+   AddTiming('wkTailTime', aKeyer.WKTailTime);
+   AddTiming('wkDitDahRatio', aKeyer.WKDitDahRatio);
+   AddTiming('wkFirstExtension', aKeyer.WKFirstExtension);
+   AddTiming('wkKeyerCompensation', aKeyer.WKKeyerCompensation);
+   AddTiming('wkPaddleSwitchpoint', aKeyer.WKPaddleSwitchpoint);
+   (* See TimingNum. *)
+   Result.AddPair('wkZeroIsAValue', TJSONBool.Create(True));
    Result.AddPair('wkRadio1KeyPort', TJSONNumber.Create(aKeyer.WKRadio1KeyPort));
    Result.AddPair('wkRadio2KeyPort', TJSONNumber.Create(aKeyer.WKRadio2KeyPort));
 end;
@@ -626,6 +647,17 @@ procedure TKeyerConfigStore.KeyerFromJSON(const aObj: TJSONObject;
       if v <> nil then
          begin
          Result := StrToIntDef(JSONText(v), aDefault);
+         end;
+   end;
+
+   (* UNTIL 2026-12-25 A BLANK WAS STORED AS 0, so a 0 in a file without
+     wkZeroIsAValue is a blank. *)
+   function TimingNum(const aKey: string): integer;
+   begin
+      Result := Num(aKey, WK_FROM_KEYER);
+      if (Result < 0) or ((Result = 0) and (aObj.GetValue('wkZeroIsAValue') = nil)) then
+         begin
+         Result := WK_FROM_KEYER;
          end;
    end;
 
@@ -688,13 +720,13 @@ begin
    aKeyer.WKPaddleOnlySidetone := Bool('wkPaddleOnlySidetone', False);
    aKeyer.WKPaddleSwap         := Bool('wkPaddleSwap', False);
    aKeyer.WKSidetoneEnable     := Bool('wkSidetoneEnable', False);
-   aKeyer.WKWeight             := Num('wkWeight', 0);
-   aKeyer.WKLeadInTime         := Num('wkLeadInTime', 0);
-   aKeyer.WKTailTime           := Num('wkTailTime', 0);
-   aKeyer.WKDitDahRatio        := Num('wkDitDahRatio', 0);
-   aKeyer.WKFirstExtension     := Num('wkFirstExtension', 0);
-   aKeyer.WKKeyerCompensation  := Num('wkKeyerCompensation', 0);
-   aKeyer.WKPaddleSwitchpoint  := Num('wkPaddleSwitchpoint', 0);
+   aKeyer.WKWeight             := TimingNum('wkWeight');
+   aKeyer.WKLeadInTime         := TimingNum('wkLeadInTime');
+   aKeyer.WKTailTime           := TimingNum('wkTailTime');
+   aKeyer.WKDitDahRatio        := TimingNum('wkDitDahRatio');
+   aKeyer.WKFirstExtension     := TimingNum('wkFirstExtension');
+   aKeyer.WKKeyerCompensation  := TimingNum('wkKeyerCompensation');
+   aKeyer.WKPaddleSwitchpoint  := TimingNum('wkPaddleSwitchpoint');
    aKeyer.WKRadio1KeyPort      := KeyPort('wkRadio1KeyPort', 1);
    aKeyer.WKRadio2KeyPort      := KeyPort('wkRadio2KeyPort', 2);
 end;

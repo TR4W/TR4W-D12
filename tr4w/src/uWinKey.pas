@@ -148,13 +148,27 @@ type
   end;
 
 type
+  (* The numbers of a WinKeyer that the operator may leave to the keyer. *)
+  TwkTiming  = (wtWeight, wtLeadIn, wtTail, wtFirstExtension, wtCompensation, wtSwitchpoint, wtRatio);
+  TwkTimings = array[TwkTiming] of Byte;
+
+const
+  (* What TR4W gives a keyer whose own numbers it has not read. *)
+  WK_STANDARD_TIMINGS: TwkTimings = (50, 0, 0, 0, 0, 50, 50);
+  (* What the keyer takes. *)
+  WK_LOWEST_TIMINGS: TwkTimings  = (10,   0,   0,   0,   0, 10, 33);
+  WK_HIGHEST_TIMINGS: TwkTimings = (90, 250, 250, 250, 250, 90, 66);
+
+type
   TWinKeySettings = packed record
     {(*}
     {16}wksValueList      : TwkValueList;
 
     (* Did the operator choose the sidetone? If not, the keyer's own is read
-      when it opens (wkReadOwnSidetone). *)
+      when it opens (wkReadOwnSettings). *)
     wksSidetoneStated     : boolean;
+    (* The numbers the operator chose. The others are the keyer's own. *)
+    wksTimingsStated      : set of TwkTiming;
 
     {01}wksWinKey2Port    : PortType;
 
@@ -350,6 +364,7 @@ var
     vlDontcare:          $FF;
     );
     wksSidetoneStated:   False;
+    wksTimingsStated:    [];
     wksWinKey2Port:      NoPort;
     wksWinKey2PortName:  '';
     wksWinKey2Enable:    False;
@@ -400,10 +415,18 @@ function wkSidetoneFromMemory(const aMemory: array of Byte;
    ($80..$BF) or a status byte ($C0..$FF) -- and is passed over. A pot byte
    read as the echo refused a good keyer (NY4I's bench, 2026-12-24). False when
    no answer came within WK_ANSWER_LIMIT_MS. *)
-type
-   TWKReadByte = function(out aByte: Byte): boolean;
+function wkReadAnswer(const aPort: TSerialPort; out aAnswer: Byte): boolean;
 
-function wkReadAnswer(const aRead: TWKReadByte; out aAnswer: Byte): boolean;
+(* THE FIRST STEPS WITH A KEYER, for the open and for the editor's Test button
+  (uWinKeyerCheck). wkOpenSerial raises when the port does not open; the port waits
+  250 ms for an answer after it. wkAskEcho asks for the echo, whose answer is
+  wkECHOTESTBYTE. *)
+procedure wkOpenSerial(const aPort: TSerialPort);
+procedure wkAskEcho(const aPort: TSerialPort);
+(* The version byte's keyer: 1, 2 or 3. *)
+function wkFamilyOf(const aVersion: Byte): integer;
+(* Is TR4W using, or just now opening, the keyer on this port? *)
+function wkPortInUse(const aPortName: string): boolean;
 
 (* DOES THE OPEN KEYER ANSWER? No after CW it reported nothing about, yes again
   with its next byte. The CW cell greys on it; nothing else asks. *)
@@ -418,6 +441,16 @@ function wkOwnSidetone(const aPortName: string;
 procedure wkRememberOwnSidetone(const aPortName: string;
                                 const aFrequency: TWKSidetoneFrequency);
 procedure wkForgetOwnSidetone;
+
+(* THE SAME FOR THE OTHER NUMBERS (NY4I, 2026-12-25). wkTimingsFromMemory: False when
+  any of them is one the keyer cannot be set to, and then none is used. *)
+function  wkTimingsFromMemory(const aMemory: array of Byte; out aTimings: TwkTimings): boolean;
+function  wkOwnTimings(const aPortName: string; out aTimings: TwkTimings): boolean;
+procedure wkRememberOwnTimings(const aTimings: TwkTimings);
+procedure wkSetTiming(const aTiming: TwkTiming; const aValue: Byte);
+(* Reads and remembers them, from a WinKeyer 3 that has answered on an open port. The
+  keyer's host is closed after it. *)
+procedure wkReadOwnSettings(const aPort: TSerialPort);
 
 implementation
 
@@ -458,7 +491,7 @@ function wkWriteRaw(const aBytes: array of Byte): Cardinal; forward;
 const
   (* The open's worst case is about 1 s at 1200 baud (wkOpenPort's 200 ms
     settle, two 250 ms reads, the configuration writes), and 3.5 s more the once
-    that the keyer's memory is read (wkReadOwnSidetone); the reader leaves
+    that the keyer's memory is read (wkReadOwnSettings); the reader leaves
     within one 10 ms read. *)
   WK_STOP_WAIT_MS = 6000;
 
@@ -529,6 +562,8 @@ var
    wkMemoryLock: TCriticalSection = nil;
    wkMemoryPort: string = '';
    wkMemorySidetone: TWKSidetoneFrequency = stf800;
+   wkMemoryTimings: TwkTimings = (0, 0, 0, 0, 0, 0, 0);
+   wkMemoryHasTimings: boolean = False;
 
 function wkIsYCCC: boolean;
 begin
@@ -704,6 +739,84 @@ begin
      end;
 end;
 
+(* Where the settings of the user in use begin; False for no whole memory. *)
+function wkUserInMemory(const aMemory: array of Byte; out aBase: integer): boolean;
+begin
+   aBase := 0;
+   Result := (Length(aMemory) = WK_MEMORY_SIZES[0]) or
+             (Length(aMemory) = WK_MEMORY_SIZES[1]);
+   if Result and ((aMemory[14] and $80) <> 0) then
+      begin
+      aBase := WK_MEMORY_BLOCK;
+      end;
+end;
+
+function wkTimingsFromMemory(const aMemory: array of Byte; out aTimings: TwkTimings): boolean;
+const
+   AT: array[TwkTiming] of integer = (3, 4, 5, 8, 9, 11, 12);
+var
+   base: integer;
+   t: TwkTiming;
+begin
+   aTimings := WK_STANDARD_TIMINGS;
+   Result := wkUserInMemory(aMemory, base);
+   if not Result then
+      begin
+      Exit;
+      end;
+   for t := Low(TwkTiming) to High(TwkTiming) do
+      begin
+      aTimings[t] := aMemory[base + AT[t]];
+      Result := Result and (aTimings[t] >= WK_LOWEST_TIMINGS[t]) and
+                (aTimings[t] <= WK_HIGHEST_TIMINGS[t]);
+      end;
+   if not Result then
+      begin
+      aTimings := WK_STANDARD_TIMINGS;
+      end;
+end;
+
+function wkOwnTimings(const aPortName: string; out aTimings: TwkTimings): boolean;
+begin
+   aTimings := WK_STANDARD_TIMINGS;
+   wkMemoryLock.Enter;
+   try
+      Result := wkMemoryHasTimings and (aPortName <> '') and
+                SameDeviceName(aPortName, wkMemoryPort);
+      if Result then
+         begin
+         aTimings := wkMemoryTimings;
+         end;
+   finally
+      wkMemoryLock.Leave;
+   end;
+end;
+
+(* Of the port wkRememberOwnSidetone was just told. *)
+procedure wkRememberOwnTimings(const aTimings: TwkTimings);
+begin
+   wkMemoryLock.Enter;
+   try
+      wkMemoryTimings := aTimings;
+      wkMemoryHasTimings := True;
+   finally
+      wkMemoryLock.Leave;
+   end;
+end;
+
+procedure wkSetTiming(const aTiming: TwkTiming; const aValue: Byte);
+begin
+   case aTiming of
+      wtWeight:         WinKeySettings.wksValueList.vlWeight := aValue;
+      wtLeadIn:         WinKeySettings.wksValueList.vlLeadInTime := aValue;
+      wtTail:           WinKeySettings.wksValueList.vlTailTime := aValue;
+      wtFirstExtension: WinKeySettings.wksValueList.vl1stExtension := aValue;
+      wtCompensation:   WinKeySettings.wksValueList.vlKeyCompensation := aValue;
+      wtSwitchpoint:    WinKeySettings.wksValueList.vlPaddleSWPoint := aValue;
+      wtRatio:          WinKeySettings.wksValueList.vlDitDahRatio := aValue;
+   end;
+end;
+
 function wkSidetoneFromMemory(const aMemory: array of Byte;
                               out aFrequency: TWKSidetoneFrequency): boolean;
 var
@@ -712,16 +825,9 @@ var
 begin
    Result := False;
    aFrequency := stf800;
-   if (Length(aMemory) <> WK_MEMORY_SIZES[0]) and
-      (Length(aMemory) <> WK_MEMORY_SIZES[1]) then
+   if not wkUserInMemory(aMemory, base) then
       begin
       Exit;
-      end;
-
-   base := 0;
-   if (aMemory[14] and $80) <> 0 then
-      begin
-      base := WK_MEMORY_BLOCK;
       end;
    divisor := aMemory[base + 2];
    (* 4000 Hz down to 378 Hz: what the keyer can be set to. *)
@@ -764,6 +870,7 @@ begin
    try
       wkMemoryPort := aPortName;
       wkMemorySidetone := aFrequency;
+      wkMemoryHasTimings := False;
    finally
       wkMemoryLock.Leave;
    end;
@@ -784,27 +891,28 @@ end;
 
   A READ THAT FAILS IS FORGOTTEN: this open uses 800 Hz and the next one reads
   again. *)
-procedure wkReadOwnSidetone;
+procedure wkReadOwnSettings(const aPort: TSerialPort);
 var
    memory, got: TBytes;
    started: QWord;
    used, i: integer;
    frequency: TWKSidetoneFrequency;
+   timings: TwkTimings;
 begin
-   wkSendAdminCommand(wkHOSTCLOSE);
+   aPort.WriteBytes([wkHOSTCLOSE[0], wkHOSTCLOSE[1]]);
    Sleep(200);
    (* Whatever it said as it closed is no part of the memory. *)
-   WinKeyPort.ReadTimeoutMs := 10;
+   aPort.ReadTimeoutMs := 10;
    repeat
-      got := WinKeyPort.ReadBytes(SizeOf(wkREADBuffer));
+      got := aPort.ReadBytes(SizeOf(wkREADBuffer));
    until Length(got) = 0;
 
-   WinKeyPort.ReadTimeoutMs := WK_MEMORY_QUIET_MS;
-   wkSendAdminCommand(wkDUMPEEPROM);
+   aPort.ReadTimeoutMs := WK_MEMORY_QUIET_MS;
+   aPort.WriteBytes([wkDUMPEEPROM[0], wkDUMPEEPROM[1]]);
    memory := nil;
    started := GetTickCount64;
    repeat
-      got := WinKeyPort.ReadBytes(SizeOf(wkREADBuffer));
+      got := aPort.ReadBytes(SizeOf(wkREADBuffer));
       if Length(got) > 0 then
          begin
          used := Length(memory);
@@ -815,13 +923,28 @@ begin
             end;
          end;
    until (Length(got) = 0) or (GetTickCount64 - started > WK_MEMORY_LIMIT_MS);
-   WinKeyPort.ReadTimeoutMs := 250;
+   aPort.ReadTimeoutMs := 250;
 
    if wkSidetoneFromMemory(memory, frequency) then
       begin
-      wkRememberOwnSidetone(WinKeyPort.PortName, frequency);
+      wkRememberOwnSidetone(aPort.PortName, frequency);
       logger.Info('[WinKey] the keyer''s own sidetone is %s Hz (%d bytes of its memory)',
                   [SidetoneFrequencySA[frequency], Length(memory)]);
+      if wkTimingsFromMemory(memory, timings) then
+         begin
+         wkRememberOwnTimings(timings);
+         logger.Info('[WinKey] the keyer''s own numbers: weight %d, lead-in %d, tail %d, ' +
+                     'first extension %d, compensation %d, switchpoint %d, ratio %d',
+                     [Integer(timings[wtWeight]), Integer(timings[wtLeadIn]),
+                      Integer(timings[wtTail]), Integer(timings[wtFirstExtension]),
+                      Integer(timings[wtCompensation]), Integer(timings[wtSwitchpoint]),
+                      Integer(timings[wtRatio])]);
+         end
+      else
+         begin
+         logger.Warn('[WinKey] the keyer''s own numbers are not ones it can be set to; ' +
+                     'TR4W''s standard ones are used');
+         end;
       end
    else
       begin
@@ -844,35 +967,73 @@ begin
       end;
 end;
 
-function wkReadAnswer(const aRead: TWKReadByte; out aAnswer: Byte): boolean;
+function wkReadAnswer(const aPort: TSerialPort; out aAnswer: Byte): boolean;
 const
    WK_FIRST_UNASKED_BYTE = $80;
    WK_ANSWER_LIMIT_MS    = 1000;
 var
    started: QWord;
-   got: Byte;
+   got: TBytes;
 begin
    Result := False;
    aAnswer := 0;
    started := GetTickCount64;
    while (not Result) and (GetTickCount64 - started <= WK_ANSWER_LIMIT_MS) do
       begin
-      if not aRead(got) then
+      got := aPort.ReadBytes(1);
+      if Length(got) = 0 then
          begin
          Exit;
          end;
-      if got < WK_FIRST_UNASKED_BYTE then
+      if got[0] < WK_FIRST_UNASKED_BYTE then
          begin
-         aAnswer := got;
+         aAnswer := got[0];
          Result := True;
          end;
       end;
 end;
 
-function wkReadPortByte(out aByte: Byte): boolean;
+procedure wkOpenSerial(const aPort: TSerialPort);
 begin
-   Result := wkRead(1);
-   aByte := wkREADBuffer[0];
+   (* 1200 baud, 8N1, DTR ASSERTED AND RTS NOT: a WinKeyer takes its power from DTR on
+     the common builds, so this is the difference between a keyer that works and one that
+     is simply dark. FPC's SerSetParams leaves both lines low, so it is stated here. *)
+   aPort.OpenRaw(1200, 8, 1, 0, False, True);
+   (* 250 ms while the device is being identified: a WinKeyer takes its time answering
+     after a host open. The open drops it to 10 ms once the reader thread starts. *)
+   aPort.ReadTimeoutMs := 250;
+   Sleep(200);
+end;
+
+procedure wkAskEcho(const aPort: TSerialPort);
+begin
+   (* Three null commands first: the keyer may be in the middle of one. *)
+   aPort.WriteBytes([wkCMD_NULLIMM, wkCMD_NULLIMM, wkCMD_NULLIMM,
+                     wkECHOTEST[0], wkECHOTEST[1], wkECHOTESTBYTE]);
+end;
+
+(* v < 20: the first WinKeyer; 20 to 29: WinKeyer 2; 30 and up: WinKeyer 3 (issue 891). *)
+function wkFamilyOf(const aVersion: Byte): integer;
+begin
+   if aVersion >= 30 then
+      begin
+      Result := 3;
+      end
+   else if aVersion >= 20 then
+      begin
+      Result := 2;
+      end
+   else
+      begin
+      Result := 1;
+      end;
+end;
+
+function wkPortInUse(const aPortName: string): boolean;
+begin
+   Result := (wkActive or wkOpening) and
+             SameDeviceName(aPortName, EffectiveDeviceName(WinKeySettings.wksWinKey2PortName,
+                                                           WinKeySettings.wksWinKey2Port));
 end;
 
 (* THE OPEN ITSELF; wkOpen wraps it in the handshake gate.  Every False comes
@@ -881,8 +1042,10 @@ function wkOpenAndConfigure(out aReason: string): boolean;
 var
   versionByte : Byte;
   echoByte    : Byte;
-  family      : Byte;
+  family      : integer;
   ownSidetone : TWKSidetoneFrequency;
+  ownTimings  : TwkTimings;
+  timing      : TwkTiming;
 begin
   Result := False;
   aReason := '';
@@ -902,16 +1065,8 @@ begin
      Exit;
      end;
 
-  // Send three null commands to resync host to WK2
-  wkSendByte(wkCMD_NULLIMM);
-  wkSendByte(wkCMD_NULLIMM);
-  wkSendByte(wkCMD_NULLIMM);
-
-  wkSendAdminCommand(wkECHOTEST);
-  wkSendByte(wkECHOTESTBYTE);
-//  Sleep(150);
-
-  if not wkReadAnswer(@wkReadPortByte, echoByte) then
+  wkAskEcho(WinKeyPort);
+  if not wkReadAnswer(WinKeyPort, echoByte) then
      begin
      aReason := 'no reply to the echo test (is the keyer powered, and on this port?)';
      wkClose;
@@ -928,15 +1083,16 @@ begin
   wkSendAdminCommand(wkHOSTOPEN);
 //  Sleep(150);
 
-  if wkReadAnswer(@wkReadPortByte, versionByte) then
+  if wkReadAnswer(WinKeyPort, versionByte) then
      begin
-     if (not WinKeySettings.wksSidetoneStated) and
+     if ((not WinKeySettings.wksSidetoneStated) or
+         (WinKeySettings.wksTimingsStated <> [Low(TwkTiming)..High(TwkTiming)])) and
         (versionByte >= 30)                    and
         (not wkOwnSidetone(WinKeyPort.PortName, ownSidetone)) then
         begin
-        wkReadOwnSidetone;
+        wkReadOwnSettings(WinKeyPort);
         wkSendAdminCommand(wkHOSTOPEN);
-        if not wkReadAnswer(@wkReadPortByte, versionByte) then
+        if not wkReadAnswer(WinKeyPort, versionByte) then
            begin
            aReason := 'it did not answer after its memory was read';
            wkClose;
@@ -944,25 +1100,8 @@ begin
            end;
         end;
      // The keyer's HOST OPEN response is its firmware-revision byte.
-     // Map it to a family digit for the status display:
-     //   v < 20   -> WK1     (legacy WinKeyer)
-     //   v 20-29  -> WK2     (WinKeyer2)
-     //   v >= 30  -> WK3     (WinKeyer3 — was previously displayed as WK2
-     //                        because the family was tracked as a single
-     //                        Boolean WK2 := version >= 20.  Issue #891)
-     WK2 := versionByte >= 20;
-     if versionByte >= 30 then
-        begin
-        family := 3
-        end
-     else if versionByte >= 20 then
-        begin
-        family := 2
-        end
-     else
-        begin
-        family := 1;
-        end;
+     family := wkFamilyOf(versionByte);
+     WK2 := family >= 2;
      { STATE, NOT A WIDGET. This built 'WK%d v%d' and assigned it straight to
        mweWinKey -- from wkOpen, which uProgramMain starts with tCreateThread.
        The family and the version are the FACTS; how the main window spells
@@ -998,6 +1137,16 @@ begin
      if wkOwnSidetone(WinKeyPort.PortName, ownSidetone) then
         begin
         WinKeySettings.wksValueList.vlSidetoneFrequency := ownSidetone;
+        end;
+     end;
+
+  (* The keyer's own where they were read, TR4W's standard ones where not. *)
+  wkOwnTimings(WinKeyPort.PortName, ownTimings);
+  for timing := Low(TwkTiming) to High(TwkTiming) do
+     begin
+     if not (timing in WinKeySettings.wksTimingsStated) then
+        begin
+        wkSetTiming(timing, ownTimings[timing]);
         end;
      end;
 
@@ -2135,14 +2284,7 @@ begin
      end;
 
   try
-     (* 1200 baud, 8N1, DTR ASSERTED AND RTS NOT.
-
-       The DCB said exactly that -- Flags := dcb_DtrControlEnable, with no RTS
-       bit -- and it is not decoration: a WinKeyer takes its power from DTR on
-       the common builds, so RTS=False DTR=True is the difference between a
-       keyer that works and one that is simply dark. FPC's SerSetParams leaves
-       both lines low, so it is stated here rather than inherited. *)
-     WinKeyPort.OpenRaw(1200, 8, 1, 0, False, True);
+     wkOpenSerial(WinKeyPort);
   except
      on E: Exception do
         begin
@@ -2158,11 +2300,6 @@ begin
         end;
   end;
 
-  (* 250 ms while the device is being identified -- the echo test and the
-    version read are synchronous and a WinKeyer takes its time answering after
-    a host open. wkOpen drops it to 10 ms once the reader thread starts. *)
-  WinKeyPort.ReadTimeoutMs := 250;
-  Sleep(200);
   wkLastPinConfig := -1;   // freshly opened device: nothing configured yet
   Result := True;
 end;

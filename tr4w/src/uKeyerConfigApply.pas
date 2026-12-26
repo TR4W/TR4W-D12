@@ -40,6 +40,7 @@ unit uKeyerConfigApply;
 interface
 
 uses
+   uWinKey,            (* TwkTimings *)
    uKeyerConfigStore;
 
 // Writes the device's settings into WinKeySettings.  Returns False with a
@@ -81,11 +82,14 @@ function SidetoneSpellings: TArray<string>;
   from the keyer on aStoredPort; '' when it has not. *)
 function OwnSidetoneSpelling(const aStoredPort: string): string;
 
+(* What a blank number of the keyer on this port is; False when TR4W's standard ones
+  are used because the keyer's own have not been read. *)
+function BlankTimings(const aStoredPort: string; out aTimings: TwkTimings): boolean;
+
 implementation
 
 uses
    SysUtils,
-   uWinKey,
    Tree,           // PortType -- the kind enum the live globals still carry
    uPortAddress,   (* THE PORT-NAMING RULES, in one place: the store holds an
                      OS name now, so this unit parses one rather than matching
@@ -127,6 +131,11 @@ begin
       begin
       Result[Ord(f)] := SidetoneFrequencySA[f];
       end;
+end;
+
+function BlankTimings(const aStoredPort: string; out aTimings: TwkTimings): boolean;
+begin
+   Result := wkOwnTimings(DeviceNameFromStoredPort(aStoredPort), aTimings);
 end;
 
 function OwnSidetoneSpelling(const aStoredPort: string): string;
@@ -294,13 +303,19 @@ var
    mode: TWK2KeyerMode;
    freq: TWKSidetoneFrequency;
 
-   // A stored 0 means "leave it to the device", the convention the whole store
-   // uses. Only a stated value overwrites what the WinKeyer already has.
-   procedure SetByte(var aTarget: Byte; const aValue: integer);
+   (* Not stated, or not a number the keyer takes: the keyer's own, filled in as it opens. The standard value until
+     then, never what an earlier keyer or setting left there. *)
+   procedure SetTiming(const aTiming: TwkTiming; const aValue: integer);
    begin
-      if aValue > 0 then
+      if (aValue < WK_LOWEST_TIMINGS[aTiming]) or (aValue > WK_HIGHEST_TIMINGS[aTiming]) then
          begin
-         aTarget := Byte(aValue);
+         Exclude(WinKeySettings.wksTimingsStated, aTiming);
+         wkSetTiming(aTiming, WK_STANDARD_TIMINGS[aTiming]);
+         end
+      else
+         begin
+         Include(WinKeySettings.wksTimingsStated, aTiming);
+         wkSetTiming(aTiming, Byte(aValue));
          end;
    end;
 
@@ -373,13 +388,13 @@ begin
    WinKeySettings.wksRadio1KeyPort   := aKeyer.WKRadio1KeyPort;
    WinKeySettings.wksRadio2KeyPort   := aKeyer.WKRadio2KeyPort;
 
-   SetByte(WinKeySettings.wksValueList.vlWeight,          aKeyer.WKWeight);
-   SetByte(WinKeySettings.wksValueList.vlLeadInTime,      aKeyer.WKLeadInTime);
-   SetByte(WinKeySettings.wksValueList.vlTailTime,        aKeyer.WKTailTime);
-   SetByte(WinKeySettings.wksValueList.vlDitDahRatio,     aKeyer.WKDitDahRatio);
-   SetByte(WinKeySettings.wksValueList.vl1stExtension,    aKeyer.WKFirstExtension);
-   SetByte(WinKeySettings.wksValueList.vlKeyCompensation, aKeyer.WKKeyerCompensation);
-   SetByte(WinKeySettings.wksValueList.vlPaddleSWPoint,   aKeyer.WKPaddleSwitchpoint);
+   SetTiming(wtWeight,         aKeyer.WKWeight);
+   SetTiming(wtLeadIn,         aKeyer.WKLeadInTime);
+   SetTiming(wtTail,           aKeyer.WKTailTime);
+   SetTiming(wtRatio,          aKeyer.WKDitDahRatio);
+   SetTiming(wtFirstExtension, aKeyer.WKFirstExtension);
+   SetTiming(wtCompensation,   aKeyer.WKKeyerCompensation);
+   SetTiming(wtSwitchpoint,    aKeyer.WKPaddleSwitchpoint);
 
    Result := True;
 end;

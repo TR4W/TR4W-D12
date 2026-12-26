@@ -74,6 +74,7 @@ uses
   uCrashLog,        { LogCaughtException }
   uFunctionKeys,    { ShowFMessages -- the F-key labels }
   uMainForm,        { TR4WMainForm -- which form the accelerators belong to }
+  uSettingHelpForm, (* ShowSettingHelp -- F1 in a settings window *)
   VC,
   MainUnit;
 
@@ -97,6 +98,7 @@ type
     procedure KeyDownBefore(Sender: TObject; var Key: word; Shift: TShiftState);
     procedure AppException(Sender: TObject; E: Exception);
     procedure AppDeactivate(Sender: TObject);
+    procedure SettingHelpAsked(Data: PtrInt);
   end;
 
 var
@@ -160,6 +162,23 @@ begin
      end;
 end;
 
+(* A dialog shown with ShowModal has taken the keyboard. Asked twice below: for
+  the keypad's CW memories, and for every accelerator. *)
+function AModalFormHasTheKeyboard: boolean;
+begin
+  Result := (Screen.ActiveCustomForm <> nil) and
+            (fsModal in Screen.ActiveCustomForm.FormState);
+end;
+
+procedure TTR4WInputHooks.SettingHelpAsked(Data: PtrInt);
+begin
+  if (Screen.ActiveCustomForm <> nil) and
+     FormClassOwnsTheKeyboard(Screen.ActiveCustomForm.ClassType) then
+     begin
+     ShowSettingHelp(Screen.ActiveCustomForm);
+     end;
+end;
+
 procedure TTR4WInputHooks.KeyDownBefore(Sender: TObject; var Key: word;
                                         Shift: TShiftState);
 var
@@ -190,6 +209,14 @@ begin
   if (Screen.ActiveCustomForm <> nil) and
      FormClassOwnsTheKeyboard(Screen.ActiveCustomForm.ClassType) then
      begin
+     (* F1 IS HELP HERE, AND IT IS TAKEN WHETHER OR NOT THERE IS ANY: in the
+       main window it sends a CW message (issue 568). Shown once this key has
+       been delivered, because the help is modal. *)
+     if (Key = VK_F1) and (Shift * [ssCtrl, ssAlt, ssShift] = []) then
+        begin
+        Key := VK_UNKNOWN;
+        Application.QueueAsyncCall(SettingHelpAsked, 0);
+        end;
      Exit;
      end;
 
@@ -203,7 +230,11 @@ begin
 
    // The keypad can send CW memories. A destination edit keeps the digits
    // when the focused-control rule gives the key to the rotator window.
+   (* NEVER FROM A MODAL DIALOG (NY4I, 2026-12-25): a digit typed on the keypad
+     in Edit QSO is a digit, not a CW memory. The modal guard further down is
+     too late for this, because this block sends and exits first. *)
    if Settings.Cw.KeypadMemories and
+      (not AModalFormHasTheKeyboard) and
       (Key >= VK_NUMPAD0) and (Key <= VK_NUMPAD9) then
       begin
       if KeystrokeBelongsToTheFocusedControl(Key, Shift) then
@@ -257,8 +288,7 @@ begin
     the LCL conversion gained, because a raw Win32 dialog was never a
     TWinControl and never reached this hook at all.  What must be suppressed is
     the case where a form has deliberately taken the keyboard. }
-  if (Screen.ActiveCustomForm <> nil) and
-     (fsModal in Screen.ActiveCustomForm.FormState) then
+  if AModalFormHasTheKeyboard then
      begin
      (* WHICH FORM, AND IS IT EVEN ON SCREEN?
 

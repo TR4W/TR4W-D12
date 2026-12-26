@@ -42,7 +42,7 @@
         <PackageName Value="LCL"/>
       </Item1>
     </RequiredPackages>
-    <Units Count="439">
+    <Units Count="440">
       <Unit0>
         <Filename Value="tr4w.lpr"/>
         <IsPartOfProject Value="True"/>
@@ -1933,6 +1933,13 @@
         <HasResources Value="True"/>
         <ResourceBaseClass Value="Form"/>
       </Unit438>
+      <Unit439>
+        <Filename Value="src/ui/lcl/uSettingHelpForm.pas"/>
+        <IsPartOfProject Value="True"/>
+        <ComponentName Value="frmSettingHelp"/>
+        <HasResources Value="True"/>
+        <ResourceBaseClass Value="Form"/>
+      </Unit439>
     </Units>
   </ProjectOptions>
   <CompilerOptions>

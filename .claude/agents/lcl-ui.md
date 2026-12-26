@@ -455,6 +455,19 @@ changing the caption, and a caption change is what brings the sweep.
 TX belongs to the radio that was polled: `DisplayCurrentStatus` once recorded it
 against the active radio.
 
+**Who owns the keyboard** (NY4I, 2026-12-17 and 12-25):
+`uEditingKeys.FormClassOwnsTheKeyboard` names Preferences, the setup wizard, the radio,
+keyer, UDP destination and external logger windows and the setting help. No accelerator, F-key
+or keypad CW memory leaves them. A new modeless editor goes in that list and in
+`uTestEditingKeys`. A MODAL form keeps the keypad's digits too
+(`uAppInputHooks.AModalFormHasTheKeyboard`): Edit QSO sent CW memories from the number pad.
+
+**F1 there is help** (issue 568), taken by `uAppInputHooks` even when the setting has none,
+because in the main window it sends CW. `uSettingHelpForm.ShowSettingHelp` shows the
+`AccessibleDescription` of the control under the mouse, else of the focused one.
+
+**The red auto-send arrow never covers the sent text**: `logwind.KeepSentExchangeRightOfArrow`.
+
 **The main window's boxes have tooltips** (issue 549), set in
 `TTR4WMainForm.SetElementHints`, not in the `.lfm`: `gen_main_elements.py` does
 not keep a `ShowHint`. The CQ or S&P box follows `SetOpMode`. The LCL shows no

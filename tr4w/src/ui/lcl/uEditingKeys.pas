@@ -117,7 +117,9 @@ function KeystrokeBelongsToTheFocusedControl(var aMessage: TLMKey): boolean; ove
   key hook offers every key to the accelerator table first. Preferences and
   the radio editor are shown modeless (Show, not ShowModal), so the "a modal
   form owns the keyboard" guard never covered them. While one has focus NO
-  accelerator reaches the main window -- Enter, F-keys, Alt-keys, all of it.
+  accelerator reaches the main window -- Enter, F-keys, Alt-keys, all of it, nor
+  does a keypad digit send its CW memory. The other editors and the setup wizard
+  since 2026-12-25: read in the code, a number typed on the keypad in the keyer editor would key the radio.
   Operating windows (band map, dupe sheets, stations) are NOT here: they keep
   the accelerators on purpose.
 
@@ -130,6 +132,11 @@ uses
    Forms,            (* Screen, GetParentForm, KeyDataToShiftState *)
    uPrefsForm,       (* TPrefsForm *)
    uRadioEditForm,   (* TRadioEditForm *)
+   uKeyerEditForm,
+   uUDPDestinationEditForm,
+   uExternalLoggersForm,
+   uSetupWizardForm,
+   uSettingHelpForm,
    LCLType,          (* VK_PRIOR, VK_NEXT *)
    StdCtrls,         (* TCustomEdit, TCustomComboBox -- what "the operator is
                        typing in a field" means, asked of the control rather
@@ -288,8 +295,7 @@ begin
 
    (* Heading entry uses the keypad for digits. Enter and Ctrl+Enter must not
       send their logging commands here. The native preset dialog is a separate
-      form and already owns Enter, but the keypad handler runs before the
-      general modal guard. *)
+      modal form; the input hook leaves both to it as well. *)
    if (TR4WRotatorForm <> nil) and (owner <> nil) and
       ((owner = TR4WRotatorForm) or
        (TR4WRotatorForm.EditingPresets and (fsModal in owner.FormState))) and
@@ -457,7 +463,12 @@ function FormClassOwnsTheKeyboard(const aClass: TClass): boolean;
 begin
    Result := (aClass <> nil) and
              (aClass.InheritsFrom(TPrefsForm) or
-              aClass.InheritsFrom(TRadioEditForm));
+              aClass.InheritsFrom(TRadioEditForm)          or
+              aClass.InheritsFrom(TfrmKeyerEdit)           or
+              aClass.InheritsFrom(TfrmUDPDestinationEdit)  or
+              aClass.InheritsFrom(TExternalLoggersForm)    or
+              aClass.InheritsFrom(TfrmSetupWizard)         or
+              aClass.InheritsFrom(TfrmSettingHelp));
 end;
 
 function KeystrokeBelongsToTheFocusedControl(const aKey: word;

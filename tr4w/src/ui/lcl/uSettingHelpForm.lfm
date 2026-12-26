@@ -1,0 +1,39 @@
+object frmSettingHelp: TfrmSettingHelp
+  Left = 0
+  Height = 300
+  Top = 0
+  Width = 520
+  BorderIcons = [biSystemMenu]
+  Caption = '(assigned at run time)'
+  ClientHeight = 300
+  ClientWidth = 520
+  Constraints.MinHeight = 160
+  Constraints.MinWidth = 280
+  LCLVersion = '4.8.0.0'
+  Position = poOwnerFormCenter
+  object memHelp: TMemo
+    Left = 12
+    Height = 238
+    Top = 12
+    Width = 496
+    Anchors = [akTop, akLeft, akRight, akBottom]
+    ReadOnly = True
+    ScrollBars = ssAutoVertical
+    TabOrder = 0
+    WantReturns = False
+  end
+  object btnClose: TButton
+    Left = 424
+    Height = 26
+    Top = 262
+    Width = 84
+    Anchors = [akRight, akBottom]
+    AutoSize = True
+    Cancel = True
+    Caption = '(assigned at run time)'
+    Constraints.MinWidth = 84
+    Default = True
+    ModalResult = 2
+    TabOrder = 1
+  end
+end

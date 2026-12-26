@@ -63,6 +63,7 @@ type
       procedure Test_CloneIsIndependent;
       procedure Test_DisplaySummaryNamesTheTransport;
       procedure Test_KeyPortForEachRadio;
+      procedure Test_ABlankNumberIsNotAZero;
    public
       procedure RunAllTests; override;
    end;
@@ -579,8 +580,48 @@ begin
    end;
 end;
 
+(* A blank was stored as 0 until 2026-12-25; a 0 that is typed is a real one now. *)
+procedure TKeyerConfigStoreTests.Test_ABlankNumberIsNotAZero;
+var
+   store, again: TKeyerConfigStore;
+   arr: TJSONArray;
+begin
+   BeginTest('Test_ABlankNumberIsNotAZero');
+   store := TKeyerConfigStore.Create;
+   again := TKeyerConfigStore.Create;
+   try
+      arr := TJSONObject.ParseJSONValue(
+         '[{"name":"Old","kind":"WINKEYER","port":"COM2","wkWeight":0,"wkLeadInTime":0,"wkTailTime":12}]')
+         as TJSONArray;
+      try
+         store.FromJSON(arr);
+      finally
+         arr.Free;
+      end;
+      CheckEquals(WK_FROM_KEYER, store.Keyer(0).WKWeight, 'an old 0 is a blank');
+      CheckEquals(WK_FROM_KEYER, store.Keyer(0).WKLeadInTime, 'also where 0 is a real value');
+      CheckEquals(WK_FROM_KEYER, store.Keyer(0).WKDitDahRatio, 'as is a number that is not there');
+      CheckEquals(12, store.Keyer(0).WKTailTime, 'a number is itself');
+
+      store.Keyer(0).WKLeadInTime := 0;
+      arr := store.ToJSON;
+      try
+         CheckTrue(TJSONObject(arr.Items[0]).GetValue('wkWeight') = nil, 'a blank is not written');
+         again.FromJSON(arr);
+      finally
+         arr.Free;
+      end;
+      CheckEquals(0, again.Keyer(0).WKLeadInTime, 'a 0 that was typed comes back');
+      CheckEquals(WK_FROM_KEYER, again.Keyer(0).WKWeight, 'and a blank stays one');
+   finally
+      again.Free;
+      store.Free;
+   end;
+end;
+
 procedure TKeyerConfigStoreTests.RunAllTests;
 begin
+   Test_ABlankNumberIsNotAZero;
    Test_KeyPortForEachRadio;
    Test_RoundTripsEveryField;
    Test_RoundTripsEveryKind;

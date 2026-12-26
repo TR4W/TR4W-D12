@@ -50,6 +50,8 @@ uses
    uSearchBox,
    ExtCtrls,
    uKeyerConfigStore,
+   uWinKey,             // TwkTiming
+   uWinKeyerCheck,
    uLCLFormHelpers,     // TPortNote
   uTR4WStrings;
 
@@ -65,6 +67,7 @@ type
       edtName: TEdit;
       lblPort: TLabel;
       cbxPort: TSearchBox;
+      btnTestPort: TButton;
 
       grpWinKeyer: TGroupBox;
       lblWKKeyerMode: TLabel;
@@ -100,6 +103,7 @@ type
       btnCancel: TButton;
 
       procedure HandlePortChange(Sender: TObject);
+      procedure HandleTestPort(Sender: TObject);
       procedure HandleOK(Sender: TObject);
       procedure HandleCancel(Sender: TObject);
       procedure HandleShow(Sender: TObject);
@@ -117,6 +121,13 @@ type
       // OnChange, and the handler would otherwise run against controls that are
       // still nil -- the same guard uRadioEditForm needs, for the same reason.
       FBuilt: boolean;
+      (* The Test button's, while it runs (uWinKeyerCheck); it frees itself. *)
+      FCheck: TWinKeyerCheckThread;
+      procedure TestDone(Sender: TObject);
+      function TimingEdit(const aTiming: TwkTiming): TEdit;
+      function TimingLabel(const aTiming: TwkTiming): TLabel;
+      procedure ShowBlankTimings;
+      procedure HandleTimingChange(Sender: TObject);
 
       function SaveForClose: boolean;
       procedure PopulateWinKeyCombos;
@@ -131,6 +142,7 @@ type
                           const aOnDone: TKeyerEditDone);
    public
       constructor Create(AOwner: TComponent); override;
+      destructor Destroy; override;
       procedure EditKeyer(const aKeyer: TKeyerDefinition; const aOnDone: TKeyerEditDone);
       (* THE EDITOR AS PART OF ANOTHER WINDOW: loads aKeyer and moves the
         editing panel into aHost, centred.  This form is never shown and its
@@ -153,9 +165,11 @@ implementation
 {$R *.lfm}
 
 uses
+   Graphics,            // fsItalic
    Dialogs,
    uLCLTranslate,
    uAppStrings,
+   utils_text,          // LclText
    uKeyerConfigApply,   // KeyerModeSpellings / SidetoneSpellings -- one vocabulary
    uYCCCSO2R,           // YCCCBoxIsPresent
    uPortAddress,        // DeviceNameFromStoredPort -- reads a pre-ruling SERIAL n
@@ -166,6 +180,8 @@ uses
    ComPortEnumerator;
 
 constructor TfrmKeyerEdit.Create(AOwner: TComponent);
+var
+   timing: TwkTiming;
 begin
    // Create, not CreateNew: the inherited constructor finds the resource named
    // for this class and streams the layout in.
@@ -181,6 +197,10 @@ begin
    OnClose      := HandleClose;
    OnCloseQuery := HandleCloseQuery;
 
+   for timing := Low(TwkTiming) to High(TwkTiming) do
+      begin
+      TimingEdit(timing).OnChange := HandleTimingChange;
+      end;
    FBuilt := True;
    PopulatePortCombo;
    PopulateWinKeyCombos;
@@ -188,6 +208,89 @@ begin
      setup wizard and never shows this form, and the hints travel with the
      controls. *)
    ApplyFieldHelp;
+end;
+
+function TfrmKeyerEdit.TimingEdit(const aTiming: TwkTiming): TEdit;
+begin
+   Result := nil;
+   case aTiming of
+      wtWeight:          Result := edtWKWeight;
+      wtLeadIn:          Result := edtWKLeadIn;
+      wtTail:            Result := edtWKTail;
+      wtRatio:           Result := edtWKRatio;
+      wtFirstExtension:  Result := edtWKFirstExt;
+      wtCompensation:    Result := edtWKComp;
+      wtSwitchpoint:     Result := edtWKSwitchpoint;
+   end;
+end;
+
+function TfrmKeyerEdit.TimingLabel(const aTiming: TwkTiming): TLabel;
+begin
+   Result := nil;
+   case aTiming of
+      wtWeight:          Result := lblWKWeight;
+      wtLeadIn:          Result := lblWKLeadIn;
+      wtTail:            Result := lblWKTail;
+      wtRatio:           Result := lblWKRatio;
+      wtFirstExtension:  Result := lblWKFirstExt;
+      wtCompensation:    Result := lblWKComp;
+      wtSwitchpoint:     Result := lblWKSwitchpoint;
+   end;
+end;
+
+(* A BLANK NUMBER SHOWS WHAT IS USED FOR IT, in gray italics (NY4I, 2026-12-25): the
+  keyer's own once TR4W has read it, else the standard one TR4W gives it. The box
+  stays empty, so nothing is stored for having been shown. *)
+procedure TfrmKeyerEdit.ShowBlankTimings;
+var
+   timing: TwkTiming;
+   used: TwkTimings;
+   note: string;
+   edit: TEdit;
+begin
+   note := SKeyerBlankStandard;
+   if BlankTimings(SelectedTag(cbxPort), used) then
+      begin
+      note := SKeyerBlankOwn;
+      end;
+   for timing := Low(TwkTiming) to High(TwkTiming) do
+      begin
+      edit := TimingEdit(timing);
+      if edit.Enabled then
+         begin
+         edit.TextHint := LclText(IntToStr(used[timing]));
+         edit.Hint := edit.Hint + LclText(#13#10#13#10 + note);
+         end
+      else
+         begin
+         edit.TextHint := '';
+         end;
+      HandleTimingChange(edit);
+      end;
+end;
+
+procedure TfrmKeyerEdit.HandleTimingChange(Sender: TObject);
+var
+   edit: TEdit;
+begin
+   edit := Sender as TEdit;
+   if edit.Text = '' then
+      begin
+      edit.Font.Style := edit.Font.Style + [fsItalic];
+      end
+   else
+      begin
+      edit.Font.Style := edit.Font.Style - [fsItalic];
+      end;
+end;
+
+destructor TfrmKeyerEdit.Destroy;
+begin
+   if FCheck <> nil then
+      begin
+      FCheck.OnTerminate := nil;      (* it ends by itself and tells nobody *)
+      end;
+   inherited Destroy;
 end;
 
 (* EVERY FIELD'S TOOLTIP, the radio editor's pattern (uRadioEditForm).  The
@@ -277,7 +380,7 @@ procedure TfrmKeyerEdit.PopulateSidetoneCombo;
 var
    v, own: string;
 begin
-   own := OwnSidetoneSpelling(FKeyer.Port);
+   own := OwnSidetoneSpelling(SelectedTag(cbxPort));
    if own = '' then
       begin
       own := SKeyerOwnSidetone;
@@ -373,9 +476,7 @@ procedure TfrmKeyerEdit.LoadFromKeyer;
 
    function NumText(const aValue: integer): string;
    begin
-      // 0 means "leave it to the device", so it shows as blank rather than as a
-      // zero the operator might read as a real setting.
-      if aValue = 0 then
+      if aValue = WK_FROM_KEYER then
          begin
          Result := '';
          end
@@ -433,6 +534,10 @@ begin
 end;
 
 function TfrmKeyerEdit.SaveToKeyer(out aError: string): boolean;
+var
+   timing: TwkTiming;
+   typed: string;
+   value: integer;
 begin
    aError := '';
    Result := False;
@@ -451,6 +556,20 @@ begin
       Exit;
       end;
 
+   for timing := Low(TwkTiming) to High(TwkTiming) do
+      begin
+      typed := Trim(TimingEdit(timing).Text);
+      value := StrToIntDef(AnsiString(typed), -1);
+      if (typed <> '') and ((value < WK_LOWEST_TIMINGS[timing]) or
+                            (value > WK_HIGHEST_TIMINGS[timing])) then
+         begin
+         aError := UnicodeFormat(SKeyerNumberRange, [string(TimingLabel(timing).Caption),
+                                 Integer(WK_LOWEST_TIMINGS[timing]),
+                                 Integer(WK_HIGHEST_TIMINGS[timing])]);
+         Exit;
+         end;
+      end;
+
    FKeyer.Name := Trim(edtName.Text);
    FKeyer.Kind := kkWinKeyer;
    FKeyer.Port := SelectedTag(cbxPort);
@@ -458,15 +577,13 @@ begin
    FKeyer.WKKeyerMode         := SelectedTag(cbxWKKeyerMode);
    FKeyer.WKSidetoneFrequency := SelectedTag(cbxWKSidetone);
 
-   // StrToIntDef(..., 0): a blank box means "leave it to the device", the same
-   // convention the radio store uses for BaudRate and ReceiverAddress.
-   FKeyer.WKWeight             := StrToIntDef(Trim(edtWKWeight.Text), 0);
-   FKeyer.WKLeadInTime         := StrToIntDef(Trim(edtWKLeadIn.Text), 0);
-   FKeyer.WKTailTime           := StrToIntDef(Trim(edtWKTail.Text), 0);
-   FKeyer.WKDitDahRatio        := StrToIntDef(Trim(edtWKRatio.Text), 0);
-   FKeyer.WKFirstExtension     := StrToIntDef(Trim(edtWKFirstExt.Text), 0);
-   FKeyer.WKKeyerCompensation  := StrToIntDef(Trim(edtWKComp.Text), 0);
-   FKeyer.WKPaddleSwitchpoint  := StrToIntDef(Trim(edtWKSwitchpoint.Text), 0);
+   FKeyer.WKWeight             := StrToIntDef(Trim(edtWKWeight.Text), WK_FROM_KEYER);
+   FKeyer.WKLeadInTime         := StrToIntDef(Trim(edtWKLeadIn.Text), WK_FROM_KEYER);
+   FKeyer.WKTailTime           := StrToIntDef(Trim(edtWKTail.Text), WK_FROM_KEYER);
+   FKeyer.WKDitDahRatio        := StrToIntDef(Trim(edtWKRatio.Text), WK_FROM_KEYER);
+   FKeyer.WKFirstExtension     := StrToIntDef(Trim(edtWKFirstExt.Text), WK_FROM_KEYER);
+   FKeyer.WKKeyerCompensation  := StrToIntDef(Trim(edtWKComp.Text), WK_FROM_KEYER);
+   FKeyer.WKPaddleSwitchpoint  := StrToIntDef(Trim(edtWKSwitchpoint.Text), WK_FROM_KEYER);
    FKeyer.WKRadio1KeyPort      := StrToIntDef(AnsiString(SelectedTag(cbxWKRadio1KeyPort)), 1);
    FKeyer.WKRadio2KeyPort      := StrToIntDef(AnsiString(SelectedTag(cbxWKRadio2KeyPort)), 2);
 
@@ -507,17 +624,65 @@ begin
       Exit;
       end;
    hasThem := not SameDeviceName(SelectedTag(cbxPort), PORT_YCCC_BOX);
-   if hasThem and (not lblWKSidetone.Enabled) then
+   btnTestPort.Enabled := (FCheck = nil) and hasThem and (SelectedTag(cbxPort) <> '') and
+                          (not UnicodeSameText(SelectedTag(cbxPort), PORT_NONE));
+   if FCheck = nil then
       begin
-      ApplyFieldHelp;      (* their own tooltips again *)
+      btnTestPort.Caption := LclText(SKeyerTest);
+      end
+   else
+      begin
+      btnTestPort.Caption := LclText(SKeyerTesting);
       end;
+   ApplyFieldHelp;      (* their own tooltips again *)
    Allow([lblWKSidetone, cbxWKSidetone, chkWKSidetoneEnable, chkWKPaddleOnlySidetone]);
    Allow([lblWKRatio, edtWKRatio, lblWKSwitchpoint, edtWKSwitchpoint, lblWKFirstExt, edtWKFirstExt]);
+   ShowBlankTimings;
 end;
 
 procedure TfrmKeyerEdit.HandlePortChange(Sender: TObject);
 begin
    UpdateEnabledState;      (* does nothing until the form is built *)
+end;
+
+(* THE PORT IN THE WINDOW, saved or not (issue 564). *)
+procedure TfrmKeyerEdit.HandleTestPort(Sender: TObject);
+begin
+   if FCheck = nil then
+      begin
+      FCheck := TWinKeyerCheckThread.Create(SelectedTag(cbxPort), TestDone);
+      UpdateEnabledState;
+      FCheck.Start;
+      end;
+end;
+
+procedure TfrmKeyerEdit.TestDone(Sender: TObject);
+var
+   answered, modified: boolean;
+   text, sidetone: string;
+begin
+   modified := IsModified;
+   answered := FCheck.Answered;
+   text := FCheck.Text;
+   FCheck := nil;
+   (* The test read the keyer's own settings. Showing them is no change of the
+     operator's. *)
+   sidetone := SelectedTag(cbxWKSidetone);
+   PopulateSidetoneCombo;
+   cbxWKSidetone.SelectValue(sidetone);
+   UpdateEnabledState;
+   if not modified then
+      begin
+      FCleanSignature := ControlValuesSignature(Self);
+      end;
+   if answered then
+      begin
+      MessageDlg(LclText(text), mtInformation, [mbOK], 0);
+      end
+   else
+      begin
+      MessageDlg(LclText(text), mtWarning, [mbOK], 0);
+      end;
 end;
 
 function TfrmKeyerEdit.AcceptEdits: boolean;

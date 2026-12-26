@@ -50,10 +50,26 @@ object frmKeyerEdit: TfrmKeyerEdit
       Left = 150
       Height = 22
       Top = 42
-      Width = 340
+      Width = 320
       AutoSize = False
       TabOrder = 1
       OnChange = HandlePortChange
+    end
+    object btnTestPort: TButton
+      AnchorSideLeft.Control = cbxPort
+      AnchorSideLeft.Side = asrBottom
+      AnchorSideTop.Control = cbxPort
+      AnchorSideTop.Side = asrCenter
+      Left = 498
+      Height = 24
+      Top = 41
+      Width = 62
+      AutoSize = True
+      BorderSpacing.Left = 6
+      Caption = '(assigned at run time)'
+      Constraints.MinWidth = 62
+      TabOrder = 2
+      OnClick = HandleTestPort
     end
     object grpWinKeyer: TGroupBox
       Left = 12
@@ -63,7 +79,7 @@ object frmKeyerEdit: TfrmKeyerEdit
       Caption = 'Keyer settings'
       ClientHeight = 222
       ClientWidth = 540
-      TabOrder = 2
+      TabOrder = 3
       object lblWKKeyerMode: TLabel
         Left = 12
         Height = 17
