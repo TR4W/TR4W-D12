@@ -400,6 +400,10 @@ begin
                          RS_WSJTX_N1MMLISTENERENABLED);
    RegisterModelSetting( 'wsjtx.n1mmListenAddress',           'N1MM LISTEN ADDRESS',
                          RS_WSJTX_N1MMLISTENADDRESS);
+   (* Issue 575 (2026-12-26). Placed on the UDP page: qsorder is a program that
+     listens to it. *)
+   RegisterModelSetting( 'qsorder.port',                      'QSORDER PORT',
+                         RS_QSORDER_PORT);
    (* Issue 460, stage 3 (2026-12-12): the digital send engine and the
      expander's digital options (Settings.Digital). Placed on the MMTTY page
      by uPrefsForm.PrefsPlacements. *)

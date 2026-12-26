@@ -413,6 +413,7 @@ type
    TBackupLogFrequency  = 0..65535;   // was crMin:0, crMax:MAXWORD -- QSOs
    TRotatorUdpPort      = 1..65535;   // was crMin:1, crMax:65535
    TFldigiPort          = 1..65535;   // DIGITAL FLDIGI PORT, issue 460
+   TQsorderPort         = 1..65535;   // QSORDER PORT, issue 575
 
    (*
      THE BASE OF EVERY SETTINGS GROUP.
@@ -1368,6 +1369,17 @@ type
       FEnabled: boolean;
    published
       property Enabled: boolean read FEnabled write FEnabled;
+   end;
+
+   (* QSORDER, the QSO recorder on this computer (issue 575). Port is where its
+     own page answers; Play recording asks it there. *)
+   TQsorderSettings = class(TSettingsGroup)
+   private
+      FPort: TQsorderPort;
+   public
+      constructor Create;
+   published
+      property Port: TQsorderPort read FPort write FPort;
    end;
 
    (* RADIO TCP SERVER PORT WAS HERE, as Radio.TcpServerPort, until
@@ -4230,6 +4242,7 @@ type
       FOnChanged: TSettingChanged;
       FExternalLogger: TExternalLoggerSettings;
       FSpotCollector: TSpotCollectorSettings;
+      FQsorder: TQsorderSettings;
       FYccc: TYcccSettings;
       FDigital: TDigitalSettings;
       FBandMap: TBandMapSettings;
@@ -4672,6 +4685,7 @@ type
    published
       property ExternalLogger: TExternalLoggerSettings read FExternalLogger;
       property SpotCollector: TSpotCollectorSettings read FSpotCollector;
+      property Qsorder: TQsorderSettings read FQsorder;
       property Yccc: TYcccSettings read FYccc;
       property Digital: TDigitalSettings read FDigital;
       property BandMap: TBandMapSettings read FBandMap;
@@ -6036,6 +6050,12 @@ begin
    Changed('FldigiPort');
 end;
 
+constructor TQsorderSettings.Create;
+begin
+   inherited Create;
+   FPort := 8873;   (* qsorder's own default *)
+end;
+
 constructor TWsjtxSettings.Create;
 begin
    inherited Create;
@@ -6815,6 +6835,7 @@ begin
    inherited Create;
    FExternalLogger := TExternalLoggerSettings.Create;
    FSpotCollector  := TSpotCollectorSettings.Create;
+   FQsorder        := TQsorderSettings.Create;
    FYccc           := TYcccSettings.Create;
    FDigital        := TDigitalSettings.Create;
    FBandMap        := TBandMapSettings.Create;
@@ -6949,6 +6970,7 @@ begin
    FBandMap.Free;
    FDigital.Free;
    FYccc.Free;
+   FQsorder.Free;
    FSpotCollector.Free;
    FExternalLogger.Free;
    inherited Destroy;

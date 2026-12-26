@@ -184,6 +184,9 @@ uses
   uAppStrings,
   uLogNote,         // NoteText -- the note's text
   uReceivedParks,   // the parks worked, one or a list (issue 399)
+  uPOTAReference,   // LooksLikeAState
+  uADIF,            // GetADIFStateForQSO
+  uExternalLogger,  // ExternalLoggerARRLSection
   uConfigValues;
 
 var
@@ -519,11 +522,14 @@ begin
      written into every box below: the save reads only a SHOWN one. *)
    if ContestClassFor(EditableQSORXData.ceContest) <> nil then
       begin
-      EditQSOShowContestSpecific(ContestIdentity(EditableQSORXData.ceContest));
+      (* LoggedQSOContest, not the identity: ARRL DX receives a power only
+         in W/VE, and the session's own object knows our station. *)
+      EditQSOShowContestSpecific(LoggedQSOContest(EditableQSORXData.ceContest),
+                                 SpecificValuesHeld(EditableQSORXData));
       end
    else
       begin
-      EditQSOShowContestSpecific(nil);
+      EditQSOShowContestSpecific(nil, SpecificValuesHeld(EditableQSORXData));
       end;
 
    (* THE CLUB MEMBER'S MARK (log schema 17, issue 486), in the Contest
@@ -539,6 +545,22 @@ begin
      box then empty and greyed. After the QTH box is filled and after the
      boxes are chosen for the contest, on which both depend. *)
    EditQSOShowReceivedParks(ReceivedParkList(EditableQSORXData));
+
+   (* THE WORKED STATION'S STATE: the field itself where it may be typed, else
+     what the ADIF STATE says -- DomesticQTH may be a county or a section
+     there. *)
+   if ContestIdentity(EditableQSORXData.ceContest).EditsWorkedState then
+      begin
+      EditQSOShowWorkedState(string(EditableQSORXData.DomesticQTH), True);
+      end
+   else
+      begin
+      EditQSOShowWorkedState(GetADIFStateForQSO(EditableQSORXData), False);
+      end;
+
+   (* ITS ARRL SECTION, only where the contest's exchange is one: a state
+     party's OH is Ohio, not a section. *)
+   EditQSOShowWorkedSection(ExternalLoggerARRLSection(EditableQSORXData));
 
    EditQSOSetInt(FLD_RSTSEND,     EditableQSORXData.RSTSent);
    EditQSOSetInt(FLD_RSTRECEIVED, EditableQSORXData.RSTReceived);
@@ -779,6 +801,25 @@ begin
         end;
      end;
 
+  (* THE STATE THE WORKED STATION GAVE (NY4I, 2026-12-26), kept where a state
+    typed in the exchange is kept, so the ADIF STATE reads one field. Judged
+    only when it was changed: the exchange may also have put a section there,
+    and saving another edit must not refuse that contact. The key follows it,
+    or Domestic would still show the old state (SetMultFlags fills the key
+    only when it is blank). *)
+  TempString := UnicodeUpperCase(EditQSOReadWorkedState(string(EditableQSORXData.DomesticQTH)));
+  if TempString <> string(EditableQSORXData.DomesticQTH) then
+     begin
+     if (TempString <> '') and (not LooksLikeAState(TempString)) then
+        begin
+        showwarning(SEditQSOImproperWorkedState);
+        Result := False;
+        Exit;
+        end;
+     EditableQSORXData.DomesticQTH := ShortString(TempString);
+     EditableQSORXData.DomMultQTH := ShortString(TempString);
+     end;
+
   //  LocateCall(EditableQSORXData.Callsign, EditableQSORXData.QTH, true);
   if DoingDXMults then
      begin
@@ -870,9 +911,7 @@ begin
      Exit;
      end;
 
-  {DomMultQTH}
-//  EditableQSORXData.DomMultQTH := GetDialogItemText(eq_handle, FLD_DOMMULTQTH);
-//  EditableQSORXData.DomMultQTH[0] := AnsiChar(Windows.GetDlgItemTextA(eq_handle, FLD_DOMMULTQTH, @EditableQSORXData.DomMultQTH[1], SizeOf(EditableQSORXData.DomMultQTH) - 1));
+  (* DomMultQTH is not read back: TR4W works it out, and its box is grayed. *)
 
   {Prefix}
   EditableQSORXData.Prefix := EditQSOGetText(FLD_PREFIX);
@@ -939,10 +978,6 @@ begin
        {then showwarning(TC_IMPROPERDOMESITCQTH)}
      ;
      end;
-
-  {Postal Code}
-//  EditableQSORXData.PostalCode := GetDialogItemText(eq_handle, FLD_POSTALCODE);
-  //windows.GetDlgItemTextA(eq_handle,FLD_POSTALCODE,EditableQSORXData.PostalCode,sizeof(PostalCodeString));
 
   {Power}
   EditableQSORXData.Power :=

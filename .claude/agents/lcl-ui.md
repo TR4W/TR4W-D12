@@ -1740,6 +1740,13 @@ Every other agent — each owns a window. `i18n` on any caption.
 - **The bottom strip** (`pnlSend`): RX/TX toggle button, Clear RX, the send line, Send. Pure decisions live in `uDigitalWindowRules` (enable prompt, free-form refusal and frame, launch ownership, RX/TX toggle). The enable question is asked once per operator open (`TfrmDigital.AskToEnable`, set by `OpenTR4WWindow` from `aTakeFocusBack`, so a layout restore at start-up does not ask) from a queued call, not from OnShow.
 - **The MMTTY window is gone** (unit, .lfm, .lrj, .lpi entry, .lpr line, menu row and its count). Do not restore it.
 
+## The log grid's right-click menu belongs to `TLogGrid` (issue 575, 2026-12-26)
+
+Assign `OnPlayRecording` and the grid has the menu; the main log, View / Edit Log and Search Log do.
+A right-click selects the QSO under it, and there is no menu where there is no QSO
+(`RecordAtPoint` = -1). Search Log's rows are RESULTS: map them to the log record first. A modal log
+window can cover the main status line, so it passes a `TRecordingSay` and shows the words itself.
+
 ## A window opens inside the work area, through ONE helper (issue 492, 2026-12-19; NOT SEEN ON SCREEN YET)
 
 `uLCLFormHelpers.FitFormToWorkArea(aForm, aMonitor = nil)` is the one place that keeps a form inside the monitor's work area. Do not write another clamp. It skips minimised and maximised forms, measures the real frame from `ClientOrigin` (the 40x100 allowance of issue 465 only if that reading cannot be believed), leaves a window alone whose four corners are on some monitor's work area (a window straddling two monitors stays put), allows one border's overhang on the left, right and bottom but never the top, and otherwise caps the size (`uWindowSnap.CapWindowSizeToWorkArea`, pure and unit-tested) and calls the LCL's own `MakeFullyVisible`. It logs `[Display] ... moved inside the work area` only when the bounds really change; an `(allowance)` tag there means the frame could not be measured.

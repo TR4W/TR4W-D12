@@ -1805,9 +1805,19 @@ type
                          (ContestExchange.RcvdITURegion)
         csvParks         the park or parks the worked station is in, a list
                          (uReceivedParks; issue 399)
-      TContestBase.ContestSpecificValues states which a contest shows. *)
+        csvPrefecture    the Japanese prefecture's number, for the contest
+                         that keeps it in its own field
+                         (ContestExchange.Prefecture)
+      TContestBase.ContestSpecificValues states which a contest shows.
+
+      THE REST ARE NOT STATED THERE (issue 571): a contest already states that
+      it receives an age, a chapter, a check, a class, a power or a precedence,
+      in ReceivedExchangeFields. ContestShowsSpecificValue reads that one
+      statement; a second one could disagree with it. *)
    TContestSpecificValue = (csvMemberNumber, csvClubMember, csvITURegion,
-                            csvParks);
+                            csvParks, csvPrefecture,
+                            csvAge, csvChapter, csvCheck, csvClass, csvPower,
+                            csvPrecedence);
    TContestSpecificValues = set of TContestSpecificValue;
 
    TContestBase = class
@@ -2187,6 +2197,7 @@ type
       function GetPermittedOperatingAids: TOperatingAids; virtual;
       function GetOffersQTCs: boolean; virtual;
       function GetOffersParkTools: boolean; virtual;
+      function GetEditsWorkedState: boolean; virtual;
       function GetSubmitsLogToARRL: boolean; virtual;
       function GetCabrilloOverlayCategories: TArray<string>; virtual;
       function GetCabrilloStationCategories: TArray<string>; virtual;
@@ -4390,6 +4401,14 @@ type
          (2026-10-13). The base does not. *)
       property OffersParkTools: boolean read GetOffersParkTools;
 
+      (* MAY THE WORKED STATION'S STATE BE TYPED IN EDIT QSO? -- the State/Prov
+         box (NY4I, 2026-12-26). It writes ContestExchange.DomesticQTH and the
+         domestic multiplier key with it, so only a contest where the state is
+         no multiplier may say yes; anywhere else the box is gray and shows
+         what the ADIF STATE says. POTA alone says yes. The base says no on
+         purpose, and Test_OnlyPOTAEditsTheWorkedState pins every contest. *)
+      property EditsWorkedState: boolean read GetEditsWorkedState;
+
       (* IS THIS CONTEST'S LOG SUBMITTED THROUGH THE ARRL'S PORTAL? -- the
          sponsor's own log submission site, which Tools > Submit ARRL Log
          opens (contest-log-submission.arrl.org). MainUnit greys the row
@@ -5849,6 +5868,12 @@ function ContestLogColumns(aContest: TContestBase): TLogColumnSet;
    TContestBase, which raises). *)
 function ContestShowsSpecificValue(aContest: TContestBase;
                                    aValue: TContestSpecificValue): boolean;
+
+(* THE VALUES aQso ITSELF HOLDS, of the eight issue 571 moved into the Contest
+   Specific group: Edit QSO shows their boxes whatever the contest states, so
+   that a value in the log is never hidden. The "unset" rule is
+   ReceivedFieldsHeld's. *)
+function SpecificValuesHeld(const aQso: ContestExchange): TContestSpecificValues;
 
 (* THE RECEIVED FIELDS aQso HOLDS A VALUE FOR -- the one statement of "this
    field is unset" (2026-11-25). Its readers: the ADIF export
@@ -8034,9 +8059,78 @@ function ContestShowsSpecificValue(aContest: TContestBase;
                                    aValue: TContestSpecificValue): boolean;
 begin
    Result := False;
-   if aContest <> nil then
+   if aContest = nil then
+      begin
+      Exit;
+      end;
+
+   case aValue of
+      csvAge:
+         begin
+         Result := aContest.ReceivedExchangeFields.Age;
+         end;
+      csvChapter:
+         begin
+         Result := aContest.ReceivedExchangeFields.Chapter;
+         end;
+      csvCheck:
+         begin
+         Result := aContest.ReceivedExchangeFields.Check;
+         end;
+      csvClass:
+         begin
+         Result := aContest.ReceivedExchangeFields.ClassEI;
+         end;
+      csvPower:
+         begin
+         (* The FOC Marathon's is a member number, which has its own box. *)
+         Result := aContest.ReceivedExchangeFields.Power and
+                   (not aContest.PowerFieldIsFOCNumber);
+         end;
+      csvPrecedence:
+         begin
+         Result := aContest.ReceivedExchangeFields.Precedence;
+         end;
+   else
       begin
       Result := aValue in aContest.ContestSpecificValues;
+      end;
+   end;
+end;
+
+function SpecificValuesHeld(const aQso: ContestExchange): TContestSpecificValues;
+var
+   held: ExchangeInformationRecord;
+begin
+   held := ReceivedFieldsHeld(aQso);
+   Result := [];
+   if held.Age then
+      begin
+      Include(Result, csvAge);
+      end;
+   if held.Chapter then
+      begin
+      Include(Result, csvChapter);
+      end;
+   if held.Check then
+      begin
+      Include(Result, csvCheck);
+      end;
+   if held.ClassEI then
+      begin
+      Include(Result, csvClass);
+      end;
+   if held.Power then
+      begin
+      Include(Result, csvPower);
+      end;
+   if held.Precedence then
+      begin
+      Include(Result, csvPrecedence);
+      end;
+   if (aQso.Prefecture <> 0) and (aQso.Prefecture <> High(aQso.Prefecture)) then
+      begin
+      Include(Result, csvPrefecture);
       end;
 end;
 
@@ -10337,6 +10431,11 @@ begin
 end;
 
 function TContestBase.GetOffersParkTools: boolean;
+begin
+   Result := False;
+end;
+
+function TContestBase.GetEditsWorkedState: boolean;
 begin
    Result := False;
 end;

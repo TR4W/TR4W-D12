@@ -33,5 +33,22 @@ object frmLogEdit: TfrmLogEdit
       TabOrder = 0
       OnClick = btnCommonValuesClick
     end
+    object lblStatus: TLabel
+      AnchorSideLeft.Control = btnCommonValues
+      AnchorSideLeft.Side = asrBottom
+      AnchorSideTop.Control = btnCommonValues
+      AnchorSideTop.Side = asrCenter
+      AnchorSideRight.Control = pnlButtons
+      AnchorSideRight.Side = asrBottom
+      Left = 190
+      Height = 15
+      Top = 13
+      Width = 702
+      Anchors = [akTop, akLeft, akRight]
+      BorderSpacing.Left = 12
+      BorderSpacing.Right = 8
+      Caption = ''
+      ParentColor = False
+    end
   end
 end

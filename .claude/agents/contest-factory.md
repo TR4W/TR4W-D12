@@ -2012,6 +2012,13 @@ contest's message; the letters are `FIELD_DAY_CLASS_LETTERS` /
 `WINTER_FIELD_DAY_CLASS_LETTERS` there. A new class-carrying contest passes
 its own letters, as before.
 
+## Edit QSO's Contest Specific group (issue 571, 2026-12-26)
+
+Age, chapter, check, class, power and precedence are NOT stated in `ContestSpecificValues`:
+`ContestShowsSpecificValue` reads them from `ReceivedExchangeFields`, the one statement. A value the
+QSO holds is shown whatever the contest states (`SpecificValuesHeld`). `EditsWorkedState` says
+whether State/Prov may be typed: POTA alone, because elsewhere the state can be a multiplier.
+
 ## Coordinate with
 
 `contest-scoring` (the engine side of the same seam) · `log-database` (contest

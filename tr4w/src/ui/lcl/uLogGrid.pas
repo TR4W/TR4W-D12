@@ -37,7 +37,7 @@ unit uLogGrid;
 interface
 
 uses
-   Classes, SysUtils, Graphics, Grids, Controls, StdCtrls,
+   Classes, SysUtils, Graphics, Grids, Controls, StdCtrls, Menus,
    LCLIntf, LCLType,   (* GetSystemMetrics / SM_CXVSCROLL -- the LCL's own,
                        not the Windows unit *)
    VC;   (* LogColumnsType, TLogRowText, ColumnsArray, tr4wColorsArray *)
@@ -107,6 +107,7 @@ type
 
    TLogGrid = class(TDrawGrid)
    private
+      FOnPlayRecording: TNotifyEvent;
       FRecordCount: Int64;
       FOnFetchRows: TLogRowsFetchEvent;
       FSizing:      TLogGridSizing;
@@ -183,6 +184,8 @@ type
                             aTextLeft: integer);
       function  GetSelectedRecord: Int64;
       procedure SetSelectedRecord(const aValue: Int64);
+      procedure SetOnPlayRecording(const aValue: TNotifyEvent);
+      procedure PlayRecordingClick(Sender: TObject);
       function  GetShowHeader: boolean;
       procedure SetShowHeader(const aValue: boolean);
       procedure SetLayoutName(const aValue: string);
@@ -236,6 +239,9 @@ type
 
       (* The first moment the columns can be measured -- see SizeColumns. *)
       procedure InitializeWnd; override;
+
+      (* A right-click selects the QSO under it. No QSO there, no menu. *)
+      procedure DoContextPopup(MousePos: TPoint; var Handled: Boolean); override;
 
       (* Double-clicking a column divider fits the column to its contents --
         see the body. *)
@@ -293,8 +299,17 @@ type
         header or empty. This is the only place row->record is computed. *)
       property SelectedRecord: Int64 read GetSelectedRecord write SetSelectedRecord;
 
+      (* The record drawn at this point of the grid, or -1: the header, and the
+        empty space below the last row, are no record. *)
+      function RecordAtPoint(aX, aY: integer): Int64;
+
       (* How many log records exist. Setting it is what makes the log appear. *)
       property RecordCount: Int64 read FRecordCount write SetRecordCount;
+
+      (* PLAY RECORDING ON THE RIGHT-CLICK MENU (issue 575), for the QSO that is
+        SelectedRecord by then. Assigning it is what gives the grid the menu, so
+        a log window has one by naming its handler and in no other way. *)
+      property OnPlayRecording: TNotifyEvent read FOnPlayRecording write SetOnPlayRecording;
 
       (* THE HEADING ROW, ON OR OFF -- NO COLUMN HEADER (issue 352). It is the
         one fixed row, and every row->record sum here is taken against
@@ -1529,6 +1544,74 @@ end;
 function TLogGrid.IsListColumn(const aColumn: LogColumnsType): boolean;
 begin
    Result := (FListItems > 0) and (aColumn = logColQTH);
+end;
+
+procedure TLogGrid.SetOnPlayRecording(const aValue: TNotifyEvent);
+var
+   item: TMenuItem;
+begin
+   FOnPlayRecording := aValue;
+   if PopupMenu = nil then
+      begin
+      PopupMenu := TPopupMenu.Create(Self);
+      item := TMenuItem.Create(PopupMenu);
+      item.Caption := LclText(SMenuPlayRecording);
+      item.OnClick := PlayRecordingClick;
+      PopupMenu.Items.Add(item);
+      end;
+end;
+
+procedure TLogGrid.PlayRecordingClick(Sender: TObject);
+begin
+   if Assigned(FOnPlayRecording) then
+      begin
+      FOnPlayRecording(Self);
+      end;
+end;
+
+procedure TLogGrid.DoContextPopup(MousePos: TPoint; var Handled: Boolean);
+var
+   rec: Int64;
+begin
+   inherited DoContextPopup(MousePos, Handled);
+   if Handled or (PopupMenu = nil) then
+      begin
+      Exit;
+      end;
+   (* (-1, -1) is the keyboard's menu key: the QSO already selected. *)
+   if (MousePos.X = -1) and (MousePos.Y = -1) then
+      begin
+      rec := SelectedRecord;
+      end
+   else
+      begin
+      rec := RecordAtPoint(MousePos.X, MousePos.Y);
+      end;
+   if rec < 0 then
+      begin
+      Handled := True;
+      Exit;
+      end;
+   SelectedRecord := rec;
+end;
+
+function TLogGrid.RecordAtPoint(aX, aY: integer): Int64;
+var
+   col, row: Longint;
+begin
+   Result := -1;
+   if not HandleAllocated then
+      begin
+      Exit;
+      end;
+   MouseToCell(aX, aY, col, row);
+   if (row < FixedRows) or (row - FixedRows >= FRecordCount) or
+      (not PtInRect(CellRect(col, row), Point(aX, aY))) then
+      begin
+      (* Beside or below the cells the grid answers with the nearest one. *)
+      Exit;
+      end;
+   Result := row - FixedRows;
 end;
 
 function TLogGrid.ParkAtPoint(aX, aY: integer): string;

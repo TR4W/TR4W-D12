@@ -2158,6 +2158,10 @@ begin
    aTable.Place('wsjtx.n1mmListenerEnabled',              NAV_WSJTX, SPrefsGroupN1MMListener);
    aTable.Place('wsjtx.n1mmListenAddress',                NAV_WSJTX, SPrefsGroupN1MMListener);
 
+   (* Issue 575: where Play recording asks qsorder, under the UDP page's
+     destinations -- the broadcast is what qsorder records from. *)
+   aTable.Place('qsorder.port',                           NAV_UDPBROADCAST, SPrefsGroupQsorder);
+
    (* Appearance > Colors: the band map's colour roles (issue 59, NY4I
      2026-11-15), in a block under the main window's grid.
      ALERT COLOR first and with no group, so it sits above the band map's
@@ -4604,6 +4608,7 @@ begin
    total := total + BuildPlacedBlock(layAudio,    cardDVK,                 NAV_AUDIO,    host);
    total := total + BuildPlacedBlock(layTwoRadio, lblTwoRadioHint,         NAV_TWORADIO, host);
    total := total + BuildPlacedBlock(layWSJTX,    lblWSJTXTCIHint,         NAV_WSJTX,    host);
+   total := total + BuildPlacedBlock(layUDP,      lblUDPHint,              NAV_UDPBROADCAST, host);
    total := total + BuildPlacedBlock(layMMTTY,    lblMMTTYHint,            NAV_MMTTY,    host);
    if MacAppearanceOffered then
       begin

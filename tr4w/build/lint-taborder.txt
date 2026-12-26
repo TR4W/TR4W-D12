@@ -17,10 +17,6 @@ columns uPrefsForm.lfm:PrefsForm 175
 # "Contest" at x=380.
 columns uPrefsForm.lfm:layStation 380
 
-# Edit QSO: the two field columns (x=90 and x=338) are read row by row, as
-# the designer numbered them, then My Station below them; the flag checkboxes
-# and Save/Cancel stand in their own right-hand column at x=480.
-columns uEditQSOForm.lfm:frmEditQSO 480
 # Server Log: Close stands alone at the right edge, apart from the action
 # buttons, so it comes after them and after the log.
 columns uServerLogForm.lfm:frmServerLog 900

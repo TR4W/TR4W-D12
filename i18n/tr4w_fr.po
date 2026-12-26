@@ -16776,3 +16776,108 @@ msgstr ""
 msgid "Nothing answered on %s. Check that the keyer has power and that this is its port."
 msgstr ""
 
+#: uappstrings.seditqsoimproperworkedstate
+#, fuzzy
+msgid "Improper state or province: two letters, such as WI or ON, or empty for none!!"
+msgstr ""
+
+#: uappstrings.seditqsoworkedsection
+#, fuzzy
+msgid "ARRL Section"
+msgstr ""
+
+#: uappstrings.seditqsoworkedstate
+#, fuzzy
+msgid "State/Prov"
+msgstr ""
+
+#: uappstrings.smenuplayrecording
+#, fuzzy
+msgid "&Play recording"
+msgstr ""
+
+#: uappstrings.sprefsgroupqsorder
+#, fuzzy
+msgid "Playing QSO recordings (qsorder)"
+msgstr ""
+
+#: uappstrings.srecordingasking
+#, fuzzy
+msgid "Asking qsorder for the recording of %s..."
+msgstr ""
+
+#: uappstrings.srecordingbadanswer
+#, fuzzy
+msgid "The program on port %d cannot find recordings. A newer qsorder may be needed."
+msgstr ""
+
+#: uappstrings.srecordingmissing
+#, fuzzy
+msgid "The recording of %s is no longer on this computer."
+msgstr ""
+
+#: uappstrings.srecordingnoanswer
+#, fuzzy
+msgid "qsorder does not answer on port %d. Is it running?"
+msgstr ""
+
+#: uappstrings.srecordingnoplayer
+#, fuzzy
+msgid "No program could be started to play the recording of %s."
+msgstr ""
+
+#: uappstrings.srecordingnotsaved
+#, fuzzy
+msgid "qsorder did not save a recording of %s."
+msgstr ""
+
+#: uappstrings.srecordingnotsavedwhy
+#, fuzzy
+msgid "qsorder did not save a recording of %s: %s"
+msgstr ""
+
+#: uappstrings.srecordingontheair
+#, fuzzy
+msgid "The recording is not played while transmitting."
+msgstr ""
+
+#: uappstrings.srecordingplaying
+#, fuzzy
+msgid "Playing the recording of %s."
+msgstr ""
+
+#: uappstrings.srecordingsilent
+#, fuzzy
+msgid "Playing the recording of %s. qsorder heard no sound in it."
+msgstr ""
+
+#: uappstrings.srecordingstillasking
+#, fuzzy
+msgid "qsorder is still looking for the last recording."
+msgstr ""
+
+#: uappstrings.srecordingtimedout
+#, fuzzy
+msgid "qsorder took too long to find the recording of %s. Try again."
+msgstr ""
+
+#: uappstrings.srecordingunknown
+#, fuzzy
+msgid "qsorder has no recording of %s."
+msgstr ""
+
+#: uappstrings.srecordingunusable
+#, fuzzy
+msgid "The recording of %s is not an MP3 file, so it was not opened."
+msgstr ""
+
+#: uappstrings.srecordingwaiting
+#, fuzzy
+msgid "The recording of %s is not finished yet. Try again in a few seconds."
+msgstr ""
+
+#: usettingscaptions.rs_qsorder_port
+#, fuzzy
+msgid "qsorder port"
+msgstr ""
+

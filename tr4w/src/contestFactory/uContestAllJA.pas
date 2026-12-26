@@ -498,7 +498,7 @@ end;
    TContestBase.ContestSpecificValues (issue 486). None: this contest names no such value. *)
 function TContestAllJA.ContestSpecificValues: TContestSpecificValues;
 begin
-   Result := [];
+   Result := [csvPrefecture];
 end;
 
 (* THE NEW CONTEST DIALOG'S CATEGORY-MODE -- see

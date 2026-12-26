@@ -487,7 +487,7 @@ begin
            moment two settings were added, which is exactly what it is for --
            a derived name that invents a command TR4W never had would start
            claiming a multi-op peer message. *)
-         CheckEquals(348, names.Count,
+         CheckEquals(349, names.Count,
                      'one name per migrated setting, plus the eleven that'
                      + ' answer to more than one -- MY STATE/MY QTH, the'
                      + ' eight mode-less message spellings, and QUICK QSL'
@@ -606,7 +606,9 @@ begin
                      + ' stations switch (new, no CFGCA row), 2026-12-20; 348'
                      + ' with DISPLAY MAC APPEARANCE, light or dark windows on'
                      + ' macOS (new, no CFGCA row, never shared, issue 408),'
-                     + ' 2026-12-23');
+                     + ' 2026-12-23; 349 with QSORDER PORT, where Play'
+                     + ' recording asks qsorder (new, no CFGCA row, never'
+                     + ' shared, issue 575), 2026-12-26');
       finally
          names.Free;
       end;
@@ -2180,6 +2182,7 @@ const
       + '"QSO POINTS DOMESTIC PHONE",'
       + '"QSO POINTS DX CW",'
       + '"QSO POINTS DX PHONE",'
+      + '"QSORDER PORT",'
       + '"QSX ENABLE",'
       + '"QSY INACTIVE RADIO",'
       + '"QTC ENABLE",'

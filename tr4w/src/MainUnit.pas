@@ -896,6 +896,8 @@ function ctyLocateCallStripRover(const Call: CallString; var QTH: QTHRecord): Bo
 
 //procedure main(LogFileName: pchar; var CreatedReport: pchar; var ReLoadLog: boolean); stdcall external 'Plugins/tr4wSortLog.dll' name 'main';
 
+(* EITHER radio is transmitting: SO2R can have the one that is not active keyed. *)
+function AnyRadioTransmitting: boolean;
 procedure PTTOn;
 procedure PTTOff;
 (* PTT ON A NAMED RADIO, for the CPU keyer (issue 546): a message can be keyed
@@ -2839,10 +2841,10 @@ begin
   // the operator can confirm with another Enter.
   PrefillExchangeFromRoverCallSuffix;
 
-  // if tr4w_CallWindowActive then
-  if (length(CallWindowString) >= 3) then
   BroadcastLookupForAcceptedCall(CallWindowString);
 
+  // if tr4w_CallWindowActive then
+  if (length(CallWindowString) >= 3) then
      begin
      tCreateAndAddNewSpot(CallWindowString, tCallWindowStringIsDupe,
        ActiveRadioPtr);
@@ -4810,8 +4812,6 @@ begin
   AddRecordToLogAndSendToNetwork(TempRXData);
 end;
 
-procedure BroadcastLookupForCall(const aCall: CallString);
-var
 var
    (* THE CALL THE LAST LOOKUP WAS SENT FOR, '' once the call window has been
      emptied. Written by the routines below and by nothing else. *)
@@ -4831,6 +4831,8 @@ begin
    BroadcastLookupForCall(aCall);
 end;
 
+procedure BroadcastLookupForCall(const aCall: CallString);
+var
    lookup: ContestExchange;
 begin
    if not UDPBroadcaster.Enabled(usLookup) then
@@ -4851,9 +4853,9 @@ begin
    lookup.ceOperator := CurrentOperator;
    tGetQSOSystemTime(lookup.tSysTime);
    LookupInfoToUDP(lookup);
+   LookupSentForCall := aCall;
 end;
 
-   LookupSentForCall := aCall;
 procedure tr4w_log_qso_without_cw;
 var
   PeviousCWEnable: boolean;
@@ -5268,9 +5270,9 @@ begin
        transmitted nothing. *)
      CallAlreadySent := False;
      ExchangeHasBeenSent := False;
+     ForgetBroadcastLookup;
      ShowElement(mweNewMultStatus, False);
      if OpMode = CQOpMode then
-     ForgetBroadcastLookup;
         begin
         if OpMode2 = SearchAndPounceOpMode then
            begin
@@ -6284,6 +6286,12 @@ begin
   tr4w_WindowsArray[aID].WndVisible := True;
 end;
 
+function AnyRadioTransmitting: boolean;
+begin
+   Result := (Radio1.tPTTStatus = PTT_ON) or
+             (Radio2.tPTTStatus = PTT_ON);
+end;
+
 (* MAY FILE > OPEN LOG GO AHEAD NOW? False, with the reason on the notice line,
   while anything is on the air: exiting unkeys the radios and stops the keyer,
   so the switch would cut an over short.
@@ -6292,12 +6300,8 @@ end;
   and a TX that WSJT-X or a TCI client started reaches tPTTStatus through the
   poll the same way. *)
 function OpenLogMayProceed: boolean;
-var
-   transmitting: boolean;
 begin
-   transmitting := (Radio1.tPTTStatus = PTT_ON) or
-                   (Radio2.tPTTStatus = PTT_ON);
-   case OpenLogRefusal(transmitting, CWStillBeingSent) of
+   case OpenLogRefusal(AnyRadioTransmitting, CWStillBeingSent) of
       olrTransmitting:
          begin
          logger.Info('[OpenLog] refused: a radio is transmitting');

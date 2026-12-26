@@ -1753,7 +1753,7 @@ msgstr "true인 경우 TR4W는 네트워크에 대한 점수의 XML 방송을 �
 #. Config command: UDP BROADCAST LOOKUP INFO   (default: FALSE)
 #, fuzzy
 msgctxt "TC_HELP_UDP_BROADCAST_LOOKUP_INFO"
-msgid "If true, TR4W sends an XML broadcast of relevent contacting information to any programs listening. This is sent BEFORE th econtact is logged. Specifically it is sent if a call is typed in the call window and the spacebar is pressed."
+msgid "If true, TR4W sends the call you are about to work to any programs listening, before the contact is logged. It is sent once for each call: when you press Enter on it, press F1 on it in S&P, press the spacebar on it, or click a spot."
 msgstr "true인 경우 TR4W는 모든 프로그램 청취에 대한 연락처 정보를 복제하는 XML 방송을 보냅니다. 이것은 BEFORE th 전자 접촉이 기록됩니다. 호출이 호출 창에 입력된 경우 특정하게 전송되며 스페이스바가 눌러집니다."
 
 #. Config command: UDP BROADCAST PORT APP INFO   (default: 12060)
@@ -3140,4 +3140,9 @@ msgstr ""
 #, fuzzy
 msgctxt "TC_HELP_KEYER_EDITOR_RADIO_2_KEY_PORT"
 msgid "The WinKeyer key port that is wired to radio 2. Port 2 unless you change it."
+msgstr ""
+
+#. Config command: QSORDER PORT   (default: 8873)
+msgctxt "TC_HELP_QSORDER_PORT"
+msgid "The port where qsorder, the QSO recorder on this computer, answers. Play recording asks it there for the recording of a QSO. Default 8873, qsorder's own default."
 msgstr ""

@@ -71,6 +71,7 @@ type
       procedure Test_TheBaseExchangeBlockIsTheSRXString;
       procedure Test_POTAImportsAParkOrAState;
       procedure Test_OnlyPOTAOffersTheParkTools;
+      procedure Test_OnlyPOTAEditsTheWorkedState;
       procedure Test_LooksLikeAState;
       procedure Test_LooksLikeGridSquare;
       (* Pointer audit 5.6 (2026-11-05): the startup load's parsed list is
@@ -961,6 +962,23 @@ begin
       end;
 end;
 
+(* ONLY POTA lets the state be typed in Edit QSO: the box writes the domestic
+   multiplier key, so a contest that counts states must not say yes. *)
+procedure TContestPOTATests.Test_OnlyPOTAEditsTheWorkedState;
+var
+   identities: TContestIdentityList;
+   k: integer;
+begin
+   BeginTest('Test_OnlyPOTAEditsTheWorkedState');
+   identities := IdentitiesToWalk;
+   for k := 0 to High(identities) do
+      begin
+      CheckEquals(Ord(IsLegacyContest(identities[k], POTA)),
+                  Ord(identities[k].EditsWorkedState),
+                  ContestWho(identities[k]) + ': the State/Prov box');
+      end;
+end;
+
 (* Tree's list, moved: the states, DC and the provinces, upper case only. *)
 procedure TContestPOTATests.Test_LooksLikeAState;
 begin
@@ -1043,6 +1061,7 @@ begin
    Test_TheBaseExchangeBlockIsTheSRXString;
    Test_POTAImportsAParkOrAState;
    Test_OnlyPOTAOffersTheParkTools;
+   Test_OnlyPOTAEditsTheWorkedState;
    Test_LooksLikeAState;
    Test_LooksLikeGridSquare;
    Test_ApplyLoadedParksTakesTheParsedList;

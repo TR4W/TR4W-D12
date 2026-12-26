@@ -1913,6 +1913,8 @@ resourcestring
    SPrefsGroupSpotTuning = 'Tuning to a spot';
    (* The WSJT-X / JTDX page's block for the N1MM log listener (issue 45). *)
    SPrefsGroupN1MMListener = 'N1MM log listener (JTDX, JTAlert)';
+   (* The UDP page's block for qsorder, the QSO recorder (issue 575). *)
+   SPrefsGroupQsorder = 'Playing QSO recordings (qsorder)';
    (* The MMTTY page's block for the digital message settings (issue 460):
      which program sends them, the number options, and fldigi's address. *)
    SPrefsGroupDigitalMessages = 'Digital messages (MMTTY or fldigi)';
@@ -2193,6 +2195,27 @@ resourcestring
      (NY4I: nobody hears a beep in headphones). *)
    SCallNotAKnownEntity = '%s is not logged: its base call is not in the country file';
 
+   (* PLAY RECORDING (issue 575): the main log's right-click menu, and what the
+     status line says. qsorder is a program's name, always in small letters.
+     %s is a callsign; the second %s of SRecordingNotSavedWhy is qsorder's own
+     English sentence. *)
+   SMenuPlayRecording     = '&Play recording';
+   SRecordingAsking       = 'Asking qsorder for the recording of %s...';
+   SRecordingStillAsking  = 'qsorder is still looking for the last recording.';
+   SRecordingPlaying      = 'Playing the recording of %s.';
+   SRecordingSilent       = 'Playing the recording of %s. qsorder heard no sound in it.';
+   SRecordingOnTheAir     = 'The recording is not played while transmitting.';
+   SRecordingWaiting      = 'The recording of %s is not finished yet. Try again in a few seconds.';
+   SRecordingMissing      = 'The recording of %s is no longer on this computer.';
+   SRecordingNotSaved     = 'qsorder did not save a recording of %s.';
+   SRecordingNotSavedWhy  = 'qsorder did not save a recording of %s: %s';
+   SRecordingUnknown      = 'qsorder has no recording of %s.';
+   SRecordingUnusable     = 'The recording of %s is not an MP3 file, so it was not opened.';
+   SRecordingNoPlayer     = 'No program could be started to play the recording of %s.';
+   SRecordingNoAnswer     = 'qsorder does not answer on port %d. Is it running?';
+   SRecordingTimedOut     = 'qsorder took too long to find the recording of %s. Try again.';
+   SRecordingBadAnswer    = 'The program on port %d cannot find recordings. A newer qsorder may be needed.';
+
    (* WHY A DOUBLE CLICK ON THE LOG OPENED NO EDIT QSO WINDOW -- on the status
      line, because it said nothing at all (2026-11-18). *)
    SEditQSONoQSOSelected = 'No QSO selected.';
@@ -2234,6 +2257,12 @@ resourcestring
      list longer than a record holds, typed there or in the exchange. *)
    SEditQSOParksWorked          = 'Parks worked';
    SReceivedParksTooMany        = 'Too many parks for one contact.';
+   (* THE WORKED STATION'S STATE OR PROVINCE, under QTH in Edit QSO, and the
+     refusal of anything that is not one. *)
+   SEditQSOWorkedState          = 'State/Prov';
+   (* The worked station's ARRL section, under State/Prov in Edit QSO. *)
+   SEditQSOWorkedSection        = 'ARRL Section';
+   SEditQSOImproperWorkedState  = 'Improper state or province: two letters, such as WI or ON, or empty for none!!';
    (* "Repeat Last Location (2nd Op)", Ctrl-T -- issue 505. *)
    SRepeatParksNone             = 'The last contact logged gave no park and no state: nothing to repeat.';
    (* The same key when that contact was deleted since -- issue 510. *)

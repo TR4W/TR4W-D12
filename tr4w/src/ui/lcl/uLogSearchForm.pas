@@ -183,6 +183,8 @@ type
       procedure GridFetchRows(Sender: TObject; const aFirstIndex: Int64;
                               var aRows: array of TLogGridRow);
       procedure GridDblClick(Sender: TObject);
+      procedure GridPlayRecording(Sender: TObject);
+      procedure SayRecording(const aText: UnicodeString);
       procedure ApplyMinimumWidth;
 
       (* THE MAIN WINDOW'S SCALE (plan stage e4): applied at creation, and
@@ -279,6 +281,7 @@ implementation
 
 uses
    uEditQSO,
+   uPlayRecording,    (* PlayRecordingOfRecord *)
    uAppStrings,       (* SLogSearchCallHint, SLogSearchLogUnreadable *)
    uCallSignRoutines, (* ValidCallCharacter *)
    uContestRegistry,  (* StoredQSOIsXQSO -- a row greys an X-QSO, Q98 S1 *)
@@ -387,6 +390,7 @@ begin
    FGrid.Sizing := lgsFitAndFill;
    FGrid.OnFetchRows := @GridFetchRows;
    FGrid.OnDblClick  := @GridDblClick;
+   FGrid.OnPlayRecording := @GridPlayRecording;
    ApplyMainScale;
    (* Its column widths, kept per user under the window's name in the
      'columns' section (issue 234). *)
@@ -1111,6 +1115,24 @@ begin
       aRows[i].XQSO    := StoredQSOIsXQSO(FMatches[m].Qso);
       aRows[i].Valid   := True;
       end;
+end;
+
+procedure TfrmLogSearch.GridPlayRecording(Sender: TObject);
+var
+   sel: Int64;
+begin
+   sel := FGrid.SelectedRecord;
+   if (sel < 0) or (sel >= Length(FMatches)) then
+      begin
+      Exit;
+      end;
+   (* The log record, not the result row. *)
+   PlayRecordingOfRecord(FMatches[sel].Index, @SayRecording);
+end;
+
+procedure TfrmLogSearch.SayRecording(const aText: UnicodeString);
+begin
+   lblStatus.Caption := UTF8Encode(aText);
 end;
 
 procedure TfrmLogSearch.GridDblClick(Sender: TObject);

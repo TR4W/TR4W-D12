@@ -120,6 +120,7 @@ resourcestring
    RS_NETWORK_HTTPTRANSPORT                   = 'How downloads and uploads connect (generic, auto or platform)';
    RS_WSJTX_N1MMLISTENERENABLED               = 'Accept QSOs from JTDX and JTAlert (N1MM log listener)';
    RS_WSJTX_N1MMLISTENADDRESS                 = 'Address the N1MM log listener binds to';
+   RS_QSORDER_PORT                            = 'qsorder port';
    RS_DIGITAL_ENGINE                          = 'Program that sends digital messages (MMTTY or FLDIGI)';
    RS_DIGITAL_CUTNUMBERS                      = 'Send cut numbers in digital modes';
    RS_DIGITAL_LEADINGZEROCHARACTER            = 'Leading zero character in digital modes';

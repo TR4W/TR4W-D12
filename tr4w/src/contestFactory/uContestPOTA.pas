@@ -116,6 +116,7 @@ type
       function GetIsUSQSOParty: boolean; override;
       function GetWritesADIFContestId: boolean; override;
       function GetOffersParkTools: boolean; override;
+      function GetEditsWorkedState: boolean; override;
       (* NO QSO POINTS -- see TContestBase.HasQSOPoints (NY4I, 2026-12-22). *)
       function GetHasQSOPoints: boolean; override;
       (* THE CONTEST'S OWN RULE. Protected, as on TContestBase: ScoreQSO is
@@ -440,6 +441,13 @@ end;
 (* MainUnit hid Download POTA Parks and Repeat POTA Parks (2nd Op) when
    `Contest <> POTA`. *)
 function TContestPOTA.GetOffersParkTools: boolean;
+begin
+   Result := True;
+end;
+
+(* A contact from WSJT-X has no typed exchange, so without this it could never
+   be given its state (NY4I, 2026-12-26). It is no multiplier here. *)
+function TContestPOTA.GetEditsWorkedState: boolean;
 begin
    Result := True;
 end;

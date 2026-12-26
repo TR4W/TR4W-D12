@@ -178,12 +178,28 @@ type
     lblReceivedParks: TLabel;
     edtReceivedParks: TEdit;
 
+    // THE WORKED STATION'S STATE OR PROVINCE, under QTH (NY4I, 2026-12-26: it
+    // is general, not contest specific). Typed only where the contest says so
+    // (TContestBase.EditsWorkedState), gray elsewhere. The Domestic box shows
+    // the multiplier TR4W made of it and is never typed in.
+    lblWorkedState: TLabel;
+    edtWorkedState: TEdit;
+
+    // ITS ARRL SECTION, under the state (NY4I, 2026-12-26: "common enough
+    // across contests to get its own field"). Shown, not typed in, until the
+    // section has a log column of its own (issue 382); the QTH box is where it
+    // is corrected.
+    lblWorkedSection: TLabel;
+    edtWorkedSection: TEdit;
+
     // WHERE EACH EXTERNAL LOGGER STANDS WITH THIS QSO -- a button, shown only
     // when the QSO has a delivery row (EditQSOShowDeliveries), that opens the
     // read-only uDeliveryStatusForm. A button raises no OnChange, so it can
     // never enable Save, which is this dialog's dirty flag.
     btnDeliveries: TButton;
 
+    btnPlayRecording: TButton;
+    lblRecording: TLabel;   (* what came of it; shown only when there is something *)
     btnSave, btnCancel: TButton;
 
     // OPERATOR'S RIGHT-CLICK (plan 2.5, ruling Q9): "Change in all records..."
@@ -204,6 +220,8 @@ type
     procedure btnSaveClick(Sender: TObject);
     procedure btnCancelClick(Sender: TObject);
     procedure btnDeliveriesClick(Sender: TObject);
+    procedure btnPlayRecordingClick(Sender: TObject);
+    procedure SayRecording(const aText: UnicodeString);
   public
     (* LAY THE FIELDS OUT FROM WHAT THE TEXT AND THE CONTROLS MEASURE -- see
        "THE LAYOUT IS MEASURED" in the implementation. Idempotent: every
@@ -246,7 +264,10 @@ type
     procedure ShowContestSpecificValues(const aValues: TContestSpecificValues);
     (* The same, for what aContest states (ContestShowsSpecificValue; nil
        shows none). The load passes the QSO's OWN contest. *)
-    procedure ShowContestSpecificFor(aContest: TContestBase);
+    procedure ShowContestSpecificFor(aContest: TContestBase); overload;
+    (* And aHeld, what the QSO holds (SpecificValuesHeld; issue 571): a
+       value in the log is never hidden. *)
+    procedure ShowContestSpecificFor(aContest: TContestBase; const aHeld: TContestSpecificValues); overload;
     (* IS aValue's BOX SHOWN? -- the box's own Visible flag, which
        ShowContestSpecificValues sets. The save asks it: a hidden box is
        never read back. *)
@@ -410,10 +431,19 @@ function  EditQSOReadClubMember(const aShown: boolean): boolean;
 procedure EditQSOShowReceivedParks(const aParks: string);
 function  EditQSOReceivedParksText: string;
 
+// THE WORKED STATION'S STATE OR PROVINCE, under QTH. Show: on every load, both
+// ways, because the form is reused; aMayBeTyped False grays it. Read: aShown
+// (the record's value) when the form is not up or the box is gray, else the
+// box as typed; '' is no state. Both by name.
+procedure EditQSOShowWorkedState(const aState: string; const aMayBeTyped: boolean);
+function  EditQSOReadWorkedState(const aShown: string): string;
+// THE WORKED STATION'S ARRL SECTION, '' for none. Every load.
+procedure EditQSOShowWorkedSection(const aSection: string);
+
 // THE CONTEST SPECIFIC BOXES FOR THE QSO'S OWN CONTEST (issue 486) --
 // TfrmEditQSO.ShowContestSpecificFor on the open form; a no-op when the form
 // is not up. The load passes nil for a QSO whose contest has no class.
-procedure EditQSOShowContestSpecific(aContest: TContestBase);
+procedure EditQSOShowContestSpecific(aContest: TContestBase; const aHeld: TContestSpecificValues);
 // IS aValue's BOX SHOWN? False when the form is not up. The save reads a
 // contest-specific box only when it is: a hidden box keeps the loaded value.
 function  EditQSOShowsSpecificValue(const aValue: TContestSpecificValue): boolean;
@@ -482,6 +512,7 @@ uses
   uContestValuesForm, // ShowContestValues -- Operator's "Change in all records..."
   uDeliveryStatusForm, // ShowDeliveryStatus -- the delivery window
   uEditQSO,           // the load and save halves, which stayed put
+  uPlayRecording,     // PlayRecordingOfRecord
   uLCLFormHelpers,    // ShowModalOverWin32Parent; TextWidthInFont, WidestText
   MainUnit,           // logger
   uSettingsModel,     // Settings.Log.ConfirmEditChanges
@@ -559,22 +590,28 @@ end;
 // nothing to show for it. So a programmatic set lifts the limit for the
 // assignment and puts it straight back, which reproduces the Win32 split
 // exactly -- unrestricted load, restricted typing.
+procedure LoadEditText(aEdit: TCustomEdit; const aText: string);
+var
+  saved: integer;
+begin
+   saved := aEdit.MaxLength;
+   try
+      aEdit.MaxLength := 0;
+      aEdit.Text := aText;
+   finally
+      aEdit.MaxLength := saved;
+   end;
+end;
+
 procedure EditQSOSetText(const aId: integer; const aText: string);
 var
   c: TControl;
-  saved: integer;
 begin
    c := FieldControl(aId);
 
    if c is TCustomEdit then
       begin
-      saved := TCustomEdit(c).MaxLength;
-      try
-         TCustomEdit(c).MaxLength := 0;
-         TCustomEdit(c).Text := aText;
-      finally
-         TCustomEdit(c).MaxLength := saved;
-      end;
+      LoadEditText(TCustomEdit(c), aText);
       end
    else if c is TLabel then
       begin
@@ -1100,6 +1137,35 @@ begin
       end;
 end;
 
+procedure EditQSOShowWorkedState(const aState: string; const aMayBeTyped: boolean);
+begin
+   if frmEditQSO <> nil then
+      begin
+      (* Through the loader every other box uses: MaxLength is for typing, and
+         a section ('EMA'), which the exchange can also put here, is three
+         letters and must be shown whole. *)
+      LoadEditText(frmEditQSO.edtWorkedState, aState);
+      frmEditQSO.edtWorkedState.Enabled := aMayBeTyped;
+      end;
+end;
+
+procedure EditQSOShowWorkedSection(const aSection: string);
+begin
+   if frmEditQSO <> nil then
+      begin
+      LoadEditText(frmEditQSO.edtWorkedSection, aSection);
+      end;
+end;
+
+function EditQSOReadWorkedState(const aShown: string): string;
+begin
+   Result := aShown;
+   if (frmEditQSO <> nil) and frmEditQSO.edtWorkedState.Enabled then
+      begin
+      Result := Trim(frmEditQSO.edtWorkedState.Text);
+      end;
+end;
+
 procedure TfrmEditQSO.ShowContestSpecificValues(const aValues: TContestSpecificValues);
 begin
    lblTenTen.Visible := csvMemberNumber in aValues;
@@ -1109,23 +1175,50 @@ begin
    edtITURegion.Visible := csvITURegion in aValues;
    lblReceivedParks.Visible := csvParks in aValues;
    edtReceivedParks.Visible := csvParks in aValues;
+   lblPrefecture.Visible := csvPrefecture in aValues;
+   edtPrefecture.Visible := csvPrefecture in aValues;
+   lblAge.Visible := csvAge in aValues;
+   edtAge.Visible := csvAge in aValues;
+   lblChapter.Visible := csvChapter in aValues;
+   edtChapter.Visible := csvChapter in aValues;
+   lblCheck.Visible := csvCheck in aValues;
+   edtCheck.Visible := csvCheck in aValues;
+   lblClass.Visible := csvClass in aValues;
+   edtClass.Visible := csvClass in aValues;
+   lblPower.Visible := csvPower in aValues;
+   edtPower.Visible := csvPower in aValues;
+   lblPrecedence.Visible := csvPrecedence in aValues;
+   edtPrecedence.Visible := csvPrecedence in aValues;
+   (* No QSO field is behind this box yet: nothing fills or saves it. It is
+      shown when the postal code has a field of its own (issue 382). *)
+   lblPostalCode.Visible := False;
+   edtPostalCode.Visible := False;
    grpContestSpecific.Visible := aValues <> [];
 end;
 
-procedure TfrmEditQSO.ShowContestSpecificFor(aContest: TContestBase);
+(* The boxes aContest states, by ContestShowsSpecificValue. *)
+function StatedSpecificValues(aContest: TContestBase): TContestSpecificValues;
 var
-   values: TContestSpecificValues;
    v: TContestSpecificValue;
 begin
-   values := [];
+   Result := [];
    for v := Low(TContestSpecificValue) to High(TContestSpecificValue) do
       begin
       if ContestShowsSpecificValue(aContest, v) then
          begin
-         Include(values, v);
+         Include(Result, v);
          end;
       end;
-   ShowContestSpecificValues(values);
+end;
+
+procedure TfrmEditQSO.ShowContestSpecificFor(aContest: TContestBase);
+begin
+   ShowContestSpecificValues(StatedSpecificValues(aContest));
+end;
+
+procedure TfrmEditQSO.ShowContestSpecificFor(aContest: TContestBase; const aHeld: TContestSpecificValues);
+begin
+   ShowContestSpecificValues(StatedSpecificValues(aContest) + aHeld);
 end;
 
 function TfrmEditQSO.SpecificValueShown(const aValue: TContestSpecificValue): boolean;
@@ -1150,14 +1243,42 @@ begin
          begin
          Result := edtReceivedParks.Visible;
          end;
+      csvPrefecture:
+         begin
+         Result := edtPrefecture.Visible;
+         end;
+      csvAge:
+         begin
+         Result := edtAge.Visible;
+         end;
+      csvChapter:
+         begin
+         Result := edtChapter.Visible;
+         end;
+      csvCheck:
+         begin
+         Result := edtCheck.Visible;
+         end;
+      csvClass:
+         begin
+         Result := edtClass.Visible;
+         end;
+      csvPower:
+         begin
+         Result := edtPower.Visible;
+         end;
+      csvPrecedence:
+         begin
+         Result := edtPrecedence.Visible;
+         end;
    end;
 end;
 
-procedure EditQSOShowContestSpecific(aContest: TContestBase);
+procedure EditQSOShowContestSpecific(aContest: TContestBase; const aHeld: TContestSpecificValues);
 begin
    if frmEditQSO <> nil then
       begin
-      frmEditQSO.ShowContestSpecificFor(aContest);
+      frmEditQSO.ShowContestSpecificFor(aContest, aHeld);
       end;
 end;
 
@@ -1188,6 +1309,28 @@ end;
 procedure TfrmEditQSO.btnDeliveriesClick(Sender: TObject);
 begin
    ShowDeliveryStatus(FDeliveries, Self);
+end;
+
+// ------------------------------------------- the QSO's recording (issue 575)
+(* THE QSO AS LOGGED, not the boxes: an unsaved change of the call is not what
+  was recorded. *)
+procedure TfrmEditQSO.btnPlayRecordingClick(Sender: TObject);
+begin
+   PlayRecordingOfRecord(IndexOfItemInLogForEdit, SayRecording);
+end;
+
+procedure TfrmEditQSO.SayRecording(const aText: UnicodeString);
+begin
+   lblRecording.Caption := LclText(aText);
+   lblRecording.SetBounds(Scale96ToForm(8),
+                          btnCancel.Top + btnCancel.Height + Scale96ToForm(6),
+                          ClientWidth - Scale96ToForm(16), Scale96ToForm(34));
+   if not lblRecording.Visible then
+      begin
+      lblRecording.Visible := True;
+      FitHeightToContent;
+      FitFormToWorkArea(Self);
+      end;
 end;
 
 // ------------------------------------------------------- the measured layout
@@ -1401,9 +1544,13 @@ end;
 
 procedure TfrmEditQSO.FitHeightToContent;
 begin
-   // The designed margin below the group (498 - 490). The our-station group
-   // is still the last control: Contest Specific sits above it.
-   ClientHeight := grpMyStation.Top + grpMyStation.Height + Scale96ToForm(8);
+   // The buttons are the last row, under both groups; a line about the
+   // recording goes below them.
+   ClientHeight := btnCancel.Top + btnCancel.Height + Scale96ToForm(8);
+   if lblRecording.Visible then
+      begin
+      ClientHeight := lblRecording.Top + lblRecording.Height + Scale96ToForm(4);
+      end;
 end;
 
 procedure TfrmEditQSO.FitLayout;
@@ -1419,8 +1566,63 @@ var
   specificNeed, specificFrameW, specificFrameH: integer;
   specificShown: boolean;
   specificRow: array[0..7] of TControl;
-  n, i, myStationTop: integer;
+  n, myStationTop: integer;
   widths: string;
+
+   procedure FlushSpecificRow;
+   var
+      k: integer;
+   begin
+      if n > 0 then
+         begin
+         specific.AddRow(specificRow);
+         end;
+      n := 0;
+      for k := 0 to High(specificRow) do
+         begin
+         specificRow[k] := nil;
+         end;
+   end;
+
+   (* One label and its box, or a check box alone (aLabel nil), in the next of
+      the row's four places; a hidden one takes none. *)
+   procedure AddSpecific(aLabel, aBox: TControl);
+   begin
+      aBox.Constraints.MinWidth := 0;
+      if not aBox.Visible then
+         begin
+         Exit;
+         end;
+      if n > High(specificRow) then
+         begin
+         FlushSpecificRow;
+         end;
+      if aLabel = nil then
+         begin
+         specificRow[n] := aBox;
+         end
+      else
+         begin
+         specificRow[n] := aLabel;
+         specificRow[n + 1] := aBox;
+         end;
+      n := n + 2;
+   end;
+
+   function ButtonWidth(const aButton: TButton): integer;
+   var
+      w, h: integer;
+   begin
+      ControlPreferredSize(aButton, w, h);
+      Result := Max(w, aButton.Constraints.MinWidth);
+   end;
+
+   procedure PlaceButton(const aButton: TButton; const aLeft: integer);
+   begin
+      aButton.SetBounds(aLeft, grpMyStation.Top + grpMyStation.Height + Px(8),
+                        ButtonWidth(aButton), aButton.Height);
+   end;
+
 begin
    oldW := Width;
    oldH := Height;
@@ -1440,20 +1642,12 @@ begin
       fields.AddRow([lblDate,       dtpDateTime,       lblZone,        edtZone,          chkZoneMult]);
       fields.AddRow([nil,           nil,               lblName,        edtName,          chkNameSent]);
       fields.AddRow([lblComputerID, edtComputerID,     lblQTH,         edtQTHString,     chkInhibitMults]);
-      fields.AddRow([lblQSOPoints,  edtQSOPoints,      lblPostalCode,  edtPostalCode,    chkDupe]);
-      fields.AddRow([lblAge,        edtAge,            lblPower,       edtPower,         chkDeleted]);
-      fields.AddRow([lblChapter,    edtChapter,        lblPrecedence,  edtPrecedence,    chkSAP]);
-      fields.AddRow([lblCheck,      edtCheck,          lblPrefecture,  edtPrefecture,    chkXQSO]);
-      (* The member number and the club member's mark left this row for the
-         Contest Specific group (issue 486, reading (a)). *)
-      fields.AddRow([lblClass,      edtClass,          nil,            nil,              nil]);
-      fields.AddRow([lblNumberSent, edtNumberSent,     lblRSTSent,     edtRSTSent,       nil]);
-      (* The deliveries button sits in the indicator column above Save. It is
-         measured whether or not it is shown, so a QSO with deliveries and one
-         without lay out the same. *)
-      fields.AddRow([lblNumberRcvd, edtNumberReceived, lblRSTReceived, edtRSTReceived,   btnDeliveries]);
-      fields.AddRow([lblOperator,   edtOperator,       nil,            nil,              btnSave]);
-      fields.AddRow([nil,           nil,               nil,            nil,              btnCancel]);
+      fields.AddRow([lblQSOPoints,  edtQSOPoints,      lblWorkedState, edtWorkedState,   chkDupe]);
+      (* What only a few contests receive is in the Contest Specific group
+         (issues 486 and 571). *)
+      fields.AddRow([lblOperator,   edtOperator,       lblWorkedSection, edtWorkedSection, chkDeleted]);
+      fields.AddRow([lblNumberSent, edtNumberSent,     lblRSTSent,     edtRSTSent,       chkSAP]);
+      fields.AddRow([lblNumberRcvd, edtNumberReceived, lblRSTReceived, edtRSTReceived,   chkXQSO]);
 
       (* The floors and gaps are the designed ones (.lfm): labels at 8 and 240,
          fields at 90 and 338, 135 wide, indicators at 480. *)
@@ -1488,9 +1682,8 @@ begin
 
       (* CONTEST SPECIFIC: the our-station group's columns, floors and gaps.
          ONLY THE BOXES THE QSO'S CONTEST STATES are laid out (issue 486):
-         they are packed from the left, member number, region, then the
-         club member's mark, so a contest that states one box does not show
-         it after empty cells. A hidden box is not measured. TFieldGrid
+         they are packed from the left, four to a row, in Tab order, so a
+         contest that states one box does not show it after empty cells. A hidden box is not measured. TFieldGrid
          itself measures every cell it holds, on purpose (btnDeliveries is
          measured hidden), so the skip is made here, by not adding a hidden
          box. A box can change cell between loads (the form is reused), so
@@ -1501,37 +1694,21 @@ begin
       specificFrameH := 0;
       if specificShown then
          begin
-         for i := 0 to High(specificRow) do
-            begin
-            specificRow[i] := nil;
-            end;
          n := 0;
-         if edtTenTen.Visible then
-            begin
-            specificRow[n] := lblTenTen;
-            specificRow[n + 1] := edtTenTen;
-            n := n + 2;
-            end;
-         if edtITURegion.Visible then
-            begin
-            specificRow[n] := lblITURegion;
-            specificRow[n + 1] := edtITURegion;
-            n := n + 2;
-            end;
-         if chkRcvdIsClubMember.Visible then
-            begin
-            specificRow[n] := chkRcvdIsClubMember;
-            n := n + 1;
-            end;
-         edtTenTen.Constraints.MinWidth := 0;
-         edtITURegion.Constraints.MinWidth := 0;
-         chkRcvdIsClubMember.Constraints.MinWidth := 0;
+         FlushSpecificRow;
+         AddSpecific(lblTenTen,     edtTenTen);
+         AddSpecific(lblITURegion,  edtITURegion);
+         AddSpecific(nil,           chkRcvdIsClubMember);
+         AddSpecific(lblPrecedence, edtPrecedence);
+         AddSpecific(lblCheck,      edtCheck);
+         AddSpecific(lblClass,      edtClass);
+         AddSpecific(lblChapter,    edtChapter);
+         AddSpecific(lblAge,        edtAge);
+         AddSpecific(lblPower,      edtPower);
+         AddSpecific(lblPrefecture, edtPrefecture);
+         AddSpecific(lblPostalCode, edtPostalCode);
+         FlushSpecificRow;
          edtReceivedParks.Constraints.MinWidth := 0;
-
-         if n > 0 then
-            begin
-            specific.AddRow(specificRow);
-            end;
          (* The parks have a row of their own: the box is widened below to the
             group's right edge, because a list is long. *)
          if edtReceivedParks.Visible then
@@ -1560,6 +1737,10 @@ begin
 
       ClientWidth := Max(fields.Right + Px(11),
                          Px(8) + Max(groupNeed, specificNeed) + Px(8));
+      (* The four buttons side by side, for a language with long words. *)
+      ClientWidth := Max(ClientWidth,
+                         ButtonWidth(btnDeliveries) + ButtonWidth(btnPlayRecording) +
+                         ButtonWidth(btnSave) + ButtonWidth(btnCancel) + Px(44));
 
       (* No stated box: no group, and the our-station group hangs from the
          fields, as it did before the group existed. *)
@@ -1577,6 +1758,20 @@ begin
          end;
       grpMyStation.SetBounds(Px(8), myStationTop,
                              ClientWidth - Px(16), mine.Bottom + Px(9) + frameH);
+
+      (* THE BUTTONS, UNDER BOTH GROUPS: Deliveries and Play recording at the
+         left, Save and Cancel at the right. *)
+      PlaceButton(btnDeliveries, Px(8));
+      if btnDeliveries.Visible then
+         begin
+         PlaceButton(btnPlayRecording, btnDeliveries.Left + ButtonWidth(btnDeliveries) + Px(6));
+         end
+      else
+         begin
+         PlaceButton(btnPlayRecording, Px(8));
+         end;
+      PlaceButton(btnCancel, ClientWidth - Px(8) - ButtonWidth(btnCancel));
+      PlaceButton(btnSave, btnCancel.Left - Px(6) - ButtonWidth(btnSave));
       FitHeightToContent;
 
       widths := UnicodeFormat('%d/%d/%d/%d/%d', [fields.ColWidth[0], fields.ColWidth[1],
@@ -1643,6 +1838,8 @@ begin
    lblTenTen.Caption := SEditQSOMemberNumber;
    chkRcvdIsClubMember.Caption := SEditQSORcvdIsClubMember;
    lblReceivedParks.Caption := SEditQSOParksWorked;
+   lblWorkedState.Caption := SEditQSOWorkedState;
+   lblWorkedSection.Caption := SEditQSOWorkedSection;
 end;
 
 procedure TfrmEditQSO.HandleShow(Sender: TObject);
@@ -1651,6 +1848,8 @@ begin
    (* The .lfm text is a placeholder: the catalogue is the one route. Before
       FitLayout, which measures it. *)
    btnDeliveries.Caption := SEditQSODeliveriesButton;
+   btnPlayRecording.Caption := LclText(SMenuPlayRecording);
+   lblRecording.Visible := False;   (* the last QSO's *)
    miChangeOperatorAll.Caption := SEditQSOChangeOperatorAll;
    grpContestSpecific.Caption := SEditQSOContestSpecific;
    lblITURegion.Caption := SEditQSOITURegion;

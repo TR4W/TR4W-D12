@@ -61,6 +61,7 @@ type
         the contacts already logged -- uCommonValuesForm. *)
       pnlButtons: TPanel;
       btnCommonValues: TButton;
+      lblStatus: TLabel;   (* what came of Play recording *)
       procedure btnCommonValuesClick(Sender: TObject);
       procedure FormCreate(Sender: TObject);
       procedure FormShow(Sender: TObject);
@@ -76,6 +77,8 @@ type
       procedure GridFetchRows(Sender: TObject; const aFirstIndex: Int64;
                               var aRows: array of TLogGridRow);
       procedure GridDblClick(Sender: TObject);
+      procedure GridPlayRecording(Sender: TObject);
+      procedure SayRecording(const aText: UnicodeString);
       procedure ReloadFromLog;
    end;
 
@@ -99,6 +102,7 @@ implementation
 
 uses
    uEditQSO,
+   uPlayRecording,    (* PlayRecordingOfRecord *)
    uContestRegistry,  (* StoredQSOIsXQSO -- a row greys an X-QSO, Q98 S1 *)
    uLCLFormHelpers,   (* SaveFormBounds / TryRestoreFormBounds *)
    uAppStrings,       (* SLogEditCommonValuesButton *)
@@ -183,6 +187,7 @@ begin
    FGrid.Sizing := lgsFitAndFill;
    FGrid.OnFetchRows := @GridFetchRows;
    FGrid.OnDblClick := @GridDblClick;
+   FGrid.OnPlayRecording := @GridPlayRecording;
    (* Its column widths are kept per user under the window's own name, in the
      'columns' section rather than 'windows' (issue 234). *)
    FGrid.LayoutName := LAYOUT_NAME;
@@ -196,6 +201,7 @@ procedure TfrmLogEdit.FormShow(Sender: TObject);
 begin
    FOpen := LogSourceOpen;
    ReloadFromLog;
+   lblStatus.Caption := '';
 
    (* WHERE IT OPENED. A restored position can only be checked against the
      stored one if the window says where it ended up -- without this, "the
@@ -291,6 +297,16 @@ begin
       aRows[Low(aRows) + i].XQSO    := StoredQSOIsXQSO(qsos[i]);
       aRows[Low(aRows) + i].Valid   := True;
       end;
+end;
+
+procedure TfrmLogEdit.GridPlayRecording(Sender: TObject);
+begin
+   PlayRecordingOfRecord(FGrid.SelectedRecord, @SayRecording);
+end;
+
+procedure TfrmLogEdit.SayRecording(const aText: UnicodeString);
+begin
+   lblStatus.Caption := UTF8Encode(aText);
 end;
 
 procedure TfrmLogEdit.GridDblClick(Sender: TObject);

@@ -440,6 +440,7 @@ type
     procedure InstallMenu;
 
     procedure MainLogDblClick(Sender: TObject);
+    procedure PlayRecordingClick(Sender: TObject);
 
     (* A CLICK ON THE OPERATOR PANEL OPENS THE LOGIN PROMPT (issue 508),
       through the same command id as the menu item, OPON and Ctrl+Alt+I.
@@ -1249,6 +1250,7 @@ uses
    uLCLFormHelpers,    // ShowWithoutTakingFocus -- restoring after a minimise
    uMinitour,          // MinitourFillWidth -- the tour bar (issue 484)
    uAppTimers,         // atTourMarquee -- the tour bar's marquee
+   uPlayRecording,     // PlayRecordingOfRecord -- the log's right-click menu
    uPrefsForm,         // BringPreferencesToFront -- the activation raiser
    {$IFDEF WINDOWS}
    InterfaceBase,      // WidgetSet.AppHandle -- RaiseNativeDialogs
@@ -3951,6 +3953,7 @@ begin
    TR4WEditableLog.OnDblClick    := MainLogDblClick;
    TR4WEditableLog.OnKeyDown     := MainLogKeyDown;
    TR4WEditableLog.OnEnter       := MainLogEnter;
+   TR4WEditableLog.OnPlayRecording := PlayRecordingClick;
 
    (* ITS COLUMN WIDTHS ARE THE CONTEST'S, NOT THE USER'S (NY4I, 2026-11-06):
      the columns it shows depend on the contest, so the widths live in the
@@ -4218,6 +4221,11 @@ end;
 procedure TTR4WMainForm.MainLogDblClick(Sender: TObject);
 begin
    EditableLogWindowDblClick;
+end;
+
+procedure TTR4WMainForm.PlayRecordingClick(Sender: TObject);
+begin
+   PlayRecordingOfRecord(TR4WEditableLog.SelectedRecord, nil);
 end;
 
 procedure TTR4WMainForm.CurrentOperatorClick(Sender: TObject);

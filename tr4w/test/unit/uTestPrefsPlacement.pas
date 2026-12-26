@@ -215,6 +215,7 @@ begin
                 (page = NAV_AUDIO)         or
                 (page = NAV_TWORADIO)      or
                 (page = NAV_WSJTX)         or
+                (page = NAV_UDPBROADCAST)  or
                 (page = NAV_MMTTY)         or
                 (page = NAV_BANDS)         or
                 (page = NAV_COLORS)        or

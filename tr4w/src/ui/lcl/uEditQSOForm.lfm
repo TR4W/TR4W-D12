@@ -1,12 +1,12 @@
 object frmEditQSO: TfrmEditQSO
   Left = 0
-  Height = 646
+  Height = 635
   Top = 0
   Width = 584
   BorderIcons = [biSystemMenu]
   BorderStyle = bsDialog
   Caption = 'Edit QSO'
-  ClientHeight = 646
+  ClientHeight = 635
   ClientWidth = 584
   Position = poMainFormCenter
   LCLVersion = '4.8.0.0'
@@ -93,7 +93,7 @@ object frmEditQSO: TfrmEditQSO
     Width = 90
     Caption = 'DX Mult'
     Enabled = False
-    TabOrder = 28
+    TabOrder = 3
   end
   object lblMode: TLabel
     Left = 8
@@ -110,7 +110,7 @@ object frmEditQSO: TfrmEditQSO
     Height = 23
     Top = 65
     Width = 135
-    TabOrder = 3
+    TabOrder = 4
     OnChange = FieldChanged
   end
   object lblDomestic: TLabel
@@ -127,8 +127,8 @@ object frmEditQSO: TfrmEditQSO
     Height = 21
     Top = 65
     Width = 135
-    ReadOnly = True
-    TabOrder = 4
+    Enabled = False
+    TabOrder = 5
     OnChange = FieldChanged
   end
   object chkDomesticMult: TCheckBox
@@ -138,7 +138,7 @@ object frmEditQSO: TfrmEditQSO
     Width = 90
     Caption = 'Domestic Mult'
     Enabled = False
-    TabOrder = 29
+    TabOrder = 6
   end
   object lblFrequency: TLabel
     Left = 8
@@ -155,7 +155,7 @@ object frmEditQSO: TfrmEditQSO
     Top = 89
     Width = 135
     NumbersOnly = True
-    TabOrder = 5
+    TabOrder = 7
     OnChange = FieldChanged
   end
   object lblPrefix: TLabel
@@ -173,7 +173,7 @@ object frmEditQSO: TfrmEditQSO
     Top = 89
     Width = 135
     Enabled = False
-    TabOrder = 6
+    TabOrder = 8
     OnChange = FieldChanged
   end
   object chkPrefixMult: TCheckBox
@@ -183,7 +183,7 @@ object frmEditQSO: TfrmEditQSO
     Width = 90
     Caption = 'Prefix Mult'
     Enabled = False
-    TabOrder = 30
+    TabOrder = 9
   end
   object lblDate: TLabel
     Left = 8
@@ -202,7 +202,7 @@ object frmEditQSO: TfrmEditQSO
     CenturyFrom = 1941
     MaxDate = 2958465
     MinDate = -53780
-    TabOrder = 7
+    TabOrder = 10
     TrailingSeparator = False
     TextForNullDate = 'NULL'
     LeadingZeros = True
@@ -233,7 +233,7 @@ object frmEditQSO: TfrmEditQSO
     Width = 135
     MaxLength = 2
     NumbersOnly = True
-    TabOrder = 8
+    TabOrder = 11
     OnChange = FieldChanged
   end
   object chkZoneMult: TCheckBox
@@ -243,7 +243,7 @@ object frmEditQSO: TfrmEditQSO
     Width = 90
     Caption = 'Zone Mult'
     Enabled = False
-    TabOrder = 31
+    TabOrder = 12
   end
   object lblName: TLabel
     Left = 240
@@ -259,7 +259,7 @@ object frmEditQSO: TfrmEditQSO
     Height = 21
     Top = 138
     Width = 135
-    TabOrder = 9
+    TabOrder = 13
     OnChange = FieldChanged
   end
   object chkNameSent: TCheckBox
@@ -269,7 +269,7 @@ object frmEditQSO: TfrmEditQSO
     Width = 90
     Caption = 'Name Sent'
     Enabled = False
-    TabOrder = 32
+    TabOrder = 14
   end
   object lblComputerID: TLabel
     Left = 8
@@ -287,7 +287,7 @@ object frmEditQSO: TfrmEditQSO
     Width = 135
     CharCase = ecUppercase
     MaxLength = 1
-    TabOrder = 10
+    TabOrder = 15
     OnChange = FieldChanged
   end
   object lblQTH: TLabel
@@ -305,7 +305,7 @@ object frmEditQSO: TfrmEditQSO
     Top = 162
     Width = 135
     CharCase = ecUppercase
-    TabOrder = 11
+    TabOrder = 16
     OnChange = FieldChanged
   end
   object chkInhibitMults: TCheckBox
@@ -315,7 +315,7 @@ object frmEditQSO: TfrmEditQSO
     Width = 90
     Caption = 'Inhibit Mults'
     Enabled = False
-    TabOrder = 33
+    TabOrder = 17
   end
   object lblQSOPoints: TLabel
     Left = 8
@@ -333,24 +333,46 @@ object frmEditQSO: TfrmEditQSO
     Width = 135
     Enabled = False
     NumbersOnly = True
-    TabOrder = 12
+    TabOrder = 18
     OnChange = FieldChanged
   end
-  object lblPostalCode: TLabel
+  object lblWorkedState: TLabel
     Left = 240
     Height = 17
     Top = 187
     Width = 90
     AutoSize = False
-    Caption = 'Postal Code'
+    Caption = '(assigned at run time)'
     Layout = tlCenter
   end
-  object edtPostalCode: TEdit
+  object edtWorkedState: TEdit
     Left = 338
     Height = 21
     Top = 187
     Width = 135
-    TabOrder = 13
+    CharCase = ecUppercase
+    Enabled = False
+    MaxLength = 2
+    TabOrder = 19
+    OnChange = FieldChanged
+  end
+  object lblWorkedSection: TLabel
+    Left = 240
+    Height = 17
+    Top = 211
+    Width = 90
+    AutoSize = False
+    Caption = '(assigned at run time)'
+    Layout = tlCenter
+  end
+  object edtWorkedSection: TEdit
+    Left = 338
+    Height = 21
+    Top = 211
+    Width = 135
+    CharCase = ecUppercase
+    Enabled = False
+    TabOrder = 22
     OnChange = FieldChanged
   end
   object chkDupe: TCheckBox
@@ -360,43 +382,7 @@ object frmEditQSO: TfrmEditQSO
     Width = 90
     Caption = 'Dupe'
     Enabled = False
-    TabOrder = 34
-  end
-  object lblAge: TLabel
-    Left = 8
-    Height = 17
-    Top = 211
-    Width = 75
-    AutoSize = False
-    Caption = 'Age'
-    Layout = tlCenter
-  end
-  object edtAge: TEdit
-    Left = 90
-    Height = 21
-    Top = 211
-    Width = 135
-    MaxLength = 3
-    NumbersOnly = True
-    TabOrder = 14
-    OnChange = FieldChanged
-  end
-  object lblPower: TLabel
-    Left = 240
-    Height = 17
-    Top = 211
-    Width = 90
-    AutoSize = False
-    Caption = 'Power'
-    Layout = tlCenter
-  end
-  object edtPower: TEdit
-    Left = 338
-    Height = 21
-    Top = 211
-    Width = 135
-    TabOrder = 15
-    OnChange = FieldChanged
+    TabOrder = 20
   end
   object chkDeleted: TCheckBox
     Left = 480
@@ -404,43 +390,7 @@ object frmEditQSO: TfrmEditQSO
     Top = 211
     Width = 90
     Caption = '&Deleted'
-    TabOrder = 35
-    OnChange = FieldChanged
-  end
-  object lblChapter: TLabel
-    Left = 8
-    Height = 17
-    Top = 236
-    Width = 75
-    AutoSize = False
-    Caption = 'Chapter'
-    Layout = tlCenter
-  end
-  object edtChapter: TEdit
-    Left = 90
-    Height = 21
-    Top = 236
-    Width = 135
-    TabOrder = 16
-    OnChange = FieldChanged
-  end
-  object lblPrecedence: TLabel
-    Left = 240
-    Height = 17
-    Top = 236
-    Width = 90
-    AutoSize = False
-    Caption = 'Precedence'
-    Layout = tlCenter
-  end
-  object edtPrecedence: TEdit
-    Left = 338
-    Height = 21
-    Top = 236
-    Width = 135
-    CharCase = ecUppercase
-    MaxLength = 1
-    TabOrder = 17
+    TabOrder = 23
     OnChange = FieldChanged
   end
   object chkSAP: TCheckBox
@@ -448,78 +398,23 @@ object frmEditQSO: TfrmEditQSO
     Height = 18
     Top = 236
     Width = 90
-    Caption = 'S&P'
-    TabOrder = 36
+    Caption = 'S&&P'
+    TabOrder = 26
     OnChange = FieldChanged
   end
   object chkXQSO: TCheckBox
     Left = 480
     Height = 18
-    Top = 258
+    Top = 260
     Width = 56
     Caption = 'X-QSO'
-    TabOrder = 37
-    OnChange = FieldChanged
-  end
-  object lblCheck: TLabel
-    Left = 8
-    Height = 17
-    Top = 260
-    Width = 75
-    AutoSize = False
-    Caption = 'Check'
-    Layout = tlCenter
-  end
-  object edtCheck: TEdit
-    Left = 90
-    Height = 21
-    Top = 260
-    Width = 135
-    MaxLength = 2
-    NumbersOnly = True
-    TabOrder = 18
-    OnChange = FieldChanged
-  end
-  object lblPrefecture: TLabel
-    Left = 240
-    Height = 17
-    Top = 260
-    Width = 90
-    AutoSize = False
-    Caption = 'Prefecture'
-    Layout = tlCenter
-  end
-  object edtPrefecture: TEdit
-    Left = 338
-    Height = 21
-    Top = 260
-    Width = 135
-    MaxLength = 3
-    NumbersOnly = True
-    TabOrder = 19
-    OnChange = FieldChanged
-  end
-  object lblClass: TLabel
-    Left = 8
-    Height = 17
-    Top = 284
-    Width = 75
-    AutoSize = False
-    Caption = 'Class'
-    Layout = tlCenter
-  end
-  object edtClass: TEdit
-    Left = 90
-    Height = 21
-    Top = 284
-    Width = 135
-    TabOrder = 20
+    TabOrder = 29
     OnChange = FieldChanged
   end
   object lblNumberSent: TLabel
     Left = 8
     Height = 17
-    Top = 309
+    Top = 236
     Width = 75
     AutoSize = False
     Caption = 'Number Sent'
@@ -528,16 +423,16 @@ object frmEditQSO: TfrmEditQSO
   object edtNumberSent: TEdit
     Left = 90
     Height = 21
-    Top = 309
+    Top = 236
     Width = 135
     NumbersOnly = True
-    TabOrder = 21
+    TabOrder = 24
     OnChange = FieldChanged
   end
   object lblRSTSent: TLabel
     Left = 240
     Height = 17
-    Top = 309
+    Top = 236
     Width = 90
     AutoSize = False
     Caption = 'RST sent'
@@ -546,17 +441,17 @@ object frmEditQSO: TfrmEditQSO
   object edtRSTSent: TEdit
     Left = 338
     Height = 21
-    Top = 309
+    Top = 236
     Width = 135
     MaxLength = 3
     NumbersOnly = True
-    TabOrder = 22
+    TabOrder = 25
     OnChange = FieldChanged
   end
   object lblNumberRcvd: TLabel
     Left = 8
     Height = 17
-    Top = 333
+    Top = 260
     Width = 75
     AutoSize = False
     Caption = 'Number Rcvd'
@@ -565,16 +460,16 @@ object frmEditQSO: TfrmEditQSO
   object edtNumberReceived: TEdit
     Left = 90
     Height = 21
-    Top = 333
+    Top = 260
     Width = 135
     NumbersOnly = True
-    TabOrder = 23
+    TabOrder = 27
     OnChange = FieldChanged
   end
   object lblRSTReceived: TLabel
     Left = 240
     Height = 17
-    Top = 333
+    Top = 260
     Width = 90
     AutoSize = False
     Caption = 'RST received'
@@ -583,42 +478,42 @@ object frmEditQSO: TfrmEditQSO
   object edtRSTReceived: TEdit
     Left = 338
     Height = 21
-    Top = 333
+    Top = 260
     Width = 135
     MaxLength = 3
     NumbersOnly = True
-    TabOrder = 24
+    TabOrder = 28
     OnChange = FieldChanged
   end
   object btnDeliveries: TButton
     AutoSize = True
     Constraints.MinWidth = 90
-    Left = 483
+    Left = 8
     Height = 23
-    Top = 330
+    Top = 604
     Width = 90
     Caption = '(assigned at run time)'
-    TabOrder = 38
+    TabOrder = 32
     Visible = False
     OnClick = btnDeliveriesClick
   end
   object btnSave: TButton
     AutoSize = True
     Constraints.MinWidth = 90
-    Left = 483
+    Left = 390
     Height = 23
-    Top = 353
+    Top = 604
     Width = 90
     Caption = '&Save'
     Default = True
     Enabled = False
-    TabOrder = 39
+    TabOrder = 34
     OnClick = btnSaveClick
   end
   object lblOperator: TLabel
     Left = 8
     Height = 17
-    Top = 356
+    Top = 211
     Width = 75
     AutoSize = False
     Caption = 'Operator'
@@ -627,10 +522,10 @@ object frmEditQSO: TfrmEditQSO
   object edtOperator: TEdit
     Left = 90
     Height = 21
-    Top = 356
+    Top = 211
     Width = 135
     PopupMenu = pmOperator
-    TabOrder = 25
+    TabOrder = 21
     OnChange = FieldChanged
   end
   object pmOperator: TPopupMenu
@@ -642,24 +537,45 @@ object frmEditQSO: TfrmEditQSO
   object btnCancel: TButton
     AutoSize = True
     Constraints.MinWidth = 90
-    Left = 483
+    Left = 486
     Height = 23
-    Top = 380
+    Top = 604
     Width = 90
     Cancel = True
     Caption = 'Cancel'
-    TabOrder = 40
+    TabOrder = 35
     OnClick = btnCancelClick
+  end
+  object btnPlayRecording: TButton
+    AutoSize = True
+    Constraints.MinWidth = 90
+    Left = 104
+    Height = 23
+    Top = 604
+    Width = 90
+    Caption = '(assigned at run time)'
+    TabOrder = 33
+    OnClick = btnPlayRecordingClick
+  end
+  object lblRecording: TLabel
+    Left = 8
+    Height = 34
+    Top = 633
+    Width = 568
+    AutoSize = False
+    Caption = ''
+    Visible = False
+    WordWrap = True
   end
   object grpContestSpecific: TGroupBox
     Left = 8
-    Height = 56
-    Top = 410
+    Height = 134
+    Top = 290
     Width = 568
     Caption = '(assigned at run time)'
-    ClientHeight = 38
+    ClientHeight = 116
     ClientWidth = 564
-    TabOrder = 26
+    TabOrder = 30
     object lblTenTen: TLabel
       Left = 6
       Height = 17
@@ -707,35 +623,179 @@ object frmEditQSO: TfrmEditQSO
       TabOrder = 2
       OnChange = FieldChanged
     end
+    object lblPrecedence: TLabel
+      Left = 426
+      Height = 17
+      Top = 6
+      Width = 52
+      AutoSize = False
+      Caption = 'Precedence'
+      Layout = tlCenter
+    end
+    object edtPrecedence: TEdit
+      Left = 480
+      Height = 21
+      Top = 4
+      Width = 76
+      CharCase = ecUppercase
+      MaxLength = 1
+      TabOrder = 3
+      OnChange = FieldChanged
+    end
+    object lblCheck: TLabel
+      Left = 6
+      Height = 17
+      Top = 32
+      Width = 52
+      AutoSize = False
+      Caption = 'Check'
+      Layout = tlCenter
+    end
+    object edtCheck: TEdit
+      Left = 60
+      Height = 21
+      Top = 30
+      Width = 76
+      MaxLength = 2
+      NumbersOnly = True
+      TabOrder = 4
+      OnChange = FieldChanged
+    end
+    object lblClass: TLabel
+      Left = 146
+      Height = 17
+      Top = 32
+      Width = 52
+      AutoSize = False
+      Caption = 'Class'
+      Layout = tlCenter
+    end
+    object edtClass: TEdit
+      Left = 200
+      Height = 21
+      Top = 30
+      Width = 76
+      TabOrder = 5
+      OnChange = FieldChanged
+    end
+    object lblChapter: TLabel
+      Left = 286
+      Height = 17
+      Top = 32
+      Width = 52
+      AutoSize = False
+      Caption = 'Chapter'
+      Layout = tlCenter
+    end
+    object edtChapter: TEdit
+      Left = 340
+      Height = 21
+      Top = 30
+      Width = 76
+      TabOrder = 6
+      OnChange = FieldChanged
+    end
+    object lblAge: TLabel
+      Left = 426
+      Height = 17
+      Top = 32
+      Width = 52
+      AutoSize = False
+      Caption = 'Age'
+      Layout = tlCenter
+    end
+    object edtAge: TEdit
+      Left = 480
+      Height = 21
+      Top = 30
+      Width = 76
+      MaxLength = 3
+      NumbersOnly = True
+      TabOrder = 7
+      OnChange = FieldChanged
+    end
+    object lblPower: TLabel
+      Left = 6
+      Height = 17
+      Top = 58
+      Width = 52
+      AutoSize = False
+      Caption = 'Power'
+      Layout = tlCenter
+    end
+    object edtPower: TEdit
+      Left = 60
+      Height = 21
+      Top = 56
+      Width = 76
+      TabOrder = 8
+      OnChange = FieldChanged
+    end
+    object lblPrefecture: TLabel
+      Left = 146
+      Height = 17
+      Top = 58
+      Width = 52
+      AutoSize = False
+      Caption = 'Prefecture'
+      Layout = tlCenter
+    end
+    object edtPrefecture: TEdit
+      Left = 200
+      Height = 21
+      Top = 56
+      Width = 76
+      MaxLength = 3
+      NumbersOnly = True
+      TabOrder = 9
+      OnChange = FieldChanged
+    end
+    object lblPostalCode: TLabel
+      Left = 286
+      Height = 17
+      Top = 58
+      Width = 52
+      AutoSize = False
+      Caption = 'Postal Code'
+      Layout = tlCenter
+    end
+    object edtPostalCode: TEdit
+      Left = 340
+      Height = 21
+      Top = 56
+      Width = 76
+      TabOrder = 10
+      OnChange = FieldChanged
+    end
     object lblReceivedParks: TLabel
       Left = 386
       Height = 17
-      Top = 6
+      Top = 84
       Width = 70
       AutoSize = False
       Caption = '(assigned at run time)'
       Layout = tlCenter
     end
     object edtReceivedParks: TEdit
-      Left = 458
+      Left = 80
       Height = 21
-      Top = 4
-      Width = 100
+      Top = 82
+      Width = 476
       CharCase = ecUppercase
       MaxLength = 255
-      TabOrder = 3
+      TabOrder = 11
       OnChange = ParksChanged
     end
   end
   object grpMyStation: TGroupBox
     Left = 8
     Height = 164
-    Top = 474
+    Top = 432
     Width = 568
     Caption = 'Our station for this QSO'
     ClientHeight = 146
     ClientWidth = 564
-    TabOrder = 27
+    TabOrder = 31
     object lblMyCall: TLabel
       Left = 6
       Height = 17

@@ -766,6 +766,7 @@ uses
    uTestACLog in 'uTestACLog.pas',
    uTestHttpTransport in 'uTestHttpTransport.pas',
    uTestUrlTest in 'uTestUrlTest.pas',
+   uTestQsoRecording in 'uTestQsoRecording.pas',
    uTestVerifyServer in 'uTestVerifyServer.pas',
    uTestNothingSent in 'uTestNothingSent.pas',
    uTestPlainHttpUrl in 'uTestPlainHttpUrl.pas',
@@ -1740,6 +1741,7 @@ begin
    RegisterSuite(TExternalLoggerActionsTests.Create('ExternalLoggerActions'));
    RegisterSuite(TExternalLoggerStatusModelTests.Create('ExternalLoggerStatusModel'));
    RegisterSuite(TUrlTestTests.Create('UrlTest'));
+   RegisterSuite(TQsoRecordingTests.Create('QsoRecording'));
    RegisterSuite(TVerifyServerTests.Create('VerifyServer'));
    RegisterSuite(TExternalLoggersTests.Create('ExternalLoggers'));
    RegisterSuite(TExternalLoggerGridTests.Create('ExternalLoggerGrid'));

@@ -1519,8 +1519,9 @@ msgid "If true, TR4W sends an XML broadcast of the score to the network as defin
 msgstr "Si es true, TR4W envía un broadcast XML con la puntuación a la red según se define en UDP BROADCAST PORT SCORE. Esto se utiliza más frecuentemente para el ordenador de puntuación de WRTC. Este broadcast se realiza en el Rotor Port (por defecto=12060)."
 
 #. Config command: UDP BROADCAST LOOKUP INFO   (default: FALSE)
+#, fuzzy
 msgctxt "TC_HELP_UDP_BROADCAST_LOOKUP_INFO"
-msgid "If true, TR4W sends an XML broadcast of relevent contacting information to any programs listening. This is sent BEFORE th econtact is logged. Specifically it is sent if a call is typed in the call window and the spacebar is pressed."
+msgid "If true, TR4W sends the call you are about to work to any programs listening, before the contact is logged. It is sent once for each call: when you press Enter on it, press F1 on it in S&P, press the spacebar on it, or click a spot."
 msgstr "Si es true, TR4W envía un broadcast XML con información relevante del contacto a cualquier programa que esté escuchando. Esto se envía ANTES de que se registre el contacto. Concretamente, se envía si se teclea un indicativo en la ventana de llamada y se pulsa la barra espaciadora."
 
 #. Config command: UDP BROADCAST PORT APP INFO   (default: 12060)
@@ -2969,4 +2970,9 @@ msgstr ""
 #, fuzzy
 msgctxt "TC_HELP_KEYER_EDITOR_RADIO_2_KEY_PORT"
 msgid "The WinKeyer key port that is wired to radio 2. Port 2 unless you change it."
+msgstr ""
+
+#. Config command: QSORDER PORT   (default: 8873)
+msgctxt "TC_HELP_QSORDER_PORT"
+msgid "The port where qsorder, the QSO recorder on this computer, answers. Play recording asks it there for the recording of a QSO. Default 8873, qsorder's own default."
 msgstr ""
