@@ -160,9 +160,9 @@ function LiveRotatorCount: integer;
   when there is none (no rotator serves the band, or none has been turned yet).
 
   It is the commanded heading, not the rotator's own report: not every driver
-  can read the azimuth back. The band map's ORDER uses this; its outline
-  prefers the report (RotatorReadHeading, issue 405). For the order, a rotator
-  turned by hand or by its own
+  can read the azimuth back. The band map uses this to choose which spots its
+  display limit keeps; its outline prefers the report (RotatorReadHeading,
+  issue 405). For that choice, a rotator turned by hand or by its own
   controller after TR4W's last command is not seen. A turn the TCP link
   dropped is forgotten (-1) unless a newer turn has been issued since. *)
 function RotatorBeamHeading(const aBandName: string;

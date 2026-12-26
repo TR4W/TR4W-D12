@@ -178,15 +178,18 @@ You own how spots reach TR4W and how they are shown.
 - **TWO VIEW SETTINGS, BOTH DEFAULT OFF** (issues 246 and 82, 2026-11-16): BAND MAP
   CENTER ON RADIO (a sideways `LeftCol` scroll in `uBandMapForm.CenterOnRadio`, once
   per refresh tick, never while the grid has focus) and BAND MAP SORT BY BEAM HEADING
-  (`TDXSpotsList.BeamOrderedWindow`: angular distance from where the beam was last
-  COMMANDED, `uRotatorControl.RotatorBeamHeading`, which forgets a turn the RT-21 TCP link dropped unless a newer one followed; the ORDER never uses the reported azimuth;
-  no reference = absolute heading; no heading = last). The arithmetic is the leaf `uBandMapOrder` (pins: `uTestBandMapOrder`).
+  (`TDXSpotsList.BeamOrderedWindow` -> `uBandMapOrder.BeamWindow`: each spot's OWN heading,
+  0 to 359, no heading last, so a direction is worked as a group and turning the beam never
+  re-sorts; NY4I, 2026-12-25, replacing distance from the beam -- do not put that back). The
+  display limit keeps the spots nearest where the beam was last COMMANDED
+  (`uRotatorControl.RotatorBeamHeading`, which forgets a turn the RT-21 TCP link dropped unless
+  a newer one followed), never the reported azimuth. The arithmetic is the leaf `uBandMapOrder` (pins: `uTestBandMapOrder`).
   `SpotBeamHeading` is the one spot-to-heading routine, shared with the country
   panel. Details: `docs/BANDMAP_LCL_DESIGN.md` section 8.
   **The outline follows the order** (issue 405): in beam order it is
   `uBandMapOrder.BeamOutlineRow` (closest to the beam, ties nearest the radio;
   no heading = nearest the radio). The heading is `OutlineHeading`: the REPORTED
-  azimuth (`RotatorReadHeading`), else the commanded one the list was sorted by
+  azimuth (`RotatorReadHeading`), else the commanded one the list was built with
   (`SpotsList.BeamReference`, copied at rebuild because `StepSpots` overwrites it).
   **A reading moves the outline ONLY** (NY4I: "outline only"):
   `uBandMapForm.FollowRotator` never rebuilds, selects, scrolls or tunes. The

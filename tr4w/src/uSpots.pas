@@ -103,8 +103,8 @@ type
     // spot that had not arrived.  A counter cannot be missed or double-cleared.
     FRepaintToken: cardinal;
     FPaintedToken: cardinal;
-    (* The beam heading the last beam-ordered list was sorted by, or
-      NO_HEADING (issue 405). *)
+    (* The commanded beam heading when the last beam-ordered list was built,
+      or NO_HEADING (issue 405). *)
     FBeamReference: integer;
     (* What the last filter pass hid, by filter. *)
     FHidden: TSpotsHidden;
@@ -121,8 +121,9 @@ type
     function FilterSpots(var aIndex: array of integer; const aBand: BandType;
                          const aMode: ModeType;
                          var aCursorRow: integer): integer;
-    (* The first aLimit of the filtered spots aIndex[0..aFilteredCount-1],
-      in beam order (issue 82), written back to aIndex; returns how many.
+    (* The aLimit filtered spots of aIndex[0..aFilteredCount-1] nearest the
+      beam, in order of their own headings (issue 82, uBandMapOrder.BeamWindow),
+      written back to aIndex; returns how many.
       aBand is the band whose rotator gives the beam's heading. *)
     function BeamOrderedWindow(var aIndex: array of integer;
                                const aFilteredCount: integer;
@@ -217,7 +218,7 @@ type
     property RepaintToken: cardinal read FRepaintToken;
     (* WHERE THE BEAM WAS FOR THE LIST JUST BUILT. Meaningful straight after
       BuildVisibleSpots in beam order: the map's outline reads it, so the
-      sort and the outline use one heading. *)
+      spots kept and the outline use one heading. *)
     property BeamReference: integer read FBeamReference;
     (* WHY THE MAP HAS NOTHING TO SHOW. Hidden is meaningful straight after
       BuildVisibleSpots, as BeamReference is. NoteTooOld counts one spot of an
@@ -316,7 +317,7 @@ uses
   uNet,
   uBandMapView,   // BandMapSelected -- ask the view, do not reach into it
   uBandmap,
-  uBandMapOrder,  // OrderByBeam, NO_HEADING -- the pure arithmetic
+  uBandMapOrder,  // BeamWindow, NO_HEADING -- the pure arithmetic
   uRotatorControl, // RotatorBeamHeading -- where the beam points
   uCTYDAT,        // ctyGetGrid
   LogGrid,        // GetBeamHeading
@@ -704,7 +705,7 @@ begin
   cursorRow := -1;
   count := FilterSpots(aIndex, aBand, aMode, cursorRow);
 
-  (* BEAM ORDER SHOWS THE FIRST N, so stepping stays inside them. *)
+  (* BEAM ORDER SHOWS N SPOTS, so stepping stays inside them. *)
   if Settings.BandMap.SortByBeamHeading then
      begin
      limit := aBeamLimit;
@@ -762,7 +763,7 @@ begin
 
   (* BEAM HEADING ORDER (issue 82): the window is not a stretch of the
     frequency-ordered list round the cursor, so the centring below does not
-    apply. The display limit takes the first N in beam order instead. *)
+    apply. The display limit keeps the N spots nearest the beam instead. *)
   if Settings.BandMap.SortByBeamHeading then
      begin
      Result := BeamOrderedWindow(aIndex, FilteredSpotCount, aCursorRow, limit,
@@ -922,13 +923,7 @@ begin
      headings[i] := SpotBeamHeading(FList[aIndex[i]]);
      end;
 
-  OrderByBeam(headings, reference, order);
-
-  Result := aFilteredCount;
-  if Result > aLimit then
-     begin
-     Result := aLimit;
-     end;
+  Result := BeamWindow(headings, reference, aLimit, order);
   for i := 0 to Result - 1 do
      begin
      aIndex[i] := passed[order[i]];

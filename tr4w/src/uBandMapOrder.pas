@@ -8,18 +8,17 @@ unit uBandMapOrder;
   "which column goes in the middle" are exactly the questions that should be
   pinned rather than judged on a bench. Nothing here knows what a spot is.
 
-  SORT BY BEAM HEADING (issue 82, NY4I chose 1b). The map is ordered by the
-  ANGULAR DISTANCE between a spot's beam heading and where the beam points now,
-  smallest first -- "what can I work without turning". Distance is measured
-  round the circle, so with the beam on 350 a spot at 10 is 20 degrees away,
-  not 340: that wrap at 0/360 is the thing the tests pin.
-
-  Two fallbacks, both NY4I's:
+  SORT BY BEAM HEADING (issue 82). The map is ordered by each spot's OWN beam
+  heading, 0 to 359, whatever the beam points at (NY4I, 2026-12-25: "stations
+  in similar beamheadings are grouped together"): work one direction, turn,
+  work the next. It was the angular distance from the beam until then, which
+  put 21 beside 342 -- the same distance, but a turn apart.
 
     * A spot with no heading (no station grid, or none for the call) goes to
       the END (NO_HEADING).
-    * No reference heading at all -- no rotator, or none commanded yet -- sorts
-      by the ABSOLUTE heading, 0 to 359, which is the issue's option (a).
+    * With more spots than the map may show, the ones NEAREST the beam are kept
+      (BeamWindow). That is measured round the circle: with the beam on 350 a
+      spot at 10 is 20 degrees away, not 340.
 
   Spots that tie keep the order they came in, and they come in frequency
   order, so ties read in frequency order.
@@ -52,6 +51,14 @@ function BeamRank(const aHeading, aReference: integer): integer;
 procedure OrderByBeam(const aHeadings: array of integer;
                       const aReference: integer;
                       var aOrder: array of integer);
+
+(* THE ROWS SHOWN IN BEAM ORDER: the aLimit spots nearest aReference (all of
+  them when they fit), in order of their own heading, 0 to 359, equal headings
+  in incoming order. Returns how many; aOrder[0..Result-1] holds positions in
+  aHeadings, and must be the same length as aHeadings. *)
+function BeamWindow(const aHeadings: array of integer;
+                    const aReference, aLimit: integer;
+                    var aOrder: array of integer): integer;
 
 (* THE FIRST SPOT ABOVE THE CURSOR. aFrequencies is in ascending order. Returns
   the position of the first spot whose frequency is greater than aCursor, or the
@@ -313,6 +320,41 @@ begin
    finally
       keys.Free;
    end;
+end;
+
+function BeamWindow(const aHeadings: array of integer;
+                    const aReference, aLimit: integer;
+                    var aOrder: array of integer): integer;
+var
+   shown: array of boolean;
+   byHeading: array of integer;
+   i: integer;
+begin
+   Result := 0;
+   if Length(aHeadings) = 0 then
+      begin
+      Exit;
+      end;
+
+   (* Which spots: the nearest the beam, up to the limit. *)
+   SetLength(shown, Length(aHeadings));
+   OrderByBeam(aHeadings, aReference, aOrder);
+   for i := 0 to High(aHeadings) do
+      begin
+      shown[aOrder[i]] := i < aLimit;
+      end;
+
+   (* In what order: their own heading. *)
+   SetLength(byHeading, Length(aHeadings));
+   OrderByBeam(aHeadings, NO_HEADING, byHeading);
+   for i := 0 to High(byHeading) do
+      begin
+      if shown[byHeading[i]] then
+         begin
+         aOrder[Result] := byHeading[i];
+         Inc(Result);
+         end;
+      end;
 end;
 
 function FirstSpotAbove(const aFrequencies: array of integer;

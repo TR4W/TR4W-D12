@@ -26,6 +26,10 @@ type
       procedure Test_Order_NoReferenceIsAbsoluteHeading;
       procedure Test_Order_NoHeadingGoesToTheEnd;
       procedure Test_Order_EmptyAndSingle;
+      procedure Test_Window_ByHeadingNotByDistance;
+      procedure Test_Window_TurningTheBeamKeepsTheOrder;
+      procedure Test_Window_TheLimitKeepsTheNearest;
+      procedure Test_Window_Empty;
       procedure Test_FirstSpotAbove_Basics;
       procedure Test_CentreLeftCol_Middle;
       procedure Test_CentreLeftCol_Clamps;
@@ -214,6 +218,96 @@ begin
    headings[0] := 77;
    OrderByBeam(headings, 0, order);
    CheckEquals(0, order[0], 'one spot stays');
+end;
+
+(* NY4I, 2026-12-25: "stations in similar beamheadings are grouped together".
+  With the beam on 37, 21 and 342 are 16 and 55 degrees away; by distance they
+  sat among the others, by heading each is with its own direction. *)
+procedure TBandMapOrderTests.Test_Window_ByHeadingNotByDistance;
+var
+   headings: array of integer;
+   order: array of integer;
+begin
+   BeginTest('Test_Window_ByHeadingNotByDistance');
+   SetLength(headings, 6);
+   SetLength(order, 6);
+   headings[0] := 342;
+   headings[1] := 21;
+   headings[2] := NO_HEADING;
+   headings[3] := 120;
+   headings[4] := 21;
+   headings[5] := 37;
+   CheckEquals(6, BeamWindow(headings, 37, 30, order), 'they all fit');
+   CheckEquals(1, order[0], '21, the lower frequency');
+   CheckEquals(4, order[1], '21, the other one beside it');
+   CheckEquals(5, order[2], '37, the beam itself: not first');
+   CheckEquals(3, order[3], '120');
+   CheckEquals(0, order[4], '342');
+   CheckEquals(2, order[5], 'no heading: last');
+end;
+
+procedure TBandMapOrderTests.Test_Window_TurningTheBeamKeepsTheOrder;
+var
+   headings: array of integer;
+   first: array of integer;
+   order: array of integer;
+   beam: integer;
+   i: integer;
+begin
+   BeginTest('Test_Window_TurningTheBeamKeepsTheOrder');
+   SetLength(headings, 4);
+   SetLength(first, 4);
+   SetLength(order, 4);
+   headings[0] := 200;
+   headings[1] := 5;
+   headings[2] := 355;
+   headings[3] := 90;
+   CheckEquals(4, BeamWindow(headings, NO_HEADING, 4, first), 'no beam: all shown');
+   beam := 0;
+   while beam < 360 do
+      begin
+      CheckEquals(4, BeamWindow(headings, beam, 4, order), 'all shown');
+      for i := 0 to High(order) do
+         begin
+         CheckEquals(first[i], order[i], 'the same row wherever the beam points');
+         end;
+      beam := beam + 45;
+      end;
+end;
+
+procedure TBandMapOrderTests.Test_Window_TheLimitKeepsTheNearest;
+var
+   headings: array of integer;
+   order: array of integer;
+begin
+   BeginTest('Test_Window_TheLimitKeepsTheNearest');
+   SetLength(headings, 5);
+   SetLength(order, 5);
+   headings[0] := 170;
+   headings[1] := 5;
+   headings[2] := 340;
+   headings[3] := NO_HEADING;
+   headings[4] := 100;
+   CheckEquals(2, BeamWindow(headings, 350, 2, order), 'the limit is the count');
+   CheckEquals(1, order[0], '5 is 15 from a beam on 350, ACROSS NORTH: kept');
+   CheckEquals(2, order[1], '340 is 10 away: kept, and shown after 5');
+
+   CheckEquals(4, BeamWindow(headings, 350, 4, order), 'four of five');
+   CheckEquals(0, order[2], '170 in its own place');
+   CheckEquals(2, order[3], '340 last: the one with no heading was dropped');
+
+   CheckEquals(0, BeamWindow(headings, 350, 0, order), 'a limit of 0 shows none');
+end;
+
+procedure TBandMapOrderTests.Test_Window_Empty;
+var
+   headings: array of integer;
+   order: array of integer;
+begin
+   BeginTest('Test_Window_Empty');
+   SetLength(headings, 0);
+   SetLength(order, 0);
+   CheckEquals(0, BeamWindow(headings, 90, 30, order), 'an empty list is not an error');
 end;
 
 procedure TBandMapOrderTests.Test_FirstSpotAbove_Basics;
@@ -640,6 +734,10 @@ begin
    Test_Order_NoReferenceIsAbsoluteHeading;
    Test_Order_NoHeadingGoesToTheEnd;
    Test_Order_EmptyAndSingle;
+   Test_Window_ByHeadingNotByDistance;
+   Test_Window_TurningTheBeamKeepsTheOrder;
+   Test_Window_TheLimitKeepsTheNearest;
+   Test_Window_Empty;
    Test_FirstSpotAbove_Basics;
    Test_CentreLeftCol_Middle;
    Test_CentreLeftCol_Clamps;

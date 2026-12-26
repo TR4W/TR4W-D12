@@ -1569,14 +1569,14 @@ type
         middle. Default False. The view is not moved while the band map has
         focus, and the setting does nothing in beam-heading order. *)
       property CenterOnRadio: boolean read FCenterOnRadio write SetCenterOnRadio;
-      (* BAND MAP SORT BY BEAM HEADING (issue 82, NY4I option 1b): order the map
-        by angular distance from where the beam points now, nearest first,
-        spots with no heading last. Default False. While on, the display limit
-        takes the first N in that order and centring on the radio is off.
+      (* BAND MAP SORT BY BEAM HEADING (issue 82; NY4I, 2026-12-25): order the
+        map by each spot's own heading, 0 to 359, spots with no heading last.
+        Default False. While on, the display limit keeps the N spots nearest
+        the beam and centring on the radio is off.
         NEXTBANDMAP steps in this order (issue 406), and the outline moves to
         the spot the beam is on (issue 405): by the rotator's reported heading
-        when there is a fresh one, though the order stays on the commanded
-        heading. *)
+        when there is a fresh one, though which spots the limit keeps follows
+        the commanded heading. *)
       property SortByBeamHeading: boolean read FSortByBeamHeading write SetSortByBeamHeading;
       // Was BandMapMultsOnly.
       property MultsOnly: boolean read FMultsOnly write SetMultsOnly;

@@ -49,8 +49,8 @@ msgstr "当在您没有与TR4W通信的收音机的环境中使用波段图或�
 #. Config command: AUTO CALL TERMINATE   (default: FALSE)
 #, fuzzy
 msgctxt "TC_HELP_AUTO_CALL_TERMINATE"
-msgid "When you are on CW and this parameter is TRUE, TR4W can automatically terminate callsigns that you enter in response to a CQ. When coupled with the START SENDING NOW KEY or the AUTO SEND CHARACTER COUNT commands, TR-LOG will assume that a call is complete when all the characters entered in the Call Window have been transmitted. For example, assume that 4U1ITU has answered your CQ. If you press the key identified by the START SENDING NOW KEY command after entering 4U1I, the program will start to send 4U1I. If you enter one or more additional characters before it completes sending, TR-LOG will send those characters as well. If there are no new characters to send, it will automatically send the CQ EXCHANGE. TR4W works the same way if the AUTO SEND CHARACTER COUNT function causes the program to start sending the callsign. In this case, it is possible to respond to a station by using the same number of keystrokes that are in its callsign."
-msgstr "当你在CW上,这个参数是 TRUE,TR4W可以自动终止您输入的响应CQ的呼号. 当与 START SENDING NOW KEY 或 AUTO SEND CHARACTER COUNT 命令,TR-LOG将假设,当“呼叫窗口”中输入的所有字符都已传输时,一个呼叫就已完成。 例如,假设4U1ITU已经回答了你的CQ. 如果您按下由 START SENDING NOW KEY 命令在输入 4U1I 后,程序将开始发送 4U1I 。 如果在完成发送前输入一个或多个附加字符,TR-LOG也会发送这些字符. 如果没有新字符可发送,它将自动发送 CQ EXCHANGETR4W工作方式相同,如果 AUTO SEND CHARACTER COUNT 函数导致程序开始发送调用符号。 在这种情况下,可以通过使用其呼号中同样数量的按键来响应某个台站."
+msgid "When you are on CW and this parameter is TRUE, TR4W can automatically terminate callsigns that you enter in response to a CQ. When coupled with the START SENDING NOW KEY or the AUTO SEND CHARACTER COUNT commands, TR4W will assume that a call is complete when all the characters entered in the Call Window have been transmitted. For example, assume that 4U1ITU has answered your CQ. If you press the key identified by the START SENDING NOW KEY command after entering 4U1I, the program will start to send 4U1I. If you enter one or more additional characters before it completes sending, TR4W will send those characters as well. If there are no new characters to send, it will automatically send the CQ EXCHANGE. TR4W works the same way if the AUTO SEND CHARACTER COUNT function causes the program to start sending the callsign. In this case, it is possible to respond to a station by using the same number of keystrokes that are in its callsign."
+msgstr "当你在CW上,这个参数是 TRUE,TR4W可以自动终止您输入的响应CQ的呼号. 当与 START SENDING NOW KEY 或 AUTO SEND CHARACTER COUNT 命令,TR4W将假设,当“呼叫窗口”中输入的所有字符都已传输时,一个呼叫就已完成。 例如,假设4U1ITU已经回答了你的CQ. 如果您按下由 START SENDING NOW KEY 命令在输入 4U1I 后,程序将开始发送 4U1I 。 如果在完成发送前输入一个或多个附加字符,TR4W也会发送这些字符. 如果没有新字符可发送,它将自动发送 CQ EXCHANGETR4W工作方式相同,如果 AUTO SEND CHARACTER COUNT 函数导致程序开始发送调用符号。 在这种情况下,可以通过使用其呼号中同样数量的按键来响应某个台站."
 
 #. Config command: AUTO DISPLAY DUPE QSO   (default: FALSE)
 #, fuzzy
@@ -3097,7 +3097,7 @@ msgstr ""
 
 #. Config command: BAND MAP SORT BY BEAM HEADING   (default: FALSE)
 msgctxt "TC_HELP_BAND_MAP_SORT_BY_BEAM_HEADING"
-msgid "Values: TRUE or FALSE. When TRUE, the band map is ordered by how far each spot's beam heading is from where the antenna points now, nearest first; spots with no heading come last. While it is on, BAND MAP DISPLAY LIMIT takes the first spots in that order and BAND MAP CENTER ON RADIO has no effect. It can also be turned on and off from the band map's own menu."
+msgid "Values: TRUE or FALSE. When TRUE, the band map is ordered by each spot's beam heading, from 0 to 359 degrees, so that stations in the same direction are together; spots with no heading come last. While it is on, BAND MAP DISPLAY LIMIT keeps the spots nearest to where the antenna points now and BAND MAP CENTER ON RADIO has no effect. It can also be turned on and off from the band map's own menu."
 msgstr ""
 
 #. Config command: MY MEMBER NO   (default: NONE)

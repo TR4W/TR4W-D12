@@ -177,7 +177,7 @@ type
     (* WHAT THE OUTLINE NEEDS BETWEEN REBUILDS (issue 405), so that a new
       rotator reading moves the outline and nothing else. All are taken for the
       rows on screen: the band they were built for (its rotator is the one
-      polled and read); the commanded heading they were sorted by (a copy,
+      polled and read); the commanded heading they were built with (a copy,
       because NEXTBANDMAP sorts other lists and overwrites
       SpotsList.BeamReference); their headings, worked out once, on first need;
       and the heading FNearestRow was chosen with. *)
@@ -517,7 +517,7 @@ begin
 end;
 
 (* THE HEADING THE OUTLINE FOLLOWS NOW (issue 405): in beam order, the
-  rotator's own report, else the commanded heading the rows were sorted by.
+  rotator's own report, else the commanded heading the rows were built with.
   NO_HEADING in frequency order. RotatorReadHeading answers -1 for a stale
   reading and for a rotator type that cannot be read. *)
 function TfrmBandMap.CurrentOutlineHeading: integer;

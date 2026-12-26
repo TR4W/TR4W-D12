@@ -1516,10 +1516,9 @@ begin
    end;
 end;
 
-(* SORT BY BEAM HEADING (issue 82) through the real spot store. With no rotator
-  commanded the reference is none, so the order is the ABSOLUTE heading, 0 to
-  359, a spot with no heading last, and the display limit takes the first N of
-  that order. The arithmetic itself (wraparound, ties) is pinned in
+(* SORT BY BEAM HEADING (issue 82) through the real spot store: the order is
+  each spot's own heading, 0 to 359, a spot with no heading last. The
+  arithmetic itself (ties, which spots a limit keeps) is pinned in
   uTestBandMapOrder; this proves the store applies it and that it is OFF by
   default. *)
 procedure TSpotCommentMultiplierTests.Test_Count_SortByBeamHeading;
@@ -1593,7 +1592,7 @@ begin
          h := SpotBeamHeading(SpotsList.Get(index[i]));
          if h >= 0 then
             begin
-            CheckTrue(h >= previous, 'on: headings ascend (no rotator, absolute order)');
+            CheckTrue(h >= previous, 'on: headings ascend');
             previous := h;
             end
          else
@@ -1694,7 +1693,7 @@ begin
 
       Settings.BandMap.SortByBeamHeading := True;
       n := SpotsList.BuildVisibleSpots(index, cursorRow, 2);
-      CheckEquals(2, n, 'beam order takes the first 2 when given 2');
+      CheckEquals(2, n, 'beam order shows 2 when given 2');
    finally
       Settings.BandMap.SortByBeamHeading := savedSort;
       Settings.BandMap.AllBands  := savedAllBands;

@@ -797,7 +797,7 @@ Run with fldigi as the engine, in Digital mode. NOT RUN. **The MMTTY half has it
   goes to the next entry shown, wraps at the end, and a spot arriving between two entries comes next.
   (2) Beam order with a turned rotator: the same, down the columns; the red outline sits on the spot
   closest to the beam and moves when the rotator is turned (by TR4W, by hand or from its controller;
-  the order changes only on a TR4W turn, and the selection and scroll never change). With the rotator
+  the order never changes with the beam, and the selection and scroll never change). With the rotator
   window closed the outline still follows. On the RT-21 TCP link, note that the map now holds the
   controller's one connection while visible; on a serial rotator it follows only if the port is open
   (startup or a turn). With the controller off, the outline falls back to the commanded heading. (3) Work a station with dupes hidden, press
@@ -1724,15 +1724,15 @@ A check box under the New Contest list, default unticked. Ticked, the list shows
 
 ## Added 2026-11-16 -- BAND MAP: CENTER ON THE RADIO, AND SORT BY BEAM HEADING (issues 246, 82)
 
-Two settings in `Settings.BandMap`, both default OFF, each a Preferences > Band Map check box AND a right-click item on the band map: BAND MAP CENTER ON RADIO and BAND MAP SORT BY BEAM HEADING. The arithmetic (wrap at 0/360, ties, the centring column) and the spot store's ordering are unit-tested; the scroll itself and the beam source are not.
+Two settings in `Settings.BandMap`, both default OFF, each a Preferences > Band Map check box AND a right-click item on the band map: BAND MAP CENTER ON RADIO and BAND MAP SORT BY BEAM HEADING. The arithmetic (the order, ties, which spots the limit keeps, the centring column) and the spot store's ordering are unit-tested; the scroll itself and the beam source are not.
 
 - [ ] **Centring, the scroll.** Fill the map with more spots than fit across (shrink the window, or a busy band). Turn CENTER ON RADIO on. Tune the radio: the column holding the first spot above the radio frequency should sit in the middle of the visible columns, and the view should follow at the refresh tick (about 4 a second), not jitter on every poll. At the low or high end of the band it should stop at the first or last column rather than leave blank space. Turn it off: the view stays where it is.
 - [ ] **Centring is held while the map has focus.** Click in the band map: tuning must NOT move the view while it has focus (the selection is frozen the same way). Press back into the callsign window: centring resumes. NOTE the menu toggle itself is made with the map focused, so the first re-centre after ticking it comes when focus returns to the entry window.
 - [ ] **The grid's own scroll bar and `LeftCol`.** `grdSpots.LeftCol` was set from code for the first time. Check the horizontal scroll bar thumb follows, a hand scroll is not undone while focused, and the selected spot stays selected after a re-centre. goSmoothScroll is on: confirm it lands on a column boundary, not between two.
 - [ ] **SO2R.** With two radios, centring follows `BandMapCursorFrequency`, the radio the map is showing: swap radios (and the map's band) and the view follows that radio, not the other.
-- [ ] **Sort by beam heading, with a rotator.** Set MY GRID, define a rotator (Preferences, Rotator) and turn it toward a spot the usual way. With SORT BY BEAM HEADING on, the spots nearest where the beam was last TOLD to point come first, with the country panel's headings (issue 186) rising away from it on both sides, wrapping through north (beam on 350: a spot at 10 is nearer than one at 100). The map must re-sort when the rotator is turned again. A spot with no grid, and the CQ / NEW markers, go to the end.
-- [ ] **Sort by beam heading, with NO rotator command yet.** Nothing was ever commanded, so the order is the absolute heading, 0 to 359 (the issue's option a). Same after a restart until the first turn: The order never follows the rotator's reported azimuth (only the outline does, issue 405), so a rotator moved by hand does not re-sort -- confirm that is acceptable.
-- [ ] **Display limit in beam order.** Set BAND MAP DISPLAY LIMIT to the minimum (30) with more than 30 spots: the map shows the 30 nearest the beam, not a frequency window. NEXTBM / spot stepping stays in FREQUENCY order (unchanged on purpose); confirm it still steps sensibly.
+- [ ] **Sort by beam heading, with a rotator.** Set MY GRID, define a rotator (Preferences, Rotator) and turn it toward a spot the usual way. With SORT BY BEAM HEADING on, the spots run by their own headings, 0 to 359, as the country panel shows them (issue 186), so each direction is together (NY4I's ruling, 2026-12-25). Turning the rotator must not change the order; the red outline moves to the spot the beam is on. A spot with no grid, and the CQ / NEW markers, go to the end.
+- [ ] **Sort by beam heading, with NO rotator command yet.** The order is the same, 0 to 359. Only the display limit differs: with no beam to be near, it keeps the lowest headings.
+- [ ] **Display limit in beam order.** Set BAND MAP DISPLAY LIMIT to the minimum (30) with more than 30 spots: the map shows the 30 nearest where the beam was last told to point, in heading order. Turn the rotator: other spots come in. NEXTBANDMAP steps down the order shown.
 - [ ] **The two items together.** With SORT BY BEAM HEADING on, the CENTER ON RADIO menu item is greyed and the view stays at the first column. Turn the sort off: frequency order returns and, with centring on, the view re-centres.
 - [ ] **Persistence.** Tick both from the menu, quit, restart: both still ticked (and still ticked in Preferences). Untick from Preferences, Save: the menu follows.
 - [ ] **Captions.** Switch language: the two menu items and the two Preferences check boxes show their translation (the catalogue entries are empty fuzzy entries until reviewed, so English is expected until then).
@@ -2314,7 +2314,7 @@ Every setting that was on **More settings** is now on a task page, and so is the
 - [ ] **New pages, one look each** (headings, no overlap, every row reachable by scrolling):
   - **Entry and dupe checking**: Dupe checking / Search and pounce / Typing / What a QSO records / Entering a log by hand.
   - **Messages**: De Enable.
-  - **Speed and characters**: the speed, cut-number, character and auto-send settings, including *Stop sending when the call window changes*.
+  - **Speed and characters**: the speed, cut-number, character and auto-send settings, including *Send the exchange as soon as the call is sent*.
   - **Window and tuning**: the band map size and split settings, plus the QZB offset.
   - **Spots and console**: Ask For Frequencies, QSX Enable, the spot-comment multiplier, packet broadcast, console lines.
   - **Log display**: Rate display / Log window / Information shown under the call window.
@@ -7328,7 +7328,7 @@ edits one, deletes one, or opens a log window.
 - [ ] **CW BY CAT, on a radio that keys over the control link** (Elecraft,
   Kenwood, Icom, Flex). Send a few F-key messages at different speeds and check
   the busy window still ends when the message does -- particularly a message
-  whose length is EXTENDED mid-send, which is `AddTimeToCWByCATTimer`.
+  whose length is EXTENDED mid-send, which is `EnableCWBYCATTimer`.
 
   **What changed.** `tmrCWByCAT` was a `TWinTimer` -- a hand-rolled `SetTimer`
   wrapper written in August because linking VCL's `ExtCtrls` for one timer
