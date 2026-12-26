@@ -289,6 +289,23 @@ begin
       wkStop;
       CheckTrue(WinKeyPort = nil, 'a stop leaves no port behind');
 
+      (* ONE OPEN OF A PORT AT A TIME, the test's or TR4W's (issue 564). *)
+      CheckTrue(wkBeginTest(PORT_NAME), 'a free port may be tested');
+      try
+         CheckFalse(wkClaimOpen, 'and TR4W does not open it meanwhile');
+         CheckFalse(CheckWinKeyer(PORT_NAME, [], says), 'nor does a second test');
+      finally
+         wkEndTest;
+      end;
+      CheckTrue(wkClaimOpen, 'after it TR4W may');
+      try
+         CheckFalse(wkBeginTest(PORT_NAME), 'and then it is not tested');
+         CheckTrue(wkBeginTest('COM252'), 'but another port may be');
+         wkEndTest;
+      finally
+         wkEndOpen;
+      end;
+
       CheckTrue(CheckWinKeyer(PORT_NAME, ['--winkeyer-test-port', string(IntToStr(FTcpPort))], says), says);
       CheckEquals('WinKeyer 3, version 31, answered on ' + PORT_NAME + '.', says, 'the test of a free one');
       CheckTrue(CheckWinKeyer(PORT_NAME, ['--winkeyer-test-port', string(IntToStr(FTcpPort))], says),

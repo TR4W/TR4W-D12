@@ -428,6 +428,15 @@ function wkFamilyOf(const aVersion: Byte): integer;
 (* Is TR4W using, or just now opening, the keyer on this port? *)
 function wkPortInUse(const aPortName: string): boolean;
 
+(* ONE OPEN OF A PORT AT A TIME: the editor's test or TR4W's own open, whichever claims
+  it first (issue 564). wkBeginTest is False while TR4W has or opens the keyer on this port, or
+  another test runs; after True the caller owes wkEndTest. wkClaimOpen is False while
+  the keyer's port is under test, and wkKeepConnected opens it afterwards. *)
+function  wkBeginTest(const aPortName: string): boolean;
+procedure wkEndTest;
+function  wkClaimOpen: boolean;
+procedure wkEndOpen;
+
 (* DOES THE OPEN KEYER ANSWER? No after CW it reported nothing about, yes again
   with its next byte. The CW cell greys on it; nothing else asks. *)
 function  wkAnswers: boolean;
@@ -438,15 +447,15 @@ procedure wkNoteAnswering(const aAnswers: boolean);
   Preferences asks, under one lock, so the port and its value are a pair. *)
 function wkOwnSidetone(const aPortName: string;
                        out aFrequency: TWKSidetoneFrequency): boolean;
-procedure wkRememberOwnSidetone(const aPortName: string;
-                                const aFrequency: TWKSidetoneFrequency);
-procedure wkForgetOwnSidetone;
-
 (* THE SAME FOR THE OTHER NUMBERS (NY4I, 2026-12-25). wkTimingsFromMemory: False when
   any of them is one the keyer cannot be set to, and then none is used. *)
 function  wkTimingsFromMemory(const aMemory: array of Byte; out aTimings: TwkTimings): boolean;
 function  wkOwnTimings(const aPortName: string; out aTimings: TwkTimings): boolean;
-procedure wkRememberOwnTimings(const aTimings: TwkTimings);
+(* All that was read of one keyer, WITH ITS PORT, in one step: the open and the editor's
+  test may each be reading a keyer. aHasTimings False: only the sidetone was usable. *)
+procedure wkRememberOwn(const aPortName: string; const aFrequency: TWKSidetoneFrequency;
+                        const aHasTimings: boolean; const aTimings: TwkTimings);
+procedure wkForgetOwn;
 procedure wkSetTiming(const aTiming: TwkTiming; const aValue: Byte);
 (* Reads and remembers them, from a WinKeyer 3 that has answered on an open port. The
   keyer's host is closed after it. *)
@@ -482,10 +491,20 @@ uses
   uCWKeyerBase,   (* ActiveCWKeyer -- where CW goes when the open fails (H5) *)
   MainUnit;
 
+type
+   (* What the memory of the keyer on one port said. *)
+   TwkOwnNumbers = class
+      PortName:   string;
+      Sidetone:   TWKSidetoneFrequency;
+      HasTimings: boolean;
+      Timings:    TwkTimings;
+   end;
+
 (* FORWARD, because the port helpers are defined beside wkOpenPort at the
   bottom of the unit -- with the routine whose port they belong to -- and
   almost everything above calls them. *)
 function wkPortOpen: boolean; forward;
+function wkTestHoldsThePort: boolean; forward;
 function wkWriteRaw(const aBytes: array of Byte): Cardinal; forward;
 
 const
@@ -557,13 +576,15 @@ const
    WK_MEMORY_SIZES: array[0..1] of integer = (256, 288);
 
 var
-   (* The keyer whose sidetone was read, by its port; '' before that. Read once:
-     every open would otherwise take three seconds more. *)
+   (* What was read of each keyer, by its port. Read once: every open would
+     otherwise take three seconds more. *)
    wkMemoryLock: TCriticalSection = nil;
-   wkMemoryPort: string = '';
-   wkMemorySidetone: TWKSidetoneFrequency = stf800;
-   wkMemoryTimings: TwkTimings = (0, 0, 0, 0, 0, 0, 0);
-   wkMemoryHasTimings: boolean = False;
+   wkOwnNumbers: array of TwkOwnNumbers;
+
+   (* wkBeginTest's and wkClaimOpen's. wkTestPort is the port under test, or ''. *)
+   wkOpenLock: TCriticalSection = nil;
+   wkTestPort: string = '';
+   wkOpenDeferred: boolean = False;      (* a start waits for the test to end *)
 
 function wkIsYCCC: boolean;
 begin
@@ -659,6 +680,7 @@ begin
   wkWanted := True;
   wkRetrying := False;
   wkUnanswered := 0;
+  wkOpenDeferred := False;
   wkNextTry := GetTickCount64 + WK_RETRY_EVERY_MS;
   wkBeginOpen;
 end;
@@ -666,7 +688,7 @@ end;
 procedure wkKeepConnected;
 begin
   if (not wkWanted) or wkActive or wkOpening or wkReaderRunning or
-     (GetTickCount64 < wkNextTry) then
+     (GetTickCount64 < wkNextTry) or wkTestHoldsThePort then
      begin
      Exit;
      end;
@@ -679,7 +701,9 @@ begin
         end;
      Inc(wkUnanswered);
      end;
-  wkRetrying := True;
+  (* A start that waited for a test is a first open: a failure is reported. *)
+  wkRetrying := not wkOpenDeferred;
+  wkOpenDeferred := False;
   if WinKeyPort <> nil then
      begin
      wkReleasePort;
@@ -722,14 +746,19 @@ begin
      wkReleasePort;
      end;
 
-  wkOpening := True;
+  if not wkClaimOpen then
+     begin
+     wkOpenDeferred := not wkRetrying;
+     logger.Info('[WinKey] the port is being tested; the keyer is opened after that');
+     Exit;
+     end;
   if not wkRetrying then
      begin
      logger.Info('Calling tCreateThread from WinKeyer');
      end;
   if not ThreadStarted(tCreateThread(wkOpenThreadProc, wkThreadID)) then
      begin
-     wkOpening := False;
+     wkEndOpen;
      logger.Error('[WinKey] the open thread could not be started');
      Exit;
      end;
@@ -776,29 +805,92 @@ begin
       end;
 end;
 
+(* Under wkMemoryLock; nil when nothing was read on this port. *)
+function wkOwnNumbersOf(const aPortName: string): TwkOwnNumbers;
+var
+   i: integer;
+begin
+   Result := nil;
+   for i := 0 to High(wkOwnNumbers) do
+      begin
+      if SameDeviceName(aPortName, wkOwnNumbers[i].PortName) then
+         begin
+         Result := wkOwnNumbers[i];
+         end;
+      end;
+end;
+
 function wkOwnTimings(const aPortName: string; out aTimings: TwkTimings): boolean;
+var
+   own: TwkOwnNumbers;
 begin
    aTimings := WK_STANDARD_TIMINGS;
    wkMemoryLock.Enter;
    try
-      Result := wkMemoryHasTimings and (aPortName <> '') and
-                SameDeviceName(aPortName, wkMemoryPort);
+      own := wkOwnNumbersOf(aPortName);
+      Result := (own <> nil) and own.HasTimings;
       if Result then
          begin
-         aTimings := wkMemoryTimings;
+         aTimings := own.Timings;
          end;
    finally
       wkMemoryLock.Leave;
    end;
 end;
 
-(* Of the port wkRememberOwnSidetone was just told. *)
-procedure wkRememberOwnTimings(const aTimings: TwkTimings);
+function wkOwnSidetone(const aPortName: string;
+                       out aFrequency: TWKSidetoneFrequency): boolean;
+var
+   own: TwkOwnNumbers;
+begin
+   aFrequency := stf800;
+   wkMemoryLock.Enter;
+   try
+      own := wkOwnNumbersOf(aPortName);
+      Result := own <> nil;
+      if Result then
+         begin
+         aFrequency := own.Sidetone;
+         end;
+   finally
+      wkMemoryLock.Leave;
+   end;
+end;
+
+procedure wkRememberOwn(const aPortName: string; const aFrequency: TWKSidetoneFrequency;
+                        const aHasTimings: boolean; const aTimings: TwkTimings);
+var
+   own: TwkOwnNumbers;
 begin
    wkMemoryLock.Enter;
    try
-      wkMemoryTimings := aTimings;
-      wkMemoryHasTimings := True;
+      own := wkOwnNumbersOf(aPortName);
+      if own = nil then
+         begin
+         own := TwkOwnNumbers.Create;
+         own.PortName := aPortName;
+         SetLength(wkOwnNumbers, Length(wkOwnNumbers) + 1);
+         wkOwnNumbers[High(wkOwnNumbers)] := own;
+         end;
+      own.Sidetone   := aFrequency;
+      own.HasTimings := aHasTimings;
+      own.Timings    := aTimings;
+   finally
+      wkMemoryLock.Leave;
+   end;
+end;
+
+procedure wkForgetOwn;
+var
+   i: integer;
+begin
+   wkMemoryLock.Enter;
+   try
+      for i := 0 to High(wkOwnNumbers) do
+         begin
+         wkOwnNumbers[i].Free;
+         end;
+      SetLength(wkOwnNumbers, 0);
    finally
       wkMemoryLock.Leave;
    end;
@@ -851,36 +943,6 @@ begin
    Result := True;
 end;
 
-function wkOwnSidetone(const aPortName: string;
-                       out aFrequency: TWKSidetoneFrequency): boolean;
-begin
-   wkMemoryLock.Enter;
-   try
-      Result := (aPortName <> '') and SameDeviceName(aPortName, wkMemoryPort);
-      aFrequency := wkMemorySidetone;
-   finally
-      wkMemoryLock.Leave;
-   end;
-end;
-
-procedure wkRememberOwnSidetone(const aPortName: string;
-                                const aFrequency: TWKSidetoneFrequency);
-begin
-   wkMemoryLock.Enter;
-   try
-      wkMemoryPort := aPortName;
-      wkMemorySidetone := aFrequency;
-      wkMemoryHasTimings := False;
-   finally
-      wkMemoryLock.Leave;
-   end;
-end;
-
-procedure wkForgetOwnSidetone;
-begin
-   wkRememberOwnSidetone('', stf800);
-end;
-
 (* THE KEYER'S OWN SIDETONE, FOR AN OPERATOR WHO CHOSE NONE (NY4I, 2026-12-24:
   "read the value from the WK first then use whatever the user saves"). TR4W gave
   such a keyer 800 Hz.
@@ -898,6 +960,7 @@ var
    used, i: integer;
    frequency: TWKSidetoneFrequency;
    timings: TwkTimings;
+   hasTimings: boolean;
 begin
    aPort.WriteBytes([wkHOSTCLOSE[0], wkHOSTCLOSE[1]]);
    Sleep(200);
@@ -927,12 +990,12 @@ begin
 
    if wkSidetoneFromMemory(memory, frequency) then
       begin
-      wkRememberOwnSidetone(aPort.PortName, frequency);
+      hasTimings := wkTimingsFromMemory(memory, timings);
+      wkRememberOwn(aPort.PortName, frequency, hasTimings, timings);
       logger.Info('[WinKey] the keyer''s own sidetone is %s Hz (%d bytes of its memory)',
                   [SidetoneFrequencySA[frequency], Length(memory)]);
-      if wkTimingsFromMemory(memory, timings) then
+      if hasTimings then
          begin
-         wkRememberOwnTimings(timings);
          logger.Info('[WinKey] the keyer''s own numbers: weight %d, lead-in %d, tail %d, ' +
                      'first extension %d, compensation %d, switchpoint %d, ratio %d',
                      [Integer(timings[wtWeight]), Integer(timings[wtLeadIn]),
@@ -1031,9 +1094,63 @@ end;
 
 function wkPortInUse(const aPortName: string): boolean;
 begin
-   Result := (wkActive or wkOpening) and
+   Result := (wkActive or wkOpening or wkReaderRunning) and
              SameDeviceName(aPortName, EffectiveDeviceName(WinKeySettings.wksWinKey2PortName,
                                                            WinKeySettings.wksWinKey2Port));
+end;
+
+function wkBeginTest(const aPortName: string): boolean;
+begin
+   wkOpenLock.Enter;
+   try
+      Result := (wkTestPort = '') and (not wkPortInUse(aPortName));
+      if Result then
+         begin
+         wkTestPort := aPortName;
+         end;
+   finally
+      wkOpenLock.Leave;
+   end;
+end;
+
+procedure wkEndTest;
+begin
+   wkOpenLock.Enter;
+   try
+      wkTestPort := '';
+   finally
+      wkOpenLock.Leave;
+   end;
+end;
+
+function wkTestHoldsThePort: boolean;
+begin
+   wkOpenLock.Enter;
+   try
+      Result := SameDeviceName(wkTestPort, EffectiveDeviceName(WinKeySettings.wksWinKey2PortName,
+                                                               WinKeySettings.wksWinKey2Port));
+   finally
+      wkOpenLock.Leave;
+   end;
+end;
+
+function wkClaimOpen: boolean;
+begin
+   wkOpenLock.Enter;
+   try
+      Result := not wkTestHoldsThePort;      (* the lock may be entered twice by one thread *)
+      if Result then
+         begin
+         wkOpening := True;
+         end;
+   finally
+      wkOpenLock.Leave;
+   end;
+end;
+
+procedure wkEndOpen;
+begin
+   wkOpening := False;
 end;
 
 (* THE OPEN ITSELF; wkOpen wraps it in the handshake gate.  Every False comes
@@ -1278,7 +1395,7 @@ begin
         wkReportNotOpened(reason);
         end;
   finally
-     wkOpening := False;
+     wkEndOpen;
   end;
 end;
 
@@ -2359,11 +2476,14 @@ end;
 
 initialization
   wkMemoryLock := TCriticalSection.Create;
+  wkOpenLock := TCriticalSection.Create;
   (* Issue #132 -- what the reader used to do to the UI itself. *)
   RegisterMainThreadJob(mtWinKeyerSendEnded, @RunWinKeyerSendEnded);
 
 finalization
+  wkForgetOwn;
   FreeAndNil(wkMemoryLock);
+  FreeAndNil(wkOpenLock);
 
 end.
 

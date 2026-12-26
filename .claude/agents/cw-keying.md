@@ -567,7 +567,9 @@ for the inactive radio by the active one. NY4I: "make that work as it logically 
   read or holds a number the keyer cannot be set to. The editor shows them in gray italics
   (`TextHint`) and the box stays empty, so nothing is stored for having been shown. Its Test
   button is what opens a keyer that is not in use (`uWinKeyerCheck`, a thread); one in use by
-  TR4W is reported, not opened.
+  TR4W is reported, not opened. Test and open CLAIM the port under one lock (`wkBeginTest`,
+  `wkClaimOpen`); an open refused by a test comes later, from `wkKeepConnected`. What was read
+  is kept per port and stored in one step (`wkRememberOwn`): both threads may be reading.
 - **THE SILENCE ITSELF IS NOT EXPLAINED.** A WK3 stopped answering after a pot turn, with
   no byte sent between the good message and the lost one, then never again. The same bytes
   worked from two scripts and through `TSerialPort` (`bench_winkeyer`). Do not call it

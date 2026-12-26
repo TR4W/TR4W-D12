@@ -62,9 +62,9 @@ var
    family, known: integer;
 begin
    Result := False;
-   if wkPortInUse(aPortName) then
+   if not wkBeginTest(aPortName) then
       begin
-      Result := wkActive;
+      Result := wkActive and wkPortInUse(aPortName);
       if Result then
          begin
          KeyerState.GetIdentity(family, known);
@@ -77,13 +77,14 @@ begin
       Exit;
       end;
 
-   port := NewWinKeyerPort(aPortName, aArgs, reason);
-   if port = nil then
-      begin
-      aText := UnicodeFormat(SKeyerTestNotOpened, [aPortName, reason]);
-      Exit;
-      end;
+   port := nil;
    try
+      port := NewWinKeyerPort(aPortName, aArgs, reason);
+      if port = nil then
+         begin
+         aText := UnicodeFormat(SKeyerTestNotOpened, [aPortName, reason]);
+         Exit;
+         end;
       try
          wkOpenSerial(port);
          try
@@ -127,6 +128,7 @@ begin
       end;
    finally
       port.Free;
+      wkEndTest;      (* last: TR4W may open the port from here on *)
    end;
 end;
 

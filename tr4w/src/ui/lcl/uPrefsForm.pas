@@ -3634,11 +3634,13 @@ begin
          end;
       end;
 
-   // Then every DEVICE in the keyer library, by name.
+   (* Then every DEVICE in the keyer library, by its name alone: with the port after it
+     the closed box cut off a Mac name (NY4I, 2026-12-25). Two keyers cannot share a
+     name, and the port is in the list of CW keying devices. *)
    for i := 0 to FKeyerStore.KeyerCount - 1 do
       begin
       AddComboItem(aCombo,
-                   FKeyerStore.Keyer(i).DisplaySummary,
+                   FKeyerStore.Keyer(i).Name,
                    FKeyerStore.Keyer(i).Name);
       end;
 

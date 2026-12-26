@@ -223,15 +223,15 @@ begin
    CheckFalse(wkTimingsFromMemory(memory, t), 'a dump cut short');
 
    try
-      wkRememberOwnSidetone('COM20', stf666);
+      wkRememberOwn('COM20', stf666, False, WK_STANDARD_TIMINGS);
       CheckFalse(wkOwnTimings('COM20', t), 'a sidetone alone');
       t[wtLeadIn] := 9;
-      wkRememberOwnTimings(t);
+      wkRememberOwn('COM20', stf666, True, t);
       CheckTrue(wkOwnTimings('COM20', t) and (t[wtLeadIn] = 9), 'of the port that was read');
       CheckFalse(wkOwnTimings('COM21', t), 'and no other');
       CheckEquals(0, t[wtLeadIn], 'which gets the standard ones');
    finally
-      wkForgetOwnSidetone;
+      wkForgetOwn;
    end;
 end;
 
@@ -243,19 +243,20 @@ var
 begin
    BeginTest('Test_AReadSidetoneBelongsToItsPort');
    try
-      wkForgetOwnSidetone;
+      wkForgetOwn;
       CheckFalse(wkOwnSidetone('COM20', f), 'not read: the next open reads it');
-      wkRememberOwnSidetone('COM20', stf666);
+      wkRememberOwn('COM20', stf666, False, WK_STANDARD_TIMINGS);
       CheckTrue(wkOwnSidetone('COM20', f), 'read');
       CheckEquals(Ord(stf666), Ord(f), 'its value');
       CheckFalse(wkOwnSidetone('COM21', f), 'another keyer is another matter');
-      wkRememberOwnSidetone('COM21', stf500);
-      CheckFalse(wkOwnSidetone('COM20', f), 'the last one read');
+      (* The editor's test may read one keyer while TR4W opens another. *)
+      wkRememberOwn('COM21', stf500, False, WK_STANDARD_TIMINGS);
+      CheckTrue(wkOwnSidetone('COM20', f) and (f = stf666), 'which takes nothing from the first');
       CheckTrue(wkOwnSidetone('COM21', f), 'is known');
       CheckEquals(Ord(stf500), Ord(f), 'with its own value');
       CheckEquals('500', OwnSidetoneSpelling('COM21'), 'as Preferences shows it');
    finally
-      wkForgetOwnSidetone;
+      wkForgetOwn;
    end;
 end;
 

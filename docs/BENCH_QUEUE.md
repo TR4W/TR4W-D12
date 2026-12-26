@@ -5,7 +5,8 @@
 - [x] **A keyer with no sidetone chosen.** Done by NY4I the same evening on a WinKeyer 3, version 31: 500 Hz set in WK3Tools, read as 500 Hz (288 bytes), shown as "Keyer's own: 500 Hz", heard. Unplugged at start: a gray WK. Unplugged in use: gray WK and the notice. Plugged in, also after a start without it: connected by itself, and CW went out.
 - [ ] **Choose another and save**: that one is heard, and it is still there after a restart. TR4W does not read the keyer's memory again.
 - [ ] **A WinKeyer 2**, if there is one: opens as before, 800 Hz when none is chosen.
-- [ ] **The same unplugging on Linux, the Raspberry Pi and macOS.** Unplug a WinKeyer in use: within a few seconds a gray WK and a notice. Plug it in: WK3 again, with nothing left over sent. Never run there; where Linux gives the adapter another ttyUSB number it is not found, unless the port was chosen by its /dev/serial/by-id name.
+- [x] **On macOS** (Intel, 15.8.3): done by NY4I, 2026-12-25, a WinKeyer 3 on /dev/cu.usbserial-*, no driver installed. The Test button, its own numbers, CW, Escape, the pot; unplugged: a gray WK and the notice; plugged in: connected by itself.
+- [ ] **The same unplugging on Linux and the Raspberry Pi.** Unplug a WinKeyer in use: within a few seconds a gray WK and a notice. Plug it in: WK3 again, with nothing left over sent. Never run there; where Linux gives the adapter another ttyUSB number it is not found, unless the port was chosen by its /dev/serial/by-id name.
 - [ ] **A keyer whose pot is being turned while it opens.** Save, then Activate at once, turning the pot. EXPECT: WK3 v31 again, never a gray WK. (The bytes are pinned by `uTestWinKeyWire`; the double open was not repeated on the keyer.)
 
 ## Added 2026-12-25 -- THE YCCC KEYER WITH A RADIO ON THE BOX (issue 547; cw-keying)
@@ -8646,7 +8647,7 @@ A failed WinKeyer open used to be silent and CW fell through to the next keyer (
 - [ ] **Turn the speed knob / change band-mode during the open** (start TR4W and immediately press PgUp/PgDn a few times). EXPECT: the open still succeeds; the log may show `[WinKey] N byte(s) from another thread not sent: the keyer is being opened`, never a failed open.
 - [ ] **Rename the keyer in Preferences (no other change), Save, mid-session.** EXPECT: no `[ApplyProfile]` lines, the radios do not reconnect, the WK panel does not grey, CW keeps working.
 - [ ] **Phone, S&P, DVK ENABLE off, SO2R with a pending switch: type a call, Enter.** EXPECT: nothing is transmitted and the pending switch still happens as before Enter. With DVK ENABLE on, MYCALL.WAV plays as before.
-- [ ] **Linux / macOS, a WinKeyer on /dev/ttyUSB0 (or /dev/cu.*).** EXPECT: it is attempted now (it was never opened before: the ordinal guard refused every device node). It opens, or the notice says why. CW element timing off Windows is still a `Sleep` placeholder, but a WinKeyer does its own timing.
+- [ ] **Linux, a WinKeyer on /dev/ttyUSB0** (macOS: done, 2026-12-25). EXPECT: it is attempted now (it was never opened before: the ordinal guard refused every device node). It opens, or the notice says why. CW element timing off Windows is still a `Sleep` placeholder, but a WinKeyer does its own timing.
 
 ## Added 2026-11-16 -- FUNCTION-KEY BANK AFTER A SWITCH AWAY; COPY SPOT ON A MARKER; WIZARD CALLBOOK; NET CONNECT NOTICE; SEND SPOT COMMENT (review M9, M11, M15, issues 3, 183, 316, 175; lcl-ui)
 
