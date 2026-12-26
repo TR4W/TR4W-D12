@@ -125,6 +125,7 @@ uses
    uBandFrequency,
    uContestRegistry,
    uQsoMyFacts,
+   uSpotAge,             (* UTCNow *)
    uWRLContact;
 
 // ---------------------------------------------------------------------------
@@ -994,14 +995,22 @@ var
    name : string;
    p    : Integer;
    hdr  : string;
+   before, after, created: string;
 begin
    BeginTest('Test_EmittedTagsAreADIF316Fields');
    (* 3.1.7 and 3.1.8 add no QSO or header field (their changes are modes,
      submodes, contest ids and a region), so the lists below are still the
      ones to check against. *)
    CheckEquals('3.1.8', ADIF_SPEC_VERSION, 'declared spec version');
+   before := FormatDateTime('yyyymmdd hhnnss', UTCNow);
    hdr := EmitADIFHeader('x');
+   after := FormatDateTime('yyyymmdd hhnnss', UTCNow);
    CheckTrue(Pos('<ADIF_VER:5>3.1.8', hdr) > 0, 'the header declares 3.1.8');
+   (* "The UTC date and time that the file was created"; it was local time until
+     2026-12-25. *)
+   created := Copy(hdr, Pos('<CREATED_TIMESTAMP:15>', hdr) + 22, 15);
+   CheckTrue((created >= before) and (created <= after),
+             'created now, in UTC: ' + created + ' is from ' + before + ' to ' + after);
    CheckTrue(Pos(',ADIF_VER,', ADIF316HeaderFields) > 0, 'header field ADIF_VER');
    CheckTrue(Pos(',CREATED_TIMESTAMP,', ADIF316HeaderFields) > 0, 'header field');
    CheckTrue(Pos(',PROGRAMID,', ADIF316HeaderFields) > 0, 'header field');

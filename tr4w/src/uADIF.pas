@@ -817,6 +817,7 @@ uses
    uStationFieldCheck,
    (* StateOfGrid -- the one grid-to-state table (issue 52). A leaf. *)
    uGridLookup,
+   uSpotAge,      (* UTCNow. A leaf. *)
    (* TDictionary -- MergeLinkedADIFContacts' set id to written record. *)
    Generics.Collections;
 
@@ -2787,7 +2788,7 @@ begin
    Result :=
       EmitADIFField('ADIF_VER', ADIF_SPEC_VERSION) + #13#10 +
       EmitADIFField('CREATED_TIMESTAMP',
-                    FormatDateTime('yyyymmdd hhnnss', Now)) + #13#10 +
+                    FormatDateTime('yyyymmdd hhnnss', UTCNow)) + #13#10 +   (* UTC: ADIF says so *)
       EmitADIFField('PROGRAMID', 'TR4W') + #13#10 +
       EmitADIFField('PROGRAMVERSION', programVersion) + #13#10 +
       '<EOH>'#13#10;
