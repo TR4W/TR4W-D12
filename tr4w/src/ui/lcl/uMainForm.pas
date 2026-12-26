@@ -743,7 +743,7 @@ function RaisedWithTheMainWindow(const aIsMain, aShowing, aMinimized,
 
 (* THE WINDOW THAT WAITS FOR AN ANSWER OVER aWindow, a message box; 0 when there is
   none, and always 0 off Windows. *)
-function DialogOver(const aWindow: THandle): THandle;
+function DialogOver(const aWindow: LCLType.HWND): LCLType.HWND;
 
 (* MINIMISING THE MAIN WINDOW HIDES TR4W's OTHER WINDOWS, AND RESTORING IT
   SHOWS THOSE AGAIN (issue 422). The tool windows are unowned on purpose
@@ -5525,7 +5525,7 @@ end;
 
   WHY A RAW CALL: the LCL gives no handle, list or event for these boxes. Windows
   only; the other widget sets own their dialogs' stacking. *)
-function DialogOver(const aWindow: THandle): THandle;
+function DialogOver(const aWindow: LCLType.HWND): LCLType.HWND;
 {$IFDEF WINDOWS}
 const
    GW_ENABLEDPOPUP = 6;   (* winuser.h; FPC 3.2.2 has not got it *)
@@ -5545,7 +5545,7 @@ procedure RaiseNativeDialogs;
 {$IFDEF WINDOWS}
 var
    i:   integer;
-   box: THandle;
+   box: LCLType.HWND;
 {$ENDIF}
 begin
    {$IFDEF WINDOWS}
