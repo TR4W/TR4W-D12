@@ -3785,6 +3785,42 @@ end;
 var
    GPossibleDupe: array of boolean;
 
+(* A CALL IS SHOWN WHOLE: W1AW/4SC and W1AW/4NC were both "W1AW/4..." (issue
+  576). The layout's column width is the least a call gets, so a strip of
+  ordinary calls looks as it did. Measured in bold, which the selected call is.
+  A call past the right edge is scrolled into view when it is selected. *)
+procedure FitPossibleCallColumn(const aIndex: integer);
+const
+   CELL_CHROME_96 = 8;   (* the grid's own padding on both sides, and a pixel each *)
+var
+   lb:   TStringGrid;
+   bold: TFont;
+begin
+   lb := TR4WMainForm.lstPossibleCall;
+   bold := TFont.Create;
+   try
+      bold.Assign(lb.Font);
+      bold.Style := bold.Style + [fsBold];
+      lb.ColWidths[aIndex] := Max(lb.DefaultColWidth,
+                                  TextWidthInFont(bold, lb.Cells[aIndex, 0]) +
+                                  TR4WMainForm.Scale96ToForm(CELL_CHROME_96));
+   finally
+      bold.Free;
+   end;
+end;
+
+(* After the font or the least width changed, which also puts every column back
+  to the least. *)
+procedure FitPossibleCallColumns;
+var
+   i: integer;
+begin
+   for i := 0 to High(GPossibleDupe) do
+      begin
+      FitPossibleCallColumn(i);
+      end;
+end;
+
 (* DECLARED HERE, ABOVE ITS FIRST USE, and that is not a style choice: the
   paint hook below runs long before the accessors that maintain it appear in
   this file, and Pascal resolves in order. *)
@@ -4712,6 +4748,7 @@ begin
         size. An aligned control has no captured base to go stale. *)
       Height := aHeight;
       end;
+   FitPossibleCallColumns;
 end;
 
 (* THE DIALOG ID THE UI HARNESSES FIND AN ENTRY FIELD BY -- see the long note
@@ -6253,6 +6290,7 @@ begin
      narrow silently -- which is what the narrowing ceiling exists to keep
      visible. UTF-16 to UTF-8 loses nothing; saying so here is the point. *)
    lb.Cells[Result, 0] := AnsiString(LclText(aCall));
+   FitPossibleCallColumn(Result);
 
    (* SHOWN ONLY WHEN IT HAS SOMETHING TO SHOW -- see ClearPossibleCalls. *)
    lb.Visible := True;
@@ -6336,6 +6374,7 @@ begin
       begin
       lb.Font.Style := [];
       end;
+   FitPossibleCallColumns;
 end;
 
 procedure SelectPossibleCall(const aIndex: integer);

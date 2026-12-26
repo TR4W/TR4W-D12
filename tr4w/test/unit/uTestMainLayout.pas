@@ -89,6 +89,7 @@ type
       procedure Test_TheBottomBandStretchesToTheWidth;
       procedure Test_TheLogCellPadGrowsWithTheFont;
       procedure Test_TheParkReminderHasCellsOfItsOwn;
+      procedure Test_ALongPossibleCallIsShownWhole;
    public
       procedure RunAllTests; override;
    end;
@@ -2105,6 +2106,69 @@ begin
    end;
 end;
 
+(* Issue 576: W1AW/4SC and W1AW/4NC were both shown as "W1AW/4...". *)
+procedure TMainLayoutTests.Test_ALongPossibleCallIsShownWhole;
+var
+   saved: TSavedLayoutState;
+   strip: TStringGrid;
+
+   procedure CheckFits(const aCol: integer; const aWhere: string);
+   var
+      bold: TFont;
+      need: integer;
+   begin
+      bold := TFont.Create;
+      try
+         bold.Assign(strip.Font);
+         bold.Style := [fsBold];
+         need := TextWidthInFont(bold, strip.Cells[aCol, 0]);
+      finally
+         bold.Free;
+      end;
+      CheckTrue(strip.ColWidths[aCol] > need,
+                Format('%s: %s needs %d px and has %d',
+                       [aWhere, strip.Cells[aCol, 0], need, strip.ColWidths[aCol]]));
+      CheckTrue(strip.ColWidths[aCol] >= strip.DefaultColWidth,
+                aWhere + ': never narrower than the layout says');
+   end;
+
+begin
+   BeginTest('MainLayout: a possible call is shown whole, however long');
+   saved := TSavedLayoutState.Create;
+   BuildTestMainWindow;
+   try
+      ApplyMainWindowScale(17);
+      SizeAndLayOut(17);
+      strip := TR4WMainForm.lstPossibleCall;
+
+      ClearPossibleCalls;
+      AddPossibleCall('W1AW/4SC', True);
+      AddPossibleCall('K1A', False);
+      AddPossibleCall('VP2M/WB2WWW/P', False);
+      CheckFits(0, 'as it is added');
+      CheckEquals(strip.DefaultColWidth, strip.ColWidths[1], 'a short call keeps the old width');
+      CheckFits(2, 'the longest call the call window takes');
+
+      (* Both of these change the widths underneath a strip that is showing. *)
+      SizeAndLayOut(21);
+      CheckFits(0, 'after the window grew');
+      CheckFits(2, 'after the window grew');
+      SetPossibleCallFont(Settings.Font.Face, 40, True);
+      CheckFits(0, 'after a bigger font');
+
+      ClearPossibleCalls;
+      AddPossibleCall('K1A', False);
+      SizeAndLayOut(17);
+      CheckEquals(strip.DefaultColWidth, strip.ColWidths[0],
+                  'a short call after a long one is not left wide');
+      ClearPossibleCalls;
+   finally
+      ReleaseTestMainWindow;
+      saved.Restore;
+      saved.Free;
+   end;
+end;
+
 procedure TMainLayoutTests.RunAllTests;
 begin
    Test_EveryRectInsideItsBandAndWhereItWasAtEveryScale;
@@ -2121,6 +2185,7 @@ begin
    Test_TheBottomBandStretchesToTheWidth;
    Test_TheLogCellPadGrowsWithTheFont;
    Test_TheParkReminderHasCellsOfItsOwn;
+   Test_ALongPossibleCallIsShownWhole;
 end;
 
 end.

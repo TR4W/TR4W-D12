@@ -1772,3 +1772,12 @@ window can cover the main status line, so it passes a `TRecordingSay` and shows 
   Cocoa aborts the process and gtk2 gives another picture. Measure instead.
 - A crashed unit test prints its stack now; on macOS turn it into names with
   `atos -o <exe> -l <load address>`, the load address from the RunSuite line.
+
+## The possible-calls strip shows a call whole (issue 576, 2026-12-26)
+
+- `uMainForm.FitPossibleCallColumn` gives each column the larger of the layout's
+  width (`DefaultColWidth`) and the call's own width measured in bold. Anything
+  that sets `DefaultColWidth` or the strip's font resets every column, so it must
+  call `FitPossibleCallColumns` afterwards.
+- NY4I saw it on screen. The strip can still run past the right edge; a call out
+  there is scrolled into view when it is selected.
