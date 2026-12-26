@@ -54,6 +54,7 @@ type
       procedure Test_LargerFont_Fits;
       procedure Test_Reopen_ListsAreReplacedNotAppended;
       procedure Test_OurStationShowsAndReadsBack;
+      procedure Test_TheRecordingLineHasRoom;
    public
       procedure RunAllTests; override;
    end;
@@ -235,7 +236,7 @@ begin
       0:
          begin
          aName := 'every box';
-         aForm.ShowContestSpecificValues([csvMemberNumber, csvClubMember, csvITURegion, csvParks]);
+         aForm.ShowContestSpecificValues([Low(TContestSpecificValue)..High(TContestSpecificValue)]);
          end;
       1:
          begin
@@ -268,6 +269,24 @@ begin
          aForm.ShowContestSpecificFor(nil);
          end;
    end;
+end;
+
+(* The bottom of the lowest field on the form itself: not a group, not a button. *)
+function LowestField(const aForm: TfrmEditQSO): integer;
+var
+   i: integer;
+   c: TControl;
+begin
+   Result := 0;
+   for i := 0 to aForm.ControlCount - 1 do
+      begin
+      c := aForm.Controls[i];
+      if c.Visible and (not (c is TCustomGroupBox)) and (not (c is TButton)) and
+         (c.Top + c.Height > Result) then
+         begin
+         Result := c.Top + c.Height;
+         end;
+      end;
 end;
 
 procedure TEditQSOLayoutTests.RunLayoutChecks(const aFontSize: integer;
@@ -309,11 +328,11 @@ begin
             end
          else
             begin
-            (* btnCancel is in the last row of the fields. *)
-            CheckTrue(form.grpMyStation.Top <= form.btnCancel.Top + form.btnCancel.Height +
-                      form.Scale96ToForm(16),
+            CheckTrue(form.grpMyStation.Top <= LowestField(form) + form.Scale96ToForm(16),
                       where + ': with no group, our station hangs from the fields');
             end;
+         CheckTrue(form.btnSave.Top >= form.grpMyStation.Top + form.grpMyStation.Height,
+            where + ': the buttons are under both groups');
 
          (* The dialog is the problem's subject, so its buttons must be there. *)
          CheckTrue(form.btnSave.Visible and form.btnCancel.Visible,
@@ -447,12 +466,44 @@ begin
    end;
 end;
 
+(* PLAY RECORDING (issue 575): what came of it is said under the buttons, and the
+   window grows for it once. *)
+procedure TEditQSOLayoutTests.Test_TheRecordingLineHasRoom;
+var
+   form: TfrmEditQSO;
+   before, after: integer;
+begin
+   InitWidgetSet;
+   BeginTest('EditQSO layout: the line about the recording has room under the buttons');
+   form := MakeForm(0);
+   try
+      (* Hidden: the line keeps the window inside the work area, and that would
+         bring this one on screen. *)
+      form.Hide;
+      CheckFalse(form.lblRecording.Visible, 'no line until there is something to say');
+      before := form.ClientHeight;
+
+      form.SayRecording('Asking qsorder for the recording of W1AW...');
+      CheckTrue(form.lblRecording.Visible, 'the line is shown');
+      after := form.ClientHeight;
+      CheckTrue(after > before, 'the window grew for it');
+      CheckChildren(form, 'with the line');
+
+      form.SayRecording('Playing the recording of W1AW.');
+      CheckEquals('Playing the recording of W1AW.', form.lblRecording.Caption, 'the newest words');
+      CheckEquals(after, form.ClientHeight, 'and it does not grow again');
+   finally
+      form.Free;
+   end;
+end;
+
 procedure TEditQSOLayoutTests.RunAllTests;
 begin
    Test_DefaultFont_Fits;
    Test_LargerFont_Fits;
    Test_Reopen_ListsAreReplacedNotAppended;
    Test_OurStationShowsAndReadsBack;
+   Test_TheRecordingLineHasRoom;
 end;
 
 end.

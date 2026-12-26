@@ -1,12 +1,12 @@
 object frmEditQSO: TfrmEditQSO
   Left = 0
-  Height = 635
+  Height = 671
   Top = 0
   Width = 584
   BorderIcons = [biSystemMenu]
   BorderStyle = bsDialog
   Caption = 'Edit QSO'
-  ClientHeight = 635
+  ClientHeight = 671
   ClientWidth = 584
   Position = poMainFormCenter
   LCLVersion = '4.8.0.0'
@@ -768,7 +768,7 @@ object frmEditQSO: TfrmEditQSO
       OnChange = FieldChanged
     end
     object lblReceivedParks: TLabel
-      Left = 386
+      Left = 6
       Height = 17
       Top = 84
       Width = 70

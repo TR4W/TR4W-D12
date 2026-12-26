@@ -30,6 +30,10 @@ type
       procedure CheckNewestRowWhole(const aGrid: TObject; const aWhen: string);
       procedure Test_AScrollBeforeTheWindowExistsLandsOnTheTrueBottom;
       procedure Test_ARowHeightChangeKeepsTheNewestQSOWhole;
+      procedure Test_ARightClickIsForTheQSOUnderIt;
+      procedure PlayAsked(Sender: TObject);
+   private
+      FPlayedRecord: Int64;
    public
       procedure RunAllTests; override;
    end;
@@ -38,6 +42,7 @@ implementation
 
 uses
    SysUtils,           (* IntToStr *)
+   Types,              (* Point *)
    Forms,              (* TForm, Application *)
    uTestShowOffScreen, (* ShowOffScreen *)
    uLogGrid;
@@ -47,6 +52,10 @@ const
    GRID_HEIGHT  = 175;
    ROW_HEIGHT   = 29;
    RECORD_COUNT = 14;
+
+type
+   (* DoContextPopup is protected: the message handler calls it. *)
+   TLogGridAccess = class(TLogGrid);
 
 procedure InitWidgetSet;
 begin
@@ -155,10 +164,77 @@ begin
    end;
 end;
 
+procedure TLogGridFollowsEndTests.PlayAsked(Sender: TObject);
+begin
+   FPlayedRecord := (Sender as TLogGrid).SelectedRecord;
+end;
+
+(* PLAY RECORDING (issue 575): the menu acts on the QSO under the click, and
+  there is none where there is no QSO. *)
+procedure TLogGridFollowsEndTests.Test_ARightClickIsForTheQSOUnderIt;
+var
+   form:    TForm;
+   grid:    TLogGrid;
+   handled: boolean;
+
+   procedure ClickAt(const aX, aY: integer);
+   begin
+      handled := False;
+      TLogGridAccess(grid).DoContextPopup(Point(aX, aY), handled);
+   end;
+
+begin
+   BeginTest('LogGrid: a right-click selects the QSO under it, and gives no menu where there is none');
+   InitWidgetSet;
+   form := TForm.CreateNew(nil);
+   try
+      grid := MakeGrid(form);
+      CheckTrue(grid.PopupMenu = nil, 'a grid nobody asked to play from has no menu');
+      grid.OnPlayRecording := PlayAsked;
+      CheckTrue(grid.PopupMenu <> nil, 'assigning the handler gives it one');
+      ShowOffScreen(form);
+      grid.TopRow := 1;
+
+      CheckEquals(2, grid.RecordAtPoint(5, grid.CellRect(0, 3).Top + 3), 'the third row is record 2');
+      ClickAt(5, grid.CellRect(0, 3).Top + 3);
+      CheckFalse(handled, 'the menu opens on a QSO');
+      CheckEquals(2, grid.SelectedRecord, 'and that QSO is selected');
+      FPlayedRecord := -1;
+      grid.PopupMenu.Items[0].Click;
+      CheckEquals(2, FPlayedRecord, 'the menu item asks for that QSO');
+
+      (* The rows drawn first are not the first records once scrolled. *)
+      grid.TopRow := 4;
+      ClickAt(5, grid.CellRect(0, 5).Top + 3);
+      CheckEquals(4, grid.SelectedRecord, 'a scrolled log: the record, not the row on screen');
+
+      ClickAt(-1, -1);
+      CheckFalse(handled, 'the keyboard menu key opens it');
+      CheckEquals(4, grid.SelectedRecord, 'for the QSO already selected');
+
+      if grid.RowHeights[0] > 0 then
+         begin
+         ClickAt(5, 2);
+         CheckTrue(handled, 'no menu on the column headings');
+         end;
+
+      grid.RecordCount := 1;
+      grid.TopRow := 1;
+      ClickAt(5, grid.CellRect(0, 1).Bottom + 10);
+      CheckTrue(handled, 'no menu below the last QSO');
+      grid.RecordCount := 0;
+      ClickAt(5, grid.RowHeights[0] + 10);
+      CheckTrue(handled, 'no menu in an empty log');
+   finally
+      form.Free;
+   end;
+end;
+
 procedure TLogGridFollowsEndTests.RunAllTests;
 begin
    Test_AScrollBeforeTheWindowExistsLandsOnTheTrueBottom;
    Test_ARowHeightChangeKeepsTheNewestQSOWhole;
+   Test_ARightClickIsForTheQSOUnderIt;
 end;
 
 end.
