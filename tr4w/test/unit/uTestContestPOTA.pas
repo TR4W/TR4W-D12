@@ -73,6 +73,7 @@ type
       procedure Test_OnlyPOTAOffersTheParkTools;
       procedure Test_OnlyPOTAEditsTheWorkedState;
       procedure Test_TheParksSettleTheState;
+      procedure Test_AnEditedStateTakesTheQTHThatRepeatedIt;
       procedure Test_LooksLikeAState;
       procedure Test_LooksLikeGridSquare;
       (* Pointer audit 5.6 (2026-11-05): the startup load's parsed list is
@@ -94,6 +95,7 @@ uses
    uGridShape,
    uPOTAParks,
    uPOTAActivation,
+   uReceivedParks,
    uQsoMyFacts,
    Classes,
    uTestContestObjects,
@@ -967,6 +969,58 @@ end;
 
 (* ONLY POTA lets the state be typed in Edit QSO: the box writes the domestic
    multiplier key, so a contest that counts states must not say yes. *)
+(* ISSUE 571: an ADIF contact with a STATE and no park holds the state in the
+   QTH too, and an edit of State/Prov left the old one there -- in the log's
+   Park/QTH column and in the UDP message, beside the new state. *)
+procedure TContestPOTATests.Test_AnEditedStateTakesTheQTHThatRepeatedIt;
+
+   (* The QTH after the edit; the last two are the boxes as saved. *)
+   function EditedQTH(const aOldQTH, aOldState, aQTHBox, aStateBox: string): string;
+   var
+      before: ContestExchange;
+      after: ContestExchange;
+   begin
+      before := POTAQso(aOldQTH, '');
+      before.DomesticQTH := ShortString(aOldState);
+      after := before;
+      SetReceivedQTHText(after, AnsiString(aQTHBox));
+      after.DomesticQTH := ShortString(aStateBox);
+      QTHFollowsEditedState(before, after);
+      Result := string(ReceivedQTHText(after));
+   end;
+
+var
+   temps: TADIFRecordTemps;
+   session: TADIFImportSession;
+   before: ContestExchange;
+   after: ContestExchange;
+begin
+   BeginTest('Test_AnEditedStateTakesTheQTHThatRepeatedIt');
+
+   temps := Default(TADIFRecordTemps);
+   temps.State := 'CA';
+   session := Default(TADIFImportSession);
+   before := POTAQso('', '');
+   ContestIdentity(POTA).ApplyADIFImport(temps, session, before);
+   CheckEquals('CA', string(before.QTHString), 'the import: the QTH is the state');
+   CheckEquals('CA', string(before.DomesticQTH), 'the import: and so is the state');
+   after := before;
+   after.DomesticQTH := 'OH';
+   QTHFollowsEditedState(before, after);
+   CheckEquals('OH', string(ReceivedQTHText(after)), 'imported with no park: the QTH follows');
+
+   CheckEquals('OH', EditedQTH('CA', 'CA', 'CA', 'OH'), 'the state alone was edited');
+   CheckEquals('', EditedQTH('CA', 'CA', 'CA', ''), 'the state was cleared');
+   CheckEquals('CA', EditedQTH('CA', 'CA', 'CA', 'CA'), 'nothing was edited');
+   CheckEquals('Dayton', EditedQTH('CA', 'CA', 'Dayton', 'OH'), 'the QTH was edited too');
+   CheckEquals('', EditedQTH('CA', 'CA', '', 'OH'), 'the QTH was cleared too');
+   CheckEquals('Fresno', EditedQTH('Fresno', 'CA', 'Fresno', 'OH'), 'a QTH of its own stands');
+   CheckEquals('', EditedQTH('', '', '', 'OH'), 'no state and no QTH before: only the state');
+   CheckEquals('US-0663', EditedQTH('US-0663', 'GA', 'US-0663', 'SC'), 'a park stands');
+   CheckEquals('US-0663,US-0664',
+               EditedQTH('CA', 'CA', 'US-0663,US-0664', 'GA'), 'parks typed in the edit stand');
+end;
+
 procedure TContestPOTATests.Test_TheParksSettleTheState;
 
    function LoggedState(const aParks, aGiven: string): string;
@@ -1124,6 +1178,7 @@ begin
    Test_OnlyPOTAOffersTheParkTools;
    Test_OnlyPOTAEditsTheWorkedState;
    Test_TheParksSettleTheState;
+   Test_AnEditedStateTakesTheQTHThatRepeatedIt;
    Test_LooksLikeAState;
    Test_LooksLikeGridSquare;
    Test_ApplyLoadedParksTakesTheParsedList;

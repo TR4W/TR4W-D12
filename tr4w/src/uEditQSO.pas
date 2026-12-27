@@ -975,6 +975,12 @@ begin
   if EditQSOReceivedParksText = '' then
      begin
      SetReceivedQTHText(EditableQSORXData, AnsiString(EditQSOGetText(FLD_QTHSTRING)));
+     (* Only where the State/Prov box can be edited: elsewhere the state is
+       worked out from the QTH, never the other way. *)
+     if ContestIdentity(EditableQSORXData.ceContest).EditsWorkedState then
+        begin
+        QTHFollowsEditedState(LoadedQSORXData, EditableQSORXData);
+        end;
      end;
   if DoingDomesticMults then
      begin

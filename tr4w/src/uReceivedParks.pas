@@ -74,6 +74,14 @@ function SetReceivedParks(var aQso: ContestExchange; const aList: string): boole
   a list, anything else as QTHString, which has ten characters, as before. *)
 procedure SetReceivedQTHText(var aQso: ContestExchange; const aText: AnsiString);
 
+(* AN EDIT CHANGED THE STATE: THE QTH THAT ONLY REPEATED IT FOLLOWS (issue
+  571). A contact with no park may hold its state twice, in DomesticQTH and in
+  QTHString: an ADIF import writes both. The QTH follows only when it was the
+  old state and was not edited itself, so a park, a city, or a QTH the
+  operator typed stands. *)
+procedure QTHFollowsEditedState(const aBefore: ContestExchange;
+                                var aAfter: ContestExchange);
+
 (* ADD THE PARKS OF ANOTHER ROW OF THE SAME CONTACT. A log made before issue
   399 has one row per park; the ADIF export makes one record of them. False,
   and aInto as it was, when either row's QTH is not a park or the two lists
@@ -238,6 +246,18 @@ begin
       end;
    aQso.QTHString := aText;
    aQso.RcvdParks := '';
+end;
+
+procedure QTHFollowsEditedState(const aBefore: ContestExchange;
+                                var aAfter: ContestExchange);
+begin
+   if (aAfter.DomesticQTH <> aBefore.DomesticQTH) and
+      (aBefore.DomesticQTH <> '')                 and
+      (aBefore.QTHString = aBefore.DomesticQTH)   and
+      (aAfter.QTHString = aBefore.QTHString)      then
+      begin
+      SetReceivedQTHText(aAfter, aAfter.DomesticQTH);
+      end;
 end;
 
 function AddReceivedParksOf(var aInto: ContestExchange;
