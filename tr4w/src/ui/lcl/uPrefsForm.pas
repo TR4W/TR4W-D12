@@ -264,8 +264,6 @@ type
       chkAutoQSONumberDecrement: TCheckBox;
       lblSCPMatchHeading: TLabel;
       chkPossibleCalls: TCheckBox;
-      chkPartialCall: TCheckBox;
-      chkWildcardPartials: TCheckBox;
       chkNameFlag: TCheckBox;
       chkCallWindowShowAllSpots: TCheckBox;
       chkSwapPacketSpotRadios: TCheckBox;
@@ -9207,8 +9205,6 @@ begin
                                          'operating.autoQSONumberDecrement');
 
    FBindings.Bind(chkPossibleCalls,      'scp.possibleCalls');
-   FBindings.Bind(chkPartialCall,        'scp.partialCall');
-   FBindings.Bind(chkWildcardPartials,   'scp.wildcardPartials');
    FBindings.Bind(chkNameFlag,           'scp.nameFlag');
    FBindings.Bind(chkCallWindowShowAllSpots,
                                          'bandmap.callWindowShowAllSpots');

@@ -502,6 +502,9 @@ station setting.
   M10 S2.** Before that `CheckCommand` logged every occurrence, though this
   file and CLAUDE.md said "once". `RetiredCommandFirstSighting` is the latch;
   `ForgetRetiredCommandSightings` is for tests.
+- **PARTIAL CALL ENABLE AND WILDCARD PARTIALS ARE RETIRED (2026-12-27, issue
+  578)**: read by nothing here, and commented out in D7. POSSIBLE CALLS alone
+  turns the strip on and off, both the log's calls and the TRMASTER ones.
 - **COUNTRY INFORMATION FILE AND SHOW ALL SERIAL PORTS ARE RETIRED
   (2026-11-21, NY4I)** -- registered, shown in Preferences, read by nothing
   here or in D7. The worked example of REMOVING a setting

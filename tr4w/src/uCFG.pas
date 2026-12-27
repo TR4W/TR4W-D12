@@ -1085,7 +1085,7 @@ end;
   silence a command that still does something.
 *)
 const
-   RETIRED_COMMANDS: array[0..113] of string = (
+   RETIRED_COMMANDS: array[0..115] of string = (
       'AUTO ALT-D ENABLE',
       'BACKCOPY ENABLE',
       'BAND MAP ENABLE',
@@ -1144,6 +1144,10 @@ const
       'PACKET SPOT PREFIX ONLY',
       'PACKET SPOTS',
       'PADDLE BUG ENABLE',
+      (* This and WILDCARD PARTIALS, 2026-12-27 (issue 578, NY4I). The code
+        they controlled was already commented out in D7, and nothing read
+        them here. POSSIBLE CALLS turns the strip on and off. *)
+      'PARTIAL CALL ENABLE',
       'PARTIAL CALL LOAD LOG ENABLE',
       'PARTIAL CALL MULT INFO ENABLE',
       'PRINTER ENABLE',
@@ -1247,6 +1251,7 @@ const
         first start; uMainLayout.WS_FIRST_RUN does that now. Its property,
         Preferences spin box, caption and help went with it, and it left
         uRadioConfigApply.MIGRATED_COMMANDS. *)
+      'WILDCARD PARTIALS',
       'WINDOW SIZE',
       (* RETIRED 2026-11-22 (issue 60; NY4I: "I defer to Howie so yes" --
         N4AF had not heard the tail-end key used in twenty years). The

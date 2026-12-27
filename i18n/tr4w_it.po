@@ -4167,8 +4167,8 @@ msgstr "Sospendi il polling della radio durante la trasmissione"
 # 2026-10-19: term from the EU DX Contest rules, Italian edition (EUDXCC, https://www.eudx-contest.com/regolamento/): 'un segnale parziale' -> 'un nominativo parziale', s.10 'nominativo' (segnale = signal). Previous text: "Corrispondenza a un segnale parziale"
 #: tprefsform.chkpartialcall.caption
 #: usettingscaptions.rs_scp_partialcall
-msgid "Match on a partial callsign"
-msgstr "Cerca anche con nominativo parziale"
+#~ msgid "Match on a partial callsign"
+#~ msgstr "Cerca anche con nominativo parziale"
 
 #: tprefsform.chkpossiblecalls.caption
 #: usettingscaptions.rs_scp_possiblecalls
@@ -4326,8 +4326,8 @@ msgstr "WARC (30, 17, 12 m)"
 
 #: tprefsform.chkwildcardpartials.caption
 #: usettingscaptions.rs_scp_wildcardpartials
-msgid "Allow wildcards in a partial"
-msgstr "Consenti i caratteri jolly nella ricerca parziale"
+#~ msgid "Allow wildcards in a partial"
+#~ msgstr "Consenti i caratteri jolly nella ricerca parziale"
 
 #: tprefsform.chkwsjtxenabled.caption
 msgid "Exchange data with WSJT-X"

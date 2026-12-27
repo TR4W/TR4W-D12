@@ -4737,8 +4737,8 @@ msgstr "Arrêtez de voter la radio en transmettant"
 #: tprefsform.chkpartialcall.caption
 #: usettingscaptions.rs_scp_partialcall
 #, fuzzy
-msgid "Match on a partial callsign"
-msgstr "Correspond à un indicatif partiel"
+#~ msgid "Match on a partial callsign"
+#~ msgstr "Correspond à un indicatif partiel"
 
 #: tprefsform.chkpossiblecalls.caption
 #: usettingscaptions.rs_scp_possiblecalls
@@ -4923,8 +4923,8 @@ msgstr "WARC (30, 17, 12 m)"
 #: tprefsform.chkwildcardpartials.caption
 #: usettingscaptions.rs_scp_wildcardpartials
 #, fuzzy
-msgid "Allow wildcards in a partial"
-msgstr "Autoriser les wildcards dans une partie"
+#~ msgid "Allow wildcards in a partial"
+#~ msgstr "Autoriser les wildcards dans une partie"
 
 #: tprefsform.chkwsjtxenabled.caption
 #, fuzzy

@@ -3318,29 +3318,13 @@ object PrefsForm: TPrefsForm
         Caption = 'Offer possible calls'
         TabOrder = 2
       end
-      object chkPartialCall: TCheckBox
+      object chkNameFlag: TCheckBox
         Left = 12
         Height = 22
         Top = 276
         Width = 540
-        Caption = 'Match on a partial callsign'
-        TabOrder = 3
-      end
-      object chkWildcardPartials: TCheckBox
-        Left = 12
-        Height = 22
-        Top = 302
-        Width = 540
-        Caption = 'Allow wildcards in a partial'
-        TabOrder = 4
-      end
-      object chkNameFlag: TCheckBox
-        Left = 12
-        Height = 22
-        Top = 328
-        Width = 540
         Caption = 'Flag a station whose name is already known'
-        TabOrder = 5
+        TabOrder = 3
       end
     end
     object layNetwork: TPanel

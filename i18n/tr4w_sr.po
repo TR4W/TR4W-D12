@@ -4333,8 +4333,8 @@ msgstr ""
 #: tprefsform.chkpartialcall.caption
 #: usettingscaptions.rs_scp_partialcall
 #, fuzzy
-msgid "Match on a partial callsign"
-msgstr ""
+#~ msgid "Match on a partial callsign"
+#~ msgstr ""
 
 #: tprefsform.chkpossiblecalls.caption
 #: usettingscaptions.rs_scp_possiblecalls
@@ -4517,8 +4517,8 @@ msgstr ""
 #: tprefsform.chkwildcardpartials.caption
 #: usettingscaptions.rs_scp_wildcardpartials
 #, fuzzy
-msgid "Allow wildcards in a partial"
-msgstr ""
+#~ msgid "Allow wildcards in a partial"
+#~ msgstr ""
 
 #: tprefsform.chkwsjtxenabled.caption
 #, fuzzy

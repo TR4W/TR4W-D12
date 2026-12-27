@@ -4737,8 +4737,8 @@ msgstr "Pare de sondar o rádio enquanto transmite"
 #: tprefsform.chkpartialcall.caption
 #: usettingscaptions.rs_scp_partialcall
 #, fuzzy
-msgid "Match on a partial callsign"
-msgstr "Coincidir com um indicativo parcial"
+#~ msgid "Match on a partial callsign"
+#~ msgstr "Coincidir com um indicativo parcial"
 
 #: tprefsform.chkpossiblecalls.caption
 #: usettingscaptions.rs_scp_possiblecalls
@@ -4924,8 +4924,8 @@ msgstr "WARC (30, 17, 12 m)"
 #: tprefsform.chkwildcardpartials.caption
 #: usettingscaptions.rs_scp_wildcardpartials
 #, fuzzy
-msgid "Allow wildcards in a partial"
-msgstr "Permitir caracteres em uma parcial"
+#~ msgid "Allow wildcards in a partial"
+#~ msgstr "Permitir caracteres em uma parcial"
 
 #: tprefsform.chkwsjtxenabled.caption
 #, fuzzy

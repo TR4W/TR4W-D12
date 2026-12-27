@@ -33,7 +33,7 @@ where a property does not. It is a staging post: every row that reaches the
 settings model leaves the record, and it is down to a handful of fields.
 Read `Config.X` as "a station setting that has not finished moving yet".
 
-## Settings that have moved (335)
+## Settings that have moved (334)
 
 These are published properties. The command name is DERIVED from the
 property path unless an alias says otherwise, and an alias exists only
@@ -259,7 +259,6 @@ comes last, a word run together.
 | `PADDLE MONITOR TONE` |  | global | `Settings.Paddle.MonitorTone` | TPaddleMonitorTone |  |
 | `PADDLE PTT HOLD COUNT` |  | global | `Settings.Paddle.PttHoldCount` | TPaddlePttHoldCount |  |
 | `PADDLE SPEED` |  | global | `Settings.Paddle.Speed` | TPaddleSpeed |  |
-| `PARTIAL CALL ENABLE` |  | global | `Settings.CallWindow.PartialCallEnable` | boolean |  |
 | `POSSIBLE CALL ACCEPT KEY` |  | global | `Settings.PossibleCall.AcceptKey` | Char |  |
 | `POSSIBLE CALL LEFT KEY` |  | global | `Settings.PossibleCall.LeftKey` | Char |  |
 | `POSSIBLE CALL MODE` |  | global | `Settings.Scp.PossibleCallMode` | PossibleCallActionType |  |
@@ -286,6 +285,7 @@ comes last, a word run together.
 | `QSO POINTS DOMESTIC PHONE` |  | **CONTEST** | `Settings.Qso.PointsDomesticPhone` | TQsoPoints |  |
 | `QSO POINTS DX CW` |  | **CONTEST** | `Settings.Qso.PointsDxCw` | TQsoPoints |  |
 | `QSO POINTS DX PHONE` |  | **CONTEST** | `Settings.Qso.PointsDxPhone` | TQsoPoints |  |
+| `QSORDER PORT` |  | global | `Settings.Qsorder.Port` | TQsorderPort |  |
 | `QSX ENABLE` |  | global | `Settings.Qsx.Enable` | boolean |  |
 | `QSY INACTIVE RADIO` |  | global | `Settings.So2r.QsyInactiveRadio` | boolean |  |
 | `QTC ENABLE` |  | **CONTEST** | `Settings.Qtc.Enable` | boolean |  |
@@ -370,7 +370,6 @@ comes last, a word run together.
 | `WAKE UP TIME OUT` |  | global | `Settings.Operating.WakeUpTimeOut` | TWakeUpTimeOut |  |
 | `WARC BAND ENABLE` |  | **CONTEST** | `Settings.Bands.WarcEnabled` | boolean |  |
 | `WEIGHT` |  | global | `Settings.Cw.Weight` | double |  |
-| `WILDCARD PARTIALS` |  | global | `Settings.CallWindow.WildcardPartials` | boolean |  |
 | `WSJT-X BROADCAST PORT` |  | global | `Settings.Wsjtx.BroadcastPort` | TWsjtxPort |  |
 | `WSJT-X ENABLED` |  | global | `Settings.Wsjtx.Enabled` | boolean |  |
 | `WSJT-X MULTICAST GROUP` |  | global | `Settings.Wsjtx.MulticastGroup` | string |  |
@@ -410,7 +409,7 @@ is read out of the live settings object, so if the generator and the program
 ever disagree, the generator is wrong. `tools/settings_inventory_doc.py`
 makes that comparison every time it runs and refuses to write this file
 when the two differ; when this file was written they agreed exactly on all
-348 command names.
+347 command names.
 
 Run `python tools/settings_inventory_doc.py` from this checkout.
 

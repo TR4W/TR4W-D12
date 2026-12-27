@@ -4381,8 +4381,8 @@ msgstr "Opriţi sondajele radio în timp ce transmiteţi"
 #: tprefsform.chkpartialcall.caption
 #: usettingscaptions.rs_scp_partialcall
 #, fuzzy
-msgid "Match on a partial callsign"
-msgstr "Potrivire pe un semn de apel parțial"
+#~ msgid "Match on a partial callsign"
+#~ msgstr "Potrivire pe un semn de apel parțial"
 
 #: tprefsform.chkpossiblecalls.caption
 #: usettingscaptions.rs_scp_possiblecalls
@@ -4565,8 +4565,8 @@ msgstr "VARC (30, 17, 12 m)"
 #: tprefsform.chkwildcardpartials.caption
 #: usettingscaptions.rs_scp_wildcardpartials
 #, fuzzy
-msgid "Allow wildcards in a partial"
-msgstr "Permiteți wildcards într-o parțială"
+#~ msgid "Allow wildcards in a partial"
+#~ msgstr "Permiteți wildcards într-o parțială"
 
 #: tprefsform.chkwsjtxenabled.caption
 #, fuzzy

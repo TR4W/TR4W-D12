@@ -5520,8 +5520,8 @@ msgstr "广播时停止投票"
 #: tprefsform.chkpartialcall.caption
 #: usettingscaptions.rs_scp_partialcall
 #, fuzzy
-msgid "Match on a partial callsign"
-msgstr "在部分调用符号上匹配"
+#~ msgid "Match on a partial callsign"
+#~ msgstr "在部分调用符号上匹配"
 
 #: tprefsform.chkpossiblecalls.caption
 #: usettingscaptions.rs_scp_possiblecalls
@@ -5702,8 +5702,8 @@ msgstr "(30、17、12米)"
 #: tprefsform.chkwildcardpartials.caption
 #: usettingscaptions.rs_scp_wildcardpartials
 #, fuzzy
-msgid "Allow wildcards in a partial"
-msgstr "允许部分的通配符"
+#~ msgid "Allow wildcards in a partial"
+#~ msgstr "允许部分的通配符"
 
 #: tprefsform.chkwsjtxenabled.caption
 #, fuzzy

@@ -929,11 +929,6 @@ msgctxt "TC_HELP_PADDLE_SPEED"
 msgid "This command Controls the speed of CW sent with the paddle. A value of zero causes the paddle to send at the same speed as TR4W."
 msgstr "hodnota: celé číslo [WPM]. Příkaz umožňuje nastavit rychlost klíčování elbugu odlišně od rychlosti, nastavené pro automaticky vysílané znaky. Hodnota 0 nastaví rychlost elbugu shodně s rychlostí automatu a lze ji pak řídit příkazem CTRL-S nebo klávesami PAGE UP/PAGE DWN."
 
-#. Config command: PARTIAL CALL ENABLE   (default: TRUE)
-msgctxt "TC_HELP_PARTIAL_CALL_ENABLE"
-msgid "This command allows you to control the partial call function. This is a separate feature from the super check partial (which uses the TRMASTER.DTA database). The callsigns used by the partial call function come from the dupesheet and initial exchange file. When this function is enabled, partial calls will be shown on the bottom of the screen after the second character of a call has been typed into the Call Window. A partial call is defined to be any call that starts with the same letters as those in the Call Window. The WILDCARD PARTIALS parameter determines whether the partial call must appear at the start of"
-msgstr "hodnota: TRUE nebo FALSE . PARTIAL CALL (část značky) je samostatná verze tzv. superkontroly značek. To je funkce, která zobrazí v dolní části obrazovky značky, které začínají stejnými písmeny, jako v okně zápisu značky. Tyto značky jsou editovány pouze ze seznamu QSO nebo z obsahu kódů (např. INITIAL.EX) daného závodu. Procesu se tedy nezúčastní databáze TRMASTER.DTA. Je-li volba nastavena na TRUE, zobrazí se tato nabídka značek ihned po zápisu prvních dvou znaků v okně zápisu značky. Příkazem WILDCARD PARTIALS (viz) lze nastavit, zda část značky, podle které program TR4W hledá, je na začátku nebo kdekoli jinde v zapisované značce."
-
 #. Config command: POSSIBLE CALL ACCEPT KEY   (default: ;)
 msgctxt "TC_HELP_POSSIBLE_CALL_ACCEPT_KEY"
 msgid "Values: Any character."
@@ -950,13 +945,15 @@ msgid "Values: NAMES or ALL. The possible calls that come from the TRMASTER.DTA 
 msgstr "hodnota: NAMES nebo ALL nebo LOG ONLY. Příkaz nastavuje způsob vyhledávání možných značek podle různých kritérií, které jsou nastaveny filtrem databáze TRMASTER.DTA. Je-li volba nastavena na NAMES, vyhledává program TR4W možné značky podle jmen s nimi asociovaných ve starších verzích programu TRLOG. Při volbě ALL nejsou filtry aktivní a při volbě LOG ONLY je prohledáván pouze seznam QSO daného závodu."
 
 #. Config command: POSSIBLE CALL RIGHT KEY   (default: .)
+#, fuzzy
 msgctxt "TC_HELP_POSSIBLE_CALL_RIGHT_KEY"
-msgid "Values: Any character. When you are using the PARTIAL CALL ENABLE or the POSSIBLE CALLS feature, you are shown a list of calls in the bottom of the operating screen. The first call shown will have a cursor around it (like this: <G4AMJ>). You can transfer the callsign with the cursor around it to the Call Window with the POSSIBLE CALL ACCEPT KEY. You can move the cursor to the left and the right with the POSSIBLE CALL LEFT KEY and the POSSIBLE CALL RIGHT KEY."
+msgid "Values: Any character. When you are using the POSSIBLE CALLS feature, you are shown a list of calls in the bottom of the operating screen. The first call shown is the selected one and has an outline around it. You can transfer the selected callsign to the Call Window with the POSSIBLE CALL ACCEPT KEY. You can move the selection to the left and the right with the POSSIBLE CALL LEFT KEY and the POSSIBLE CALL RIGHT KEY."
 msgstr "hodnota: libovolný znak. Příkaz nastavuje klávesu, po jejímž stisknutí se posune výběr v nabídce POSSIBLE CALLS vpravo."
 
 #. Config command: POSSIBLE CALLS   (default: TRUE)
+#, fuzzy
 msgctxt "TC_HELP_POSSIBLE_CALLS"
-msgid "When this parameter is TRUE, the possible call feature is enabled. This causes TR4W to display similar calls from the TRMASTER.DTA database and from your dupesheet when you are working a new station."
+msgid "Values: TRUE or FALSE. When TRUE, the strip at the bottom of the main window offers callsigns. While you type a call, it shows the calls in your log that contain what you typed, with dupes in red. After Enter, it shows similar calls from the TRMASTER.DTA file instead, whether you have worked them or not, and does not mark dupes. In S&P, this happens only when the exchange was already filled in for this call. When you call CQ, General QSO does not do this. When you change the call, the calls from your log come back."
 msgstr "hodnota: TRUE nebo FALSE. Je-li volba nastavena na TRUE, zobrazí se v dolní části obrazovky nabídka možných značek, které začínají stejnými písmeny, jako v okně zápisu značky. Tyto značky jsou editovány z databáze TRMASTER.DTA a ze seznamu QSO  daného závodu. Nabídka značek se zobrazí ihned po zápisu prvních dvou znaků v okně zápisu značky. Příkazem WILDCARD PARTIALS (viz) lze nastavit, zda část značky, podle které program TR4W hledá, je na začátku nebo kdekoli jinde v zapisované značce."
 
 #. Config command: PREFIX MULTIPLIER   (default: NONE)
@@ -1629,11 +1626,6 @@ msgstr "hodnota: TRUE nebo FALSE. Hodnota TRUE je zpravidla určena volbou někt
 msgctxt "TC_HELP_WEIGHT"
 msgid "Values: 0.5 to 1.5. This command controls the weight of the CW generated by the computer. For example, a value of 1.05 will add 5 percent to the duration of each dot and dash."
 msgstr "hodnota: číslo v desítkové soustavě v mezích 0.5 až 1.5. Příkazem lze nastavit váhu telegrafních značek, generovaných programem TR4W. Hodnota 1.05 odpovídá prodloužení tečky i čárky o 5%. Běžně je délka tečky shodná s délkou mezery mezi elementy značky a délka čárky trojnásobná vůči délce tečky."
-
-#. Config command: WILDCARD PARTIALS   (default: TRUE)
-msgctxt "TC_HELP_WILDCARD_PARTIALS"
-msgid "This command controls the working of the partial call function. When this parameter is FALSE, only calls that start with the input call will be shown. When set to TRUE (the default), the input call can appear anywhere within the partial call. This allows you to perform a partial call check with the prefix or the suffix, instead of only with the prefix. If your partial call function is working too slowly, you might try setting this flag to FALSE. This flag only affects the partial call display from the dupesheet. The super check partial display always will use wildcard partials."
-msgstr "hodnota: TRUE nebo FALSE. Příkaz určuje, jak má pracovat funkce vyhledávání možných značek. Je-li volba nastavena na TRUE, pak se zadaná část značky může vyskytovat kdekoli v možných značkách, které budou zobrazeny, to znamená jak v prefixu, tak v sufixu. Pokud vyhledávání (u pomalých počítačů) pracuje příliš pomalu, je vhodné nastavit volbu na FALSE. Volba má vliv pouze na vyhledávání možných značek v seznamu QSO daného závodu. Funkce SCP (viz) vyhledává vždy s nastavením WILDCARD PARTIALS = TRUE."
 
 #. Config command: WK AUTOSPACE   (default: FALSE)
 msgctxt "TC_HELP_WK_AUTOSPACE"

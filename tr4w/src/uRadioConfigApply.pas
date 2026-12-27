@@ -525,7 +525,7 @@ const
      PORT. ROW COUNT left later the same day, when it was retired, and so
      did WINDOW SIZE (plan stage e6). PADDLE PORT left on 2026-11-26, when it
      joined the retired list. *)
-   MIGRATED_COMMANDS: array[0..229] of string =
+   MIGRATED_COMMANDS: array[0..227] of string =
    (
       'BAND MAP CUTOFF FREQUENCY',
       'FREQUENCY MEMORY',
@@ -648,8 +648,6 @@ const
 
       // SCP, band map and log files, 2026-08-15.
       'POSSIBLE CALLS',
-      'PARTIAL CALL ENABLE',
-      'WILDCARD PARTIALS',
       'NAME FLAG ENABLE',
       'CALL WINDOW SHOW ALL SPOTS',
       'SWAP PACKET SPOT RADIOS',

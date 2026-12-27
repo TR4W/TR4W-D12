@@ -318,7 +318,7 @@ a colour and a background cell in the Colours grid (`BuildColorsSection`, uPrefs
 | Options (cfAll) | PADDLE MONITOR TONE | bound designed control edtPaddleTone (key cw.paddle.monitorTone) |
 | Options (cfAll) | PADDLE PTT HOLD COUNT | bound designed control edtPaddleHold (key cw.paddle.pttHoldCount) |
 | Options (cfAll) | PADDLE SPEED | bound designed control edtPaddleSpeed (key cw.paddle.speed) |
-| Options (cfAll) | PARTIAL CALL ENABLE | bound designed control chkPartialCall (key scp.partialCall) |
+| Options (cfAll) | PARTIAL CALL ENABLE | retired 2026-12-27 (issue 578): nothing read it, here or in D7 |
 | Options (cfAll) | POSSIBLE CALLS | bound designed control chkPossibleCalls (key scp.possibleCalls) |
 | Options (cfAll) | PSTROTATOR IP ADDRESS | Preferences > Rotators, `edtRotatorIP` (rotator library) |
 | Options (cfAll) | PSTROTATOR UDP PORT | Preferences > Rotators, `edtRotatorUDP` (rotator library) |
@@ -357,7 +357,7 @@ a colour and a background cell in the Colours grid (`BuildColorsSection`, uPrefs
 | Options (cfAll) | WAIT FOR STRENGTH | bound designed control chkWaitForStrength (key operating.tworadio.waitForStrength) |
 | Options (cfAll) | WARC BAND ENABLE | bound designed control chkWARCBands (key operating.bands.warc) |
 | Options (cfAll) | WEIGHT | bound designed control edtWeight (key operating.cw.serial.weight) |
-| Options (cfAll) | WILDCARD PARTIALS | bound designed control chkWildcardPartials (key scp.wildcardPartials) |
+| Options (cfAll) | WILDCARD PARTIALS | retired 2026-12-27 (issue 578): nothing read it, here or in D7 |
 | Options (cfAll) | WSJT-X BROADCAST PORT | hand-wired designed control edtWSJTXPort |
 | Options (cfAll) | WSJT-X ENABLED | hand-wired designed control chkWSJTXEnabled |
 | Options (cfAll) | WSJT-X MULTICAST GROUP | hand-wired designed control edtWSJTXMulticast |

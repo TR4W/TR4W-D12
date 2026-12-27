@@ -487,7 +487,7 @@ begin
            moment two settings were added, which is exactly what it is for --
            a derived name that invents a command TR4W never had would start
            claiming a multi-op peer message. *)
-         CheckEquals(349, names.Count,
+         CheckEquals(347, names.Count,
                      'one name per migrated setting, plus the eleven that'
                      + ' answer to more than one -- MY STATE/MY QTH, the'
                      + ' eight mode-less message spellings, and QUICK QSL'
@@ -608,7 +608,9 @@ begin
                      + ' macOS (new, no CFGCA row, never shared, issue 408),'
                      + ' 2026-12-23; 349 with QSORDER PORT, where Play'
                      + ' recording asks qsorder (new, no CFGCA row, never'
-                     + ' shared, issue 575), 2026-12-26');
+                     + ' shared, issue 575), 2026-12-26; 347 since PARTIAL'
+                     + ' CALL ENABLE and WILDCARD PARTIALS were retired'
+                     + ' (issue 578), 2026-12-27');
       finally
          names.Free;
       end;
@@ -1067,8 +1069,9 @@ begin
      STEREO CONTROL PORT and USE CONTROL PORT. 106 later that day: ROW COUNT.
      107 the same day: WINDOW SIZE. 111 since 2026-11-22: the four TAIL END
      names (issue 60). 114 since 2026-11-26: PADDLE PORT, SERIAL PORT DEBUG
-     and STEREO CONTROL PIN. *)
-   CheckTrue(RetiredCommandCount >= 114, 'the retired list has not shrunk');
+     and STEREO CONTROL PIN. 116 since 2026-12-27: PARTIAL CALL ENABLE and
+     WILDCARD PARTIALS (issue 578). *)
+   CheckTrue(RetiredCommandCount >= 116, 'the retired list has not shrunk');
 end;
 
 (* ---------------------------------------------------------------------
@@ -2153,7 +2156,6 @@ const
       + '"PADDLE MONITOR TONE",'
       + '"PADDLE PTT HOLD COUNT",'
       + '"PADDLE SPEED",'
-      + '"PARTIAL CALL ENABLE",'
       + '"POSSIBLE CALL ACCEPT KEY",'
       + '"POSSIBLE CALL LEFT KEY",'
       + '"POSSIBLE CALL MODE",'
@@ -2271,7 +2273,6 @@ const
       + '"WAKE UP TIME OUT",'
       + '"WARC BAND ENABLE",'
       + 'WEIGHT,'
-      + '"WILDCARD PARTIALS",'
       + '"WSJT-X BROADCAST PORT",'
       + '"WSJT-X ENABLED",'
       + '"WSJT-X MULTICAST GROUP",'

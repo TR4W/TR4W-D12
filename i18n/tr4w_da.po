@@ -4024,8 +4024,8 @@ msgstr "Hold op med at filme radioen, mens du sender"
 #: tprefsform.chkpartialcall.caption
 #: usettingscaptions.rs_scp_partialcall
 #, fuzzy
-msgid "Match on a partial callsign"
-msgstr "Match på et delvist kaldesignal"
+#~ msgid "Match on a partial callsign"
+#~ msgstr "Match på et delvist kaldesignal"
 
 #: tprefsform.chkpossiblecalls.caption
 #: usettingscaptions.rs_scp_possiblecalls
@@ -4208,8 +4208,8 @@ msgstr "WARC (30, 17, 12 m)"
 #: tprefsform.chkwildcardpartials.caption
 #: usettingscaptions.rs_scp_wildcardpartials
 #, fuzzy
-msgid "Allow wildcards in a partial"
-msgstr "Tillad wildcards i en partiel"
+#~ msgid "Allow wildcards in a partial"
+#~ msgstr "Tillad wildcards i en partiel"
 
 #: tprefsform.chkwsjtxenabled.caption
 #, fuzzy

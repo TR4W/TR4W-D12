@@ -3383,8 +3383,8 @@ msgstr "Przestań sondować radio podczas transmisji"
 
 #: tprefsform.chkpartialcall.caption
 #, fuzzy
-msgid "Match on a partial callsign"
-msgstr "Dopasuj na częściowym znaku wywoławczym"
+#~ msgid "Match on a partial callsign"
+#~ msgstr "Dopasuj na częściowym znaku wywoławczym"
 
 #: tprefsform.chkpossiblecalls.caption
 #, fuzzy
@@ -3549,8 +3549,8 @@ msgstr "WARC (30, 17, 12 m)"
 
 #: tprefsform.chkwildcardpartials.caption
 #, fuzzy
-msgid "Allow wildcards in a partial"
-msgstr "Pozwól na karty w części"
+#~ msgid "Allow wildcards in a partial"
+#~ msgstr "Pozwól na karty w części"
 
 #: tprefsform.chkwsjtxenabled.caption
 #, fuzzy
@@ -12487,9 +12487,9 @@ msgstr "Flag stacji, której nazwa jest znana"
 
 #: usettingscaptions.rs_scp_partialcall
 #, fuzzy
-msgctxt "usettingscaptions.rs_scp_partialcall"
-msgid "Match on a partial callsign"
-msgstr "Dopasuj na częściowym znaku wywoławczym"
+#~ msgctxt "usettingscaptions.rs_scp_partialcall"
+#~ msgid "Match on a partial callsign"
+#~ msgstr "Dopasuj na częściowym znaku wywoławczym"
 
 #: usettingscaptions.rs_scp_possiblecalls
 #, fuzzy
@@ -12499,9 +12499,9 @@ msgstr "Oferta możliwych połączeń"
 
 #: usettingscaptions.rs_scp_wildcardpartials
 #, fuzzy
-msgctxt "usettingscaptions.rs_scp_wildcardpartials"
-msgid "Allow wildcards in a partial"
-msgstr "Pozwól na karty w części"
+#~ msgctxt "usettingscaptions.rs_scp_wildcardpartials"
+#~ msgid "Allow wildcards in a partial"
+#~ msgstr "Pozwól na karty w części"
 
 #: usettingscaptions.rs_voice_ctrlj_mp3recorderbitrate
 #, fuzzy

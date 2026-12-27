@@ -129,8 +129,6 @@ resourcestring
    RS_DIGITAL_RIGHTCLICKSENDSENTER            = 'Right-click in the Digital window sends Enter';
    RS_DIGITAL_MMTTYOWNSPTTPORT                = 'MMTTY opens and keys its own PTT port';
    RS_SCP_POSSIBLECALLS                       = 'Offer possible calls';
-   RS_SCP_PARTIALCALL                         = 'Match on a partial callsign';
-   RS_SCP_WILDCARDPARTIALS                    = 'Allow wildcards in a partial';
    RS_SCP_NAMEFLAG                            = 'Flag a station whose name is known';
    RS_BANDMAP_CALLWINDOWSHOWALLSPOTS          = 'Show every spot in the call window';
    RS_BANDMAP_CLICKGOESTOEXCHANGE             = 'After tuning to a spot, put the cursor in the exchange window';

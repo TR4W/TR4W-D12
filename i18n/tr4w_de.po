@@ -4396,8 +4396,8 @@ msgstr "Hören Sie auf, das Radio beim Senden abzufragen"
 #: tprefsform.chkpartialcall.caption
 #: usettingscaptions.rs_scp_partialcall
 #, fuzzy
-msgid "Match on a partial callsign"
-msgstr "Match auf einem Teilrufzeichen"
+#~ msgid "Match on a partial callsign"
+#~ msgstr "Match auf einem Teilrufzeichen"
 
 #: tprefsform.chkpossiblecalls.caption
 #: usettingscaptions.rs_scp_possiblecalls
@@ -4581,8 +4581,8 @@ msgstr "WARC (30, 17, 12 m)"
 #: tprefsform.chkwildcardpartials.caption
 #: usettingscaptions.rs_scp_wildcardpartials
 #, fuzzy
-msgid "Allow wildcards in a partial"
-msgstr "Platzhalter in einem Teil"
+#~ msgid "Allow wildcards in a partial"
+#~ msgstr "Platzhalter in einem Teil"
 
 #: tprefsform.chkwsjtxenabled.caption
 #, fuzzy

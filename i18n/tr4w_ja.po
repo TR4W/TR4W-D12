@@ -4734,8 +4734,8 @@ msgstr "送信中にラジオをポーリングを停止する"
 #: tprefsform.chkpartialcall.caption
 #: usettingscaptions.rs_scp_partialcall
 #, fuzzy
-msgid "Match on a partial callsign"
-msgstr "部分的なコールサインの一致"
+#~ msgid "Match on a partial callsign"
+#~ msgstr "部分的なコールサインの一致"
 
 #: tprefsform.chkpossiblecalls.caption
 #: usettingscaptions.rs_scp_possiblecalls
@@ -4920,8 +4920,8 @@ msgstr "WARC(30, 17, 12m)"
 #: tprefsform.chkwildcardpartials.caption
 #: usettingscaptions.rs_scp_wildcardpartials
 #, fuzzy
-msgid "Allow wildcards in a partial"
-msgstr "ワイルドカードを部分的に許可する"
+#~ msgid "Allow wildcards in a partial"
+#~ msgstr "ワイルドカードを部分的に許可する"
 
 #: tprefsform.chkwsjtxenabled.caption
 #, fuzzy

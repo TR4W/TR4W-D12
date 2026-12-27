@@ -1655,11 +1655,6 @@ msgctxt "tprefsform.chknopollduringptt.caption"
 msgid "Stop polling the radio while transmitting"
 msgstr ""
 
-#: tprefsform.chkpartialcall.caption
-msgctxt "tprefsform.chkpartialcall.caption"
-msgid "Match on a partial callsign"
-msgstr ""
-
 #: tprefsform.chkpossiblecalls.caption
 msgctxt "tprefsform.chkpossiblecalls.caption"
 msgid "Offer possible calls"
@@ -1807,11 +1802,6 @@ msgstr ""
 #: tprefsform.chkwarcbands.caption
 msgctxt "tprefsform.chkwarcbands.caption"
 msgid "WARC (30, 17, 12 m)"
-msgstr ""
-
-#: tprefsform.chkwildcardpartials.caption
-msgctxt "tprefsform.chkwildcardpartials.caption"
-msgid "Allow wildcards in a partial"
 msgstr ""
 
 #: tprefsform.chkwsjtxenabled.caption
@@ -4286,19 +4276,9 @@ msgstr ""
 msgid "Flag a station whose name is known"
 msgstr ""
 
-#: usettingscaptions.rs_scp_partialcall
-msgctxt "usettingscaptions.rs_scp_partialcall"
-msgid "Match on a partial callsign"
-msgstr ""
-
 #: usettingscaptions.rs_scp_possiblecalls
 msgctxt "usettingscaptions.rs_scp_possiblecalls"
 msgid "Offer possible calls"
-msgstr ""
-
-#: usettingscaptions.rs_scp_wildcardpartials
-msgctxt "usettingscaptions.rs_scp_wildcardpartials"
-msgid "Allow wildcards in a partial"
 msgstr ""
 
 #: usettingscaptions.rs_voice_ctrlj_mp3recorderbitrate

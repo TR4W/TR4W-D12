@@ -3461,8 +3461,8 @@ msgstr "POLL-a inte radion när den sänder"
 
 #: tprefsform.chkpartialcall.caption
 #: usettingscaptions.rs_scp_partialcall
-msgid "Match on a partial callsign"
-msgstr "Matcha mot en del av callsign"
+#~ msgid "Match on a partial callsign"
+#~ msgstr "Matcha mot en del av callsign"
 
 #: tprefsform.chkpossiblecalls.caption
 #: usettingscaptions.rs_scp_possiblecalls
@@ -3615,8 +3615,8 @@ msgstr "WARC (30, 17, 12 m)"
 
 #: tprefsform.chkwildcardpartials.caption
 #: usettingscaptions.rs_scp_wildcardpartials
-msgid "Allow wildcards in a partial"
-msgstr "Tillåt wildcards i en partiell"
+#~ msgid "Allow wildcards in a partial"
+#~ msgstr "Tillåt wildcards i en partiell"
 
 #: tprefsform.chkwsjtxenabled.caption
 msgid "Exchange data with WSJT-X"

@@ -4390,8 +4390,8 @@ msgstr "Прекратить опрос радио во время переда�
 #: tprefsform.chkpartialcall.caption
 #: usettingscaptions.rs_scp_partialcall
 #, fuzzy
-msgid "Match on a partial callsign"
-msgstr "Матч на частичной позывной"
+#~ msgid "Match on a partial callsign"
+#~ msgstr "Матч на частичной позывной"
 
 #: tprefsform.chkpossiblecalls.caption
 #: usettingscaptions.rs_scp_possiblecalls
@@ -4580,8 +4580,8 @@ msgstr "ВАРК (30, 17, 12 м)"
 #: tprefsform.chkwildcardpartials.caption
 #: usettingscaptions.rs_scp_wildcardpartials
 #, fuzzy
-msgid "Allow wildcards in a partial"
-msgstr "Разрешить использование диких карт в частичном"
+#~ msgid "Allow wildcards in a partial"
+#~ msgstr "Разрешить использование диких карт в частичном"
 
 #: tprefsform.chkwsjtxenabled.caption
 #, fuzzy

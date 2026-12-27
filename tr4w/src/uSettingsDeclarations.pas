@@ -427,10 +427,6 @@ begin
    { Super Check Partial, band map and log files, 2026-08-15. }
    RegisterModelSetting( 'scp.possibleCalls',                 'POSSIBLE CALLS',
                          RS_SCP_POSSIBLECALLS);
-   RegisterModelSetting( 'scp.partialCall',                   'PARTIAL CALL ENABLE',
-                         RS_SCP_PARTIALCALL);
-   RegisterModelSetting( 'scp.wildcardPartials',              'WILDCARD PARTIALS',
-                         RS_SCP_WILDCARDPARTIALS);
    RegisterModelSetting( 'scp.nameFlag',                      'NAME FLAG ENABLE',
                          RS_SCP_NAMEFLAG);
    RegisterModelSetting( 'bandmap.callWindowShowAllSpots',    'CALL WINDOW SHOW ALL SPOTS',

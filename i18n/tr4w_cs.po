@@ -4349,8 +4349,8 @@ msgstr "Zastavit hlasování v rádiu při vysílání"
 #: tprefsform.chkpartialcall.caption
 #: usettingscaptions.rs_scp_partialcall
 #, fuzzy
-msgid "Match on a partial callsign"
-msgstr "Zápas na částečný volací znak"
+#~ msgid "Match on a partial callsign"
+#~ msgstr "Zápas na částečný volací znak"
 
 #: tprefsform.chkpossiblecalls.caption
 #: usettingscaptions.rs_scp_possiblecalls
@@ -4533,8 +4533,8 @@ msgstr "VARC (30, 17, 12 m)"
 #: tprefsform.chkwildcardpartials.caption
 #: usettingscaptions.rs_scp_wildcardpartials
 #, fuzzy
-msgid "Allow wildcards in a partial"
-msgstr "Povolit divoké karty v částečném"
+#~ msgid "Allow wildcards in a partial"
+#~ msgstr "Povolit divoké karty v částečném"
 
 #: tprefsform.chkwsjtxenabled.caption
 #, fuzzy

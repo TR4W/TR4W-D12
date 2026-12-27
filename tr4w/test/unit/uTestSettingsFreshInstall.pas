@@ -53,6 +53,7 @@ type
       procedure Test_TheRadioTcpServerPortIsRetired;
       procedure Test_AFileWithTheOldCountryAndSerialPortsMembersStillLoads;
       procedure Test_TheCountryInformationAndSerialPortsCommandsAreRetired;
+      procedure Test_TheTwoPartialCallSettingsAreRetired;
       procedure Test_AFileWithTheOldRowCountMemberStillLoads;
       procedure Test_TheRowCountCommandIsRetired;
       procedure Test_TheWindowSizeCommandIsRetired;
@@ -543,6 +544,40 @@ begin
    end;
 end;
 
+(* PARTIAL CALL ENABLE AND WILDCARD PARTIALS ARE RETIRED (issue 578): nothing
+  read them, here or in D7. CallWindow is a live group, so an old file carries
+  two members no property owns inside it. *)
+procedure TSettingsFreshInstallTests.Test_TheTwoPartialCallSettingsAreRetired;
+var
+   s: TR4WSettings;
+   obj: TJSONObject;
+begin
+   BeginTest('PARTIAL CALL ENABLE and WILDCARD PARTIALS are withdrawn, and an old file still loads');
+   CheckTrue(CommandIsRetired('PARTIAL CALL ENABLE'), 'PARTIAL CALL ENABLE');
+   CheckTrue(CommandIsRetired('WILDCARD PARTIALS'),   'WILDCARD PARTIALS');
+   CheckFalse(Settings.OwnsCommand('PARTIAL CALL ENABLE'), 'no property answers to it');
+   CheckFalse(Settings.OwnsCommand('WILDCARD PARTIALS'),   'nor to this');
+   CheckTrue(CheckCommand('PARTIAL CALL ENABLE', 'TRUE', False), 'an old line is accepted');
+   CheckTrue(CheckCommand('WILDCARD PARTIALS', 'FALSE', False),  'and so is this one');
+
+   InstallTestKeychain;
+   s := TR4WSettings.Create;
+   try
+      obj := ParseObject('{"CallWindow":{"PartialCallEnable":true,"WildcardPartials":false,'
+                         + '"LeaveCursor":true},"Computer":{"Id":"H"}}');
+      CheckTrue(obj <> nil, 'the fixture must parse');
+      try
+         s.FromJSON(obj);
+      finally
+         obj.Free;
+      end;
+      CheckTrue(s.CallWindow.LeaveCursor, 'the live member of the group arrived');
+      CheckTrue(s.Computer.Id = 'H', 'the rest of the section loaded');
+   finally
+      s.Free;
+   end;
+end;
+
 procedure TSettingsFreshInstallTests.Test_TheCountryInformationAndSerialPortsCommandsAreRetired;
 begin
    BeginTest('COUNTRY INFORMATION FILE and SHOW ALL SERIAL PORTS are withdrawn: accepted, owned by nothing');
@@ -835,6 +870,7 @@ begin
    Test_TheRadioTcpServerPortIsRetired;
    Test_AFileWithTheOldCountryAndSerialPortsMembersStillLoads;
    Test_TheCountryInformationAndSerialPortsCommandsAreRetired;
+   Test_TheTwoPartialCallSettingsAreRetired;
    Test_AFileWithTheOldRowCountMemberStillLoads;
    Test_TheRowCountCommandIsRetired;
    Test_TheWindowSizeCommandIsRetired;

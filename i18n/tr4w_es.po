@@ -4111,8 +4111,8 @@ msgstr "Deja de encuestar la radio mientras se transmite"
 #: tprefsform.chkpartialcall.caption
 #: usettingscaptions.rs_scp_partialcall
 #, fuzzy
-msgid "Match on a partial callsign"
-msgstr "Coincidencia en un indicativo parcial"
+#~ msgid "Match on a partial callsign"
+#~ msgstr "Coincidencia en un indicativo parcial"
 
 #: tprefsform.chkpossiblecalls.caption
 #: usettingscaptions.rs_scp_possiblecalls
@@ -4301,8 +4301,8 @@ msgstr "WARC (30, 17, 12 m)"
 #: tprefsform.chkwildcardpartials.caption
 #: usettingscaptions.rs_scp_wildcardpartials
 #, fuzzy
-msgid "Allow wildcards in a partial"
-msgstr "Permitir comodines en un parcial"
+#~ msgid "Allow wildcards in a partial"
+#~ msgstr "Permitir comodines en un parcial"
 
 #: tprefsform.chkwsjtxenabled.caption
 #, fuzzy

@@ -225,8 +225,6 @@ begin
    CheckEquals(';', Settings.PossibleCall.AcceptKey, 'accept key');
    CheckEquals(',', Settings.PossibleCall.LeftKey,   'left key');
    CheckEquals('.', Settings.PossibleCall.RightKey,  'right key');
-   CheckTrue(Settings.CallWindow.PartialCallEnable, 'PartialCallEnable was True');
-   CheckTrue(Settings.CallWindow.WildcardPartials,  'WildcardPartials was True');
    CheckTrue(Settings.Scp.NameFlagEnable,    'NameFlagEnable was True');
    (* THE MESSAGE CHANGED WITH THE VALUE'S HOME. It used to read "set True
      by CFGDEF, not by its declaration" -- and that assignment in

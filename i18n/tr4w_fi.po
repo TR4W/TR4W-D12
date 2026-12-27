@@ -4032,8 +4032,8 @@ msgstr "Lopeta radion kysely lähetettäessä"
 #: tprefsform.chkpartialcall.caption
 #: usettingscaptions.rs_scp_partialcall
 #, fuzzy
-msgid "Match on a partial callsign"
-msgstr "Täsmää osittaiseen puhelusignaaliin"
+#~ msgid "Match on a partial callsign"
+#~ msgstr "Täsmää osittaiseen puhelusignaaliin"
 
 #: tprefsform.chkpossiblecalls.caption
 #: usettingscaptions.rs_scp_possiblecalls
@@ -4216,8 +4216,8 @@ msgstr "WARC (30, 17, 12 m)"
 #: tprefsform.chkwildcardpartials.caption
 #: usettingscaptions.rs_scp_wildcardpartials
 #, fuzzy
-msgid "Allow wildcards in a partial"
-msgstr "Sallia Wildcards osittain"
+#~ msgid "Allow wildcards in a partial"
+#~ msgstr "Sallia Wildcards osittain"
 
 #: tprefsform.chkwsjtxenabled.caption
 #, fuzzy

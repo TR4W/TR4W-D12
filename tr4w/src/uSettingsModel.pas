@@ -2317,8 +2317,6 @@ type
       FShowAllSpots: boolean;
       FLeaveCursor: boolean;
       FSpaceBarDupeCheck: boolean;
-      FPartialCallEnable: boolean;
-      FWildcardPartials: boolean;
       FCompleteCallsignMask: string;
       FCallsignUpdateEnable: boolean;
       FInsertMode: boolean;
@@ -2335,12 +2333,6 @@ type
       // Was Config.SpaceBarDupeCheckEnable. SPACE BAR DUPE CHECK ENABLE.
       property SpaceBarDupeCheck: boolean
          read FSpaceBarDupeCheck write FSpaceBarDupeCheck;
-      // Was Config.PartialCallEnable. PARTIAL CALL ENABLE.
-      property PartialCallEnable: boolean
-         read FPartialCallEnable write FPartialCallEnable;
-      // Was Config.WildCardPartials. WILDCARD PARTIALS -- plural, as ever.
-      property WildcardPartials: boolean
-         read FWildcardPartials write FWildcardPartials;
       (* Was the global CompleteCallsignMask in VC.pas. COMPLETE CALLSIGN
         MASK, so it carries an alias.
 
@@ -6532,8 +6524,6 @@ begin
    FShowAllSpots      := False;
    FLeaveCursor       := False;
    FSpaceBarDupeCheck := True;
-   FPartialCallEnable := True;
-   FWildcardPartials  := True;
    // CompleteCallsignMask had no initialiser in VC.pas, so it was empty.
    FCompleteCallsignMask := '';
    (* TRUE, and it was False before the move. NY4I asked for it: the
@@ -7484,8 +7474,6 @@ begin
    (* CALL WINDOW SHOW ALL SPOTS is NOT here -- it derives. *)
    Alias('LEAVE CURSOR IN CALL WINDOW',  'CallWindow.LeaveCursor');
    Alias('SPACE BAR DUPE CHECK ENABLE',  'CallWindow.SpaceBarDupeCheck');
-   Alias('PARTIAL CALL ENABLE',          'CallWindow.PartialCallEnable');
-   Alias('WILDCARD PARTIALS',            'CallWindow.WildcardPartials');
    (* Issue 180: the name NY4I's issue uses, not CALL WINDOW ENFORCE VALID
      CALLSIGN. *)
    Alias('ENFORCE VALID CALLSIGN',       'CallWindow.EnforceValidCallsign');

@@ -927,11 +927,6 @@ msgctxt "TC_HELP_PADDLE_SPEED"
 msgid "This command Controls the speed of CW sent with the paddle. A value of zero causes the paddle to send at the same speed as TR4W."
 msgstr "Este comando controla la velocidad del CW enviado con el manipulador. Un valor de cero hace que el manipulador envíe a la misma velocidad que TR4W."
 
-#. Config command: PARTIAL CALL ENABLE   (default: TRUE)
-msgctxt "TC_HELP_PARTIAL_CALL_ENABLE"
-msgid "This command allows you to control the partial call function. This is a separate feature from the super check partial (which uses the TRMASTER.DTA database). The callsigns used by the partial call function come from the dupesheet and initial exchange file. When this function is enabled, partial calls will be shown on the bottom of the screen after the second character of a call has been typed into the Call Window. A partial call is defined to be any call that starts with the same letters as those in the Call Window. The WILDCARD PARTIALS parameter determines whether the partial call must appear at the start of"
-msgstr "Este comando le permite controlar la función de indicativos parciales. Es una función distinta del super check partial (SCP), que utiliza la base de datos TRMASTER.DTA. Los indicativos utilizados por la función de indicativos parciales provienen de la hoja de duplicados y del fichero de intercambio inicial. Cuando esta función está habilitada, los indicativos parciales se mostrarán en la parte inferior de la pantalla después de teclear el segundo carácter de un indicativo en la ventana de llamada. Un indicativo parcial se define como cualquier indicativo que empiece con las mismas letras que las de la ventana de llamada. El parámetro WILDCARD PARTIALS determina si el indicativo parcial debe aparecer al inicio del indicativo."
-
 #. Config command: POSSIBLE CALL ACCEPT KEY   (default: ;)
 msgctxt "TC_HELP_POSSIBLE_CALL_ACCEPT_KEY"
 msgid "Values: Any character."
@@ -948,13 +943,15 @@ msgid "Values: NAMES or ALL. The possible calls that come from the TRMASTER.DTA 
 msgstr "Valores: NAMES o ALL. Los indicativos posibles que provienen del fichero TRMASTER.DTA pueden venir de todos los indicativos o solo de aquellos que tengan nombres asociados. Cuando se establece a NAMES, la operación es idéntica a versiones anteriores de TR4W que utilizaban la base de datos de nombres para los indicativos posibles."
 
 #. Config command: POSSIBLE CALL RIGHT KEY   (default: .)
+#, fuzzy
 msgctxt "TC_HELP_POSSIBLE_CALL_RIGHT_KEY"
-msgid "Values: Any character. When you are using the PARTIAL CALL ENABLE or the POSSIBLE CALLS feature, you are shown a list of calls in the bottom of the operating screen. The first call shown will have a cursor around it (like this: <G4AMJ>). You can transfer the callsign with the cursor around it to the Call Window with the POSSIBLE CALL ACCEPT KEY. You can move the cursor to the left and the right with the POSSIBLE CALL LEFT KEY and the POSSIBLE CALL RIGHT KEY."
+msgid "Values: Any character. When you are using the POSSIBLE CALLS feature, you are shown a list of calls in the bottom of the operating screen. The first call shown is the selected one and has an outline around it. You can transfer the selected callsign to the Call Window with the POSSIBLE CALL ACCEPT KEY. You can move the selection to the left and the right with the POSSIBLE CALL LEFT KEY and the POSSIBLE CALL RIGHT KEY."
 msgstr "Valores: cualquier carácter. Cuando utiliza la función PARTIAL CALL ENABLE o POSSIBLE CALLS, se le muestra una lista de indicativos en la parte inferior de la pantalla de operación. El primer indicativo mostrado tendrá un cursor alrededor (así: <G4AMJ>). Puede transferir el indicativo rodeado por el cursor a la ventana de llamada con la POSSIBLE CALL ACCEPT KEY. Puede mover el cursor a la izquierda y a la derecha con la POSSIBLE CALL LEFT KEY y la POSSIBLE CALL RIGHT KEY."
 
 #. Config command: POSSIBLE CALLS   (default: TRUE)
+#, fuzzy
 msgctxt "TC_HELP_POSSIBLE_CALLS"
-msgid "When this parameter is TRUE, the possible call feature is enabled. This causes TR4W to display similar calls from the TRMASTER.DTA database and from your dupesheet when you are working a new station."
+msgid "Values: TRUE or FALSE. When TRUE, the strip at the bottom of the main window offers callsigns. While you type a call, it shows the calls in your log that contain what you typed, with dupes in red. After Enter, it shows similar calls from the TRMASTER.DTA file instead, whether you have worked them or not, and does not mark dupes. In S&P, this happens only when the exchange was already filled in for this call. When you call CQ, General QSO does not do this. When you change the call, the calls from your log come back."
 msgstr "Cuando este parámetro es TRUE, la función de indicativos posibles está habilitada. Esto hace que TR4W muestre indicativos similares de la base de datos TRMASTER.DTA y de su hoja de duplicados cuando esté trabajando una nueva estación."
 
 #. Config command: PREFIX MULTIPLIER   (default: NONE)
@@ -1609,11 +1606,6 @@ msgstr "Este comando le permite operar en 30, 17 y 12 metros. El valor por defec
 msgctxt "TC_HELP_WEIGHT"
 msgid "Values: 0.5 to 1.5. This command controls the weight of the CW generated by the computer. For example, a value of 1.05 will add 5 percent to the duration of each dot and dash."
 msgstr "Valores: 0,5 a 1,5. Este comando controla el peso del CW generado por el ordenador. Por ejemplo, un valor de 1,05 añadirá un 5 por ciento a la duración de cada punto y raya."
-
-#. Config command: WILDCARD PARTIALS   (default: TRUE)
-msgctxt "TC_HELP_WILDCARD_PARTIALS"
-msgid "This command controls the working of the partial call function. When this parameter is FALSE, only calls that start with the input call will be shown. When set to TRUE (the default), the input call can appear anywhere within the partial call. This allows you to perform a partial call check with the prefix or the suffix, instead of only with the prefix. If your partial call function is working too slowly, you might try setting this flag to FALSE. This flag only affects the partial call display from the dupesheet. The super check partial display always will use wildcard partials."
-msgstr "Este comando controla el funcionamiento de la función de indicativos parciales. Cuando este parámetro es FALSE, solo se mostrarán los indicativos que empiecen con el indicativo introducido. Cuando se establece a TRUE (el valor por defecto), el indicativo introducido puede aparecer en cualquier parte dentro del indicativo parcial. Esto le permite realizar una comprobación de indicativos parciales con el prefijo o el sufijo, en lugar de solo con el prefijo. Si su función de indicativos parciales funciona demasiado lentamente, puede intentar establecer este indicador a FALSE. Este indicador solo afecta a la visualización de indicativos parciales procedentes de la hoja de duplicados. La visualización de Super Check Partial siempre utilizará comodines."
 
 #. Config command: WK AUTOSPACE   (default: FALSE)
 msgctxt "TC_HELP_WK_AUTOSPACE"

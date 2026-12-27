@@ -4032,8 +4032,8 @@ msgstr "Σταμάτα να δημοσκοπείς το radio ενώ μεταδ�
 #: tprefsform.chkpartialcall.caption
 #: usettingscaptions.rs_scp_partialcall
 #, fuzzy
-msgid "Match on a partial callsign"
-msgstr "Ταίριασμα σε ένα μερικό σήμα κλήσης"
+#~ msgid "Match on a partial callsign"
+#~ msgstr "Ταίριασμα σε ένα μερικό σήμα κλήσης"
 
 #: tprefsform.chkpossiblecalls.caption
 #: usettingscaptions.rs_scp_possiblecalls
@@ -4216,8 +4216,8 @@ msgstr "WARC (30, 17, 12 m)"
 #: tprefsform.chkwildcardpartials.caption
 #: usettingscaptions.rs_scp_wildcardpartials
 #, fuzzy
-msgid "Allow wildcards in a partial"
-msgstr "Επίτρεψε μπαλαντέρ σε μερικό"
+#~ msgid "Allow wildcards in a partial"
+#~ msgstr "Επίτρεψε μπαλαντέρ σε μερικό"
 
 #: tprefsform.chkwsjtxenabled.caption
 #, fuzzy
