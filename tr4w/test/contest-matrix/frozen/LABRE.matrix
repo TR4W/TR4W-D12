@@ -30,8 +30,8 @@ memory.cw.ex.AltF3 =
 memory.cw.ex.AltF4 = 
 setting.CONTEST NAME = LABRE
 setting.CONTEST = LABRE
-setting.CQ CW EXCHANGE = 5NNKS
-setting.CQ EXCHANGE = 5NNKS
+setting.CQ CW EXCHANGE =  {EXCHANGE}
+setting.CQ EXCHANGE =  {EXCHANGE}
 setting.DEBUG LOG LEVEL = WARN
 setting.DOMESTIC FILENAME = brazil.dom
 setting.HAMSCORE URL DEFAULT MIGRATED = TRUE
@@ -52,8 +52,8 @@ setting.QSL CW MESSAGE = 73 \
 setting.QSL MESSAGE = 73 \ 
 setting.QSO BY BAND = TRUE
 setting.QSO BY MODE = TRUE
-setting.S&P CW EXCHANGE = 5NNKS
-setting.S&P EXCHANGE = 5NNKS
+setting.S&P CW EXCHANGE =  {EXCHANGE}
+setting.S&P EXCHANGE =  {EXCHANGE}
 setting.SCORE POSTING URL DEFAULT MIGRATED = TRUE
 == scoring
 qso 01 W1AW Band20 CW/eCW full | pts=1 inhibit=FALSE mult.dom/dx/pfx/zone=TRUE/TRUE/FALSE/FALSE cty=K qthzone=8 cont=NorthAmerica qthpfx=W1 pfx= dxqth=K dommultqth=CT domqth=CT zone=5
@@ -354,8 +354,8 @@ memory.cw.ex.AltF3 =
 memory.cw.ex.AltF4 = 
 setting.CONTEST NAME = LABRE
 setting.CONTEST = LABRE
-setting.CQ CW EXCHANGE = 5NNON
-setting.CQ EXCHANGE = 5NNON
+setting.CQ CW EXCHANGE =  {EXCHANGE}
+setting.CQ EXCHANGE =  {EXCHANGE}
 setting.DEBUG LOG LEVEL = WARN
 setting.DOMESTIC FILENAME = brazil.dom
 setting.HAMSCORE URL DEFAULT MIGRATED = TRUE
@@ -376,8 +376,8 @@ setting.QSL CW MESSAGE = 73 \
 setting.QSL MESSAGE = 73 \ 
 setting.QSO BY BAND = TRUE
 setting.QSO BY MODE = TRUE
-setting.S&P CW EXCHANGE = 5NNON
-setting.S&P EXCHANGE = 5NNON
+setting.S&P CW EXCHANGE =  {EXCHANGE}
+setting.S&P EXCHANGE =  {EXCHANGE}
 setting.SCORE POSTING URL DEFAULT MIGRATED = TRUE
 == scoring
 qso 01 W1AW Band20 CW/eCW full | pts=2 inhibit=FALSE mult.dom/dx/pfx/zone=TRUE/TRUE/FALSE/FALSE cty=K qthzone=8 cont=NorthAmerica qthpfx=W1 pfx= dxqth=K dommultqth=CT domqth=CT zone=5
@@ -678,8 +678,8 @@ memory.cw.ex.AltF3 =
 memory.cw.ex.AltF4 = 
 setting.CONTEST NAME = LABRE
 setting.CONTEST = LABRE
-setting.CQ CW EXCHANGE = 5NN
-setting.CQ EXCHANGE = 5NN
+setting.CQ CW EXCHANGE =  {EXCHANGE}
+setting.CQ EXCHANGE =  {EXCHANGE}
 setting.DEBUG LOG LEVEL = WARN
 setting.DOMESTIC FILENAME = brazil.dom
 setting.HAMSCORE URL DEFAULT MIGRATED = TRUE
@@ -698,8 +698,8 @@ setting.QSL CW MESSAGE = 73 \
 setting.QSL MESSAGE = 73 \ 
 setting.QSO BY BAND = TRUE
 setting.QSO BY MODE = TRUE
-setting.S&P CW EXCHANGE = 5NN
-setting.S&P EXCHANGE = 5NN
+setting.S&P CW EXCHANGE =  {EXCHANGE}
+setting.S&P EXCHANGE =  {EXCHANGE}
 setting.SCORE POSTING URL DEFAULT MIGRATED = TRUE
 == scoring
 qso 01 W1AW Band20 CW/eCW full | pts=3 inhibit=FALSE mult.dom/dx/pfx/zone=TRUE/TRUE/FALSE/FALSE cty=K qthzone=8 cont=NorthAmerica qthpfx=W1 pfx= dxqth=K dommultqth=CT domqth=CT zone=5

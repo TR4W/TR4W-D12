@@ -31,6 +31,8 @@ memory.cw.ex.AltF4 =
 setting.AUTO DUPE ENABLE S AND P = FALSE
 setting.CONTEST NAME = POTA
 setting.CONTEST = POTA
+setting.CQ CW EXCHANGE =  {EXCHANGE}
+setting.CQ EXCHANGE =  {EXCHANGE}
 setting.DEBUG LOG LEVEL = WARN
 setting.HAMSCORE URL DEFAULT MIGRATED = TRUE
 setting.MY CALL = K0AAA
@@ -48,8 +50,8 @@ setting.QSL CW MESSAGE = 73 \ EE
 setting.QSL MESSAGE = 73 \ EE
 setting.QSO BY BAND = TRUE
 setting.QSO BY MODE = TRUE
-setting.S&P CW EXCHANGE = _@_
-setting.S&P EXCHANGE = _@_
+setting.S&P CW EXCHANGE = _@_ {EXCHANGE}
+setting.S&P EXCHANGE = _@_ {EXCHANGE}
 setting.SCORE POSTING URL DEFAULT MIGRATED = TRUE
 setting.WARC BAND ENABLE = TRUE
 == scoring
@@ -149,7 +151,7 @@ parse rst.society W1AW Band20/CW "599 ARRL" | ok=TRUE err="" token="" pending=""
 parse name.state W1AW Band20/CW "JOE CT" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 domqth=CT exch=JOE CT name=JOE cty=K/8/NorthAmerica/W1
 parse serial.name.state W1AW Band20/CW "123 JOE CT" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=123 nr.sent=1 domqth=CT exch=123 JOE CT name=JOE cty=K/8/NorthAmerica/W1
 parse name.serial W1AW Band20/CW "JOE 123" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=123 nr.sent=1 exch=JOE 123 name=JOE cty=K/8/NorthAmerica/W1
-parse name.state.tenten W1AW Band20/CW "JOE CT 1234" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 domqth=CT exch=JOE CT 1234 name=JOE cty=K/8/NorthAmerica/W1
+parse name.state.tenten W1AW Band20/CW "JOE CT 1234" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 qth=US-1234 domqth=CT exch=JOE CT 1234 name=JOE cty=K/8/NorthAmerica/W1
 parse name.age.state W1AW Band20/CW "JOE 10 CT" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 domqth=CT exch=JOE 10 CT name=JOE cty=K/8/NorthAmerica/W1
 parse power.letters W1AW Band20/CW "599 KW" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 exch=599 KW name=KW cty=K/8/NorthAmerica/W1
 parse power.number W1AW Band20/CW "599 100" | ok=FALSE err="Two reports. Type the report sent first, with a slash: 559/549 (sent 559, received 549)." token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 cty=K/8/NorthAmerica/W1
@@ -326,6 +328,8 @@ memory.cw.ex.AltF4 =
 setting.AUTO DUPE ENABLE S AND P = FALSE
 setting.CONTEST NAME = POTA
 setting.CONTEST = POTA
+setting.CQ CW EXCHANGE =  {EXCHANGE}
+setting.CQ EXCHANGE =  {EXCHANGE}
 setting.DEBUG LOG LEVEL = WARN
 setting.HAMSCORE URL DEFAULT MIGRATED = TRUE
 setting.MY CALL = VE3AAA
@@ -343,8 +347,8 @@ setting.QSL CW MESSAGE = 73 \ EE
 setting.QSL MESSAGE = 73 \ EE
 setting.QSO BY BAND = TRUE
 setting.QSO BY MODE = TRUE
-setting.S&P CW EXCHANGE = _@_
-setting.S&P EXCHANGE = _@_
+setting.S&P CW EXCHANGE = _@_ {EXCHANGE}
+setting.S&P EXCHANGE = _@_ {EXCHANGE}
 setting.SCORE POSTING URL DEFAULT MIGRATED = TRUE
 setting.WARC BAND ENABLE = TRUE
 == scoring
@@ -444,7 +448,7 @@ parse rst.society W1AW Band20/CW "599 ARRL" | ok=TRUE err="" token="" pending=""
 parse name.state W1AW Band20/CW "JOE CT" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 domqth=CT exch=JOE CT name=JOE cty=K/8/NorthAmerica/W1
 parse serial.name.state W1AW Band20/CW "123 JOE CT" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=123 nr.sent=1 domqth=CT exch=123 JOE CT name=JOE cty=K/8/NorthAmerica/W1
 parse name.serial W1AW Band20/CW "JOE 123" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=123 nr.sent=1 exch=JOE 123 name=JOE cty=K/8/NorthAmerica/W1
-parse name.state.tenten W1AW Band20/CW "JOE CT 1234" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 domqth=CT exch=JOE CT 1234 name=JOE cty=K/8/NorthAmerica/W1
+parse name.state.tenten W1AW Band20/CW "JOE CT 1234" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 qth=CA-1234 domqth=CT exch=JOE CT 1234 name=JOE cty=K/8/NorthAmerica/W1
 parse name.age.state W1AW Band20/CW "JOE 10 CT" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 domqth=CT exch=JOE 10 CT name=JOE cty=K/8/NorthAmerica/W1
 parse power.letters W1AW Band20/CW "599 KW" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 exch=599 KW name=KW cty=K/8/NorthAmerica/W1
 parse power.number W1AW Band20/CW "599 100" | ok=FALSE err="Two reports. Type the report sent first, with a slash: 559/549 (sent 559, received 549)." token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 cty=K/8/NorthAmerica/W1
@@ -621,6 +625,8 @@ memory.cw.ex.AltF4 =
 setting.AUTO DUPE ENABLE S AND P = FALSE
 setting.CONTEST NAME = POTA
 setting.CONTEST = POTA
+setting.CQ CW EXCHANGE =  {EXCHANGE}
+setting.CQ EXCHANGE =  {EXCHANGE}
 setting.DEBUG LOG LEVEL = WARN
 setting.HAMSCORE URL DEFAULT MIGRATED = TRUE
 setting.MY CALL = DL1AAA
@@ -636,8 +642,8 @@ setting.QSL CW MESSAGE = 73 \ EE
 setting.QSL MESSAGE = 73 \ EE
 setting.QSO BY BAND = TRUE
 setting.QSO BY MODE = TRUE
-setting.S&P CW EXCHANGE = _@_
-setting.S&P EXCHANGE = _@_
+setting.S&P CW EXCHANGE = _@_ {EXCHANGE}
+setting.S&P EXCHANGE = _@_ {EXCHANGE}
 setting.SCORE POSTING URL DEFAULT MIGRATED = TRUE
 setting.WARC BAND ENABLE = TRUE
 == scoring
@@ -737,7 +743,7 @@ parse rst.society W1AW Band20/CW "599 ARRL" | ok=TRUE err="" token="" pending=""
 parse name.state W1AW Band20/CW "JOE CT" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 domqth=CT exch=JOE CT name=JOE cty=K/8/NorthAmerica/W1
 parse serial.name.state W1AW Band20/CW "123 JOE CT" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=123 nr.sent=1 domqth=CT exch=123 JOE CT name=JOE cty=K/8/NorthAmerica/W1
 parse name.serial W1AW Band20/CW "JOE 123" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=123 nr.sent=1 exch=JOE 123 name=JOE cty=K/8/NorthAmerica/W1
-parse name.state.tenten W1AW Band20/CW "JOE CT 1234" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 domqth=CT exch=JOE CT 1234 name=JOE cty=K/8/NorthAmerica/W1
+parse name.state.tenten W1AW Band20/CW "JOE CT 1234" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 qth=DE-1234 domqth=CT exch=JOE CT 1234 name=JOE cty=K/8/NorthAmerica/W1
 parse name.age.state W1AW Band20/CW "JOE 10 CT" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 domqth=CT exch=JOE 10 CT name=JOE cty=K/8/NorthAmerica/W1
 parse power.letters W1AW Band20/CW "599 KW" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 exch=599 KW name=KW cty=K/8/NorthAmerica/W1
 parse power.number W1AW Band20/CW "599 100" | ok=FALSE err="Two reports. Type the report sent first, with a slash: 559/549 (sent 559, received 549)." token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 cty=K/8/NorthAmerica/W1

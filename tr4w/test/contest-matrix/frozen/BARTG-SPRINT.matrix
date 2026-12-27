@@ -31,7 +31,9 @@ memory.cw.ex.AltF4 =
 setting.CALL OK NOW DIG MESSAGE = @ 
 setting.CONTEST NAME = BARTG-SPRINT
 setting.CONTEST = BARTG-SPRINT
+setting.CQ CW EXCHANGE =  {EXCHANGE}
 setting.CQ DIG EXCHANGE =  # # @ 
+setting.CQ EXCHANGE =  {EXCHANGE}
 setting.DEBUG LOG LEVEL = WARN
 setting.HAMSCORE URL DEFAULT MIGRATED = TRUE
 setting.MY CALL = K0AAA
@@ -50,9 +52,9 @@ setting.QSO BEFORE DIG MESSAGE = QSO B4
 setting.QSO BY BAND = TRUE
 setting.QUICK QSL DIG MESSAGE = <#0D><#0A>TU \ CQ 
 setting.REPEAT S&P DIG EXCHANGE = <#0D><#0A># # 
-setting.S&P CW EXCHANGE = _@_
+setting.S&P CW EXCHANGE = _@_ {EXCHANGE}
 setting.S&P DIG EXCHANGE = <#0D><#0A>@ # # \ 
-setting.S&P EXCHANGE = _@_
+setting.S&P EXCHANGE = _@_ {EXCHANGE}
 setting.SCORE POSTING URL DEFAULT MIGRATED = TRUE
 == scoring
 qso 01 W1AW Band20 CW/eCW full | pts=0 inhibit=FALSE mult.dom/dx/pfx/zone=FALSE/FALSE/FALSE/FALSE cty=K qthzone=8 cont=NorthAmerica qthpfx=W1 pfx=K1 dxqth=K dommultqth= domqth= zone=5
@@ -309,7 +311,9 @@ memory.cw.ex.AltF4 =
 setting.CALL OK NOW DIG MESSAGE = @ 
 setting.CONTEST NAME = BARTG-SPRINT
 setting.CONTEST = BARTG-SPRINT
+setting.CQ CW EXCHANGE =  {EXCHANGE}
 setting.CQ DIG EXCHANGE =  # # @ 
+setting.CQ EXCHANGE =  {EXCHANGE}
 setting.DEBUG LOG LEVEL = WARN
 setting.HAMSCORE URL DEFAULT MIGRATED = TRUE
 setting.MY CALL = VE3AAA
@@ -328,9 +332,9 @@ setting.QSO BEFORE DIG MESSAGE = QSO B4
 setting.QSO BY BAND = TRUE
 setting.QUICK QSL DIG MESSAGE = <#0D><#0A>TU \ CQ 
 setting.REPEAT S&P DIG EXCHANGE = <#0D><#0A># # 
-setting.S&P CW EXCHANGE = _@_
+setting.S&P CW EXCHANGE = _@_ {EXCHANGE}
 setting.S&P DIG EXCHANGE = <#0D><#0A>@ # # \ 
-setting.S&P EXCHANGE = _@_
+setting.S&P EXCHANGE = _@_ {EXCHANGE}
 setting.SCORE POSTING URL DEFAULT MIGRATED = TRUE
 == scoring
 qso 01 W1AW Band20 CW/eCW full | pts=0 inhibit=FALSE mult.dom/dx/pfx/zone=FALSE/FALSE/FALSE/FALSE cty=K qthzone=8 cont=NorthAmerica qthpfx=W1 pfx=K1 dxqth=K dommultqth= domqth= zone=5
@@ -587,7 +591,9 @@ memory.cw.ex.AltF4 =
 setting.CALL OK NOW DIG MESSAGE = @ 
 setting.CONTEST NAME = BARTG-SPRINT
 setting.CONTEST = BARTG-SPRINT
+setting.CQ CW EXCHANGE =  {EXCHANGE}
 setting.CQ DIG EXCHANGE =  # # @ 
+setting.CQ EXCHANGE =  {EXCHANGE}
 setting.DEBUG LOG LEVEL = WARN
 setting.HAMSCORE URL DEFAULT MIGRATED = TRUE
 setting.MY CALL = DL1AAA
@@ -604,9 +610,9 @@ setting.QSO BEFORE DIG MESSAGE = QSO B4
 setting.QSO BY BAND = TRUE
 setting.QUICK QSL DIG MESSAGE = <#0D><#0A>TU \ CQ 
 setting.REPEAT S&P DIG EXCHANGE = <#0D><#0A># # 
-setting.S&P CW EXCHANGE = _@_
+setting.S&P CW EXCHANGE = _@_ {EXCHANGE}
 setting.S&P DIG EXCHANGE = <#0D><#0A>@ # # \ 
-setting.S&P EXCHANGE = _@_
+setting.S&P EXCHANGE = _@_ {EXCHANGE}
 setting.SCORE POSTING URL DEFAULT MIGRATED = TRUE
 == scoring
 qso 01 W1AW Band20 CW/eCW full | pts=0 inhibit=FALSE mult.dom/dx/pfx/zone=FALSE/FALSE/FALSE/FALSE cty=K qthzone=8 cont=NorthAmerica qthpfx=W1 pfx=K1 dxqth=K dommultqth= domqth= zone=5

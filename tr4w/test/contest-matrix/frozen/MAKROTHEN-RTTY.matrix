@@ -31,11 +31,11 @@ memory.cw.ex.AltF4 =
 setting.CALL OK NOW DIG MESSAGE = @ 
 setting.CONTEST NAME = MAKROTHEN-RTTY
 setting.CONTEST = MAKROTHEN-RTTY
-setting.CQ CW EXCHANGE NAME KNOWN =  EM17 EM17
-setting.CQ CW EXCHANGE =  EM17 EM17
+setting.CQ CW EXCHANGE NAME KNOWN =  {EXCHANGE}
+setting.CQ CW EXCHANGE =  {EXCHANGE}
 setting.CQ DIG EXCHANGE =  EM17 EM17 @ 
-setting.CQ EXCHANGE NAME KNOWN =  EM17 EM17
-setting.CQ EXCHANGE =  EM17 EM17
+setting.CQ EXCHANGE NAME KNOWN =  {EXCHANGE}
+setting.CQ EXCHANGE =  {EXCHANGE}
 setting.DEBUG LOG LEVEL = WARN
 setting.HAMSCORE URL DEFAULT MIGRATED = TRUE
 setting.MY CALL = K0AAA
@@ -54,9 +54,9 @@ setting.QSO BEFORE DIG MESSAGE = QSO B4
 setting.QSO BY BAND = TRUE
 setting.QUICK QSL DIG MESSAGE = <#0D><#0A>TU \ CQ 
 setting.REPEAT S&P DIG EXCHANGE = <#0D><#0A>EM17 EM17 
-setting.S&P CW EXCHANGE = _@_ EM17 EM17
+setting.S&P CW EXCHANGE = _@_ {EXCHANGE}
 setting.S&P DIG EXCHANGE = <#0D><#0A>@ EM17 EM17 \ 
-setting.S&P EXCHANGE = _@_ EM17 EM17
+setting.S&P EXCHANGE = _@_ {EXCHANGE}
 setting.SCORE POSTING URL DEFAULT MIGRATED = TRUE
 == scoring
 qso 01 W1AW Band20 CW/eCW full | pts=0 inhibit=FALSE mult.dom/dx/pfx/zone=FALSE/FALSE/FALSE/FALSE cty=K qthzone=8 cont=NorthAmerica qthpfx=W1 pfx= dxqth= dommultqth= domqth= zone=5
@@ -266,18 +266,18 @@ totals.cabrillo = CLAIMED-SCORE: 0
 initialexchange.trmaster.program = FALSE
 initialexchange.trmaster.indexopen = FALSE
 initialexchange.trmaster.fixture = TRUE
-iex W1AW | none=" " trmaster=" FN31" logged=" FN31" custom=" FN31"
-iex K4ABC | none=" " trmaster=" EL89" logged=" FL " custom=" FL "
-iex VE3ABC | none=" " trmaster=" FN03" logged=" ON " custom=" ON "
+iex W1AW | none=" " trmaster=" " logged=" " custom=" "
+iex K4ABC | none=" " trmaster=" " logged=" " custom=" "
+iex VE3ABC | none=" " trmaster=" " logged=" " custom=" "
 iex XE1ABC | none=" " trmaster=" " logged=" " custom=" "
 iex G3ABC | none=" " trmaster=" " logged=" " custom=" "
-iex DL1ABC | none=" " trmaster=" JO62" logged=" JO62" custom=" JO62"
-iex JA1ABC | none=" " trmaster=" PM95" logged=" PM95" custom=" PM95"
+iex DL1ABC | none=" " trmaster=" " logged=" " custom=" "
+iex JA1ABC | none=" " trmaster=" " logged=" " custom=" "
 iex PY2ABC | none=" " trmaster=" " logged=" " custom=" "
 iex VK2ABC | none=" " trmaster=" " logged=" " custom=" "
 iex ZS6ABC | none=" " trmaster=" " logged=" " custom=" "
-iex KH6ABC | none=" " trmaster=" " logged=" HI " custom=" HI "
-iex ON4ABC | none=" " trmaster=" JO20" logged=" JO20" custom=" JO20"
+iex KH6ABC | none=" " trmaster=" " logged=" " custom=" "
+iex ON4ABC | none=" " trmaster=" " logged=" " custom=" "
 iex YB1ABC | none=" " trmaster=" " logged=" " custom=" "
 iex JT1ABC | none=" " trmaster=" " logged=" " custom=" "
 iex SM5ABC | none=" " trmaster=" " logged=" " custom=" "
@@ -285,7 +285,7 @@ iex LA1ABC | none=" " trmaster=" " logged=" " custom=" "
 iex OH2ABC | none=" " trmaster=" " logged=" " custom=" "
 iex OH0ABC | none=" " trmaster=" " logged=" " custom=" "
 iex OX3ABC | none=" " trmaster=" " logged=" " custom=" "
-iex UA9ABC | none=" " trmaster=" MO06" logged=" MO06" custom=" MO06"
+iex UA9ABC | none=" " trmaster=" " logged=" " custom=" "
 iex UA0ABC | none=" " trmaster=" " logged=" " custom=" "
 iex RK1G | none=" " trmaster=" " logged=" " custom=" "
 iex I1ABC | none=" " trmaster=" " logged=" " custom=" "
@@ -298,7 +298,7 @@ iex HB9ABC | none=" " trmaster=" " logged=" " custom=" "
 iex OK1ABC | none=" " trmaster=" " logged=" " custom=" "
 iex UA3ABC | none=" " trmaster=" " logged=" " custom=" "
 iex R35AB | none=" " trmaster=" " logged=" " custom=" "
-iex K9ABC | none=" " trmaster=" EN52" logged=" EN52" custom=" EN52"
+iex K9ABC | none=" " trmaster=" " logged=" " custom=" "
 ### variant ve: MY CALL=VE3AAA MY STATE=ON MY SECTION=ON MY GRID=FN03
 == identity
 contest.requested = MAKROTHEN-RTTY (legacy number 160)
@@ -332,11 +332,11 @@ memory.cw.ex.AltF4 =
 setting.CALL OK NOW DIG MESSAGE = @ 
 setting.CONTEST NAME = MAKROTHEN-RTTY
 setting.CONTEST = MAKROTHEN-RTTY
-setting.CQ CW EXCHANGE NAME KNOWN =  FN03 FN03
-setting.CQ CW EXCHANGE =  FN03 FN03
+setting.CQ CW EXCHANGE NAME KNOWN =  {EXCHANGE}
+setting.CQ CW EXCHANGE =  {EXCHANGE}
 setting.CQ DIG EXCHANGE =  FN03 FN03 @ 
-setting.CQ EXCHANGE NAME KNOWN =  FN03 FN03
-setting.CQ EXCHANGE =  FN03 FN03
+setting.CQ EXCHANGE NAME KNOWN =  {EXCHANGE}
+setting.CQ EXCHANGE =  {EXCHANGE}
 setting.DEBUG LOG LEVEL = WARN
 setting.HAMSCORE URL DEFAULT MIGRATED = TRUE
 setting.MY CALL = VE3AAA
@@ -355,9 +355,9 @@ setting.QSO BEFORE DIG MESSAGE = QSO B4
 setting.QSO BY BAND = TRUE
 setting.QUICK QSL DIG MESSAGE = <#0D><#0A>TU \ CQ 
 setting.REPEAT S&P DIG EXCHANGE = <#0D><#0A>FN03 FN03 
-setting.S&P CW EXCHANGE = _@_ FN03 FN03
+setting.S&P CW EXCHANGE = _@_ {EXCHANGE}
 setting.S&P DIG EXCHANGE = <#0D><#0A>@ FN03 FN03 \ 
-setting.S&P EXCHANGE = _@_ FN03 FN03
+setting.S&P EXCHANGE = _@_ {EXCHANGE}
 setting.SCORE POSTING URL DEFAULT MIGRATED = TRUE
 == scoring
 qso 01 W1AW Band20 CW/eCW full | pts=0 inhibit=FALSE mult.dom/dx/pfx/zone=FALSE/FALSE/FALSE/FALSE cty=K qthzone=8 cont=NorthAmerica qthpfx=W1 pfx= dxqth= dommultqth= domqth= zone=5
@@ -567,18 +567,18 @@ totals.cabrillo = CLAIMED-SCORE: 0
 initialexchange.trmaster.program = FALSE
 initialexchange.trmaster.indexopen = FALSE
 initialexchange.trmaster.fixture = TRUE
-iex W1AW | none=" " trmaster=" FN31" logged=" FN31" custom=" FN31"
-iex K4ABC | none=" " trmaster=" EL89" logged=" FL " custom=" FL "
-iex VE3ABC | none=" " trmaster=" FN03" logged=" ON " custom=" ON "
+iex W1AW | none=" " trmaster=" " logged=" " custom=" "
+iex K4ABC | none=" " trmaster=" " logged=" " custom=" "
+iex VE3ABC | none=" " trmaster=" " logged=" " custom=" "
 iex XE1ABC | none=" " trmaster=" " logged=" " custom=" "
 iex G3ABC | none=" " trmaster=" " logged=" " custom=" "
-iex DL1ABC | none=" " trmaster=" JO62" logged=" JO62" custom=" JO62"
-iex JA1ABC | none=" " trmaster=" PM95" logged=" PM95" custom=" PM95"
+iex DL1ABC | none=" " trmaster=" " logged=" " custom=" "
+iex JA1ABC | none=" " trmaster=" " logged=" " custom=" "
 iex PY2ABC | none=" " trmaster=" " logged=" " custom=" "
 iex VK2ABC | none=" " trmaster=" " logged=" " custom=" "
 iex ZS6ABC | none=" " trmaster=" " logged=" " custom=" "
-iex KH6ABC | none=" " trmaster=" " logged=" HI " custom=" HI "
-iex ON4ABC | none=" " trmaster=" JO20" logged=" JO20" custom=" JO20"
+iex KH6ABC | none=" " trmaster=" " logged=" " custom=" "
+iex ON4ABC | none=" " trmaster=" " logged=" " custom=" "
 iex YB1ABC | none=" " trmaster=" " logged=" " custom=" "
 iex JT1ABC | none=" " trmaster=" " logged=" " custom=" "
 iex SM5ABC | none=" " trmaster=" " logged=" " custom=" "
@@ -586,7 +586,7 @@ iex LA1ABC | none=" " trmaster=" " logged=" " custom=" "
 iex OH2ABC | none=" " trmaster=" " logged=" " custom=" "
 iex OH0ABC | none=" " trmaster=" " logged=" " custom=" "
 iex OX3ABC | none=" " trmaster=" " logged=" " custom=" "
-iex UA9ABC | none=" " trmaster=" MO06" logged=" MO06" custom=" MO06"
+iex UA9ABC | none=" " trmaster=" " logged=" " custom=" "
 iex UA0ABC | none=" " trmaster=" " logged=" " custom=" "
 iex RK1G | none=" " trmaster=" " logged=" " custom=" "
 iex I1ABC | none=" " trmaster=" " logged=" " custom=" "
@@ -599,7 +599,7 @@ iex HB9ABC | none=" " trmaster=" " logged=" " custom=" "
 iex OK1ABC | none=" " trmaster=" " logged=" " custom=" "
 iex UA3ABC | none=" " trmaster=" " logged=" " custom=" "
 iex R35AB | none=" " trmaster=" " logged=" " custom=" "
-iex K9ABC | none=" " trmaster=" EN52" logged=" EN52" custom=" EN52"
+iex K9ABC | none=" " trmaster=" " logged=" " custom=" "
 ### variant dx: MY CALL=DL1AAA MY STATE= MY SECTION=DX MY GRID=JO62
 == identity
 contest.requested = MAKROTHEN-RTTY (legacy number 160)
@@ -633,11 +633,11 @@ memory.cw.ex.AltF4 =
 setting.CALL OK NOW DIG MESSAGE = @ 
 setting.CONTEST NAME = MAKROTHEN-RTTY
 setting.CONTEST = MAKROTHEN-RTTY
-setting.CQ CW EXCHANGE NAME KNOWN =  JO62 JO62
-setting.CQ CW EXCHANGE =  JO62 JO62
+setting.CQ CW EXCHANGE NAME KNOWN =  {EXCHANGE}
+setting.CQ CW EXCHANGE =  {EXCHANGE}
 setting.CQ DIG EXCHANGE =  JO62 JO62 @ 
-setting.CQ EXCHANGE NAME KNOWN =  JO62 JO62
-setting.CQ EXCHANGE =  JO62 JO62
+setting.CQ EXCHANGE NAME KNOWN =  {EXCHANGE}
+setting.CQ EXCHANGE =  {EXCHANGE}
 setting.DEBUG LOG LEVEL = WARN
 setting.HAMSCORE URL DEFAULT MIGRATED = TRUE
 setting.MY CALL = DL1AAA
@@ -654,9 +654,9 @@ setting.QSO BEFORE DIG MESSAGE = QSO B4
 setting.QSO BY BAND = TRUE
 setting.QUICK QSL DIG MESSAGE = <#0D><#0A>TU \ CQ 
 setting.REPEAT S&P DIG EXCHANGE = <#0D><#0A>JO62 JO62 
-setting.S&P CW EXCHANGE = _@_ JO62 JO62
+setting.S&P CW EXCHANGE = _@_ {EXCHANGE}
 setting.S&P DIG EXCHANGE = <#0D><#0A>@ JO62 JO62 \ 
-setting.S&P EXCHANGE = _@_ JO62 JO62
+setting.S&P EXCHANGE = _@_ {EXCHANGE}
 setting.SCORE POSTING URL DEFAULT MIGRATED = TRUE
 == scoring
 qso 01 W1AW Band20 CW/eCW full | pts=0 inhibit=FALSE mult.dom/dx/pfx/zone=FALSE/FALSE/FALSE/FALSE cty=K qthzone=8 cont=NorthAmerica qthpfx=W1 pfx= dxqth= dommultqth= domqth= zone=5
@@ -866,18 +866,18 @@ totals.cabrillo = CLAIMED-SCORE: 0
 initialexchange.trmaster.program = FALSE
 initialexchange.trmaster.indexopen = FALSE
 initialexchange.trmaster.fixture = TRUE
-iex W1AW | none=" " trmaster=" FN31" logged=" FN31" custom=" FN31"
-iex K4ABC | none=" " trmaster=" EL89" logged=" FL " custom=" FL "
-iex VE3ABC | none=" " trmaster=" FN03" logged=" ON " custom=" ON "
+iex W1AW | none=" " trmaster=" " logged=" " custom=" "
+iex K4ABC | none=" " trmaster=" " logged=" " custom=" "
+iex VE3ABC | none=" " trmaster=" " logged=" " custom=" "
 iex XE1ABC | none=" " trmaster=" " logged=" " custom=" "
 iex G3ABC | none=" " trmaster=" " logged=" " custom=" "
-iex DL1ABC | none=" " trmaster=" JO62" logged=" JO62" custom=" JO62"
-iex JA1ABC | none=" " trmaster=" PM95" logged=" PM95" custom=" PM95"
+iex DL1ABC | none=" " trmaster=" " logged=" " custom=" "
+iex JA1ABC | none=" " trmaster=" " logged=" " custom=" "
 iex PY2ABC | none=" " trmaster=" " logged=" " custom=" "
 iex VK2ABC | none=" " trmaster=" " logged=" " custom=" "
 iex ZS6ABC | none=" " trmaster=" " logged=" " custom=" "
-iex KH6ABC | none=" " trmaster=" " logged=" HI " custom=" HI "
-iex ON4ABC | none=" " trmaster=" JO20" logged=" JO20" custom=" JO20"
+iex KH6ABC | none=" " trmaster=" " logged=" " custom=" "
+iex ON4ABC | none=" " trmaster=" " logged=" " custom=" "
 iex YB1ABC | none=" " trmaster=" " logged=" " custom=" "
 iex JT1ABC | none=" " trmaster=" " logged=" " custom=" "
 iex SM5ABC | none=" " trmaster=" " logged=" " custom=" "
@@ -885,7 +885,7 @@ iex LA1ABC | none=" " trmaster=" " logged=" " custom=" "
 iex OH2ABC | none=" " trmaster=" " logged=" " custom=" "
 iex OH0ABC | none=" " trmaster=" " logged=" " custom=" "
 iex OX3ABC | none=" " trmaster=" " logged=" " custom=" "
-iex UA9ABC | none=" " trmaster=" MO06" logged=" MO06" custom=" MO06"
+iex UA9ABC | none=" " trmaster=" " logged=" " custom=" "
 iex UA0ABC | none=" " trmaster=" " logged=" " custom=" "
 iex RK1G | none=" " trmaster=" " logged=" " custom=" "
 iex I1ABC | none=" " trmaster=" " logged=" " custom=" "
@@ -898,4 +898,4 @@ iex HB9ABC | none=" " trmaster=" " logged=" " custom=" "
 iex OK1ABC | none=" " trmaster=" " logged=" " custom=" "
 iex UA3ABC | none=" " trmaster=" " logged=" " custom=" "
 iex R35AB | none=" " trmaster=" " logged=" " custom=" "
-iex K9ABC | none=" " trmaster=" EN52" logged=" EN52" custom=" EN52"
+iex K9ABC | none=" " trmaster=" " logged=" " custom=" "

@@ -30,6 +30,8 @@ memory.cw.ex.AltF3 =
 memory.cw.ex.AltF4 = 
 setting.CONTEST NAME = WWDIGI
 setting.CONTEST = WWDIGI
+setting.CQ CW EXCHANGE =  {EXCHANGE}
+setting.CQ EXCHANGE =  {EXCHANGE}
 setting.DEBUG LOG LEVEL = WARN
 setting.HAMSCORE URL DEFAULT MIGRATED = TRUE
 setting.MULT BY BAND = TRUE
@@ -45,8 +47,8 @@ setting.MY SECTION = KS
 setting.MY STATE = KS
 setting.MY ZONE = 7
 setting.QSO BY BAND = TRUE
-setting.S&P CW EXCHANGE = _@_
-setting.S&P EXCHANGE = _@_
+setting.S&P CW EXCHANGE = _@_ {EXCHANGE}
+setting.S&P EXCHANGE = _@_ {EXCHANGE}
 setting.SCORE POSTING URL DEFAULT MIGRATED = TRUE
 == scoring
 qso 01 W1AW Band20 CW/eCW full | pts=1 inhibit=FALSE mult.dom/dx/pfx/zone=FALSE/FALSE/FALSE/FALSE cty=K qthzone=8 cont=NorthAmerica qthpfx=W1 pfx= dxqth= dommultqth=CT domqth=CT zone=5
@@ -321,6 +323,8 @@ memory.cw.ex.AltF3 =
 memory.cw.ex.AltF4 = 
 setting.CONTEST NAME = WWDIGI
 setting.CONTEST = WWDIGI
+setting.CQ CW EXCHANGE =  {EXCHANGE}
+setting.CQ EXCHANGE =  {EXCHANGE}
 setting.DEBUG LOG LEVEL = WARN
 setting.HAMSCORE URL DEFAULT MIGRATED = TRUE
 setting.MULT BY BAND = TRUE
@@ -336,8 +340,8 @@ setting.MY SECTION = ON
 setting.MY STATE = ON
 setting.MY ZONE = 4
 setting.QSO BY BAND = TRUE
-setting.S&P CW EXCHANGE = _@_
-setting.S&P EXCHANGE = _@_
+setting.S&P CW EXCHANGE = _@_ {EXCHANGE}
+setting.S&P EXCHANGE = _@_ {EXCHANGE}
 setting.SCORE POSTING URL DEFAULT MIGRATED = TRUE
 == scoring
 qso 01 W1AW Band20 CW/eCW full | pts=1 inhibit=FALSE mult.dom/dx/pfx/zone=FALSE/FALSE/FALSE/FALSE cty=K qthzone=8 cont=NorthAmerica qthpfx=W1 pfx= dxqth= dommultqth=CT domqth=CT zone=5
@@ -612,6 +616,8 @@ memory.cw.ex.AltF3 =
 memory.cw.ex.AltF4 = 
 setting.CONTEST NAME = WWDIGI
 setting.CONTEST = WWDIGI
+setting.CQ CW EXCHANGE =  {EXCHANGE}
+setting.CQ EXCHANGE =  {EXCHANGE}
 setting.DEBUG LOG LEVEL = WARN
 setting.HAMSCORE URL DEFAULT MIGRATED = TRUE
 setting.MULT BY BAND = TRUE
@@ -625,8 +631,8 @@ setting.MY PREC = A
 setting.MY SECTION = DX
 setting.MY ZONE = 28
 setting.QSO BY BAND = TRUE
-setting.S&P CW EXCHANGE = _@_
-setting.S&P EXCHANGE = _@_
+setting.S&P CW EXCHANGE = _@_ {EXCHANGE}
+setting.S&P EXCHANGE = _@_ {EXCHANGE}
 setting.SCORE POSTING URL DEFAULT MIGRATED = TRUE
 == scoring
 qso 01 W1AW Band20 CW/eCW full | pts=1 inhibit=FALSE mult.dom/dx/pfx/zone=FALSE/FALSE/FALSE/FALSE cty=K qthzone=8 cont=NorthAmerica qthpfx=W1 pfx= dxqth= dommultqth=CT domqth=CT zone=5
