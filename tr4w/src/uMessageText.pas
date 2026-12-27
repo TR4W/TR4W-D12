@@ -21,8 +21,8 @@ unit uMessageText;
      {$BODY}    the same command on the INACTIVE radio -- the job of the
                 Ctrl-A byte in <03><01>BODY<04>.
 
-  A body is a TOKEN (ROVERCALL, ROVERQTH, MY_DXCC_PREFIX -- keyed in place by
-  the CW sender),
+  A body is a TOKEN (ROVERCALL, ROVERQTH, MY_DXCC_PREFIX, EXCHANGE and the
+  station's own values, MY_STATE and the rest -- keyed in place by the CW sender),
   a COMMAND (a name the command table registers, which is the lookup the old
   bookend used, plus QSY and SPEED followed by digits or by '+'/'-' -- the
   two FoundCommand answers outside its table), or UNKNOWN.
@@ -79,6 +79,28 @@ const
      rover tokens -- uNetPass expands them. *)
    MESSAGE_TOKEN_PASS = 'PASS';
    MESSAGE_TOKEN_LASTPASSEDFREQ = 'LASTPASSEDFREQ';
+   (* The exchange this contest sends, as its class states it (issue 577;
+     PostUnit.SessionSentExchangeMessageText). *)
+   MESSAGE_TOKEN_EXCHANGE = 'EXCHANGE';
+   (* One value of our own (issue 577; PostUnit.StationWordText). *)
+   MESSAGE_TOKEN_MY_CALL = 'MY_CALL';
+   MESSAGE_TOKEN_MY_STATE = 'MY_STATE';
+   MESSAGE_TOKEN_MY_SECTION = 'MY_SECTION';
+   MESSAGE_TOKEN_MY_CLASS = 'MY_CLASS';
+   MESSAGE_TOKEN_MY_NAME = 'MY_NAME';
+   MESSAGE_TOKEN_MY_GRID = 'MY_GRID';
+   MESSAGE_TOKEN_MY_ZONE = 'MY_ZONE';
+   MESSAGE_TOKEN_MY_CHECK = 'MY_CHECK';
+   MESSAGE_TOKEN_MY_PRECEDENCE = 'MY_PRECEDENCE';
+   MESSAGE_TOKEN_MY_PARK = 'MY_PARK';
+
+   (* The tokens that take no argument and no '$'. *)
+   MESSAGE_PLAIN_TOKENS: array[0..13] of AnsiString = (
+      MESSAGE_TOKEN_ROVERCALL, MESSAGE_TOKEN_ROVERQTH, MESSAGE_TOKEN_MY_DXCC_PREFIX,
+      MESSAGE_TOKEN_EXCHANGE, MESSAGE_TOKEN_MY_CALL, MESSAGE_TOKEN_MY_STATE,
+      MESSAGE_TOKEN_MY_SECTION, MESSAGE_TOKEN_MY_CLASS, MESSAGE_TOKEN_MY_NAME,
+      MESSAGE_TOKEN_MY_GRID, MESSAGE_TOKEN_MY_ZONE, MESSAGE_TOKEN_MY_CHECK,
+      MESSAGE_TOKEN_MY_PRECEDENCE, MESSAGE_TOKEN_MY_PARK);
 
    (* The RADIO WORDS (issue 545) -- see the header. *)
    MESSAGE_WORD_INACTIVE = 'INACTIVE';
@@ -112,7 +134,7 @@ type
    (* ONE PART OF A PARSED MESSAGE. Text is always the part AS WRITTEN, so the
      parts joined are the message.
      mpText        literal text, cryptic characters included
-     mpToken       Name: ROVERCALL, ROVERQTH or MY_DXCC_PREFIX
+     mpToken       Name: one of MESSAGE_PLAIN_TOKENS, or a pass word
      mpCommand     Name (upper case, without '$'), Argument (as written,
                    after the first '='), HasArgument, InactiveRadio ('$');
                    CommandLine: what FoundCommand runs
@@ -240,6 +262,21 @@ begin
       end;
 end;
 
+function IsPlainToken(const aName: AnsiString): boolean;
+var
+   i: integer;
+begin
+   Result := False;
+   for i := Low(MESSAGE_PLAIN_TOKENS) to High(MESSAGE_PLAIN_TOKENS) do
+      begin
+      if aName = MESSAGE_PLAIN_TOKENS[i] then
+         begin
+         Result := True;
+         Exit;
+         end;
+      end;
+end;
+
 (* SPEED25, SPEED+, SPEED-- : FoundCommand's SPEED arm takes digits, or a
   run of '+' then '-', after the name. *)
 function IsSpeedCommand(const aName: AnsiString): boolean;
@@ -334,9 +371,7 @@ begin
       Exit;
       end;
 
-   if (aName = MESSAGE_TOKEN_ROVERCALL) or
-      (aName = MESSAGE_TOKEN_ROVERQTH)  or
-      (aName = MESSAGE_TOKEN_MY_DXCC_PREFIX) then
+   if IsPlainToken(aName) then
       begin
       if (not aHasArgument) and (not aInactiveRadio) then
          begin

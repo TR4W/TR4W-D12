@@ -76,6 +76,7 @@ type
       procedure BodyPartialWalk;
       procedure BodyOperatorNames;
       procedure BodyAlternatingCells;
+      procedure BodyPrefill;
    protected
       procedure Test_Entries_AcrossCells;
       procedure Test_Entry_EveryField;
@@ -87,11 +88,20 @@ type
       procedure Test_OperatorNames;
       procedure Test_AlternatingCells_ReloadCorrectly;
       procedure Test_LookupLoop_Timing;
+      procedure Test_TheMakrothenTakesNoGridFromTheFile;
    public
       procedure RunAllTests; override;
    end;
 
 implementation
+
+uses
+   uCallsigns,
+   uContestSession,
+   uContestRegistry,
+   PostUnit,      (* Contest *)
+   LogStuff,
+   LogEdit;       (* InitialExchangeEntry *)
 
 const
    TR_MODE_MEMORY   = 40000 * ua4wliscpconst;   (* what logstuff sets at run time *)
@@ -475,6 +485,46 @@ begin
    end;
 end;
 
+(* THE ENTRY WINDOW'S OWN QUESTION, with a file that holds the call's grid:
+  Batavia FT8 is offered it and the Makrothen is not, nor the grid of an
+  earlier contact, nor the zone when INITIAL EXCHANGE SOURCE asks for one. *)
+procedure TLogSCPTests.BodyPrefill;
+var
+   savedContest: TContestHandle;
+   savedList: TCallsignsList;
+   savedKind: InitialExchangeType;
+begin
+   savedContest := Contest;
+   savedList := CallsignsList;
+   savedKind := ContestSession.InitialExchange;
+   CallsignsList := TCallsignsList.Create;
+   try
+      ContestSession.WriteInitialExchange(GridInitialExchange);
+      Contest := ContestHandleOf(BATAVIA_FT8);
+      CheckEquals('FN31', Trim(InitialExchangeEntry('W1AW')), 'Batavia: the file''s grid');
+
+      Contest := ContestHandleOf(MAKROTHEN);
+      CheckEquals('', Trim(InitialExchangeEntry('W1AW')), 'Makrothen: not from the file');
+      ContestSession.WriteInitialExchange(ZoneInitialExchange);
+      CheckEquals('', Trim(InitialExchangeEntry('W1AW')), 'Makrothen: not by the setting');
+
+      CallsignsList.AddCallsign('W1AW', Digital, Band20, True);
+      CallsignsList.AddIniitialExchange('W1AW', 'FN31');
+      CheckEquals('', Trim(InitialExchangeEntry('W1AW')), 'Makrothen: not from the log');
+   finally
+      CallsignsList.Free;
+      CallsignsList := savedList;
+      ContestSession.WriteInitialExchange(savedKind);
+      Contest := savedContest;
+   end;
+end;
+
+procedure TLogSCPTests.Test_TheMakrothenTakesNoGridFromTheFile;
+begin
+   BeginTest('Test_TheMakrothenTakesNoGridFromTheFile');
+   RunInBothModes(BodyPrefill);
+end;
+
 procedure TLogSCPTests.RunAllTests;
 begin
    Test_Entries_AcrossCells;
@@ -487,6 +537,7 @@ begin
    Test_OperatorNames;
    Test_AlternatingCells_ReloadCorrectly;
    Test_LookupLoop_Timing;
+   Test_TheMakrothenTakesNoGridFromTheFile;
 end;
 
 end.

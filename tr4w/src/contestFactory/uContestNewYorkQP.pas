@@ -367,7 +367,7 @@ end;
 
 procedure TContestNewYorkQP.WriteDefaultExchangeMessages(aMessages: TExchangeMessageWriters);
 begin
-   aMessages.WriteRSTStateOrQSONumber;
+   aMessages.WriteStatedExchange;
 end;
 
 function TContestNewYorkQP.ExchangeCarriesDomesticQTH: boolean;

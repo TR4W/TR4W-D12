@@ -21,7 +21,7 @@ unit uTestLogGridFollowsEnd;
 interface
 
 uses
-   uTR4WTestFramework;
+   uTR4WTestFramework, uQsoRecording;
 
 type
    TLogGridFollowsEndTests = class(TTestCase)
@@ -31,9 +31,12 @@ type
       procedure Test_AScrollBeforeTheWindowExistsLandsOnTheTrueBottom;
       procedure Test_ARowHeightChangeKeepsTheNewestQSOWhole;
       procedure Test_ARightClickIsForTheQSOUnderIt;
-      procedure PlayAsked(Sender: TObject);
+      function HasShort(Sender: TObject): boolean;
+      procedure PlayAsked(Sender: TObject; const aKind: TRecordingKind);
    private
+      FPlayedKind: TRecordingKind;
       FPlayedRecord: Int64;
+      FHasShort: boolean;
    public
       procedure RunAllTests; override;
    end;
@@ -164,9 +167,15 @@ begin
    end;
 end;
 
-procedure TLogGridFollowsEndTests.PlayAsked(Sender: TObject);
+procedure TLogGridFollowsEndTests.PlayAsked(Sender: TObject; const aKind: TRecordingKind);
 begin
+   FPlayedKind   := aKind;
    FPlayedRecord := (Sender as TLogGrid).SelectedRecord;
+end;
+
+function TLogGridFollowsEndTests.HasShort(Sender: TObject): boolean;
+begin
+   Result := FHasShort;
 end;
 
 (* PLAY RECORDING (issue 575): the menu acts on the QSO under the click, and
@@ -202,6 +211,19 @@ begin
       FPlayedRecord := -1;
       grid.PopupMenu.Items[0].Click;
       CheckEquals(2, FPlayedRecord, 'the menu item asks for that QSO');
+      CheckTrue(FPlayedKind = rckQso, 'the first item plays the QSO');
+      FPlayedRecord := -1;
+      CheckFalse(grid.PopupMenu.Items[1].Visible, 'no short version known: Play QSO alone');
+      grid.OnHasShortRecording := HasShort;
+      FHasShort := True;
+      ClickAt(5, grid.CellRect(0, 3).Top + 3);
+      CheckTrue(grid.PopupMenu.Items[1].Visible, 'a short version: the original is offered too');
+      grid.PopupMenu.Items[1].Click;
+      CheckEquals(2, FPlayedRecord, 'the second asks for the same QSO');
+      CheckTrue(FPlayedKind = rckOriginal, 'and plays all of the recording');
+      FHasShort := False;
+      ClickAt(5, grid.CellRect(0, 3).Top + 3);
+      CheckFalse(grid.PopupMenu.Items[1].Visible, 'asked again each time the menu opens');
 
       (* The rows drawn first are not the first records once scrolled. *)
       grid.TopRow := 4;

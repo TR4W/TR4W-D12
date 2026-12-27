@@ -934,7 +934,7 @@ end;
 
 procedure TContestIN7QPNE.WriteDefaultExchangeMessages(aMessages: TExchangeMessageWriters);
 begin
-   aMessages.WriteRSTStateOrQSONumber;
+   aMessages.WriteStatedExchange;
 end;
 
 function TContestIN7QPNE.ExchangeCarriesDomesticQTH: boolean;

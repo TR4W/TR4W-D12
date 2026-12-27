@@ -1682,12 +1682,15 @@ object TR4WMainForm: TTR4WMainForm
       DefaultRowHeight = 18
       FixedCols = 0
       FixedRows = 0
+      FocusRectVisible = False
       Options = []
       RowCount = 1
       ScrollBars = ssNone
       TabOrder = 43
       Visible = False
+      OnDrawCell = lstPossibleCallDrawCell
       OnPrepareCanvas = lstPossibleCallPrepareCanvas
+      OnResize = lstPossibleCallResize
     end
   end
 end

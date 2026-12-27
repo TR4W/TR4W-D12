@@ -239,7 +239,7 @@ end;
 
 procedure TContestJTDX.WriteDefaultExchangeMessages(aMessages: TExchangeMessageWriters);
 begin
-   aMessages.WriteRSTZone(SendsStateAfterZone);
+   aMessages.WriteStatedExchange;
 end;
 
 function TContestJTDX.ExchangeCarriesZone: boolean;

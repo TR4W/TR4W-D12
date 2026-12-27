@@ -374,7 +374,7 @@ end;
    stood (2026-10-14): the serial and the state SENT (design 7.11). *)
 function TContestUA4WChampionship.CQExchangeDefault(const aStation: TStationContext): string;
 begin
-   Result := ' # ' + aStation.MyState;
+   Result := EXCHANGE_MESSAGE;
 end;
 
 (* THE NEW CONTEST DIALOG'S PROMPTS -- uNewContest.ClasslessPrompts' arm

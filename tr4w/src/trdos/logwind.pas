@@ -2637,6 +2637,13 @@ begin
   if Settings.MainWindow.UserInfoShown = NoUserInfo then Exit;
   if Call = '' then Exit;
   FoundCall := CD.GetEntry(Call, data);
+  (* A CONTEST THAT REFUSES OUTSIDE SOURCES IS NOT SHOWN THE GRID EITHER: the
+    Makrothen rules say to turn grid lookup off. Only the grid is hidden -- the
+    name and the rest are no part of that exchange. *)
+  if not ContestIdentity(Contest).ExchangeMayBePrefilledFromOutside then
+     begin
+     data.Grid := '';
+     end;
 
   FillChar(InfoString, SizeOf(InfoString), 0);
 //  InfoString := '';

@@ -233,7 +233,7 @@ end;
 
 procedure TContestWWIH.WriteDefaultExchangeMessages(aMessages: TExchangeMessageWriters);
 begin
-   aMessages.WriteRSTZone(SendsStateAfterZone);
+   aMessages.WriteStatedExchange;
 end;
 
 function TContestWWIH.ExchangeCarriesZone: boolean;

@@ -1305,6 +1305,11 @@ layouts). The cursor is at the start (`InitialExchangeCursorAtStart`) and
 text begins with a precedence, so 28 typed there is `28A WCF 92`; as
 `28 A WCF 92` it would be refused as ambiguous. With no precedence the blank
 stays, or `28A` would join the section. TRMASTER's prefill is still `80WCF`.
+**A contest may refuse the prefill (2026-12-26):**
+`ExchangeMayBePrefilledFromOutside` and `ExchangeMayBePrefilledFromThisLog`, both
+True in the base and False in the Makrothen. `InitialExchangeEntry` asks them, so
+INITIAL EXCHANGE SOURCE cannot turn a source back on; `DisplayUserInfo` hides the
+grid too.
 Other contests whose remembered text carries a field before the QTH (NAQP's
 `TOM CA`, by reading) and the alias-vs-multiplier gap (`WF` filed as `WcF`)
 are issue 207. Pinned by

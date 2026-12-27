@@ -41,6 +41,7 @@ unit uMainForm;
 interface
 
 uses
+   uQsoRecording,   (* TRecordingKind *)
 {$IFDEF WINDOWS}
   (* GATED WITH WHAT USES IT (2026-09-08). Both remaining Windows calls in this
     unit are already inside {$IFDEF WINDOWS} -- ShowWindow on the MMTTY engine's
@@ -224,6 +225,9 @@ type
     procedure lstPossibleCallPrepareCanvas(Sender: TObject;
                                            aCol, aRow: integer;
                                            aState: TGridDrawState);
+    procedure lstPossibleCallDrawCell(Sender: TObject; aCol, aRow: integer;
+                                      aRect: TRect; aState: TGridDrawState);
+    procedure lstPossibleCallResize(Sender: TObject);
     (* WIRED IN uMainForm.lfm, so they live in the IMPLICIT PUBLISHED REGION --
       everything above the first visibility keyword. The streaming loader
       resolves a handler by NAME through RTTI, and method RTTI exists only for
@@ -440,7 +444,8 @@ type
     procedure InstallMenu;
 
     procedure MainLogDblClick(Sender: TObject);
-    procedure PlayRecordingClick(Sender: TObject);
+    procedure PlayRecordingClick(Sender: TObject; const aKind: TRecordingKind);
+    function  LogHasShortRecording(Sender: TObject): boolean;
 
     (* A CLICK ON THE OPERATOR PANEL OPENS THE LOGIN PROMPT (issue 508),
       through the same command id as the menu item, OPON and Ctrl+Alt+I.
@@ -1197,6 +1202,8 @@ function  AddPossibleCall(const aCall: string;
 function  PossibleCallCount: integer;
 function  SelectedPossibleCall: integer;
 procedure SelectPossibleCall(const aIndex: integer);
+procedure OutlineSelectedCall(const aCanvas: TCanvas; const aRect: TRect;
+                              const aThickness: integer);
 procedure PossibleCallsUpdated;
 { The list draws its own items, so it paints from its own TFont -- tWM_SETFONT
   on the handle would be ignored.  Same three numbers tCreateFont was given. }
@@ -3808,6 +3815,52 @@ begin
    end;
 end;
 
+(* THE SELECTED CALL STAYS IN VIEW when the columns or the strip change width.
+  The grid scrolls only when the selection MOVES, so wider columns could push
+  the selected call past the right edge and leave it there (issue 576, found
+  in Codex's review). A call wider than the strip starts at its left edge. *)
+procedure KeepSelectedPossibleCallInView;
+var
+   lb:    TStringGrid;
+   first: integer;
+   used:  integer;
+begin
+   lb := TR4WMainForm.lstPossibleCall;
+   if Length(GPossibleDupe) = 0 then
+      begin
+      Exit;
+      end;
+
+   (* The leftmost column that still leaves the whole selected call showing. *)
+   first := lb.Col;
+   used := lb.ColWidths[first];
+   while (first > 0) and
+         (used + lb.ColWidths[first - 1] <= lb.ClientWidth) do
+      begin
+      Dec(first);
+      used := used + lb.ColWidths[first];
+      end;
+
+   if lb.LeftCol < first then
+      begin
+      lb.LeftCol := first;
+      end
+   else if lb.LeftCol > lb.Col then
+      begin
+      lb.LeftCol := lb.Col;
+      end;
+end;
+
+procedure TTR4WMainForm.lstPossibleCallResize(Sender: TObject);
+begin
+   (* It is sized while the form is still loading, before the global is set. *)
+   if TR4WMainForm = nil then
+      begin
+      Exit;
+      end;
+   KeepSelectedPossibleCallInView;
+end;
+
 (* After the font or the least width changed, which also puts every column back
   to the least. *)
 procedure FitPossibleCallColumns;
@@ -3818,6 +3871,7 @@ begin
       begin
       FitPossibleCallColumn(i);
       end;
+   KeepSelectedPossibleCallInView;
 end;
 
 (* DECLARED HERE, ABOVE ITS FIRST USE, and that is not a style choice: the
@@ -3851,10 +3905,10 @@ end;
   invalidates it. None of the four can recur.
 
   TWO SIGNALS, KEPT INDEPENDENT. A dupe is a red cell with white text, which
-  is what it has always been. The current candidate is BOLD rather than
-  bordered -- the old red rectangle was drawn by hand, and a font weight
-  survives being combined with the red background where a second colour would
-  not. Both are visible at once on a cell that is both.
+  is what it has always been. The selected call is bold and has a BLACK OUTLINE
+  (lstPossibleCallDrawCell), which shows on red and on the window color alike,
+  so its own colors stay (NY4I, 2026-12-26, issue 576). The grid's focus line
+  is red and shows only with the focus, so it is off in the .lfm.
 
   taCenter through TextStyle, not through a Columns collection: the grid gains
   and loses columns on every keystroke, and a collection would have to be
@@ -3896,6 +3950,38 @@ begin
    style.SingleLine  := True;
    style.EndEllipsis := True;
    lstPossibleCall.Canvas.TextStyle := style;
+end;
+
+(* A black line just inside the edge of aRect. *)
+procedure OutlineSelectedCall(const aCanvas: TCanvas; const aRect: TRect;
+                              const aThickness: integer);
+var
+   edge: TRect;
+   i:    integer;
+begin
+   edge := aRect;
+   aCanvas.Brush.Style := bsSolid;
+   aCanvas.Brush.Color := clBlack;
+   for i := 1 to aThickness do
+      begin
+      aCanvas.FrameRect(edge);
+      InflateRect(edge, -1, -1);
+      end;
+end;
+
+(* The grid has drawn the cell already (DefaultDrawing); this only adds the
+  outline to the selected call. *)
+procedure TTR4WMainForm.lstPossibleCallDrawCell(Sender: TObject;
+                                                aCol, aRow: integer;
+                                                aRect: TRect;
+                                                aState: TGridDrawState);
+const
+   OUTLINE_96 = 2;
+begin
+   if (aCol = lstPossibleCall.Col) and (aCol < Length(GPossibleDupe)) then
+      begin
+      OutlineSelectedCall(lstPossibleCall.Canvas, aRect, Scale96ToForm(OUTLINE_96));
+      end;
 end;
 
 var
@@ -3989,6 +4075,7 @@ begin
    TR4WEditableLog.OnKeyDown     := MainLogKeyDown;
    TR4WEditableLog.OnEnter       := MainLogEnter;
    TR4WEditableLog.OnPlayRecording := PlayRecordingClick;
+   TR4WEditableLog.OnHasShortRecording := LogHasShortRecording;
 
    (* ITS COLUMN WIDTHS ARE THE CONTEST'S, NOT THE USER'S (NY4I, 2026-11-06):
      the columns it shows depend on the contest, so the widths live in the
@@ -4258,9 +4345,14 @@ begin
    EditableLogWindowDblClick;
 end;
 
-procedure TTR4WMainForm.PlayRecordingClick(Sender: TObject);
+procedure TTR4WMainForm.PlayRecordingClick(Sender: TObject; const aKind: TRecordingKind);
 begin
-   PlayRecordingOfRecord(TR4WEditableLog.SelectedRecord, nil);
+   PlayRecordingOfRecord(TR4WEditableLog.SelectedRecord, aKind, nil);
+end;
+
+function TTR4WMainForm.LogHasShortRecording(Sender: TObject): boolean;
+begin
+   Result := HasShortRecording(TR4WEditableLog.SelectedRecord);
 end;
 
 procedure TTR4WMainForm.CurrentOperatorClick(Sender: TObject);

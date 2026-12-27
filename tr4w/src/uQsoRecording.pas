@@ -32,6 +32,12 @@ unit uQsoRecording;
   THE FILE NAME IS NEVER KEPT. qsorder may rename or move a recording (a
   corrected call does), so it is asked each time.
 
+  A CW QSO MAY HAVE TWO: "file" is all of it, and "short", written some seconds
+  later, is the QSO without the dead air. Play QSO opens the short one when
+  there is one, else "file"; Play original recording always opens "file"
+  (RecordingFileToPlay), and is offered only when there is a short one
+  (ShortRecordingExists), as the two would otherwise be the same.
+
   THE FILE NAME IS NOT TRUSTED EITHER. It is about to be handed to the operating
   system to open, and whatever program holds that port chose it. So it must end
   in .mp3 and exist, or it is not opened.
@@ -54,6 +60,10 @@ type
       rsTimedOut,    (* something is there, and it took too long *)
       rsBadAnswer);  (* an answer that is not this question's *)
 
+   TRecordingKind = (
+      rckQso,         (* without the dead air when qsorder has that, else all *)
+      rckOriginal);   (* all of it, as it was recorded *)
+
    (* What asking came to. Owned by the thread that carries it. *)
    TRecordingAnswer = class
    public
@@ -61,6 +71,7 @@ type
       Port:     integer;
       State:    TRecordingState;
       FileName: string;    (* rsSaved, and rsUnusable for the log *)
+      ShortFileName: string; (* rsSaved: the one without dead air, or '' *)
       Silent:   boolean;   (* rsSaved: qsorder heard nothing in it *)
       Reason:   string;    (* rsNotSaved: qsorder's own words *)
    end;
@@ -75,6 +86,10 @@ function RecordingLookupUrl(const aPort: integer; const aId, aCallsign: string;
 (* The body of a 200 answer, read into aAnswer. *)
 procedure ReadRecordingAnswer(const aBody: string; const aAnswer: TRecordingAnswer);
 
+(* The file of a rsSaved answer to open for what was asked. *)
+function RecordingFileToPlay(const aAnswer: TRecordingAnswer;
+                             const aKind: TRecordingKind): string;
+
 (* What the operator is told, or '' when there is nothing to say but play it. *)
 function RecordingAnswerText(const aAnswer: TRecordingAnswer): string;
 
@@ -82,6 +97,12 @@ function RecordingAnswerText(const aAnswer: TRecordingAnswer): string;
   caller owns the result. *)
 function AskForRecording(const aPort: integer; const aId, aCallsign: string;
                          const aUnixUTC: Int64): TRecordingAnswer;
+
+(* Has qsorder a version of this QSO without the dead air? For a menu about to
+  open: it waits aWaitMs at most, and "no" is also the answer when qsorder has
+  not said by then or is not running. *)
+function ShortRecordingExists(const aPort: integer; const aId, aCallsign: string;
+                              const aUnixUTC: Int64; const aWaitMs: cardinal): boolean;
 
 (* The same on a thread of its own: a first question about an old QSO can take
   qsorder many seconds. Returns at once. *)
@@ -92,6 +113,7 @@ procedure AskForRecordingAsync(const aPort: integer; const aId, aCallsign: strin
 implementation
 
 uses
+   SyncObjs,   (* TEvent *)
    uJSON, uFileText, uHttpTransport, uHTTPDownload, uAppStrings;
 
 const
@@ -100,10 +122,42 @@ const
      none has the QSO's time (21 s measured for the first such question). *)
    RECORDING_CONNECT_MS = 3000;
    RECORDING_IO_MS      = 30000;
+   (* A menu that is opening has stopped waiting long before this; it bounds the
+     request left behind, so opening menus cannot pile them up (issue 575). *)
+   SHORT_QUESTION_MS    = 1000;
    RECORDING_EXTENSION  = '.mp3';
    MAX_REASON_CHARS     = 120;
 
 type
+   (* THE ANSWER SOMEONE MAY HAVE STOPPED WAITING FOR: the asking thread and the
+     waiting one each hold a reference, and the last to let go frees it. *)
+   IShortAnswer = interface
+      procedure Settle(const aExists: boolean);
+      function  ExistsWithin(const aWaitMs: cardinal): boolean;
+   end;
+
+   TShortAnswer = class(TInterfacedObject, IShortAnswer)
+   private
+      FSettled: TEvent;
+      FExists:  boolean;
+   public
+      constructor Create;
+      destructor Destroy; override;
+      procedure Settle(const aExists: boolean);
+      function  ExistsWithin(const aWaitMs: cardinal): boolean;
+   end;
+
+   TShortThread = class(TThread)
+   private
+      FPort:     integer;
+      FId:       string;
+      FCallsign: string;
+      FUnixUTC:  Int64;
+      FAnswer:   IShortAnswer;
+   protected
+      procedure Execute; override;
+   end;
+
    TRecordingThread = class(TThread)
    private
       FPort:     integer;
@@ -129,6 +183,33 @@ begin
                             EncodeUrlSegment(aCallsign)]);
 end;
 
+(* The one rule for a file qsorder names: rsSaved only for an MP3 that exists. *)
+function StateOfNamedFile(const aFileName: string): TRecordingState;
+begin
+   if not UnicodeSameText(ExtractFileExt(aFileName), RECORDING_EXTENSION) then
+      begin
+      Result := rsUnusable;
+      end
+   else if not FileTextExists(aFileName) then
+      begin
+      Result := rsMissing;
+      end
+   else
+      begin
+      Result := rsSaved;
+      end;
+end;
+
+function RecordingFileToPlay(const aAnswer: TRecordingAnswer;
+                             const aKind: TRecordingKind): string;
+begin
+   Result := aAnswer.FileName;
+   if (aKind = rckQso) and (aAnswer.ShortFileName <> '') then
+      begin
+      Result := aAnswer.ShortFileName;
+      end;
+end;
+
 procedure ReadRecordingAnswer(const aBody: string; const aAnswer: TRecordingAnswer);
 var
    doc:    TJSONValue;
@@ -150,17 +231,11 @@ begin
          aAnswer.FileName := JSONGetStr(obj, 'file', '');
          silent := obj.FindValue('silent');
          aAnswer.Silent := (silent is TJSONBool) and TJSONBool(silent).AsBoolean;
-         if not UnicodeSameText(ExtractFileExt(aAnswer.FileName), RECORDING_EXTENSION) then
+         aAnswer.State  := StateOfNamedFile(aAnswer.FileName);
+         aAnswer.ShortFileName := JSONGetStr(obj, 'short', '');
+         if StateOfNamedFile(aAnswer.ShortFileName) <> rsSaved then
             begin
-            aAnswer.State := rsUnusable;
-            end
-         else if not FileTextExists(aAnswer.FileName) then
-            begin
-            aAnswer.State := rsMissing;
-            end
-         else
-            begin
-            aAnswer.State := rsSaved;
+            aAnswer.ShortFileName := '';
             end;
          end
       else if state = 'waiting' then
@@ -239,8 +314,9 @@ begin
    end;
 end;
 
-function AskForRecording(const aPort: integer; const aId, aCallsign: string;
-                         const aUnixUTC: Int64): TRecordingAnswer;
+function AskQsorder(const aPort: integer; const aId, aCallsign: string;
+                    const aUnixUTC: Int64;
+                    const aConnectMs, aIOMs: integer): TRecordingAnswer;
 var
    request: THttpRequest;
 begin
@@ -254,8 +330,8 @@ begin
       request.Method        := 'GET';
       request.ContentType   := '';
       request.AllowInsecure := True;   (* this computer, nothing leaves it *)
-      request.ConnectMs     := RECORDING_CONNECT_MS;
-      request.IOMs          := RECORDING_IO_MS;
+      request.ConnectMs     := aConnectMs;
+      request.IOMs          := aIOMs;
       request.Send;
 
       if request.Failure = hfNone then
@@ -276,6 +352,67 @@ begin
    finally
       request.Free;
    end;
+end;
+
+function AskForRecording(const aPort: integer; const aId, aCallsign: string;
+                         const aUnixUTC: Int64): TRecordingAnswer;
+begin
+   Result := AskQsorder(aPort, aId, aCallsign, aUnixUTC,
+                        RECORDING_CONNECT_MS, RECORDING_IO_MS);
+end;
+
+constructor TShortAnswer.Create;
+begin
+   inherited Create;
+   FSettled := TEvent.Create(nil, True, False, '');
+end;
+
+destructor TShortAnswer.Destroy;
+begin
+   FSettled.Free;
+   inherited Destroy;
+end;
+
+procedure TShortAnswer.Settle(const aExists: boolean);
+begin
+   FExists := aExists;
+   FSettled.SetEvent;
+end;
+
+function TShortAnswer.ExistsWithin(const aWaitMs: cardinal): boolean;
+begin
+   Result := (FSettled.WaitFor(aWaitMs) = wrSignaled) and FExists;
+end;
+
+procedure TShortThread.Execute;
+var
+   answer: TRecordingAnswer;
+begin
+   answer := AskQsorder(FPort, FId, FCallsign, FUnixUTC,
+                        SHORT_QUESTION_MS, SHORT_QUESTION_MS);
+   try
+      FAnswer.Settle((answer.State = rsSaved) and (answer.ShortFileName <> ''));
+   finally
+      answer.Free;
+   end;
+end;
+
+function ShortRecordingExists(const aPort: integer; const aId, aCallsign: string;
+                              const aUnixUTC: Int64; const aWaitMs: cardinal): boolean;
+var
+   answer: IShortAnswer;
+   worker: TShortThread;
+begin
+   answer := TShortAnswer.Create;
+   worker := TShortThread.Create(True);
+   worker.FPort           := aPort;
+   worker.FId             := aId;
+   worker.FCallsign       := aCallsign;
+   worker.FUnixUTC        := aUnixUTC;
+   worker.FAnswer         := answer;
+   worker.FreeOnTerminate := True;
+   worker.Start;
+   Result := answer.ExistsWithin(aWaitMs);
 end;
 
 constructor TRecordingThread.Create(const aPort: integer; const aId, aCallsign: string;

@@ -409,12 +409,35 @@ procedure TITUZoneContestTests.Test_ITUContestsCQExchangeSendsTheITUZone;
          end;
    end;
 
+var
+   station: TStationContext;
+   lz: TContestBase;
+   my: TMyStationExchange;
+   probe: ContestExchange;
+   sent: TSentExchange;
 begin
    BeginTest('Test_ITUContestsCQExchangeSendsTheITUZone');
    Check(IARU);
    Check(OZCR_Z);
    Check(OZCR_O);
-   Check(LZDX);
+
+   (* LZ DX's message is {EXCHANGE}: what it states, from the zone sent in it. A
+      state is a Bulgarian's district and nobody else's (issue 577). *)
+   station := StationWithStatedCQZone;
+   lz := MakeContestOrNil(LZDX, station);
+   my := Default(TMyStationExchange);
+   my.MyState := 'FL';
+   my.MyZone := '8';
+   probe := Default(ContestExchange);
+   probe.RSTSent := 599;
+   sent := lz.SentExchange('NY4I', my, probe);
+   try
+      CheckEquals(EXCHANGE_MESSAGE, lz.CQExchangeDefault(station), 'LZ DX: the message');
+      CheckEquals('5NN 8', sent.MessageText('5NN'), 'LZ DX: the ITU zone, not our state');
+   finally
+      sent.Free;
+      lz.Free;
+   end;
 end;
 
 (* A CQ-ZONE CONTEST IS UNCHANGED: CQ 160 sends the MY ZONE text whatever the

@@ -67,6 +67,7 @@ type
       procedure Test_PartialsListSubstringOrderAndLimit;
       procedure Test_CapacityRefusesTheHundredThousandAndFirst;
       procedure Test_ADupeSheetTitleFollowsItsRadio;
+      procedure Test_AContestMayRefuseEitherPrefill;
    end;
 
 implementation
@@ -573,6 +574,39 @@ begin
    end;
 end;
 
+(* TContestBase.ExchangeMayBePrefilledFromOutside and ...FromThisLog, over
+  each layer the list remembers. *)
+procedure TCallsignsListTests.Test_AContestMayRefuseEitherPrefill;
+var
+   list: TCallsignsList;
+
+   procedure CheckPrefills(const aCall, aBoth, aOutsideOnly, aLogOnly: string);
+   begin
+      CheckEquals(aBoth, list.ExchangeToPrefill(aCall, True, True), aCall + ': both allowed');
+      CheckEquals(aOutsideOnly, list.ExchangeToPrefill(aCall, True, False), aCall + ': not the log');
+      CheckEquals(aLogOnly, list.ExchangeToPrefill(aCall, False, True), aCall + ': not outside');
+      CheckEquals('', list.ExchangeToPrefill(aCall, False, False), aCall + ': neither');
+   end;
+
+begin
+   BeginTest('Test_AContestMayRefuseEitherPrefill');
+   list := TCallsignsList.Create;
+   try
+      list.AddCallHistoryExchange('K1HIS', 'FN42');
+      list.AddIniitialExchange('K1INI', 'FN31');
+      list.AddCallHistoryExchange('K1LOG', 'FN20');
+      list.AddCallsign('K1LOG', Digital, Band20, True);
+      list.AddIniitialExchange('K1LOG', 'EL88');
+
+      CheckPrefills('K1HIS', 'FN42', 'FN42', '');
+      CheckPrefills('K1INI', 'FN31', 'FN31', '');
+      CheckPrefills('K1LOG', 'EL88', 'FN20', 'EL88');
+      CheckPrefills('K1NEW', '', '', '');
+   finally
+      list.Free;
+   end;
+end;
+
 procedure TCallsignsListTests.RunAllTests;
 begin
    Test_ADupeSheetTitleFollowsItsRadio;
@@ -589,6 +623,7 @@ begin
    Test_FindNumberReverseLookup;
    Test_PartialsListSubstringOrderAndLimit;
    Test_CapacityRefusesTheHundredThousandAndFirst;
+   Test_AContestMayRefuseEitherPrefill;
 end;
 
 end.

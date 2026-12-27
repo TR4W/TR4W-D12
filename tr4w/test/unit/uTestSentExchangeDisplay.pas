@@ -175,6 +175,7 @@ begin
    try
       CheckEquals('123 U K1ABC 99 CT', sent.Text, 'the exchange as sent');
       CheckEquals('123 U 99 CT', sent.TextWithoutCall, 'a line that has a call column of its own');
+      CheckEquals('# U \ 99 CT', sent.MessageText('5NN'), 'as a message holds it');
    finally
       sent.Free;
    end;

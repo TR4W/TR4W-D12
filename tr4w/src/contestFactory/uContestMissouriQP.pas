@@ -331,7 +331,7 @@ end;
 
 procedure TContestMissouriQP.WriteDefaultExchangeMessages(aMessages: TExchangeMessageWriters);
 begin
-   aMessages.WriteRSTStateOrQSONumber;
+   aMessages.WriteStatedExchange;
 end;
 
 function TContestMissouriQP.ExchangeCarriesDomesticQTH: boolean;

@@ -2669,6 +2669,16 @@ begin
       begin
       logger.Debug(LookupNothingLine(string(Call)));
       end;
+
+   (* THE LINES ABOVE SAY WHAT IS KNOWN; the contest may refuse to use it. *)
+   if not ContestIdentity(Contest).ExchangeMayBePrefilledFromOutside then
+      begin
+      logger.Debug('[Lookup] this contest does not let outside sources fill the exchange');
+      end;
+   if not ContestIdentity(Contest).ExchangeMayBePrefilledFromThisLog then
+      begin
+      logger.Debug('[Lookup] this contest does not let an earlier contact fill the exchange');
+      end;
 end;
 
 procedure ShowStationInformation(const Call: CallString);
@@ -2890,6 +2900,15 @@ begin
   //  RestorePreviousWindow;
 end;
 
+(* WHAT THE CONTEST LETS THE WINDOW OFFER FOR A CALL THE LIST REMEMBERS. *)
+function RememberedExchangeToPrefill(const Call: CallString): string;
+begin
+  Result := CallsignsList.ExchangeToPrefill(
+     string(Call),
+     ContestIdentity(Contest).ExchangeMayBePrefilledFromOutside,
+     ContestIdentity(Contest).ExchangeMayBePrefilledFromThisLog);
+end;
+
 function InitialExchangeEntry(Call: CallString): string;
 
 { This function will give you an initial exchange window entry if it
@@ -2940,8 +2959,17 @@ begin
 
     if ((TempString = '') and (not Settings.InitialExchange.Reverse)) then
        begin
-       TempString := CallsignsList.GetIniitialExchange(Call);
+       TempString := ShortString(RememberedExchangeToPrefill(Call));
        end;
+
+  (* EVERYTHING BELOW ASKS AN OUTSIDE SOURCE -- TRMASTER.DTA, CTY.DAT, the call
+    itself -- so a contest that refuses them stops here, whatever INITIAL
+    EXCHANGE SOURCE says. *)
+  if (TempString = '') and
+     (not ContestIdentity(Contest).ExchangeMayBePrefilledFromOutside) then
+     begin
+     Exit;
+     end;
   //  GetInitialExchange(Call);
 
   //  if ActiveExchange = RSTPrefectureExchange then TempString := Copy(TempString, 2, 10);
@@ -3089,7 +3117,7 @@ begin
               end
              else
                 begin
-                InitialExchangeEntry := CallsignsList.GetIniitialExchange(Call);
+                InitialExchangeEntry := RememberedExchangeToPrefill(Call);
                 end;
            CheckAndSetInitialExchangeCursorPos;
            //          if Settings.Contest.InitialExchangeOverwrite then Windows.SendMessage(ExchangeWindowHandle, EM_SETSEL, 0, -1);
@@ -3365,7 +3393,7 @@ begin
         end;
      if Settings.InitialExchange.Reverse then
         begin
-        TempString := CallsignsList.GetIniitialExchange(Call)
+        TempString := ShortString(RememberedExchangeToPrefill(Call));
         end
        else
           begin

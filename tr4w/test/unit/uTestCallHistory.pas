@@ -69,6 +69,7 @@ type
       procedure Test_Browse_StoresABareNameOnlyWhenItFindsThePickedFile;
       procedure Test_Cost_ALargeFileLoadsQuickly;
       procedure Test_FlushInitialExSkipsCallHistoryEntries;
+      procedure Test_OnlyTheMakrothenRefusesAPrefill;
    end;
 
 implementation
@@ -1010,6 +1011,27 @@ begin
    end;
 end;
 
+(* THE CONTESTS THAT DO NOT TAKE THE BASE'S ANSWER, by name: the default is
+  "allowed", so a contest that should refuse and says nothing shows up only
+  here. Add one with its sponsor's words in its class. *)
+procedure TCallHistoryTests.Test_OnlyTheMakrothenRefusesAPrefill;
+var
+   contests: TContestIdentityList;
+   k: integer;
+   allowed: boolean;
+begin
+   BeginTest('Test_OnlyTheMakrothenRefusesAPrefill');
+   contests := ContestsToWalk;
+   for k := 0 to High(contests) do
+      begin
+      allowed := not IsLegacyContest(contests[k], MAKROTHEN);
+      CheckTrue(contests[k].ExchangeMayBePrefilledFromOutside = allowed,
+                ContestWho(contests[k]) + ': from outside sources');
+      CheckTrue(contests[k].ExchangeMayBePrefilledFromThisLog = allowed,
+                ContestWho(contests[k]) + ': from this log');
+      end;
+end;
+
 procedure TCallHistoryTests.RunAllTests;
 begin
    gCollected := TStringList.Create;
@@ -1032,6 +1054,7 @@ begin
       Test_Browse_StoresABareNameOnlyWhenItFindsThePickedFile;
       Test_Cost_ALargeFileLoadsQuickly;
       Test_FlushInitialExSkipsCallHistoryEntries;
+      Test_OnlyTheMakrothenRefusesAPrefill;
    finally
       FreeAndNil(gCollected);
    end;

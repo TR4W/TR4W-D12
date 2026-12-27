@@ -26,6 +26,7 @@ unit PostUnit;
 interface
 
 uses
+  uContestBase,    (* TContestBase, TSentExchange -- StatedExchangeAtSetUp *)
   uCallSignRoutines,
   uCTYDAT,
   LogDom,
@@ -241,6 +242,19 @@ function GoodLookingQSO: boolean;
 (* THE EXCHANGE THE OPERATOR IS ABOUT TO SEND on aMode and aBand, stated by
   the active contest (issue 355); '' where it cannot be stated simply. *)
 function SessionSentExchangeDisplayText(aMode: ModeType; aBand: BandType): string;
+
+(* THE SAME EXCHANGE AS A MESSAGE HOLDS IT -- what {EXCHANGE} stands for
+  (issue 577): '5NN #' where the window shows '5NN 123'. *)
+function SessionSentExchangeMessageText(aMode: ModeType; aBand: BandType): string;
+
+(* WHAT aContest STATES A STATION SENDING aState SENDS, for set-up and for the
+  notice that compares two set-ups. The caller frees it. *)
+function StatedExchangeAtSetUp(aContest: TContestBase; const aState: string): TSentExchange;
+
+(* WHAT {MY_STATE}, {MY_CLASS} AND THE REST KEY: our own value, by the word's
+  name (uMessageText.MESSAGE_TOKEN_MY_...). {MY_STATE} is MY STATE itself, in
+  every contest and while roving; '&' and {ROVERQTH} are the place sent. *)
+function StationWordText(const aWord: string): string;
 
 (* WHAT WE SENT IN ONE QSO, as its contest states it (TContestBase.SentExchange,
   issue 577), from the station half every exporter hands the contest: the
@@ -516,7 +530,6 @@ uses
   uOperatorList,
   (* TMyStationExchange and TCabrilloQSOContext -- what the exporter hands a
      contest when it asks for its exchange columns. *)
-  uContestBase,
   (* CabrilloExchangeErrorMarker -- what a Cabrillo column carries when the
      contest states no layout; the export reports it (plan F26). *)
   uCabrilloExchange,
@@ -532,6 +545,8 @@ uses
   uScore3830Report,
   (* SentMyState -- the state SENT in this contest, design 7.11 (M9a). *)
   FCONTEST,
+  uRoverState,     (* RoverState -- the place {EXCHANGE} sends while roving *)
+  uMessageText,    (* MESSAGE_TOKEN_MY_... *)
   (* TCabrilloActivations -- one Cabrillo per activation (issues 133, 87). *)
   uCabrilloActivation,
   uCFG,
@@ -2633,10 +2648,25 @@ end;
     Mode, Band  the active ones, handed in.
 
   DISPLAY ONLY: it reads the session and writes nothing. *)
+function NextContactProbe(aMode: ModeType; aBand: BandType): ContestExchange;
+begin
+   Result := Default(ContestExchange);
+   Result.Mode := aMode;
+   Result.Band := aBand;
+   Result.NumberSent := NextSerialToSend;
+   if aMode in [Phone, FM] then
+      begin
+      Result.RSTSent := Settings.Log.RsSent;
+      end
+   else
+      begin
+      Result.RSTSent := Settings.Log.RstSent;
+      end;
+end;
+
 function SessionSentExchangeDisplayText(aMode: ModeType; aBand: BandType): string;
 var
    sessionContest: TContestBase;   (* NOT 'contest': Pascal is case-blind and that is the global Contest *)
-   probe: ContestExchange;
 begin
    Result := '';
    sessionContest := ActiveContest(Contest);
@@ -2644,21 +2674,108 @@ begin
       begin
       Exit;
       end;
-   probe := Default(ContestExchange);
-   probe.Mode := aMode;
-   probe.Band := aBand;
-   probe.NumberSent := NextSerialToSend;
-   if aMode in [Phone, FM] then
+   Result := sessionContest.SentExchangeDisplayText(string(Settings.My.Call),
+                                                    CurrentMyStationExchange(sessionContest),
+                                                    NextContactProbe(aMode, aBand));
+end;
+
+function SessionSentExchangeMessageText(aMode: ModeType; aBand: BandType): string;
+var
+   sessionContest: TContestBase;
+   station: TMyStationExchange;
+   probe: ContestExchange;
+   sent: TSentExchange;
+   report: string;
+begin
+   Result := '';
+   sessionContest := ActiveContest(Contest);
+   if sessionContest = nil then
       begin
-      probe.RSTSent := Settings.Log.RsSent;
+      Exit;
+      end;
+   probe := NextContactProbe(aMode, aBand);
+   station := CurrentMyStationExchange(sessionContest);
+   if RoverState.Active then
+      begin
+      station := MyStationExchangeWithRoverPlace(station, SentPlaceNow);
+      end;
+   if aMode = CW then
+      begin
+      report := ContestDefaultSignalReport(sessionContest);
       end
    else
       begin
-      probe.RSTSent := Settings.Log.RstSent;
+      report := IntToStr(probe.RSTSent);
       end;
-   Result := sessionContest.SentExchangeDisplayText(string(Settings.My.Call),
-                                                    CurrentMyStationExchange(sessionContest),
-                                                    probe);
+   sent := sessionContest.SentExchange(string(Settings.My.Call), station, probe);
+   try
+      Result := sent.MessageText(report);
+   finally
+      sent.Free;
+   end;
+end;
+
+function StatedExchangeAtSetUp(aContest: TContestBase; const aState: string): TSentExchange;
+var
+   station: TMyStationExchange;
+   probe: ContestExchange;
+begin
+   station := CurrentMyStationExchange(aContest);
+   station.MyState := aState;
+   probe := Default(ContestExchange);
+   probe.Mode := CW;
+   probe.RSTSent := 599;
+   probe.NumberSent := 1;
+   Result := aContest.SentExchange(string(Settings.My.Call), station, probe);
+end;
+
+function StationWordText(const aWord: string): string;
+var
+   station: TMyStationExchange;
+begin
+   Result := '';
+   station := CurrentMyStationExchange(ActiveContest(Contest));
+   if aWord = MESSAGE_TOKEN_MY_CALL then
+      begin
+      Result := string(Settings.My.Call);
+      end
+   else if aWord = MESSAGE_TOKEN_MY_STATE then
+      begin
+      Result := Settings.My.ResolvedState;
+      end
+   else if aWord = MESSAGE_TOKEN_MY_SECTION then
+      begin
+      Result := station.MySection;
+      end
+   else if aWord = MESSAGE_TOKEN_MY_CLASS then
+      begin
+      Result := station.MyFDClass;
+      end
+   else if aWord = MESSAGE_TOKEN_MY_NAME then
+      begin
+      Result := station.MyName;
+      end
+   else if aWord = MESSAGE_TOKEN_MY_GRID then
+      begin
+      Result := station.MyGrid;
+      end
+   else if aWord = MESSAGE_TOKEN_MY_ZONE then
+      begin
+      Result := station.MyZone;
+      end
+   else if aWord = MESSAGE_TOKEN_MY_CHECK then
+      begin
+      Result := station.MyCheck;
+      end
+   else if aWord = MESSAGE_TOKEN_MY_PRECEDENCE then
+      begin
+      Result := station.MyPrec;
+      end
+   else if aWord = MESSAGE_TOKEN_MY_PARK then
+      begin
+      Result := UnicodeStringReplace(station.MyPark, ',', ' ', [rfReplaceAll]);
+      end;
+   Result := UnicodeUpperCase(Trim(Result));
 end;
 
 (* THE SAME, FOR ONE LOGGED QSO -- FROM ITS RECORD (log schema 3, stage 4).

@@ -225,8 +225,8 @@ begin
       CheckEquals('599 DX     ', party.FormatADIFSentExchange(my, qso),
                   'and its ADIF says so');
       station.MyState := 'ADA';
-      CheckEquals(' 5NN ADA', party.CQExchangeDefault(station), 'the CW exchange of a county');
-      CheckEquals(' 5NN DX', party.CQExchangeDefault(NoStation), 'and of a DX station');
+      CheckEquals(EXCHANGE_MESSAGE, party.CQExchangeDefault(station), 'the CW exchange of a county');
+      CheckEquals(EXCHANGE_MESSAGE, party.CQExchangeDefault(NoStation), 'and of a DX station');
    finally
       party.Free;
    end;

@@ -175,6 +175,7 @@ uses
    (* ContestIdentity(Contest).CQExchangeDefault and the station it is
       handed -- tSetupExchangeNumbers (M7a). *)
    uContestRegistry,
+   uContestBase,      (* EXCHANGE_MESSAGE *)
    uAppStrings,       // the config-load notice and box (issue 444)
    {$IFNDEF WINDOWS}
    (* WinKeySettings -- the WinKeyer's port, for the issue 423 clash report.
@@ -1210,6 +1211,12 @@ begin
   if Settings.Messages.CqExchangeCw = '' then
      begin
      Settings.Messages.CqExchangeCw := tCQExchange;
+     end;
+
+  (* A contest that wrote no message still states what it sends (issue 577). *)
+  if (Settings.Messages.CqExchangeCw = '') and (ContestClassFor(Contest) <> nil) then
+     begin
+     Settings.Messages.CqExchangeCw := EXCHANGE_MESSAGE;
      end;
 
   if Settings.Messages.SpExchangeCw = '' then

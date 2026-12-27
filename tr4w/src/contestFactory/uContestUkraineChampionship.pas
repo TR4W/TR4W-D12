@@ -288,7 +288,7 @@ end;
    TContestBase.CQExchangeDefault. *)
 function TContestUkraineChampionship.CQExchangeDefault(const aStation: TStationContext): string;
 begin
-   Result := ' ' + aStation.MyState + '#';
+   Result := EXCHANGE_MESSAGE;
 end;
 
 (* THE NEW CONTEST DIALOG'S PROMPTS -- uNewContest's two

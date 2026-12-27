@@ -18,7 +18,8 @@ unit uPlayRecording;
 {$I ..\..\tr4w.inc}
 
 (*
-  PLAY RECORDING, on the main log's right-click menu -- issue 575.
+  PLAY QSO AND PLAY ORIGINAL RECORDING, on a log's right-click menu and in Edit
+  QSO -- issue 575.
 
   uQsoRecording asks qsorder where the file is; this unit decides whether it may
   be played and says what happened on the status line, never in a box: it may be
@@ -32,17 +33,27 @@ unit uPlayRecording;
 
 interface
 
+uses
+   uQsoRecording;       (* TRecordingKind *)
+
 type
    (* Shows a line in the window that asked. *)
    TRecordingSay = procedure(const aText: UnicodeString) of object;
 
-(* Play the recording of the QSO at aRecord, a 0-based index into the log.
+(* Play the recording of the QSO at aRecord, a 0-based index into the log: all
+  of it, or without the dead air when qsorder has that.
 
   EVERYTHING IS SAID ON THE MAIN WINDOW'S STATUS LINE, and through aSay as well
   when it is not nil: View / Edit Log and Edit QSO are modal and can cover that
   line. The answer can take half a minute, so aSay must belong to a form that is
   hidden and not freed when it closes, as every log window here is. *)
-procedure PlayRecordingOfRecord(const aRecord: Int64; const aSay: TRecordingSay);
+procedure PlayRecordingOfRecord(const aRecord: Int64; const aKind: TRecordingKind;
+                                const aSay: TRecordingSay);
+
+(* Is there a version of this QSO without the dead air? Asked as a menu or Edit
+  QSO opens, which shows Play original recording only then. Waits a tenth of a
+  second at most; a QSO qsorder is slow to find answers False. *)
+function HasShortRecording(const aRecord: Int64): boolean;
 
 implementation
 
@@ -56,7 +67,6 @@ uses
    uLogSource,
    uLogBinaryFile,      (* QSOTimeToUnixUTC *)
    uSettingsModel,
-   uQsoRecording,
    uAppStrings,
    utils_text;          (* LclText *)
 
@@ -65,6 +75,8 @@ var
    GAsking: boolean = False;
    (* Who asked it; nil for the main window. *)
    GSay: TRecordingSay = nil;
+   (* What was asked for. *)
+   GKind: TRecordingKind = rckQso;
 
 procedure Say(const aSay: TRecordingSay; const aText: string);
 begin
@@ -97,12 +109,14 @@ end;
 
 procedure RecordingAnswered(const aAnswer: TRecordingAnswer);
 var
-   text: string;
+   text:     string;
+   fileName: string;
 begin
-   GAsking := False;
-   text    := RecordingAnswerText(aAnswer);
+   GAsking  := False;
+   text     := RecordingAnswerText(aAnswer);
+   fileName := RecordingFileToPlay(aAnswer, GKind);
    logger.Info('[Recording] %s: state %d, file "%s", reason "%s"',
-               [aAnswer.Callsign, Ord(aAnswer.State), aAnswer.FileName, aAnswer.Reason]);
+               [aAnswer.Callsign, Ord(aAnswer.State), fileName, aAnswer.Reason]);
 
    if aAnswer.State <> rsSaved then
       begin
@@ -115,7 +129,7 @@ begin
       Exit;
       end;
 
-   if not OpenDocument(LclText(aAnswer.FileName)) then
+   if not OpenDocument(LclText(fileName)) then
       begin
       SayProblem(GSay, UnicodeFormat(SRecordingNoPlayer, [aAnswer.Callsign]));
       Exit;
@@ -128,12 +142,52 @@ begin
    Say(GSay, text);
 end;
 
-procedure PlayRecordingOfRecord(const aRecord: Int64; const aSay: TRecordingSay);
+(* The QSO at aRecord. False with aProblem, what the operator is told. *)
+function ReadRecordedQSO(const aRecord: Int64; out aQso: ContestExchange;
+                         out aProblem: string): boolean;
 var
-   qso:  ContestExchange;
-   read: boolean;
    held: boolean;
-   call: string;
+begin
+   Result   := False;
+   aProblem := '';
+   (* A log window holds the source open for its grid: leave it as it was. *)
+   held := LogSourceIsOpen;
+   if (not held) and (not LogSourceOpen) then
+      begin
+      aProblem := SEditQSOLogUnreadable;
+      Exit;
+      end;
+   Result := LogSourceReadAtIndex(aRecord, aQso) and (string(aQso.Callsign) <> '');
+   if not held then
+      begin
+      LogSourceClose;
+      end;
+   if not Result then
+      begin
+      aProblem := SEditQSONoSuchQSO;
+      end;
+end;
+
+function HasShortRecording(const aRecord: Int64): boolean;
+const
+   (* qsorder answered in 1 to 24 ms, measured 2026-12-26. *)
+   MENU_WAIT_MS = 100;
+var
+   qso:     ContestExchange;
+   problem: string;
+begin
+   Result := ReadRecordedQSO(aRecord, qso, problem) and
+             ShortRecordingExists(Settings.Qsorder.Port, string(qso.id),
+                                  string(qso.Callsign), QSOTimeToUnixUTC(qso.tSysTime),
+                                  MENU_WAIT_MS);
+end;
+
+procedure PlayRecordingOfRecord(const aRecord: Int64; const aKind: TRecordingKind;
+                                const aSay: TRecordingSay);
+var
+   qso:     ContestExchange;
+   problem: string;
+   call:    string;
 begin
    if GAsking then
       begin
@@ -146,28 +200,16 @@ begin
       Exit;
       end;
 
-   (* A log window holds the source open for its grid: leave it as it was. *)
-   held := LogSourceIsOpen;
-   if (not held) and (not LogSourceOpen) then
+   if not ReadRecordedQSO(aRecord, qso, problem) then
       begin
-      SayProblem(aSay, SEditQSOLogUnreadable);
+      SayProblem(aSay, problem);
       Exit;
       end;
-   read := LogSourceReadAtIndex(aRecord, qso);
-   if not held then
-      begin
-      LogSourceClose;
-      end;
-
    call := string(qso.Callsign);
-   if (not read) or (call = '') then
-      begin
-      SayProblem(aSay, SEditQSONoSuchQSO);
-      Exit;
-      end;
 
    GAsking := True;
    GSay    := aSay;
+   GKind   := aKind;
    Say(aSay, UnicodeFormat(SRecordingAsking, [call]));
    AskForRecordingAsync(Settings.Qsorder.Port, string(qso.id), call,
                         QSOTimeToUnixUTC(qso.tSysTime), RecordingAnswered);

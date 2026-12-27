@@ -189,7 +189,7 @@ const
     the ' = '. Until 2026-12-25 these stood among the commands, each with the name of a
     routine that it could not run (issue 561).
 
-    The words ROVERCALL, ROVERQTH, MY_DXCC_PREFIX, INACTIVE and INACTIVE_SWAP are
+    The words (ROVERCALL, EXCHANGE, MY_STATE and the others, INACTIVE) are
     listed bare, as a command is: the picker adds the braces. NONE OF THIS IS
     TRANSLATED (NY4I, 2026-12-25). *)
   MESSAGE_CODES                         : array of string =
@@ -206,6 +206,17 @@ const
     ' ROVERCALL = My call, with the rover''s places while roving',
     ' ROVERQTH = The place sent now (the rover''s places while roving)',
     ' MY_DXCC_PREFIX = My DXCC prefix (DL, KP4), from my call',
+    ' EXCHANGE = The whole exchange this contest sends',
+    ' MY_CALL = My call',
+    ' MY_STATE = My state',
+    ' MY_SECTION = My ARRL section',
+    ' MY_CLASS = My class (Field Day, Winter Field Day)',
+    ' MY_NAME = My name',
+    ' MY_GRID = My grid square',
+    ' MY_ZONE = The zone sent in this contest',
+    ' MY_CHECK = My check (Sweepstakes)',
+    ' MY_PRECEDENCE = My precedence (Sweepstakes)',
+    ' MY_PARK = My park or parks',
     ' | = Name from Exch Window',
     ' [ = Wait for # (RST)',
     ' ] = Repeat last RST from [',

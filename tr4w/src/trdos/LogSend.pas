@@ -73,6 +73,7 @@ uses uTelnet,
   FCONTEST,         // SentMyState -- the state sent, design 7.11 (M9a)
   uRoverState,      // RovingCall -- {ROVERCALL}, issues 133 and 87
   uMessageText,     // MessageWordAt -- the brace words (2026-11-20)
+  PostUnit,         // SessionSentExchangeMessageText, StationWordText (issue 577)
   uAppStrings,      // SMessageNameNotSentSayHiOff
   uNet;             // ExpandNetPassWords -- {PASS B} and friends (issue 71)
 
@@ -175,6 +176,13 @@ begin
 
 end;
 
+(* A WORD OF OURS WITH NOTHING TO SEND (issue 577): said on the notice line,
+  never left out in silence. The rest of the message goes out. *)
+procedure NoteEmptyWord(const aWord: string);
+begin
+  QuickDisplayError(UnicodeFormat(SMessageWordHasNoValue, [aWord]));
+end;
+
 (* A '$' OR '%' MET WITH SAY HI OFF (2026-12-03): the name is not keyed, and
   the operator is told on the notice line -- once per message, however many
   of them it holds. A notice, not a dialog: the message is going out and the
@@ -191,6 +199,30 @@ begin
      end;
   aShown := True;
   QuickDisplay(SMessageNameNotSentSayHiOff);
+end;
+
+(* {EXCHANGE} WRITTEN OUT as the contest states it, before anything is keyed:
+  the serial is then the '#' the loop has always keyed (issue 577). *)
+procedure ExpandExchangeWord(var aMessage: Str160);
+var
+  expanded: AnsiString;
+  exchange: string;
+begin
+  if Pos('{' + MESSAGE_TOKEN_EXCHANGE + '}', AnsiUpperCase(AnsiString(aMessage))) = 0 then
+     begin
+     Exit;
+     end;
+  exchange := SessionSentExchangeMessageText(ActiveMode, ActiveBand);
+  if exchange = '' then
+     begin
+     NoteEmptyWord(MESSAGE_TOKEN_EXCHANGE);
+     end;
+  expanded := ExpandMessageToken(AnsiString(aMessage), MESSAGE_TOKEN_EXCHANGE, UTF8Encode(exchange));
+  if Length(expanded) > MESSAGE_SENT_MAX_BYTES then
+     begin
+     logger.Warn('[LogSend] The message is too long with its exchange written out, and its end is not sent: %s', [expanded]);
+     end;
+  aMessage := Str160(expanded);
 end;
 
 procedure SendCrypticCWString(SendString: Str160);
@@ -215,6 +247,7 @@ var
   WordName, WordArgument                : AnsiString;
   WordHasArgument                       : boolean;
   WordLength                            : integer;
+  StationWord                           : string;
 
 begin
 // For CQ TEST NY4I , this sends the C, then the Q, then T, then E, then S, then T, then NY4I
@@ -253,6 +286,11 @@ begin
     refuses the WHOLE message: the operator is told and nothing is sent, never
     "PLS QSY" with the frequency missing. A message without one is untouched. *)
   if not ExpandNetPassWords(SendString) then
+     begin
+     Exit;
+     end;
+  ExpandExchangeWord(SendString);
+  if SendString = '' then
      begin
      Exit;
      end;
@@ -515,7 +553,8 @@ begin
           call on the air (NY4I/KOH while roving, the plain call otherwise),
           {ROVERQTH} the place sent now, so 599 {ROVERQTH} keys 599 KOH;
           {MY_DXCC_PREFIX} the station's own prefix, so 5NN {MY_DXCC_PREFIX}
-          keys 5NN DL (issue 481).
+          keys 5NN DL (issue 481); {MY_STATE}, {MY_CLASS} and the others our own
+          value (issue 577). {EXCHANGE} was written out before the loop.
           FoundCommand has already run and taken out every command and
           unknown word; one that reaches here anyway is skipped, NEVER keyed
           as its letters. A '{' that starts no word keys the worked call, as
@@ -539,7 +578,17 @@ begin
                     if WordName = MESSAGE_TOKEN_MY_DXCC_PREFIX then
                        begin
                        AddStringToBuffer(UTF8Encode(MyDXCCPrefix), CWToneNow);
-                       end;
+                       end
+                    else
+                       if Copy(WordName, 1, 3) = 'MY_' then
+                          begin
+                          StationWord := StationWordText(string(WordName));
+                          if StationWord = '' then
+                             begin
+                             NoteEmptyWord(string(WordName));
+                             end;
+                          AddStringToBuffer(UTF8Encode(StationWord), CWToneNow);
+                          end;
               (* A pass word was filled in before the loop (ExpandNetPassWords);
                 one that reaches here is skipped, never keyed as letters. *)
               CharacterCount := CharacterCount + WordLength - 1;

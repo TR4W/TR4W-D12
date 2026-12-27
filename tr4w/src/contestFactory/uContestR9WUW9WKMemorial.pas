@@ -274,7 +274,7 @@ end;
    stood (M7b batch 2). See TContestBase.CQExchangeDefault. *)
 function TContestR9WUW9WKMemorial.CQExchangeDefault(const aStation: TStationContext): string;
 begin
-   Result := ' ' + aStation.MyState + '#';
+   Result := EXCHANGE_MESSAGE;
 end;
 
 (* THE NEW CONTEST DIALOG'S PROMPTS -- uNewContest's two

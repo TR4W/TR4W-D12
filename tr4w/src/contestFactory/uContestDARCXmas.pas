@@ -325,7 +325,7 @@ end;
 
 procedure TContestDARCXmas.WriteDefaultExchangeMessages(aMessages: TExchangeMessageWriters);
 begin
-   aMessages.WriteRSTStateOrQSONumber;
+   aMessages.WriteStatedExchange;
 end;
 
 function TContestDARCXmas.ExchangeCarriesDomesticQTH: boolean;

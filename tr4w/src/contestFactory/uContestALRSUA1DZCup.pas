@@ -350,7 +350,7 @@ end;
 
 procedure TContestALRSUA1DZCup.WriteDefaultExchangeMessages(aMessages: TExchangeMessageWriters);
 begin
-   aMessages.WriteRSTStateOrQSONumber;
+   aMessages.WriteStatedExchange;
 end;
 
 function TContestALRSUA1DZCup.ExchangeCarriesDomesticQTH: boolean;
@@ -448,7 +448,7 @@ end;
    TContestBase.CQExchangeDefault. *)
 function TContestALRSUA1DZCup.CQExchangeDefault(const aStation: TStationContext): string;
 begin
-   Result := ' 5NN ' + aStation.MyState;
+   Result := EXCHANGE_MESSAGE;
 end;
 
 (* THE NEW CONTEST DIALOG'S PROMPTS -- uNewContest's two

@@ -462,7 +462,7 @@ begin
    CheckEquals(' 5NN KS', CQDefault(IARU, KansasStation), 'IARU with a state');
    CheckEquals(' 5NN 04', CQDefault(IARU, noState), 'IARU sends the zone AS TEXT');
    CheckEquals(' 5NN 04', CQDefault(CQ160CW, noState), 'CQ 160 CW');
-   CheckEquals(' 5NN 04', CQDefault(LZDX, noState), 'LZ DX');
+   CheckEquals(EXCHANGE_MESSAGE, CQDefault(LZDX, noState), 'LZ DX');
 
    CheckEquals(' 5NN # KS', CQDefault(PCC, KansasStation), 'PCC with a state');
    CheckEquals(' 5NN #', CQDefault(PCC, noState), 'PCC without');
@@ -471,10 +471,10 @@ begin
    CheckEquals(' #', CQDefault(CQIR, noState), 'CQIR without');
 
    CheckEquals(' # TOM KS', CQDefault(LQP, KansasStation), 'Locust');
-   CheckEquals(' # TOM KS', CQDefault(NCCCSPRINT, KansasStation), 'NCCC Sprint');
-   CheckEquals(' KS#', CQDefault(RFCHAMPIONSHIPCW, KansasStation), 'RF Championship');
+   CheckEquals(EXCHANGE_MESSAGE, CQDefault(NCCCSPRINT, KansasStation), 'NCCC Sprint');
+   CheckEquals(EXCHANGE_MESSAGE, CQDefault(RFCHAMPIONSHIPCW, KansasStation), 'RF Championship');
    CheckEquals(' # KS', CQDefault(CALQSOPARTY, KansasStation), 'California');
-   CheckEquals(' KS', CQDefault(WISCONSINQSOPARTY, KansasStation), 'Wisconsin');
+   CheckEquals(EXCHANGE_MESSAGE, CQDefault(WISCONSINQSOPARTY, KansasStation), 'Wisconsin');
    CheckEquals(' 5NN # 04', CQDefault(NZFIELDDAY, KansasStation), 'Jock White Field Day');
    CheckEquals(' 5NN # EM17', CQDefault(OZHCRVHF, KansasStation), 'OZHCR VHF sends the whole grid');
    CheckEquals(' 5NN # KS', CQDefault(NRAUBALTICCW, KansasStation), 'NRAU-Baltic CW');
@@ -657,10 +657,10 @@ begin
    noState := KansasStation;
    noState.MyState := '';
 
-   CheckEquals(' 5NN KS', CQDefault(SEVENQP, KansasStation), '7QP');
+   CheckEquals(EXCHANGE_MESSAGE, CQDefault(SEVENQP, KansasStation), '7QP');
    CheckEquals(' 5NN KS', CQDefault(ALLASIANCW, KansasStation), 'All Asian CW');
    CheckEquals(' 5NN KS', CQDefault(ALLASIANSSB, KansasStation), 'All Asian SSB');
-   CheckEquals(' 5NN KS', CQDefault(ARRL160, KansasStation), 'ARRL 160');
+   CheckEquals(EXCHANGE_MESSAGE, CQDefault(ARRL160, KansasStation), 'ARRL 160');
    CheckEquals(' 5NN KS', CQDefault(OLDNEWYEAR, KansasStation), 'Old New Year');
    CheckEquals(' 5NN KS', CQDefault(JIDXCW, KansasStation), 'JIDX CW with a state');
    CheckEquals(' 5NN 04', CQDefault(JIDXSSB, noState), 'JIDX SSB sends the zone AS TEXT');
@@ -829,11 +829,11 @@ begin
    BeginTest('Test_M7bBatch2CQExchangeDefaults');
    CheckEquals(' 5NN # EM17', CQDefault(RADIOVHFFD, KansasStation), 'Radio VHF FD');
    CheckEquals(' # KS', CQDefault(RAEM, KansasStation), 'RAEM');
-   CheckEquals(' KS#', CQDefault(RFASCHAMPIONSHIPCW, KansasStation), 'AS-CHAMP');
-   CheckEquals(' KS#', CQDefault(R9W_UW9WK_MEMORIAL, KansasStation), 'R9W UW9WK Memorial');
+   CheckEquals(EXCHANGE_MESSAGE, CQDefault(RFASCHAMPIONSHIPCW, KansasStation), 'AS-CHAMP');
+   CheckEquals(EXCHANGE_MESSAGE, CQDefault(R9W_UW9WK_MEMORIAL, KansasStation), 'R9W UW9WK Memorial');
    CheckEquals(' KS', CQDefault(RADIOMEMORY, KansasStation), 'Radio Memory');
    CheckEquals(' # TOM', CQDefault(CWOPEN, KansasStation), 'CW Open');
-   CheckEquals(' EM17 EM17', CQDefault(MAKROTHEN, KansasStation), 'Makrothen: four characters, twice');
+   CheckEquals(EXCHANGE_MESSAGE, CQDefault(MAKROTHEN, KansasStation), 'Makrothen: one grid');
    CheckEquals('', CQDefault(SST, KansasStation), 'SST was never named');
 end;
 

@@ -49,6 +49,7 @@ unit uLogSearchForm;
 interface
 
 uses
+   uQsoRecording,   (* TRecordingKind *)
    Classes, SysUtils, Forms, Controls, StdCtrls, ExtCtrls, Graphics, LCLType,
    uSearchBox,   (* TSearchBox -- the band and mode filters *)
    uLogGrid,
@@ -183,7 +184,8 @@ type
       procedure GridFetchRows(Sender: TObject; const aFirstIndex: Int64;
                               var aRows: array of TLogGridRow);
       procedure GridDblClick(Sender: TObject);
-      procedure GridPlayRecording(Sender: TObject);
+      procedure GridPlayRecording(Sender: TObject; const aKind: TRecordingKind);
+      function  GridHasShortRecording(Sender: TObject): boolean;
       procedure SayRecording(const aText: UnicodeString);
       procedure ApplyMinimumWidth;
 
@@ -391,6 +393,7 @@ begin
    FGrid.OnFetchRows := @GridFetchRows;
    FGrid.OnDblClick  := @GridDblClick;
    FGrid.OnPlayRecording := @GridPlayRecording;
+   FGrid.OnHasShortRecording := @GridHasShortRecording;
    ApplyMainScale;
    (* Its column widths, kept per user under the window's name in the
      'columns' section (issue 234). *)
@@ -1117,7 +1120,7 @@ begin
       end;
 end;
 
-procedure TfrmLogSearch.GridPlayRecording(Sender: TObject);
+procedure TfrmLogSearch.GridPlayRecording(Sender: TObject; const aKind: TRecordingKind);
 var
    sel: Int64;
 begin
@@ -1127,7 +1130,16 @@ begin
       Exit;
       end;
    (* The log record, not the result row. *)
-   PlayRecordingOfRecord(FMatches[sel].Index, @SayRecording);
+   PlayRecordingOfRecord(FMatches[sel].Index, aKind, @SayRecording);
+end;
+
+function TfrmLogSearch.GridHasShortRecording(Sender: TObject): boolean;
+var
+   sel: Int64;
+begin
+   sel := FGrid.SelectedRecord;
+   Result := (sel >= 0) and (sel < Length(FMatches)) and
+             HasShortRecording(FMatches[sel].Index);
 end;
 
 procedure TfrmLogSearch.SayRecording(const aText: UnicodeString);

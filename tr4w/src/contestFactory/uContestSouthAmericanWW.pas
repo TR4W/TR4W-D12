@@ -218,7 +218,7 @@ end;
 
 procedure TContestSouthAmericanWW.WriteDefaultExchangeMessages(aMessages: TExchangeMessageWriters);
 begin
-   aMessages.WriteRSTStateOrQSONumber;
+   aMessages.WriteStatedExchange;
 end;
 
 function TContestSouthAmericanWW.GetADIFSentExchange(const aMy: TMyStationExchange;

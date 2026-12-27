@@ -143,6 +143,13 @@ type
       log's or INITIAL.EX's own text may be hiding). Changes nothing. *)
     function ExchangeLayerOf(const Call: string; out aExchange: string;
                              out aQSOs: Byte; out aHistory: string): TExchangeLayer;
+    (* THE REMEMBERED EXCHANGE A CONTEST LETS THE ENTRY WINDOW OFFER: the same
+      lookup order, less the layers the contest refuses
+      (TContestBase.ExchangeMayBePrefilledFromOutside and ...FromThisLog).
+      With the log refused, the call history file's text is still offered if
+      outside sources are allowed. *)
+    function ExchangeToPrefill(const Call: string; const aFromOutside: boolean;
+                               const aFromThisLog: boolean): string;
     function GetIniitialExchangeByIndex(Index: integer): string;
     (* A CALL HISTORY FILE'S EXCHANGE -- 2026-11-07. Stored in the entry's
       OWN history layer, and ONLY when the call has no exchange yet (INITIAL.EX
@@ -379,6 +386,36 @@ begin
      begin
      Result := xlCallHistory;
      end;
+end;
+
+function TCallsignsList.ExchangeToPrefill(const Call: string; const aFromOutside: boolean;
+                                          const aFromThisLog: boolean): string;
+var
+  remembered                            : string;
+  history                               : string;
+  qsos                                  : Byte;
+begin
+  Result := '';
+  case ExchangeLayerOf(Call, remembered, qsos, history) of
+    xlLog:
+      begin
+      if aFromThisLog then
+         begin
+         Result := remembered;
+         end
+      else if aFromOutside then
+         begin
+         Result := history;
+         end;
+      end;
+    xlInitialEx, xlCallHistory:
+      begin
+      if aFromOutside then
+         begin
+         Result := remembered;
+         end;
+      end;
+  end;
 end;
 
 procedure TCallsignsList.SetLoggedZone(const Call: string; aZone: Byte);

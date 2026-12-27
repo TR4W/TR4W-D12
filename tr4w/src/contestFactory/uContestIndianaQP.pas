@@ -262,7 +262,7 @@ end;
 
 procedure TContestIndianaQP.WriteDefaultExchangeMessages(aMessages: TExchangeMessageWriters);
 begin
-   aMessages.WriteRSTStateOrQSONumber;
+   aMessages.WriteStatedExchange;
 end;
 
 function TContestIndianaQP.ExchangeCarriesDomesticQTH: boolean;

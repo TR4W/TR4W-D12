@@ -316,7 +316,7 @@ end;
 
 procedure TContestTennesseeQP.WriteDefaultExchangeMessages(aMessages: TExchangeMessageWriters);
 begin
-   aMessages.WriteRSTStateOrQSONumber;
+   aMessages.WriteStatedExchange;
 end;
 
 function TContestTennesseeQP.ExchangeCarriesDomesticQTH: boolean;
@@ -475,7 +475,7 @@ end;
    TContestBase.CQExchangeDefault. *)
 function TContestTennesseeQP.CQExchangeDefault(const aStation: TStationContext): string;
 begin
-   Result := ' 5NN ' + LocationOrOwnCountry(aStation.MyState, aStation.MyCountry);
+   Result := EXCHANGE_MESSAGE;
 end;
 
 (* ONE SEARCH-AND-POUNCE ENTRY MAY CARRY SEVERAL QTHs, at every station --

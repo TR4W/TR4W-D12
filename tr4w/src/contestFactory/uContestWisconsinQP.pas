@@ -323,7 +323,7 @@ end;
 
 procedure TContestWisconsinQP.WriteDefaultExchangeMessages(aMessages: TExchangeMessageWriters);
 begin
-   aMessages.WriteRSTStateOrQSONumber;
+   aMessages.WriteStatedExchange;
 end;
 
 function TContestWisconsinQP.ExchangeCarriesDomesticQTH: boolean;
@@ -497,7 +497,7 @@ end;
    TContestBase.CQExchangeDefault. *)
 function TContestWisconsinQP.CQExchangeDefault(const aStation: TStationContext): string;
 begin
-   Result := ' ' + aStation.MyState;
+   Result := EXCHANGE_MESSAGE;
 end;
 
 (* ONE SEARCH-AND-POUNCE ENTRY MAY CARRY SEVERAL QTHs, at every station --

@@ -90,6 +90,8 @@ type
       procedure Test_TheLogCellPadGrowsWithTheFont;
       procedure Test_TheParkReminderHasCellsOfItsOwn;
       procedure Test_ALongPossibleCallIsShownWhole;
+      procedure Test_TheSelectedPossibleCallStaysInView;
+      procedure Test_TheSelectedPossibleCallIsOutlined;
    public
       procedure RunAllTests; override;
    end;
@@ -2169,6 +2171,144 @@ begin
    end;
 end;
 
+(* Issue 576, Codex's review: a wider font pushed the selected call past the
+  right edge, and nothing scrolled it back. *)
+procedure TMainLayoutTests.Test_TheSelectedPossibleCallStaysInView;
+const
+   CALLS = 12;
+var
+   saved: TSavedLayoutState;
+   strip: TStringGrid;
+   i:     integer;
+   last:  integer;
+
+   procedure CheckInView(const aWhere: string);
+   var
+      left: integer;
+      k:    integer;
+   begin
+      CheckEquals(last, strip.Col, aWhere + ': the selection did not move');
+      CheckTrue(strip.LeftCol <= strip.Col, aWhere + ': not hidden at the left');
+      left := 0;
+      for k := strip.LeftCol to strip.Col - 1 do
+         begin
+         left := left + strip.ColWidths[k];
+         end;
+      CheckTrue(left + strip.ColWidths[strip.Col] <= strip.ClientWidth,
+                Format('%s: the selected call ends at %d and the strip at %d',
+                       [aWhere, left + strip.ColWidths[strip.Col], strip.ClientWidth]));
+   end;
+
+begin
+   BeginTest('MainLayout: the selected possible call stays in view when the columns widen');
+   saved := TSavedLayoutState.Create;
+   BuildTestMainWindow;
+   try
+      ApplyMainWindowScale(17);
+      SizeAndLayOut(17);
+      strip := TR4WMainForm.lstPossibleCall;
+
+      ClearPossibleCalls;
+      for i := 1 to CALLS do
+         begin
+         AddPossibleCall('W1AW/4SC', False);
+         end;
+
+      (* THE LAST CALL THAT FITS WITH NO SCROLLING, so only the widening can
+        push it out. *)
+      SelectPossibleCall(0);
+      last := (strip.ClientWidth div strip.ColWidths[0]) - 1;
+      CheckTrue((last > 0) and (last < CALLS - 1), 'the strip holds some of the calls and not all');
+      SelectPossibleCall(last);
+      CheckEquals(0, strip.LeftCol, 'nothing is scrolled yet');
+
+      SetPossibleCallFont(Settings.Font.Face, 40, True);
+      CheckTrue((last + 1) * strip.ColWidths[0] > strip.ClientWidth,
+                'the bigger font did push it past the edge');
+      CheckInView('after a bigger font');
+
+      SizeAndLayOut(21);
+      CheckInView('after the window grew');
+      ClearPossibleCalls;
+   finally
+      ReleaseTestMainWindow;
+      saved.Restore;
+      saved.Free;
+   end;
+end;
+
+(* Issue 576: a selected dupe could not be told from the dupe beside it. *)
+procedure TMainLayoutTests.Test_TheSelectedPossibleCallIsOutlined;
+const
+   SIDE = 20;
+var
+   saved: TSavedLayoutState;
+   strip: TStringGrid;
+   picture: TBitmap;
+
+   procedure LookOf(const aCol: integer; out aFill, aText: TColor; out aBold: boolean);
+   begin
+      strip.Canvas.Font.Assign(strip.Font);
+      TR4WMainForm.lstPossibleCallPrepareCanvas(strip, aCol, 0, []);
+      aFill := strip.Canvas.Brush.Color;
+      aText := strip.Canvas.Font.Color;
+      aBold := fsBold in strip.Canvas.Font.Style;
+   end;
+
+   (* aCol and the call after it are of one kind. *)
+   procedure CheckOnlyBoldDiffers(const aCol: integer; const aKind: string);
+   var
+      fill, text, otherFill, otherText: TColor;
+      bold, otherBold: boolean;
+   begin
+      SelectPossibleCall(aCol);
+      LookOf(aCol, fill, text, bold);
+      LookOf(aCol + 1, otherFill, otherText, otherBold);
+      CheckTrue((fill = otherFill) and (text = otherText), aKind + ': keeps its colors when selected');
+      CheckTrue(bold and not otherBold, aKind + ': only the selected call is bold');
+   end;
+
+begin
+   BeginTest('MainLayout: the selected possible call is outlined and keeps its colors');
+   saved := TSavedLayoutState.Create;
+   BuildTestMainWindow;
+   try
+      ApplyMainWindowScale(17);
+      SizeAndLayOut(17);
+      strip := TR4WMainForm.lstPossibleCall;
+      (* With the Bold setting on, its default, every call is bold. *)
+      strip.Font.Style := [];
+      ClearPossibleCalls;
+      AddPossibleCall('W1AW/1MA', False);
+      AddPossibleCall('W1AW/1VT', False);
+      AddPossibleCall('W1AW/2NJ', True);
+      AddPossibleCall('W1AW/3PA', True);
+      CheckOnlyBoldDiffers(0, 'a new call');
+      CheckOnlyBoldDiffers(2, 'a dupe');
+      CheckTrue(Assigned(strip.OnDrawCell), 'the strip draws the outline');
+      ClearPossibleCalls;
+   finally
+      ReleaseTestMainWindow;
+      saved.Restore;
+      saved.Free;
+   end;
+
+   picture := TBitmap.Create;
+   try
+      picture.SetSize(SIDE, SIDE);
+      picture.Canvas.Brush.Color := clRed;
+      picture.Canvas.FillRect(0, 0, SIDE, SIDE);
+      OutlineSelectedCall(picture.Canvas, Rect(0, 0, SIDE, SIDE), 2);
+      CheckTrue(picture.Canvas.Pixels[1, 10] = clBlack, 'the left edge is black');
+      CheckTrue(picture.Canvas.Pixels[SIDE - 2, 10] = clBlack, 'the right edge is black');
+      CheckTrue(picture.Canvas.Pixels[10, 1] = clBlack, 'the top edge is black');
+      CheckTrue(picture.Canvas.Pixels[10, SIDE - 2] = clBlack, 'the bottom edge is black');
+      CheckTrue(picture.Canvas.Pixels[10, 10] = clRed, 'the inside keeps its color');
+   finally
+      picture.Free;
+   end;
+end;
+
 procedure TMainLayoutTests.RunAllTests;
 begin
    Test_EveryRectInsideItsBandAndWhereItWasAtEveryScale;
@@ -2186,6 +2326,8 @@ begin
    Test_TheLogCellPadGrowsWithTheFont;
    Test_TheParkReminderHasCellsOfItsOwn;
    Test_ALongPossibleCallIsShownWhole;
+   Test_TheSelectedPossibleCallStaysInView;
+   Test_TheSelectedPossibleCallIsOutlined;
 end;
 
 end.

@@ -2199,7 +2199,10 @@ resourcestring
      status line says. qsorder is a program's name, always in small letters.
      %s is a callsign; the second %s of SRecordingNotSavedWhy is qsorder's own
      English sentence. *)
-   SMenuPlayRecording     = '&Play recording';
+   (* Play QSO: without the dead air when qsorder has that. *)
+   SMenuPlayQso           = '&Play QSO';
+   (* All of it. Shown only when there is a version without the dead air. *)
+   SMenuPlayOriginalRecording = 'Play &original recording';
    SRecordingAsking       = 'Asking qsorder for the recording of %s...';
    SRecordingStillAsking  = 'qsorder is still looking for the last recording.';
    SRecordingPlaying      = 'Playing the recording of %s.';
@@ -2694,6 +2697,9 @@ resourcestring
       not know: the word is skipped and nothing of it is sent. %0:s is the
       word, without its braces. *)
    SMessageUnknownWordSkipped = 'The message names {%0:s}, which TR4W does not know. It was skipped and not sent.';
+   (* On the status line: a word of our own ({EXCHANGE}, {MY_SECTION}) had
+      nothing to send. %0:s is the word, without its braces. *)
+   SMessageWordHasNoValue = 'The message names {%0:s}, which has no value in this log. Nothing was sent for it.';
    (* {INACTIVE} or {INACTIVE_SWAP} after some text (issue 545): in a box when
       the message is saved, which is refused, and on the status line when such
       a message is sent, where the word is skipped. %0:s is the word, without

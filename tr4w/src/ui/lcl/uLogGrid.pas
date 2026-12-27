@@ -40,6 +40,7 @@ uses
    Classes, SysUtils, Graphics, Grids, Controls, StdCtrls, Menus,
    LCLIntf, LCLType,   (* GetSystemMetrics / SM_CXVSCROLL -- the LCL's own,
                        not the Windows unit *)
+   uQsoRecording,   (* TRecordingKind *)
    VC;   (* LogColumnsType, TLogRowText, ColumnsArray, tr4wColorsArray *)
 
 type
@@ -105,9 +106,16 @@ type
    TLogListLines = array of string;
    TLogListWidth = function(const aText: string): integer of object;
 
+   (* Play the QSO that is SelectedRecord, as the menu item clicked says. *)
+   TLogPlayRecordingEvent = procedure(Sender: TObject; const aKind: TRecordingKind) of object;
+   (* Has that QSO a version without the dead air? Asked as the menu opens. *)
+   TLogHasShortRecordingEvent = function(Sender: TObject): boolean of object;
+
    TLogGrid = class(TDrawGrid)
    private
-      FOnPlayRecording: TNotifyEvent;
+      FOnPlayRecording: TLogPlayRecordingEvent;
+      FOnHasShortRecording: TLogHasShortRecordingEvent;
+      FPlayOriginalItem: TMenuItem;
       FRecordCount: Int64;
       FOnFetchRows: TLogRowsFetchEvent;
       FSizing:      TLogGridSizing;
@@ -184,8 +192,10 @@ type
                             aTextLeft: integer);
       function  GetSelectedRecord: Int64;
       procedure SetSelectedRecord(const aValue: Int64);
-      procedure SetOnPlayRecording(const aValue: TNotifyEvent);
-      procedure PlayRecordingClick(Sender: TObject);
+      procedure SetOnPlayRecording(const aValue: TLogPlayRecordingEvent);
+      procedure AskToPlay(const aKind: TRecordingKind);
+      procedure PlayQsoClick(Sender: TObject);
+      procedure PlayOriginalRecordingClick(Sender: TObject);
       function  GetShowHeader: boolean;
       procedure SetShowHeader(const aValue: boolean);
       procedure SetLayoutName(const aValue: string);
@@ -306,10 +316,13 @@ type
       (* How many log records exist. Setting it is what makes the log appear. *)
       property RecordCount: Int64 read FRecordCount write SetRecordCount;
 
-      (* PLAY RECORDING ON THE RIGHT-CLICK MENU (issue 575), for the QSO that is
+      (* PLAY QSO AND PLAY FULL RECORDING ON THE RIGHT-CLICK MENU (issue 575), for the QSO that is
         SelectedRecord by then. Assigning it is what gives the grid the menu, so
         a log window has one by naming its handler and in no other way. *)
-      property OnPlayRecording: TNotifyEvent read FOnPlayRecording write SetOnPlayRecording;
+      property OnPlayRecording: TLogPlayRecordingEvent read FOnPlayRecording write SetOnPlayRecording;
+      (* Without a handler, or when it answers no, the menu has Play QSO alone. *)
+      property OnHasShortRecording: TLogHasShortRecordingEvent read FOnHasShortRecording
+                                                               write FOnHasShortRecording;
 
       (* THE HEADING ROW, ON OR OFF -- NO COLUMN HEADER (issue 352). It is the
         one fixed row, and every row->record sum here is taken against
@@ -1546,27 +1559,42 @@ begin
    Result := (FListItems > 0) and (aColumn = logColQTH);
 end;
 
-procedure TLogGrid.SetOnPlayRecording(const aValue: TNotifyEvent);
-var
-   item: TMenuItem;
+procedure TLogGrid.SetOnPlayRecording(const aValue: TLogPlayRecordingEvent);
+
+   function AddItem(const aCaption: string; const aOnClick: TNotifyEvent): TMenuItem;
+   begin
+      Result := TMenuItem.Create(PopupMenu);
+      Result.Caption := LclText(aCaption);
+      Result.OnClick := aOnClick;
+      PopupMenu.Items.Add(Result);
+   end;
+
 begin
    FOnPlayRecording := aValue;
    if PopupMenu = nil then
       begin
       PopupMenu := TPopupMenu.Create(Self);
-      item := TMenuItem.Create(PopupMenu);
-      item.Caption := LclText(SMenuPlayRecording);
-      item.OnClick := PlayRecordingClick;
-      PopupMenu.Items.Add(item);
+      AddItem(SMenuPlayQso, PlayQsoClick);
+      FPlayOriginalItem := AddItem(SMenuPlayOriginalRecording, PlayOriginalRecordingClick);
       end;
 end;
 
-procedure TLogGrid.PlayRecordingClick(Sender: TObject);
+procedure TLogGrid.AskToPlay(const aKind: TRecordingKind);
 begin
    if Assigned(FOnPlayRecording) then
       begin
-      FOnPlayRecording(Self);
+      FOnPlayRecording(Self, aKind);
       end;
+end;
+
+procedure TLogGrid.PlayQsoClick(Sender: TObject);
+begin
+   AskToPlay(rckQso);
+end;
+
+procedure TLogGrid.PlayOriginalRecordingClick(Sender: TObject);
+begin
+   AskToPlay(rckOriginal);
 end;
 
 procedure TLogGrid.DoContextPopup(MousePos: TPoint; var Handled: Boolean);
@@ -1593,6 +1621,11 @@ begin
       Exit;
       end;
    SelectedRecord := rec;
+   if FPlayOriginalItem <> nil then
+      begin
+      FPlayOriginalItem.Visible := Assigned(FOnHasShortRecording) and
+                                   FOnHasShortRecording(Self);
+      end;
 end;
 
 function TLogGrid.RecordAtPoint(aX, aY: integer): Int64;

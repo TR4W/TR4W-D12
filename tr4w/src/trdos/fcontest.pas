@@ -597,6 +597,69 @@ begin
   SetContestDefaultEXCaptionMemoryString(CW, F3, 'RST');
 end;
 
+(* THE EXCHANGE THE CONTEST STATES (issue 577). The messages hold {EXCHANGE};
+  F4 holds what follows the report. The keys that ask for a repeat, the
+  greeting and the doubled zone are those of the set each contest had. *)
+procedure SetUpStatedExchange(aContest: TContestBase; const aReport: string);
+var
+  stated: TSentExchange;
+  rest: string;
+  whole: string;
+  hasSerial: boolean;
+  hasZone: boolean;
+begin
+  whole := Trim(EXCHANGE_MESSAGE);
+  stated := StatedExchangeAtSetUp(aContest, SentMyState);
+  try
+     rest := Trim(stated.MessageText(''));
+     hasSerial := stated.Has(sepSerial);
+     hasZone := stated.Has(sepZone);
+     if stated.Has(sepRST) then
+        begin
+        SetContestDefaultEXMemoryString(CW, F3, UTF8Encode(aReport));
+        end
+     else
+        begin
+        SetContestDefaultEXMemoryString(CW, F3, UTF8Encode(whole));
+        end;
+  finally
+     stated.Free;
+  end;
+
+  Settings.Messages.CqExchangeCw := EXCHANGE_MESSAGE;
+  Settings.Messages.RepeatSpExchangeCw := EXCHANGE_MESSAGE;
+  if hasZone then
+     begin
+     Settings.Messages.RepeatSpExchangeCw := EXCHANGE_MESSAGE + ' ' + rest;
+     end;
+  if hasSerial or hasZone then
+     begin
+     Settings.Messages.SpExchangeCw := EXCHANGE_MESSAGE;
+     end
+  else
+     begin
+     (* '~' and '%' are the greeting and the name. *)
+     Settings.Messages.SpExchangeCw := '~ %' + whole;
+     end;
+
+  if hasSerial then
+     begin
+     rest := 'NR ' + rest;
+     end;
+  SetContestDefaultCQMemoryString(CW, F3, UTF8Encode(whole));
+  SetContestDefaultEXMemoryString(CW, F4, UTF8Encode(rest));
+  SetContestDefaultEXMemoryString(CW, F5, UTF8Encode('@ DE \ ' + whole));
+  SetContestDefaultEXMemoryString(CW, AltF3, 'RST?');
+  if hasSerial or hasZone then
+     begin
+     SetContestDefaultEXMemoryString(CW, AltF4, 'NR?');
+     end
+  else
+     begin
+     SetContestDefaultEXMemoryString(CW, AltF4, 'QTH?');
+     end;
+end;
+
 (* THE ENGINE'S DEFAULT EXCHANGE-MESSAGE WRITERS -- M11 S9e part 1,
   2026-10-15 (plan F30). See uContestBase.TExchangeMessageWriters: the
   contest calls one by name from WriteDefaultExchangeMessages, and
@@ -620,6 +683,7 @@ type
     procedure WriteRSTLocation(const aLocation: string); override;
     procedure WriteRSTZone(aStateAfterZone: boolean); override;
     procedure WriteRSTStateOrZone(aStateAfterZone: boolean); override;
+    procedure WriteStatedExchange; override;
   end;
 
 constructor TEngineExchangeMessageWriters.Create(aContest: TContestBase);
@@ -653,6 +717,11 @@ begin
      begin
      SetUpRSTLocationExchange(Report, SentMyState);
      end;
+end;
+
+procedure TEngineExchangeMessageWriters.WriteStatedExchange;
+begin
+  SetUpStatedExchange(FContest, Report);
 end;
 
 procedure TEngineExchangeMessageWriters.WriteRSTLocation(const aLocation: string);

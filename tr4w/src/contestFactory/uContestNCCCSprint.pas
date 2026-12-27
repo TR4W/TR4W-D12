@@ -297,7 +297,7 @@ end;
    TContestBase.CQExchangeDefault. *)
 function TContestNCCCSprint.CQExchangeDefault(const aStation: TStationContext): string;
 begin
-   Result := ' # ' + aStation.MyName + ' ' + aStation.MyState;
+   Result := EXCHANGE_MESSAGE;
 end;
 
 (* THE NEW CONTEST DIALOG'S PROMPTS -- uNewContest's two

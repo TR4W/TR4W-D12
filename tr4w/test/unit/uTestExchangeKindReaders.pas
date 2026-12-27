@@ -191,6 +191,7 @@ type
       procedure WriteRSTLocation(const aLocation: string); override;
       procedure WriteRSTZone(aStateAfterZone: boolean); override;
       procedure WriteRSTStateOrZone(aStateAfterZone: boolean); override;
+      procedure WriteStatedExchange; override;
    end;
 
 procedure TRecordingMessageWriters.Note(const aSet: string);
@@ -215,6 +216,11 @@ end;
 procedure TRecordingMessageWriters.WriteRSTStateOrQSONumber;
 begin
    Note('RSTStateOrQSONumber');
+end;
+
+procedure TRecordingMessageWriters.WriteStatedExchange;
+begin
+   Note('Stated');
 end;
 
 procedure TRecordingMessageWriters.WriteRSTLocation(const aLocation: string);
@@ -315,7 +321,7 @@ begin
       begin
       if aStation in [psDX, psPA, psJA] then
          begin
-         Result := 'RSTStateOrQSONumber';
+         Result := 'Stated';
          end
       else
          begin
@@ -341,7 +347,7 @@ begin
 
    (* A DX ENTRANT OF FOUR PARTIES sends the location its sponsor asks for, not
       a serial number (issue 481): its prefix, and DX in New England. The 7QP's
-      still gets the state-or-serial. *)
+      set is what the contest states (issue 577). *)
    if aStation in [psDX, psPA, psJA] then
       begin
       if aContest in [ArizonaQsoParty, SALMONRUN, TEXASQSOPARTY] then
@@ -370,6 +376,10 @@ begin
          begin
          Result := '';
          end
+      else if aContest = SEVENQP then
+         begin
+         Result := 'Stated';
+         end
       else
          begin
          Result := 'RSTStateOrQSONumber';
@@ -392,13 +402,19 @@ begin
          begin
          Result := 'RSTQSONumber';
          end;
-      ARI_DX, ARRL10, CIS, HADX, YUDX, HELVETIA, MICHQSOPARTY, MOQSOPARTY,
-      NCQSOPARTY, OKDX, PACC, CANADA_WINTER, RDA, RUSSIANDX,
-      SOUTHAMERICANWW, SPDX, TOEC, UKRAINIAN, DARCXMAS, WAG,
-      WISCONSINQSOPARTY, YODX, ARKTIKA_SPRING, UNDX, NYQP,
-      KINGOFSPAINCW, KINGOFSPAINSSB, TENNESSEEQSOPARTY, PCC, REFCW, REFSSB,
-      CQMM, CANADA_DAY, ARRL_RTTY_ROUNDUP, ALRS_UA1DZ_CUP, INQSOPARTY,
-      OKOMSSB, BCQP, IN7QPNE, OHIOQSOPARTY, COLORADOQSOPARTY:
+      (* WHAT THE CONTEST STATES (issue 577): a DX entrant of these sends no
+         serial number, and CQ WW's kin send two-digit zones. *)
+      MICHQSOPARTY, MOQSOPARTY, NCQSOPARTY, SOUTHAMERICANWW, TOEC, DARCXMAS,
+      WISCONSINQSOPARTY, NYQP, TENNESSEEQSOPARTY, CQMM, ALRS_UA1DZ_CUP,
+      INQSOPARTY, BCQP, IN7QPNE, OHIOQSOPARTY, COLORADOQSOPARTY,
+      CQWWCW, CQWWSSB, GACWWWSACW, JTDX, WWIH:
+         begin
+         Result := 'Stated';
+         end;
+      ARI_DX, ARRL10, CIS, HADX, YUDX, HELVETIA, OKDX, PACC, CANADA_WINTER,
+      RDA, RUSSIANDX, SPDX, UKRAINIAN, WAG, YODX, ARKTIKA_SPRING, UNDX,
+      KINGOFSPAINCW, KINGOFSPAINSSB, PCC, REFCW, REFSSB, CANADA_DAY,
+      ARRL_RTTY_ROUNDUP, OKOMSSB:
          begin
          Result := 'RSTStateOrQSONumber';
          end;
@@ -406,7 +422,7 @@ begin
          begin
          Result := 'RSTStateOrZone';
          end;
-      CQWWCW, CQWWSSB, EUROPEANHFC, GACWWWSACW, JTDX, KVP, WWIH:
+      EUROPEANHFC, KVP:
          begin
          Result := 'RSTZone';
          end;
@@ -525,11 +541,13 @@ begin
             pinned in Test_EveryContestWritesItsPinnedExchangeMessages.
             AND A DX ENTRANT OF FOUR PARTIES (issue 481) sends the location its
             sponsor asks for, not a serial number; pinned there too.
-            AND ARIZONA AND TEXAS IN STATE (issue 557), which had none. *)
+            AND ARIZONA AND TEXAS IN STATE (issue 557), which had none;
+            AND THE CONTESTS THAT SEND WHAT THEY STATE (issue 577). *)
          if (not ((c in [TENNESSEEQSOPARTY, WISCONSINQSOPARTY, ArizonaQsoParty,
                          TEXASQSOPARTY]) and (s = psHost)))                      and
             (not ((c in [ArizonaQsoParty, SALMONRUN, TEXASQSOPARTY, NEWENGLANDQSO]) and
-                  (s in [psDX, psPA, psJA])))                                      then
+                  (s in [psDX, psPA, psJA])))                                      and
+            (ProgramMessages(c, station) <> 'Stated')                              then
             begin
             CheckEquals(LegacyMessages(c, station), ProgramMessages(c, station),
                         Who(c, s) + ' messages as the shape chose them');

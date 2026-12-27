@@ -16787,11 +16787,6 @@ msgstr ""
 msgid "State/Prov"
 msgstr ""
 
-#: uappstrings.smenuplayrecording
-#, fuzzy
-msgid "&Play recording"
-msgstr ""
-
 #: uappstrings.sprefsgroupqsorder
 #, fuzzy
 msgid "Playing QSO recordings (qsorder)"
@@ -16875,5 +16870,20 @@ msgstr ""
 #: usettingscaptions.rs_qsorder_port
 #, fuzzy
 msgid "qsorder port"
+msgstr ""
+
+#: uappstrings.smessagewordhasnovalue
+#, fuzzy
+msgid "The message names {%0:s}, which has no value in this log. Nothing was sent for it."
+msgstr ""
+
+#: uappstrings.smenuplayoriginalrecording
+#, fuzzy
+msgid "Play &original recording"
+msgstr ""
+
+#: uappstrings.smenuplayqso
+#, fuzzy
+msgid "&Play QSO"
 msgstr ""
 

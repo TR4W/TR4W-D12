@@ -240,7 +240,7 @@ end;
 
 procedure TContestGACWWWSACW.WriteDefaultExchangeMessages(aMessages: TExchangeMessageWriters);
 begin
-   aMessages.WriteRSTZone(SendsStateAfterZone);
+   aMessages.WriteStatedExchange;
 end;
 
 function TContestGACWWWSACW.ExchangeCarriesZone: boolean;

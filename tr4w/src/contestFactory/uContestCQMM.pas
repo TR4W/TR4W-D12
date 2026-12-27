@@ -268,7 +268,7 @@ end;
 
 procedure TContestCQMM.WriteDefaultExchangeMessages(aMessages: TExchangeMessageWriters);
 begin
-   aMessages.WriteRSTStateOrQSONumber;
+   aMessages.WriteStatedExchange;
 end;
 
 function TContestCQMM.GetADIFSentExchange(const aMy: TMyStationExchange;

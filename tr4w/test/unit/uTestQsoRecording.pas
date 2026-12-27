@@ -21,10 +21,12 @@ type
       procedure Test_TheQuestionIsEncoded;
       procedure Test_ASavedRecordingIsPlayable;
       procedure Test_OnlyAnMp3ThatExistsIsPlayable;
+      procedure Test_TheShortOneIsForPlayQso;
       procedure Test_EveryOtherStateSaysWhy;
       procedure Test_AnAnswerToSomethingElseIsNotPlayable;
       procedure Test_TheRequestIsAReadOnlyGet;
       procedure Test_NoQsorderAndASlowOneAreToldApart;
+      procedure Test_AMenuDoesNotLeaveALongRequestBehind;
    public
       procedure RunAllTests; override;
    end;
@@ -106,6 +108,43 @@ begin
    CheckTrue(StateOf('{"state":"saved","file":"' + JsonPath(ParamStr(0)) + '"}', text)
              = rsUnusable, 'a program that is there');
    CheckTrue(StateOf('{"state":"saved"}', text) = rsUnusable, 'no file named');
+end;
+
+procedure TQsoRecordingTests.Test_TheShortOneIsForPlayQso;
+var
+   shortMp3: string;
+
+   function FileFor(const aShort: string; const aKind: TRecordingKind): string;
+   var
+      answer: TRecordingAnswer;
+   begin
+      answer := TRecordingAnswer.Create;
+      try
+         ReadRecordingAnswer('{"state":"saved","file":"' + JsonPath(TempMp3) + '"'
+                             + aShort + '}', answer);
+         CheckTrue(answer.State = rsSaved, 'saved, whatever the short one is');
+         Result := RecordingFileToPlay(answer, aKind);
+      finally
+         answer.Free;
+      end;
+   end;
+
+begin
+   BeginTest('Play QSO plays the one without dead air when there is one, else all of it');
+   shortMp3 := CombinePath(TempDirectory, 'tr4w-test-recording-short.mp3');
+   DeleteFileIfExists(shortMp3);
+   WriteTempMp3;
+   try
+      CheckEquals(TempMp3, FileFor('', rckQso), 'no short one');
+      CheckEquals(TempMp3, FileFor(',"short":"' + JsonPath(shortMp3) + '"', rckQso), 'not written yet');
+      CheckEquals(TempMp3, FileFor(',"short":"' + JsonPath(ParamStr(0)) + '"', rckQso), 'not an MP3');
+      WriteAllTextUTF8(shortMp3, 'not audio');
+      CheckEquals(shortMp3, FileFor(',"short":"' + JsonPath(shortMp3) + '"', rckQso), 'the short one');
+      CheckEquals(TempMp3, FileFor(',"short":"' + JsonPath(shortMp3) + '"', rckOriginal), 'all of it');
+   finally
+      DeleteFileIfExists(shortMp3);
+      DeleteFileIfExists(TempMp3);
+   end;
 end;
 
 procedure TQsoRecordingTests.Test_EveryOtherStateSaysWhy;
@@ -194,15 +233,38 @@ begin
    end;
 end;
 
+procedure TQsoRecordingTests.Test_AMenuDoesNotLeaveALongRequestBehind;
+var
+   fake: TFakeHttpTransport;
+begin
+   BeginTest('the question a menu asks is given up after a second, the question to play is not');
+   fake := TFakeHttpTransport.Create;
+   SetHttpTransportForTest(fake);
+   try
+      fake.ScriptStatus := 404;
+      CheckFalse(ShortRecordingExists(8873, QSO_ID, 'W1AW', QSO_TIME, 5000), 'a 404 has none');
+      CheckEquals(1, fake.Calls, 'one request');
+      CheckTrue(fake.Last.ConnectMs <= 1000, 'menu: connect');
+      CheckTrue(fake.Last.IOMs <= 1000, 'menu: answer');
+      AskForRecording(8873, QSO_ID, 'W1AW', QSO_TIME).Free;
+      CheckTrue(fake.Last.IOMs > 1000, 'play: a search of old recordings takes long');
+   finally
+      SetHttpTransportForTest(nil);
+      fake.Free;
+   end;
+end;
+
 procedure TQsoRecordingTests.RunAllTests;
 begin
    Test_TheQuestionIsEncoded;
    Test_ASavedRecordingIsPlayable;
    Test_OnlyAnMp3ThatExistsIsPlayable;
+   Test_TheShortOneIsForPlayQso;
    Test_EveryOtherStateSaysWhy;
    Test_AnAnswerToSomethingElseIsNotPlayable;
    Test_TheRequestIsAReadOnlyGet;
    Test_NoQsorderAndASlowOneAreToldApart;
+   Test_AMenuDoesNotLeaveALongRequestBehind;
 end;
 
 end.

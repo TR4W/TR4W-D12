@@ -321,7 +321,7 @@ end;
 
 procedure TContestColoradoQP.WriteDefaultExchangeMessages(aMessages: TExchangeMessageWriters);
 begin
-   aMessages.WriteRSTStateOrQSONumber;
+   aMessages.WriteStatedExchange;
 end;
 
 function TContestColoradoQP.ExchangeCarriesDomesticQTH: boolean;
@@ -390,12 +390,8 @@ end;
 
 (* "5NN <county or state>", and DX for a station with neither. *)
 function TContestColoradoQP.CQExchangeDefault(const aStation: TStationContext): string;
-var
-   my: TMyStationExchange;
 begin
-   my := Default(TMyStationExchange);
-   my.MyState := aStation.MyState;
-   Result := ' 5NN ' + SentStateOrDX(my);
+   Result := EXCHANGE_MESSAGE;
 end;
 
 (* "Spotting and assisted operation, including self-spotting, are permitted." *)

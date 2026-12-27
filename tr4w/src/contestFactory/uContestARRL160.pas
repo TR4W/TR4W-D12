@@ -334,7 +334,7 @@ begin
       (the old `case` had no arm for its shape). *)
    if not CountsDXMultiplier then
       begin
-      aMessages.WriteRSTStateOrQSONumber;
+      aMessages.WriteStatedExchange;
       end;
 end;
 
@@ -513,7 +513,7 @@ end;
    TContestBase.CQExchangeDefault. *)
 function TContestARRL160.CQExchangeDefault(const aStation: TStationContext): string;
 begin
-   Result := ' 5NN ' + aStation.MyState;
+   Result := EXCHANGE_MESSAGE;
 end;
 
 (* THE NEW CONTEST DIALOG'S PROMPTS -- uNewContest's two

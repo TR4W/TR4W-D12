@@ -464,8 +464,8 @@ procedure TContestLABRE.DescribeSession(const aStation: TStationContext;
 begin
    aSession.SetCQMemory(CW, smkF1, 'CQ TEST \ \ LABRE');
    aSession.SetCQMemory(CW, smkF2, 'CQ TEST \ \ LABRE');
-   aSession.CQExchangeCW := '5NN' + aStation.MyState;
-   aSession.SPExchangeCW := '5NN' + aStation.MyState;
+   aSession.CQExchangeCW := EXCHANGE_MESSAGE;
+   aSession.SPExchangeCW := EXCHANGE_MESSAGE;
    aSession.QSLCW := '73 \ ';
    (* THE RECEIVED QTH IS SHOWN AND EXPORTED AS LOGGED (2026-11-20). PostUnit's
      Cabrillo writer said so for this contest by its NAME --

@@ -1672,8 +1672,12 @@ begin
          if DXEntrantSendsNoState then
             begin
             noStateNeeded := noStateNeeded + ' ' + ContestId(Contest) + ';';
-            CheckTrue(obj.IsUSQSOParty or (ContestId(Contest) = 'NEWEQP'),
-                      obj.DisplayName + ': only a QSO party');
+            (* Outside the parties: one that asks a DX entrant for no state. *)
+            CheckTrue(obj.IsUSQSOParty or (ContestId(Contest) = 'NEWEQP') or
+                      (ContestId(Contest) = 'ARRL-160') or (ContestId(Contest) = 'TOEC') or
+                      (ContestId(Contest) = 'ALRS-UA1DZ-CUP') or (ContestId(Contest) = 'DARC-XMAS') or
+                      (not ContestExchangeCarriesDomesticQTH(obj)),
+                      obj.DisplayName + ': asks a DX entrant for a state');
             end;
          end;
       WriteLn('   535 US to DX: ', countryCount, ' of ', total, ':', byCountry);
@@ -1683,7 +1687,8 @@ begin
       CheckTrue(Pos(' NEWEQP;', noStateNeeded) > 0, 'New England: DX');
       CheckTrue(Pos(' TEXAS QSO PARTY;', noStateNeeded) > 0, 'Texas: the prefix');
       CheckTrue(Pos(' VAQP;', noStateNeeded) > 0, 'Virginia: a number and DX');
-      CheckEquals(0, Pos(' 7QP;', noStateNeeded), 'the 7QP gives a DX entrant a serial number');
+      CheckTrue(Pos(' 7QP;', noStateNeeded) > 0, 'the 7QP: DX');
+      CheckEquals(0, Pos(' CQMM;', noStateNeeded), 'the CQMM asks for a continent in MY STATE');
 
       CheckTrue(Pos(' ' + ContestId(ContestHandleOf(ARRL160)) + ';', byCountry) > 0,
                 'the ARRL 160 chooses by country');

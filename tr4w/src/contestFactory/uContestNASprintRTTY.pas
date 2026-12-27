@@ -147,9 +147,15 @@ procedure TContestNASprintRTTY.DescribeDigitalMessages(const aStation: TStationC
                                                        aSession: TSessionDefaults);
 var
    name: string;
+   place: string;
 begin
    name := UpperCase(aStation.MyName);
-   StateDigitalMessages(aSession, 'NA', '', ['#', name, '&'], ['NR', 'NAME', 'QTH']);
+   place := '&';
+   if Trim(aStation.MyState) = '' then
+      begin
+      place := StateOrDXOf(aStation);
+      end;
+   StateDigitalMessages(aSession, 'NA', '', ['#', name, place], ['NR', 'NAME', 'QTH']);
 end;
 
 procedure TContestNASprintRTTY.CalculateQSOPoints(var aQso: ContestExchange);
@@ -286,12 +292,12 @@ procedure TContestNASprintRTTY.DescribeSession(const aStation: TStationContext;
 begin
    aSession.Band := Band20;
 
-   aSession.CQExchangeCW := '^  \   # ' + aStation.MyName + ' ' + aStation.MyState;
+   aSession.CQExchangeCW := '^  \  ' + EXCHANGE_MESSAGE;
    aSession.QSLCW := 'TU';
    aSession.QuickQSLCW1 := 'EE';
    aSession.QSOBeforeCW := 'B4 \ NA';
-   aSession.SPExchangeCW := '@ # ' + aStation.MyName + ' ' + aStation.MyState + '  \ ';
-   aSession.RepeatSPExchangeCW := '# ' + aStation.MyName + ' ' + aStation.MyState;
+   aSession.SPExchangeCW := '@' + EXCHANGE_MESSAGE + '  \ ';
+   aSession.RepeatSPExchangeCW := EXCHANGE_MESSAGE;
    aSession.CallOkNowCW := '} R';
 
    aSession.SetCQMemory(CW, smkF1, 'NA \');
@@ -305,8 +311,8 @@ begin
 
    aSession.SetExchangeMemory(CW, smkF3, 'NR #');
    aSession.SetExchangeMemory(CW, smkF4, aStation.MyName);
-   aSession.SetExchangeMemory(CW, smkF5, aStation.MyState);
-   aSession.SetExchangeMemory(CW, smkF6, '@ \ NR^# ' + aStation.MyName + ' ' + aStation.MyState);
+   aSession.SetExchangeMemory(CW, smkF5, StateOrDXOf(aStation));
+   aSession.SetExchangeMemory(CW, smkF6, '@ \ NR^# ' + aStation.MyName + ' ' + StateOrDXOf(aStation));
    aSession.SetExchangeMemory(CW, smkF7, '   CQ^NA \ \ NA ');
    aSession.SetExchangeMemory(CW, smkF8, '   CQ^NA CQ^NA \ \ NA ');
    aSession.SetExchangeMemory(CW, smkAltF3, 'NR?');

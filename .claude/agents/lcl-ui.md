@@ -1779,3 +1779,9 @@ window can cover the main status line, so it passes a `TRecordingSay` and shows 
   call `FitPossibleCallColumns` afterwards.
 - NY4I saw it on screen. The strip can still run past the right edge; a call out
   there is scrolled into view when it is selected.
+- **A TStringGrid scrolls only when `Col` changes**, not when columns widen under
+  the selection. `KeepSelectedPossibleCallInView` does that, from
+  `FitPossibleCallColumns` and the strip's `OnResize` (Codex's review).
+- **The selected call is bold with a black outline** (`lstPossibleCallDrawCell`)
+  and keeps its own colors, a dupe or not. The LCL's focus
+  line is red by default (invisible on a red dupe) and drawn only with the focus.

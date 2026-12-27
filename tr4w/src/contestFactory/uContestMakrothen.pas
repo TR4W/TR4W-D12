@@ -50,8 +50,8 @@ http://www.gnu.org/licenses/gpl-3.0.txt
   example, CM87 -> EL49, it gave 3087 / 4630 / 6174 where the rules give
   3084 / 4626 / 6168, and a six-character grid moved it further.)
 
-  SET-UP: nothing in FoundContest. LogCfg's CQ exchange: the first four
-  characters of MY GRID, twice.
+  THE EXCHANGE is the first four characters of MY GRID, once (rules.txt).
+  The RTTY messages repeat it, as they do every element of every contest's.
 
   DESIGN Q37 STILL HOLDS: a text that is not a grid (uGridShape's
   FourCharacterGridSquareOf, the IsGoodLookingGrid rule) is never measured
@@ -136,6 +136,11 @@ type
       (* MAY AN EXCHANGE WORD BE A GRID? -- see
          TContestBase.ExchangeTextMayHoldGridSquare (M11 S9e part 1). *)
       function ExchangeTextMayHoldGridSquare: boolean; override;
+   public
+      (* NOTHING FILLS THE RECEIVED GRID -- see
+         TContestBase.ExchangeMayBePrefilledFromOutside. *)
+      function ExchangeMayBePrefilledFromOutside: boolean; override;
+      function ExchangeMayBePrefilledFromThisLog: boolean; override;
    end;
 
 implementation
@@ -290,6 +295,21 @@ begin
    Result := True;
 end;
 
+(* THE SPONSOR'S RULE (rules.txt): "Log what you copy ... Do not fill in or
+   correct locators from a callbook, QRZ, a call history file or any other
+   source". *)
+function TContestMakrothen.ExchangeMayBePrefilledFromOutside: boolean;
+begin
+   Result := False;
+end;
+
+(* The rules do not name the station's earlier contact in this log; NY4I turned
+   it off as well (2026-12-26), so each grid is copied off the air. *)
+function TContestMakrothen.ExchangeMayBePrefilledFromThisLog: boolean;
+begin
+   Result := False;
+end;
+
 function TContestMakrothen.ExchangeCarriesGridSquare: boolean;
 begin
    Result := True;
@@ -340,12 +360,12 @@ end;
    stood (M7b batch 2). See TContestBase.CQExchangeDefault. *)
 function TContestMakrothen.CQExchangeDefault(const aStation: TStationContext): string;
 begin
-   Result := ' ' + Copy(aStation.MyGrid, 1, 4) + ' ' + Copy(aStation.MyGrid, 1, 4);
+   Result := EXCHANGE_MESSAGE;
 end;
 
-(* MAKROTHEN RTTY (issue 464, 2026-12-14): the four-character grid, twice, and
-  no report -- the exchange its Cabrillo sent column (CabrilloSentGrid) and
-  its CW CQ exchange above state. The CQ word is MAK (NY4I, 2026-12-14);
+(* MAKROTHEN RTTY (issue 464, 2026-12-14): the four-character grid and
+  no report. StateDigitalMessages repeats each element for copy; the exchange
+  is one grid. The CQ word is MAK (NY4I, 2026-12-14);
   the sponsor's rules are docs/ContestRules/Makrothen/rules.txt. *)
 procedure TContestMakrothen.DescribeDigitalMessages(const aStation: TStationContext;
                                                     aSession: TSessionDefaults);

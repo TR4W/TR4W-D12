@@ -297,7 +297,7 @@ end;
 
 procedure TContestOhioQP.WriteDefaultExchangeMessages(aMessages: TExchangeMessageWriters);
 begin
-   aMessages.WriteRSTStateOrQSONumber;
+   aMessages.WriteStatedExchange;
 end;
 
 function TContestOhioQP.ParseReceivedExchangeFormat(const aText: string;
@@ -361,16 +361,7 @@ end;
    TContestBase.CQExchangeDefault. *)
 function TContestOhioQP.CQExchangeDefault(const aStation: TStationContext): string;
 begin
-   (* RST and the sent county or state -- no serial (the header). A DX
-      entrant has none and sends "DX". *)
-   if Trim(aStation.MyState) = '' then
-      begin
-      Result := ' 5NN DX';
-      end
-   else
-      begin
-      Result := ' 5NN ' + aStation.MyState;
-      end;
+   Result := EXCHANGE_MESSAGE;
 end;
 
 (* "No station may claim simultaneous operation in more than one county,

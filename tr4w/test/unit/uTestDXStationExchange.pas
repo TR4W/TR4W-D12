@@ -57,6 +57,7 @@ type
       procedure Test_AnImportedPrefixIsNoState;
       procedure Test_AnEnglishContactIsExportedWithNoState;
       procedure Test_TheMacroKeysTheOwnPrefix;
+      procedure Test_577_TheExchangeWordKeysWhatTheContestStates;
       procedure Test_MinnesotaLocationIsDX;
       procedure Test_VirginiaDXEntrantSendsDX;
    end;
@@ -85,6 +86,7 @@ uses
    uQsoMyFacts,         (* NotCapturedMyFacts *)
    PostUnit,            (* EmitContestSpecificTailForExport *)
    uAppStrings,
+   uTestEngineEntry,    (* SetUpSession *)
    uTestContestObjects,
    uTestQSOPartyEngine,
    uTestQSOPartyRules,
@@ -590,6 +592,7 @@ type
       procedure WriteRSTLocation(const aLocation: string); override;
       procedure WriteRSTZone(aStateAfterZone: boolean); override;
       procedure WriteRSTStateOrZone(aStateAfterZone: boolean); override;
+      procedure WriteStatedExchange; override;
    end;
 
 procedure TNotingWriters.WriteNameAndState;
@@ -605,6 +608,11 @@ end;
 procedure TNotingWriters.WriteRSTStateOrQSONumber;
 begin
    Text := Text + 'state or number';
+end;
+
+procedure TNotingWriters.WriteStatedExchange;
+begin
+   Text := Text + EXCHANGE_MESSAGE;
 end;
 
 procedure TNotingWriters.WriteRSTLocation(const aLocation: string);
@@ -865,6 +873,28 @@ end;
   from DX, has one that holds our own location. *)
 procedure TDXStationExchangeTests.Test_EveryPartyHasADefaultExchange;
 
+   (* What {EXCHANGE} stands for: the contest's own statement. *)
+   function Stated(aParty: TContestBase; const aStation: TStationContext): string;
+   var
+      my: TMyStationExchange;
+      probe: ContestExchange;
+      sent: TSentExchange;
+   begin
+      my := Default(TMyStationExchange);
+      my.MyState := aStation.MyState;
+      my.MyName := 'TOM';
+      probe := Default(ContestExchange);
+      probe.Mode := CW;
+      probe.RSTSent := 599;
+      probe.NumberSent := 1;
+      sent := aParty.SentExchange('NY4I', my, probe);
+      try
+         Result := ' ' + sent.MessageText('5NN');
+      finally
+         sent.Free;
+      end;
+   end;
+
    (* The three places FoundContest and LogCfg take it from, in their order. *)
    function MessageOf(aHandle: TContestHandle; const aStation: TStationContext): string;
    var
@@ -894,6 +924,10 @@ procedure TDXStationExchangeTests.Test_EveryPartyHasADefaultExchange;
          if Result = '' then
             begin
             Result := party.CQExchangeDefault(aStation);
+            end;
+         if Result = EXCHANGE_MESSAGE then
+            begin
+            Result := Stated(party, aStation);
             end;
       finally
          session.Free;
@@ -939,6 +973,13 @@ begin
    CheckEquals(' # DX', MessageOf(PartyHandle('PA QSO PARTY'), EntrantIn('DL', '')), 'Pennsylvania: DX');
    CheckEquals(' 5NN ADA', MessageOf(PartyHandle('IDAHO QSO PARTY'), Inside('ADA')), 'Idaho: a county');
    CheckEquals(' 5NN KS', MessageOf(PartyHandle('IDAHO QSO PARTY'), EntrantIn('K', 'KS')), 'Idaho: a state');
+   (* Each of these keyed a serial number for a DX entrant until issue 577. *)
+   CheckEquals(' 5NN DX', MessageOf(PartyHandle('MICHIGAN QSO PARTY'), EntrantIn('DL', '')), 'Michigan: DX');
+   CheckEquals(' 5NN DX', MessageOf(PartyHandle('OHIO QSO PARTY'), EntrantIn('DL', '')), 'Ohio: DX');
+   CheckEquals(' 5NN DX', MessageOf(PartyHandle('7QP'), EntrantIn('DL', '')), '7QP: DX');
+   CheckEquals(' 5NN DL', MessageOf(PartyHandle('TENNESSEE QSO PARTY'), EntrantIn('DL', '')), 'Tennessee: the country');
+   CheckEquals(' DX', MessageOf(PartyHandle('WISCONSIN QSO PARTY'), EntrantIn('DL', '')), 'Wisconsin: DX and no report');
+   CheckEquals(' KS', MessageOf(PartyHandle('WISCONSIN QSO PARTY'), EntrantIn('K', 'KS')), 'Wisconsin: a state');
 end;
 
 procedure TDXStationExchangeTests.Test_TheMacroKeysTheOwnPrefix;
@@ -986,6 +1027,52 @@ begin
       ActiveMode := savedMode;
       Settings.My.DeriveCountry(savedCountry);
       Settings.Messages.CqExchangeCw := savedMessage;
+   end;
+end;
+
+(* ISSUE 577: {EXCHANGE} keys what the contest states, and {MY_...} one value of ours. *)
+procedure TDXStationExchangeTests.Test_577_TheExchangeWordKeysWhatTheContestStates;
+var
+   capture: TCaptureText;
+   previous: TDigitalEngine;
+   savedMode: ModeType;
+
+   function Keyed(const aText: string): string;
+   begin
+      capture.Sent := '';
+      SendCrypticCWString(ShortString(UTF8Encode(aText)));
+      Result := Trim(capture.Sent);
+   end;
+
+   procedure State(const aCommand, aValue: string);
+   begin
+      CheckTrue(Settings.TryOverrideForContest(aCommand, aValue), aCommand);
+   end;
+
+begin
+   BeginTest('Test_577_TheExchangeWordKeysWhatTheContestStates');
+   savedMode := ActiveMode;
+   capture := TCaptureText.Create;
+   previous := InstallDigitalEngine(capture);
+   SetUpSession(POTA, ['K', 'VE'], '');
+   try
+      ActiveMode := Digital;
+      State('MY STATE', 'FL');
+      State('MY SECTION', 'WCF');
+      State('MY FD CLASS', '1D');
+      CheckEquals('TU 599 FL', Keyed('TU {EXCHANGE}'), 'POTA: the report and the state');
+      CheckEquals('599 FL 599 FL', Keyed('{exchange} {EXCHANGE}'), 'twice, in any case');
+      CheckEquals('1D WCF FL', Keyed('{MY_CLASS} {MY_SECTION} {MY_STATE}'), 'one value each');
+      State('MY SECTION', '');
+      CheckEquals('', Keyed('{MY_SECTION}'), 'no value: nothing is sent for it');
+   finally
+      Settings.My.ClearContestOverride(sfState);
+      Settings.My.ClearContestOverride(sfSection);
+      Settings.My.ClearContestOverride(sfFdClass);
+      RestoreSession;
+      InstallDigitalEngine(previous);
+      capture.Free;
+      ActiveMode := savedMode;
    end;
 end;
 
@@ -1072,6 +1159,7 @@ begin
    Test_AnImportedPrefixIsNoState;
    Test_AnEnglishContactIsExportedWithNoState;
    Test_TheMacroKeysTheOwnPrefix;
+   Test_577_TheExchangeWordKeysWhatTheContestStates;
    Test_MinnesotaLocationIsDX;
    Test_VirginiaDXEntrantSendsDX;
 end;

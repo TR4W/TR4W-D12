@@ -238,7 +238,7 @@ end;
 
 procedure TContestMichiganQP.WriteDefaultExchangeMessages(aMessages: TExchangeMessageWriters);
 begin
-   aMessages.WriteRSTStateOrQSONumber;
+   aMessages.WriteStatedExchange;
 end;
 
 function TContestMichiganQP.ExchangeCarriesDomesticQTH: boolean;

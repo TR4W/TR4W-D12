@@ -166,7 +166,7 @@ end;
 
 procedure TContestCQWWSSB.WriteDefaultExchangeMessages(aMessages: TExchangeMessageWriters);
 begin
-   aMessages.WriteRSTZone(SendsStateAfterZone);
+   aMessages.WriteStatedExchange;
 end;
 
 function TContestCQWWSSB.ExchangeCarriesZone: boolean;

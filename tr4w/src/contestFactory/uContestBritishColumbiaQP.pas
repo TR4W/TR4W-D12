@@ -413,7 +413,7 @@ end;
 
 procedure TContestBritishColumbiaQP.WriteDefaultExchangeMessages(aMessages: TExchangeMessageWriters);
 begin
-   aMessages.WriteRSTStateOrQSONumber;
+   aMessages.WriteStatedExchange;
 end;
 
 function TContestBritishColumbiaQP.ExchangeCarriesDomesticQTH: boolean;

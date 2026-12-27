@@ -507,7 +507,7 @@ object frmEditQSO: TfrmEditQSO
     Caption = '&Save'
     Default = True
     Enabled = False
-    TabOrder = 34
+    TabOrder = 35
     OnClick = btnSaveClick
   end
   object lblOperator: TLabel
@@ -543,10 +543,10 @@ object frmEditQSO: TfrmEditQSO
     Width = 90
     Cancel = True
     Caption = 'Cancel'
-    TabOrder = 35
+    TabOrder = 36
     OnClick = btnCancelClick
   end
-  object btnPlayRecording: TButton
+  object btnPlayQso: TButton
     AutoSize = True
     Constraints.MinWidth = 90
     Left = 104
@@ -555,6 +555,17 @@ object frmEditQSO: TfrmEditQSO
     Width = 90
     Caption = '(assigned at run time)'
     TabOrder = 33
+    OnClick = btnPlayQsoClick
+  end
+  object btnPlayRecording: TButton
+    AutoSize = True
+    Constraints.MinWidth = 90
+    Left = 200
+    Height = 23
+    Top = 604
+    Width = 90
+    Caption = '(assigned at run time)'
+    TabOrder = 34
     OnClick = btnPlayRecordingClick
   end
   object lblRecording: TLabel

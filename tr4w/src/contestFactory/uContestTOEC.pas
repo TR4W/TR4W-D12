@@ -235,7 +235,7 @@ end;
 
 procedure TContestTOEC.WriteDefaultExchangeMessages(aMessages: TExchangeMessageWriters);
 begin
-   aMessages.WriteRSTStateOrQSONumber;
+   aMessages.WriteStatedExchange;
 end;
 
 function TContestTOEC.ExchangeCarriesDomesticQTH: boolean;

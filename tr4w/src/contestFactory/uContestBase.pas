@@ -837,6 +837,10 @@ type
       procedure WriteRSTLocation(const aLocation: string); virtual; abstract;
       procedure WriteRSTZone(aStateAfterZone: boolean); virtual; abstract;
       procedure WriteRSTStateOrZone(aStateAfterZone: boolean); virtual; abstract;
+      (* THE EXCHANGE THE CONTEST STATES (issue 577): {EXCHANGE}, whose
+         text is DescribeSentExchange's when it is sent. No other method
+         here knows what a DX entrant sends. *)
+      procedure WriteStatedExchange; virtual; abstract;
    end;
 
    (* CTY.DAT's zone for a callsign, in the session's zone list. *)
@@ -1790,11 +1794,17 @@ type
       procedure TimeUTC(const aText: string);
 
       function Count: integer;
+      function Has(aPart: TSentPart): boolean;
       function Text: string;
       (* For a line that already carries our call (Cabrillo). *)
       function TextWithoutCall: string;
       (* With the report as it goes out on the air: 5NN on CW. *)
       function TextOnAir(const aReport: string): string;
+      (* As a program message holds it, for the CW sender to key: the serial
+         is '#', our call '\' and the time ',', so each is sent the way that
+         character always was. A serial with something added to it (PCC's
+         '123/M') is keyed as written. *)
+      function MessageText(const aReport: string): string;
 
       property My: TMyStationExchange read FMy;
       property Qso: ContestExchange read FQso;
@@ -3877,6 +3887,23 @@ type
          serial could not be told from the check. *)
       function PrefillJoinsTypedText(const aPrefill: string): boolean; virtual;
 
+      (* MAY THE RECEIVED EXCHANGE BE PREFILLED? -- two questions, because a
+         sponsor can forbid one and not the other (NY4I, 2026-12-26, for the
+         Makrothen: "Log what you copy").
+
+         FromOutside: from anything but this contest's own log -- the call
+         history file, INITIAL.EX, TRMASTER.DTA, CTY.DAT, and whatever the
+         INITIAL EXCHANGE SOURCE setting names. FromThisLog: from a contact
+         already made with the station in this contest.
+
+         BOTH ANSWER TRUE HERE, a deliberate default: few sponsors say
+         anything. uTestCallHistory names every contest that answers
+         otherwise. Asked in LOGEDIT.InitialExchangeEntry, the one place a
+         prefill is made, so no setting can turn a source back on. No station
+         decides it, so it is asked of ContestIdentity. *)
+      function ExchangeMayBePrefilledFromOutside: boolean; virtual;
+      function ExchangeMayBePrefilledFromThisLog: boolean; virtual;
+
       (* WHAT THIS CONTEST PREFILLS FROM A CALL HISTORY FILE -- 2026-11-07
          (NY4I, for the ARRL Sweepstakes; uCallHistory has the format).
 
@@ -4247,6 +4274,8 @@ type
          contest it did not name. Each override was its contest's share of
          LogCfg's `case`, moved at M7a. *)
       function CQExchangeDefault(const aStation: TStationContext): string; virtual;
+      (* TSentExchange.StateOrDX's text, for a message with the state alone. *)
+      function StateOrDXOf(const aStation: TStationContext): string;
 
       (* THE REPEAT S&P EXCHANGE A CONTEST OFFERS WHEN THE OPERATOR HAS NONE --
          M7b, 2026-10-02. CQExchangeDefault's sibling, asked by the same
@@ -5212,6 +5241,10 @@ const
    (* THE TWO DEFAULT SIGNAL REPORTS -- see TContestBase.DefaultSignalReport. *)
    CW_DEFAULT_REPORT   = '5NN';
    RTTY_DEFAULT_REPORT = '599';
+
+   (* THE DEFAULT EXCHANGE MESSAGE: what the contest states
+      (uMessageText.MESSAGE_TOKEN_EXCHANGE, issue 577). *)
+   EXCHANGE_MESSAGE = ' {EXCHANGE}';
 
    (* RTTY, normal or reversed: one mode to every sponsor that names RTTY. *)
    RTTY_SUBMODES: TExtendedModeSet = [eRTTY, eRTTY_R];
@@ -9895,6 +9928,21 @@ begin
    Result := Length(FParts);
 end;
 
+function TSentExchange.Has(aPart: TSentPart): boolean;
+var
+   i: integer;
+begin
+   Result := False;
+   for i := 0 to High(FParts) do
+      begin
+      if FParts[i] = aPart then
+         begin
+         Result := True;
+         Exit;
+         end;
+      end;
+end;
+
 function TSentExchange.Joined(const aReport: string; aWithCall: boolean): string;
 var
    i: integer;
@@ -9933,6 +9981,44 @@ end;
 function TSentExchange.TextOnAir(const aReport: string): string;
 begin
    Result := Joined(aReport, True);
+end;
+
+function TSentExchange.MessageText(const aReport: string): string;
+var
+   i: integer;
+   part: string;
+begin
+   Result := '';
+   for i := 0 to High(FParts) do
+      begin
+      part := FTexts[i];
+      case FParts[i] of
+         sepRST:
+            begin
+            part := aReport;
+            end;
+         sepSerial:
+            begin
+            if part = IntToStr(FQso.NumberSent) then
+               begin
+               part := '#';
+               end;
+            end;
+         sepCall:
+            begin
+            part := '\';
+            end;
+         sepTime:
+            begin
+            part := ',';
+            end;
+      end;
+      if Result <> '' then
+         begin
+         Result := Result + ' ';
+         end;
+      Result := Result + part;
+      end;
 end;
 
 function TContestBase.GetReceivesGridSquareExchange: boolean;
@@ -10213,6 +10299,16 @@ begin
    Result := False;
 end;
 
+function TContestBase.ExchangeMayBePrefilledFromOutside: boolean;
+begin
+   Result := True;
+end;
+
+function TContestBase.ExchangeMayBePrefilledFromThisLog: boolean;
+begin
+   Result := True;
+end;
+
 function TContestBase.InitialExchangeFromCall(const aCall: string;
                                               const aCountryID: string;
                                               out aExchange: string): boolean;
@@ -10436,6 +10532,15 @@ procedure TContestBase.DescribeDigitalMessages(const aStation: TStationContext;
                                                aSession: TSessionDefaults);
 begin
    (* Nothing: see the declaration. *)
+end;
+
+function TContestBase.StateOrDXOf(const aStation: TStationContext): string;
+var
+   my: TMyStationExchange;
+begin
+   my := Default(TMyStationExchange);
+   my.MyState := aStation.MyState;
+   Result := SentStateOrDX(my);
 end;
 
 function TContestBase.CQExchangeDefault(const aStation: TStationContext): string;

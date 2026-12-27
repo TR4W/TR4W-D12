@@ -45,6 +45,7 @@ unit uLogEditForm;
 interface
 
 uses
+   uQsoRecording,   (* TRecordingKind *)
    Classes, SysUtils, Forms, Controls, Graphics, LCLType,
    ExtCtrls, StdCtrls,   (* TPanel, TButton -- the Change Common Values row *)
    uLogGrid,
@@ -77,7 +78,8 @@ type
       procedure GridFetchRows(Sender: TObject; const aFirstIndex: Int64;
                               var aRows: array of TLogGridRow);
       procedure GridDblClick(Sender: TObject);
-      procedure GridPlayRecording(Sender: TObject);
+      procedure GridPlayRecording(Sender: TObject; const aKind: TRecordingKind);
+      function  GridHasShortRecording(Sender: TObject): boolean;
       procedure SayRecording(const aText: UnicodeString);
       procedure ReloadFromLog;
    end;
@@ -188,6 +190,7 @@ begin
    FGrid.OnFetchRows := @GridFetchRows;
    FGrid.OnDblClick := @GridDblClick;
    FGrid.OnPlayRecording := @GridPlayRecording;
+   FGrid.OnHasShortRecording := @GridHasShortRecording;
    (* Its column widths are kept per user under the window's own name, in the
      'columns' section rather than 'windows' (issue 234). *)
    FGrid.LayoutName := LAYOUT_NAME;
@@ -299,9 +302,14 @@ begin
       end;
 end;
 
-procedure TfrmLogEdit.GridPlayRecording(Sender: TObject);
+procedure TfrmLogEdit.GridPlayRecording(Sender: TObject; const aKind: TRecordingKind);
 begin
-   PlayRecordingOfRecord(FGrid.SelectedRecord, @SayRecording);
+   PlayRecordingOfRecord(FGrid.SelectedRecord, aKind, @SayRecording);
+end;
+
+function TfrmLogEdit.GridHasShortRecording(Sender: TObject): boolean;
+begin
+   Result := HasShortRecording(FGrid.SelectedRecord);
 end;
 
 procedure TfrmLogEdit.SayRecording(const aText: UnicodeString);

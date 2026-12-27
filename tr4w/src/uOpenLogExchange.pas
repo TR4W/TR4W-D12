@@ -131,6 +131,7 @@ type
       FContest: TContestBase;
       FState: string;
    public
+      StateNotAsked: boolean;
       Text: string;
       constructor Create(aContest: TContestBase; const aState: string);
       procedure WriteNameAndState; override;
@@ -139,6 +140,7 @@ type
       procedure WriteRSTLocation(const aLocation: string); override;
       procedure WriteRSTZone(aStateAfterZone: boolean); override;
       procedure WriteRSTStateOrZone(aStateAfterZone: boolean); override;
+      procedure WriteStatedExchange; override;
    end;
 
 constructor TExchangeSetNoted.Create(aContest: TContestBase; const aState: string);
@@ -197,6 +199,28 @@ begin
       begin
       Text := 'state ' + FState;
       end;
+end;
+
+(* StateNotAsked: the exchange is complete without a state -- the same with
+  one, a party's prefix, or DX. *)
+procedure TExchangeSetNoted.WriteStatedExchange;
+
+   function Stated(const aState: string): string;
+   var
+      sent: TSentExchange;
+   begin
+      sent := StatedExchangeAtSetUp(FContest, aState);
+      try
+         Result := Trim(sent.MessageText(''));
+      finally
+         sent.Free;
+      end;
+   end;
+
+begin
+   Text := Stated(FState);
+   StateNotAsked := FContest.IsUSQSOParty or (Text = 'DX') or (Text = Stated('ZZ'));
+   Text := 'stated ' + Text;
 end;
 
 function MemoriesText(aSession: TSessionDefaults): string;
@@ -373,7 +397,7 @@ begin
          end
       else
          begin
-         Result := Pos(NOTED_LOCATION, noted.Text) = 1;
+         Result := noted.StateNotAsked or (Pos(NOTED_LOCATION, noted.Text) = 1);
          end;
    finally
       noted.Free;

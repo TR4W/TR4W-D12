@@ -339,16 +339,7 @@ end;
    TContestBase.CQExchangeDefault. *)
 function TContestLZDX.CQExchangeDefault(const aStation: TStationContext): string;
 begin
-   if aStation.MyState <> '' then
-      begin
-      Result := ' 5NN ' + aStation.MyState;
-      end
-   else
-      begin
-      (* The ZONE THIS CONTEST SENDS -- the ITU zone, never a stated CQ MY
-         ZONE (issue 225); what the export prints. *)
-      Result := ' 5NN ' + SentZoneText(aStation);
-      end;
+   Result := EXCHANGE_MESSAGE;
 end;
 
 (* THE NEW CONTEST DIALOG'S PROMPTS -- uNewContest's two

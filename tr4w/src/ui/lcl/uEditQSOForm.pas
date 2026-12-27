@@ -198,6 +198,7 @@ type
     // never enable Save, which is this dialog's dirty flag.
     btnDeliveries: TButton;
 
+    btnPlayQso: TButton;
     btnPlayRecording: TButton;
     lblRecording: TLabel;   (* what came of it; shown only when there is something *)
     btnSave, btnCancel: TButton;
@@ -220,6 +221,7 @@ type
     procedure btnSaveClick(Sender: TObject);
     procedure btnCancelClick(Sender: TObject);
     procedure btnDeliveriesClick(Sender: TObject);
+    procedure btnPlayQsoClick(Sender: TObject);
     procedure btnPlayRecordingClick(Sender: TObject);
     procedure SayRecording(const aText: UnicodeString);
   public
@@ -513,6 +515,7 @@ uses
   uDeliveryStatusForm, // ShowDeliveryStatus -- the delivery window
   uEditQSO,           // the load and save halves, which stayed put
   uPlayRecording,     // PlayRecordingOfRecord
+  uQsoRecording,      // TRecordingKind
   uLCLFormHelpers,    // ShowModalOverWin32Parent; TextWidthInFont, WidestText
   MainUnit,           // logger
   uSettingsModel,     // Settings.Log.ConfirmEditChanges
@@ -1314,9 +1317,14 @@ end;
 // ------------------------------------------- the QSO's recording (issue 575)
 (* THE QSO AS LOGGED, not the boxes: an unsaved change of the call is not what
   was recorded. *)
+procedure TfrmEditQSO.btnPlayQsoClick(Sender: TObject);
+begin
+   PlayRecordingOfRecord(IndexOfItemInLogForEdit, rckQso, SayRecording);
+end;
+
 procedure TfrmEditQSO.btnPlayRecordingClick(Sender: TObject);
 begin
-   PlayRecordingOfRecord(IndexOfItemInLogForEdit, SayRecording);
+   PlayRecordingOfRecord(IndexOfItemInLogForEdit, rckOriginal, SayRecording);
 end;
 
 procedure TfrmEditQSO.SayRecording(const aText: UnicodeString);
@@ -1737,10 +1745,11 @@ begin
 
       ClientWidth := Max(fields.Right + Px(11),
                          Px(8) + Max(groupNeed, specificNeed) + Px(8));
-      (* The four buttons side by side, for a language with long words. *)
+      (* The five buttons side by side, for a language with long words. *)
       ClientWidth := Max(ClientWidth,
-                         ButtonWidth(btnDeliveries) + ButtonWidth(btnPlayRecording) +
-                         ButtonWidth(btnSave) + ButtonWidth(btnCancel) + Px(44));
+                         ButtonWidth(btnDeliveries) + ButtonWidth(btnPlayQso) +
+                         ButtonWidth(btnPlayRecording) + ButtonWidth(btnSave) +
+                         ButtonWidth(btnCancel) + Px(50));
 
       (* No stated box: no group, and the our-station group hangs from the
          fields, as it did before the group existed. *)
@@ -1759,17 +1768,18 @@ begin
       grpMyStation.SetBounds(Px(8), myStationTop,
                              ClientWidth - Px(16), mine.Bottom + Px(9) + frameH);
 
-      (* THE BUTTONS, UNDER BOTH GROUPS: Deliveries and Play recording at the
+      (* THE BUTTONS, UNDER BOTH GROUPS: Deliveries and the two Play buttons at the
          left, Save and Cancel at the right. *)
       PlaceButton(btnDeliveries, Px(8));
       if btnDeliveries.Visible then
          begin
-         PlaceButton(btnPlayRecording, btnDeliveries.Left + ButtonWidth(btnDeliveries) + Px(6));
+         PlaceButton(btnPlayQso, btnDeliveries.Left + ButtonWidth(btnDeliveries) + Px(6));
          end
       else
          begin
-         PlaceButton(btnPlayRecording, Px(8));
+         PlaceButton(btnPlayQso, Px(8));
          end;
+      PlaceButton(btnPlayRecording, btnPlayQso.Left + ButtonWidth(btnPlayQso) + Px(6));
       PlaceButton(btnCancel, ClientWidth - Px(8) - ButtonWidth(btnCancel));
       PlaceButton(btnSave, btnCancel.Left - Px(6) - ButtonWidth(btnSave));
       FitHeightToContent;
@@ -1848,7 +1858,8 @@ begin
    (* The .lfm text is a placeholder: the catalogue is the one route. Before
       FitLayout, which measures it. *)
    btnDeliveries.Caption := SEditQSODeliveriesButton;
-   btnPlayRecording.Caption := LclText(SMenuPlayRecording);
+   btnPlayQso.Caption := LclText(SMenuPlayQso);
+   btnPlayRecording.Caption := LclText(SMenuPlayOriginalRecording);
    lblRecording.Visible := False;   (* the last QSO's *)
    miChangeOperatorAll.Caption := SEditQSOChangeOperatorAll;
    grpContestSpecific.Caption := SEditQSOContestSpecific;
@@ -1864,6 +1875,9 @@ begin
       Close;
       Exit;
       end;
+
+   (* Without a short version Play QSO plays the original, so one button does. *)
+   btnPlayRecording.Visible := HasShortRecording(IndexOfItemInLogForEdit);
 
    (* AFTER the load, which fills the drop-downs, the radio label and the
       our-station caption the columns are measured from. *)

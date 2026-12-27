@@ -382,7 +382,7 @@ end;
 
 procedure TContestNorthCarolinaQP.WriteDefaultExchangeMessages(aMessages: TExchangeMessageWriters);
 begin
-   aMessages.WriteRSTStateOrQSONumber;
+   aMessages.WriteStatedExchange;
 end;
 
 function TContestNorthCarolinaQP.ExchangeCarriesDomesticQTH: boolean;
