@@ -16,6 +16,7 @@ Read the specific doc before acting in its area — these are current and this f
 | **TRMASTER.DTA and call history reload in place (snapshot swap, no restart)** | **[`docs/LIVE_DATA_RELOAD.md`](LIVE_DATA_RELOAD.md)** -- the build-privately / swap-whole design, the two-layer exchange lookup (the log outranks call history) and why SCP no longer holds the file open |
 | **Setting up a build environment** | **`tr4w/docs/BUILD.md`** — one installer; verified from scratch 2026-08-14 |
 | CI runner setup | `docs/CI_RUNNER_SETUP.md` |
+| **macOS developer builds: stop the repeated keychain prompts (PROPOSAL, nothing built)** | [`docs/MACOS_DEV_SIGNING_PLAN.md`](MACOS_DEV_SIGNING_PLAN.md) -- why an ad-hoc build prompts again after every rebuild, and the one-variable change to `build-unix.sh` that signs local builds with a certificate |
 | TCI mock radio and build-test integration | [TCI_MOCK_AGENT_HANDOFF.md](TCI_MOCK_AGENT_HANDOFF.md) — standalone mock server, targeted tests, real-client integration plan and isolation requirements; operating details in tools/tcimock/README.md |
 | Adding a radio | `docs/ADDING_A_RADIO.md` |
 | ~~Radio factory design~~ | ~~`docs/RADIO_FACTORY_README.md`, `docs/NETWORK_RADIO_FACTORY_ANALYSIS.md`~~ — **both SUPERSEDED and archived**: they describe an enum-keyed simple factory, and the tree shipped a self-registration registry. Read `docs/ADDING_A_RADIO.md` and `uRadioRegistry.pas` |
