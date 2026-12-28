@@ -16137,3 +16137,58 @@ msgstr ""
 #, fuzzy
 msgid "Stopped sending to the server: %d QSO(s) sent, %d not sent."
 msgstr ""
+
+#: uappstrings.schecksubmodesallknown
+#, fuzzy
+msgid "Every digital QSO says which mode it was."
+msgstr ""
+
+#: uappstrings.schecksubmodesunknown
+#, fuzzy
+msgid "%0:d digital QSO(s) do not say whether they were RTTY, FT8 or another mode. TR4W asks about them when you export ADIF or Cabrillo; you can also set the mode in Edit QSO. The first: %1:s."
+msgstr ""
+
+#: uappstrings.sunknownsubmodeschoose
+#, fuzzy
+msgid "Mode:"
+msgstr ""
+
+#: uappstrings.sunknownsubmodescoltime
+#, fuzzy
+msgid "UTC"
+msgstr ""
+
+#: uappstrings.sunknownsubmodesintro
+#, fuzzy
+msgid "%d digital QSO(s) do not say whether they were RTTY, FT8 or another mode. Choose a mode, then set it for the selected rows or for all of them. An ADIF file calls any QSO you leave blank RTTY."
+msgstr ""
+
+#: uappstrings.sunknownsubmodessave
+#, fuzzy
+msgid "Save and Export"
+msgstr ""
+
+#: uappstrings.sunknownsubmodessetall
+#, fuzzy
+msgid "Set All"
+msgstr ""
+
+#: uappstrings.sunknownsubmodessetselected
+#, fuzzy
+msgid "Set Selected"
+msgstr ""
+
+#: uappstrings.sunknownsubmodesskip
+#, fuzzy
+msgid "Export Unchanged"
+msgstr ""
+
+#: uappstrings.sunknownsubmodestitle
+#, fuzzy
+msgid "Digital QSOs with no submode"
+msgstr ""
+
+#: uappstrings.sverifychecksubmodesknown
+#, fuzzy
+msgid "Every digital QSO has a submode"
+msgstr ""

@@ -16173,3 +16173,58 @@ msgstr "Η μετατόπιση του transverter πρέπει να είναι 
 #, fuzzy
 msgid "Stopped sending to the server: %d QSO(s) sent, %d not sent."
 msgstr "Η αποστολή στον διακομιστή σταμάτησε: %d QSO στάλθηκαν, %d δεν στάλθηκαν."
+
+#: uappstrings.schecksubmodesallknown
+#, fuzzy
+msgid "Every digital QSO says which mode it was."
+msgstr "Κάθε ψηφιακό QSO λέει ποια λειτουργία ήταν."
+
+#: uappstrings.schecksubmodesunknown
+#, fuzzy
+msgid "%0:d digital QSO(s) do not say whether they were RTTY, FT8 or another mode. TR4W asks about them when you export ADIF or Cabrillo; you can also set the mode in Edit QSO. The first: %1:s."
+msgstr "%0:d Τα ψηφιακά QSO(s) δεν λένε αν ήταν RTTY, FT8 ή άλλη λειτουργία. TR4W asksωτά γι 'αυτούς όταν εξάγετε ADIF ή Cabrillo; μπορείτε επίσης να ρυθμίσετε τη λειτουργία σε Επεξεργασία QSO. Το πρώτο: %1:s."
+
+#: uappstrings.sunknownsubmodeschoose
+#, fuzzy
+msgid "Mode:"
+msgstr "Λειτουργία:"
+
+#: uappstrings.sunknownsubmodescoltime
+#, fuzzy
+msgid "UTC"
+msgstr "UTC"
+
+#: uappstrings.sunknownsubmodesintro
+#, fuzzy
+msgid "%d digital QSO(s) do not say whether they were RTTY, FT8 or another mode. Choose a mode, then set it for the selected rows or for all of them. An ADIF file calls any QSO you leave blank RTTY."
+msgstr "%d Τα ψηφιακά QSO(s) δεν λένε αν ήταν RTTY, FT8 ή άλλη λειτουργία. Επιλέξτε μια λειτουργία, μετά ρυθμίστε την για τις επιλεγμένες γραμμές ή για όλες. Ένα αρχείο ADIF καλεί οποιοδήποτε QSO αφήνετε κενό RTTY."
+
+#: uappstrings.sunknownsubmodessave
+#, fuzzy
+msgid "Save and Export"
+msgstr "Αποθήκευση και εξαγωγή"
+
+#: uappstrings.sunknownsubmodessetall
+#, fuzzy
+msgid "Set All"
+msgstr "Ορισμός όλων"
+
+#: uappstrings.sunknownsubmodessetselected
+#, fuzzy
+msgid "Set Selected"
+msgstr "Ορισμός επιλεγμένων"
+
+#: uappstrings.sunknownsubmodesskip
+#, fuzzy
+msgid "Export Unchanged"
+msgstr "Εξαγωγή χωρίς αλλαγές"
+
+#: uappstrings.sunknownsubmodestitle
+#, fuzzy
+msgid "Digital QSOs with no submode"
+msgstr "Ψηφιακά QSO χωρίς υπολειτουργία"
+
+#: uappstrings.sverifychecksubmodesknown
+#, fuzzy
+msgid "Every digital QSO has a submode"
+msgstr "Κάθε ψηφιακό QSO έχει υπολειτουργία"

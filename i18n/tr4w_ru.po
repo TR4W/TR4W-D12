@@ -16513,3 +16513,58 @@ msgstr "Смещение трансвертера должно быть целы
 #, fuzzy
 msgid "Stopped sending to the server: %d QSO(s) sent, %d not sent."
 msgstr "Отправка на сервер остановлена: отправлено QSO: %d, не отправлено: %d."
+
+#: uappstrings.schecksubmodesallknown
+#, fuzzy
+msgid "Every digital QSO says which mode it was."
+msgstr "Для каждого цифрового QSO указан вид связи."
+
+#: uappstrings.schecksubmodesunknown
+#, fuzzy
+msgid "%0:d digital QSO(s) do not say whether they were RTTY, FT8 or another mode. TR4W asks about them when you export ADIF or Cabrillo; you can also set the mode in Edit QSO. The first: %1:s."
+msgstr "%0:d Цифровые QSO не говорят, были ли они RTTY, FT8 или другим режимом. TR4W спрашивает о них, когда вы экспортируете ADIF или Cabrillo; вы также можете установить режим в Edit QSO. Первый: %1:s."
+
+#: uappstrings.sunknownsubmodeschoose
+#, fuzzy
+msgid "Mode:"
+msgstr "Режим:"
+
+#: uappstrings.sunknownsubmodescoltime
+#, fuzzy
+msgid "UTC"
+msgstr "UTC"
+
+#: uappstrings.sunknownsubmodesintro
+#, fuzzy
+msgid "%d digital QSO(s) do not say whether they were RTTY, FT8 or another mode. Choose a mode, then set it for the selected rows or for all of them. An ADIF file calls any QSO you leave blank RTTY."
+msgstr "%d Цифровые QSO не говорят, были ли они RTTY, FT8 или другим режимом. Выберите режим, затем установите его для выбранных строк или для всех них. Файл ADIF вызывает любой QSO, который вы оставляете пустым."
+
+#: uappstrings.sunknownsubmodessave
+#, fuzzy
+msgid "Save and Export"
+msgstr "Сохранить и экспортировать"
+
+#: uappstrings.sunknownsubmodessetall
+#, fuzzy
+msgid "Set All"
+msgstr "Задать для всех"
+
+#: uappstrings.sunknownsubmodessetselected
+#, fuzzy
+msgid "Set Selected"
+msgstr "Задать для выбранных"
+
+#: uappstrings.sunknownsubmodesskip
+#, fuzzy
+msgid "Export Unchanged"
+msgstr "Экспортировать без изменений"
+
+#: uappstrings.sunknownsubmodestitle
+#, fuzzy
+msgid "Digital QSOs with no submode"
+msgstr "Цифровые QSO без подвида"
+
+#: uappstrings.sverifychecksubmodesknown
+#, fuzzy
+msgid "Every digital QSO has a submode"
+msgstr "Каждое цифровое QSO имеет подвид"

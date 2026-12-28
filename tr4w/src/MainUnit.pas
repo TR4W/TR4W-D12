@@ -397,7 +397,6 @@ function ParseADIFRecord(sADIF: string; var exch: ContestExchange): boolean; ove
   sets the contest from the record). *)
 function ParseSessionADIFRecord(sADIF: string; var exch: ContestExchange): boolean;
 // GetContestByADIFName moved to uADIF.pas (Issue #887).
-procedure SetExtendedModeFromMode(RData: ContestExchange);
 function GetTR4WBandFromNetworkBand(band: TRadioBand): BandType;
 // GetRadioBandFromBandType moved to radioFactory\uRadioBand.pas (2026-08-07),
 // beside the other band mappings.  Its only caller is a radio driver, and
@@ -1017,6 +1016,7 @@ uses
   uDigitalProgramLaunch,      // StopDigitalProgramIfOwned -- the program TR4W started comes down at exit
   uRotatorControl,           // RotatorPathHeading
   uVerificationForm,       // ShowVerificationChecks -- Tools menu
+  uMissingSubmode,         // FillMissingSubmode -- a contact the radio gave no submode
   uHowDoIForm,             // ShowHowDoI -- Help menu, issue 396
   uSupportBundleForm,      // ShowSupportBundle -- Help menu, 2026-12-15
   uSetupWizardForm,        // ShowSetupWizard -- Tools menu
@@ -8934,13 +8934,7 @@ begin
      begin
      RData.Band := Band;
      RData.Mode := Mode;
-     if RData.ExtMode = eNoMode then
-        begin
-        if ActiveRadioPtr^.nextExtendedMode = eNoMode then
-           begin
-           SetExtendedModeFromMode(RData);
-           end;
-        end;
+     FillMissingSubmode(ContestIdentity(Contest), RData);
 
      // Not the way to do this as the radio does not know the extendedMode--just Mode. NY4I
      //RData.ExtMode := ActiveRadioptr.CurrentStatus.ExtendedMode; // 4.93.3
@@ -9030,9 +9024,10 @@ begin
     // if ExtMode was already set, no reason to look to the radio for it. WSJT-X sets it for example ny4i Issue 658
      begin
      if ActiveRadioPtr^.CurrentStatus.ExtendedMode = eNoMode then
-       // This should have been set by radio object but what is nextExtendedMode
+       (* No radio, or one that does not say: the program's own mode, which
+         the operator set or the radio last reported (NY4I, issue 582). *)
         begin
-        SetExtendedModeFromMode(RData);
+        FillMissingSubmode(ContestIdentity(Contest), RData);
         end
      else
         begin
@@ -11650,7 +11645,7 @@ begin
   CE.ceContest := Contest;
   CE.Band := ActiveBand;
   CE.Mode := ActiveMode;
-  SetExtendedModeFromMode(CE);
+  FillMissingSubmode(ContestIdentity(Contest), CE);
   tGetQSOSystemTime(CE.tSysTime);
   CE.ceOperator := CurrentOperator;
   (* THE YEAR THIS STATION SENT travels with the QSO (issue 300, protocol 4). *)
@@ -13874,32 +13869,6 @@ end;
 // contest most likely did not change. An example is an ADIF file import.
 
 // GetContestByADIFName moved to uADIF.pas (Issue #887).
-
-procedure SetExtendedModeFromMode(RData: ContestExchange);
-begin
-  if RData.ExtMode = eNoMode then
-     begin
-     if RData.Mode = PHONE then
-       // We cannot really pick eUSB here. It depends upon the radio mode
-        begin
-        RData.ExtMode := eSSB;
-        // Maybe call someting to guess based on the freqwuency but set it ahead of time
-        end
-     else if RData.Mode = CW then
-        begin
-        RData.ExtMode := eCW;
-        end
-     else if RData.Mode = Digital then
-        begin
-        RData.ExtMode := eDATA;
-        end
-     else if RData.Mode = FM then
-        begin
-        RData.ExtMode := eFM;
-        end;
-     end;
-
-end;
 
 (* ProcessImportedSRX_String IS DELETED (M5a, 2026-10-01). It parsed a Field
   Day SRX_STRING ('1A EPA') into a class and a section, and NOTHING CALLED IT:

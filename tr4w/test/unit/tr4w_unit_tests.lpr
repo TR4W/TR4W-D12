@@ -975,6 +975,10 @@ uTestContestFileKind       in 'uTestContestFileKind.pas',
    uContestValues       in '..\..\src\uContestValues.pas',
    uStationZones       in '..\..\src\uStationZones.pas',
    uTestContestValues   in 'uTestContestValues.pas',
+   (* A contact whose submode nobody stated (issue 582). *)
+   uMissingSubmode      in '..\..\src\uMissingSubmode.pas',
+   uUnknownSubmodes     in '..\..\src\uUnknownSubmodes.pas',
+   uTestMissingSubmode  in 'uTestMissingSubmode.pas',
    (* Passing the mic: whom the swap-operator command logs in (issue 508). *)
    uOperatorSwap        in '..\..\src\uOperatorSwap.pas',
    uTestOperatorSwap    in 'uTestOperatorSwap.pas',
@@ -1919,6 +1923,7 @@ begin
    RegisterSuite(TLogMigrationBackupTests.Create('LogMigrationBackup'));
    RegisterSuite(TStationFactChangeTests.Create('StationFactChange'));
    RegisterSuite(TContestValuesTests.Create('ContestValues'));
+   RegisterSuite(TMissingSubmodeTests.Create('MissingSubmode'));
    RegisterSuite(TOperatorSwapTests.Create('OperatorSwap'));
    RegisterSuite(TLogStoreTests.Create('LogStore'));
    RegisterSuite(TLogMyFactsTests.Create('LogMyFacts'));

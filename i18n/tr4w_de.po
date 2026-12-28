@@ -16476,3 +16476,58 @@ msgstr "Der Transverter-Offset muss eine ganze Zahl in Hz von %d bis %d sein, oh
 #, fuzzy
 msgid "Stopped sending to the server: %d QSO(s) sent, %d not sent."
 msgstr "Senden an den Server abgebrochen: %d QSO(s) gesendet, %d nicht gesendet."
+
+#: uappstrings.schecksubmodesallknown
+#, fuzzy
+msgid "Every digital QSO says which mode it was."
+msgstr "Jedes digitale QSO sagt, welcher Modus es war."
+
+#: uappstrings.schecksubmodesunknown
+#, fuzzy
+msgid "%0:d digital QSO(s) do not say whether they were RTTY, FT8 or another mode. TR4W asks about them when you export ADIF or Cabrillo; you can also set the mode in Edit QSO. The first: %1:s."
+msgstr "%0:d Digitale QSO(s) sagen nicht, ob sie RTTY, FT8 oder einen anderen Modus waren. TR4W fragt nach ihnen, wenn Sie ADIF oder Cabrillo exportieren; Sie können den Modus auch in Edit QSO einstellen. Die erste: %1:s."
+
+#: uappstrings.sunknownsubmodeschoose
+#, fuzzy
+msgid "Mode:"
+msgstr "Modus:"
+
+#: uappstrings.sunknownsubmodescoltime
+#, fuzzy
+msgid "UTC"
+msgstr "UTC"
+
+#: uappstrings.sunknownsubmodesintro
+#, fuzzy
+msgid "%d digital QSO(s) do not say whether they were RTTY, FT8 or another mode. Choose a mode, then set it for the selected rows or for all of them. An ADIF file calls any QSO you leave blank RTTY."
+msgstr "%d Digitale QSO(s) sagen nicht, ob sie RTTY, FT8 oder einen anderen Modus waren. Wählen Sie einen Modus und legen Sie ihn dann für die ausgewählten Zeilen oder für alle von ihnen fest. Eine ADIF-Datei ruft jedes QSO auf, das Sie leer RTTY lassen."
+
+#: uappstrings.sunknownsubmodessave
+#, fuzzy
+msgid "Save and Export"
+msgstr "Speichern und exportieren"
+
+#: uappstrings.sunknownsubmodessetall
+#, fuzzy
+msgid "Set All"
+msgstr "Alle setzen"
+
+#: uappstrings.sunknownsubmodessetselected
+#, fuzzy
+msgid "Set Selected"
+msgstr "Ausgewählte setzen"
+
+#: uappstrings.sunknownsubmodesskip
+#, fuzzy
+msgid "Export Unchanged"
+msgstr "Unverändert exportieren"
+
+#: uappstrings.sunknownsubmodestitle
+#, fuzzy
+msgid "Digital QSOs with no submode"
+msgstr "Digitale QSOs ohne Submode"
+
+#: uappstrings.sverifychecksubmodesknown
+#, fuzzy
+msgid "Every digital QSO has a submode"
+msgstr "Jedes digitale QSO hat einen Submode"

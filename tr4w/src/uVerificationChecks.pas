@@ -108,6 +108,7 @@ implementation
 uses
    SysUtils,
    uAppStrings, // SVerifyCheck* -- the names and the could-not-complete text
+   uUnknownSubmodes, // CheckSubmodesKnown
    uLogStore;   // LogStoreCheckIntegrity, LogStoreCheckExchangeIds, LogStoreCheckLockState
 
 type
@@ -220,6 +221,13 @@ begin
 end;
 
 
+(* Issue 582: the export asks the operator about the ones this finds. *)
+function NameSubmodesKnown: string;
+begin
+   Result := SVerifyCheckSubmodesKnown;
+end;
+
+
 function NameContestLogLockState: string;
 begin
    Result := SVerifyCheckLogNotLocked;
@@ -231,6 +239,8 @@ initialization
                              @CheckContestLogIntegrity);
    RegisterVerificationCheck(@NameContestLogExchangeIds,
                              @CheckContestLogExchangeIds);
+   RegisterVerificationCheck(@NameSubmodesKnown,
+                             @CheckSubmodesKnown);
    RegisterVerificationCheck(@NameContestLogLockState,
                              @CheckContestLogLockState);
 

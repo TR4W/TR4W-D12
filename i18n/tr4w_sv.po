@@ -14287,3 +14287,58 @@ msgstr "Transverterförskjutningen måste vara ett heltal i Hz från %d till %d,
 #, fuzzy
 msgid "Stopped sending to the server: %d QSO(s) sent, %d not sent."
 msgstr "Sändningen till servern avbröts: %d QSO skickade, %d inte skickade."
+
+#: uappstrings.schecksubmodesallknown
+#, fuzzy
+msgid "Every digital QSO says which mode it was."
+msgstr "Varje digital QSO säger vilket läge det var."
+
+#: uappstrings.schecksubmodesunknown
+#, fuzzy
+msgid "%0:d digital QSO(s) do not say whether they were RTTY, FT8 or another mode. TR4W asks about them when you export ADIF or Cabrillo; you can also set the mode in Edit QSO. The first: %1:s."
+msgstr "%0:d digitala QSO(s) säger inte om de var RTTY, FT8 eller ett annat läge. TR4W frågar om dem när du exporterar ADIF eller Cabrillo; du kan också ställa in läget i Redigera QSO. Den första: %1:s."
+
+#: uappstrings.sunknownsubmodeschoose
+#, fuzzy
+msgid "Mode:"
+msgstr "Mode:"
+
+#: uappstrings.sunknownsubmodescoltime
+#, fuzzy
+msgid "UTC"
+msgstr "UTC"
+
+#: uappstrings.sunknownsubmodesintro
+#, fuzzy
+msgid "%d digital QSO(s) do not say whether they were RTTY, FT8 or another mode. Choose a mode, then set it for the selected rows or for all of them. An ADIF file calls any QSO you leave blank RTTY."
+msgstr "%d digitala QSO(s) säger inte om de var RTTY, FT8 eller ett annat läge. Välj ett läge, ställ sedan in det för de valda raderna eller för dem alla. En ADIF-fil kallar alla QSO du lämnar tomma RTTY."
+
+#: uappstrings.sunknownsubmodessave
+#, fuzzy
+msgid "Save and Export"
+msgstr "Spara och exportera"
+
+#: uappstrings.sunknownsubmodessetall
+#, fuzzy
+msgid "Set All"
+msgstr "Ställ in alla"
+
+#: uappstrings.sunknownsubmodessetselected
+#, fuzzy
+msgid "Set Selected"
+msgstr "Ställ in valda"
+
+#: uappstrings.sunknownsubmodesskip
+#, fuzzy
+msgid "Export Unchanged"
+msgstr "Exportera oförändrat"
+
+#: uappstrings.sunknownsubmodestitle
+#, fuzzy
+msgid "Digital QSOs with no submode"
+msgstr "Digitala QSOs utan underläge"
+
+#: uappstrings.sverifychecksubmodesknown
+#, fuzzy
+msgid "Every digital QSO has a submode"
+msgstr "Varje digital QSO har ett underläge"

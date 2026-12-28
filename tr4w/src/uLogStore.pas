@@ -232,6 +232,18 @@ type
   which is what /RESCORE's exit code reads. Never raises. *)
 function LogStoreUpdateQSOsByRowId(aUpdates: TLogRowUpdates): boolean;
 
+(* THE SUBMODES THE OPERATOR GAVE FOR CONTACTS THAT HAD NONE (issue 582),
+  aSubmodes[i] for aRowIds[i]. As a station correction: a dated, verified
+  backup first, and no backup means no change; then one transaction, each row
+  owed to the multi-op server and captured for the durable external loggers. A
+  row that has a submode by now (a peer's edit arrived) keeps it. False, with
+  aReason in the operator's words, when nothing was changed. The rescore and
+  the edit events are the caller's. Never raises. *)
+function LogStoreSetSubmodes(const aRowIds: array of Int64;
+                             const aSubmodes: array of ExtendedModeType;
+                             const aBackupDir: string;
+                             out aReason: string): boolean;
+
 (* MARKS THE QSOS OF A WAE QTC BOOK "SENT IN A QTC", BY ROW ID, IN ONE
   TRANSACTION (issue 385). aRowIds are the rows the book was offered from
   (LOGWAE captures them). Each row is READ HERE, inside the transaction, and
@@ -1173,6 +1185,7 @@ uses
    uLogBinaryFile,
    (* TLogBackup -- the ORDER of a backup's file operations, which is a leaf so
       the unit tests can hold it. LogStoreBackup supplies the live database. *)
+   uADIF,              (* IsGenericDataMode *)
    uLogBackup,
    (* PeriodicBackupInFlight -- LogStoreRestoreLog refuses while a periodic
      backup reads the log. *)
@@ -5179,6 +5192,94 @@ begin
       on E: Exception do
          begin
          Result := False;
+         Disable(WHAT, E);
+         end;
+   end;
+end;
+
+function LogStoreSetSubmodes(const aRowIds: array of Int64;
+                             const aSubmodes: array of ExtendedModeType;
+                             const aBackupDir: string;
+                             out aReason: string): boolean;
+const
+   WHAT = 'setting the submode of logged QSOs';
+var
+   rebuilt: boolean;
+   backupPath: string;
+   report: string;
+   rec: ContestExchange;
+   i: integer;
+   written: integer;
+begin
+   (* FALSE UNTIL A COMMIT SAYS OTHERWISE -- AppendLiveQSOsOnce's rule. *)
+   Result := False;
+   aReason := SStationCorrectionFailed;
+   if GDisabled or (Length(aRowIds) <> Length(aSubmodes)) then
+      begin
+      Exit;
+      end;
+
+   try
+      if not EnsureOpen(rebuilt) then
+         begin
+         Exit;
+         end;
+      if RefuseReadOnly(WHAT) then
+         begin
+         aReason := SStationCorrectionReadOnly;
+         Exit;
+         end;
+      BeginMainWrite;
+      if not LogStoreBackupBefore(CORRECTION_BACKUP_INFIX, aBackupDir,
+                                  backupPath, report) then
+         begin
+         aReason := UnicodeFormat(SStationCorrectionBackupFailed, [report]);
+         Exit;
+         end;
+
+      written := 0;
+      for i := 0 to High(aRowIds) do
+         begin
+         if (not GRepository.LoadQSO(aRowIds[i], rec)) or
+            ((rec.ExtMode <> eNoMode) and (not IsGenericDataMode(rec.ExtMode))) then
+            begin
+            Continue;
+            end;
+         rec.ExtMode := aSubmodes[i];
+         if not GRepository.UpdateQSO(aRowIds[i], OwedToTheServer(rec)) then
+            begin
+            (* Rolls back the rows before it too: one transaction. *)
+            AbandonUnchangedUpdate(WHAT, aRowIds[i]);
+            Exit;
+            end;
+         if externalLogger <> nil then
+            begin
+            externalLogger.CaptureSavedQso(GDatabase, GRepository, aRowIds[i], False);
+            end;
+         Inc(written);
+         end;
+      if written > 0 then
+         begin
+         GRepository.Commit;
+         end;
+
+      (* AND ONLY NOW. *)
+      Result := True;
+      aReason := '';
+      if logger <> nil then
+         begin
+         logger.Info('[LogStore] the operator gave %d of %d QSO(s) a submode; backup %s',
+                     [written, Length(aRowIds), backupPath]);
+         end;
+      if written > 0 then
+         begin
+         LogStoreStartExternalDelivery;
+         end;
+   except
+      on E: Exception do
+         begin
+         Result := False;
+         aReason := SStationCorrectionFailed;
          Disable(WHAT, E);
          end;
    end;

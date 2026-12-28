@@ -15707,3 +15707,58 @@ msgstr "变频器偏移量必须是 %d 到 %d 之间的整数 (Hz),不带分隔�
 #, fuzzy
 msgid "Stopped sending to the server: %d QSO(s) sent, %d not sent."
 msgstr "已停止向服务器发送：已发送 %d 个 QSO，%d 个未发送。"
+
+#: uappstrings.schecksubmodesallknown
+#, fuzzy
+msgid "Every digital QSO says which mode it was."
+msgstr "每个数字QSO都注明了模式。"
+
+#: uappstrings.schecksubmodesunknown
+#, fuzzy
+msgid "%0:d digital QSO(s) do not say whether they were RTTY, FT8 or another mode. TR4W asks about them when you export ADIF or Cabrillo; you can also set the mode in Edit QSO. The first: %1:s."
+msgstr "%0:d 数字化的QSO不表示它们是RTTY,FT8还是另一种模式. TR4W在导出 ADIF 或 Cabrillo 时询问它们;您也可以在 Edit QSO 中设置模式. 第一个: %1:s。 。 。 。"
+
+#: uappstrings.sunknownsubmodeschoose
+#, fuzzy
+msgid "Mode:"
+msgstr "模式:"
+
+#: uappstrings.sunknownsubmodescoltime
+#, fuzzy
+msgid "UTC"
+msgstr "世界协调时"
+
+#: uappstrings.sunknownsubmodesintro
+#, fuzzy
+msgid "%d digital QSO(s) do not say whether they were RTTY, FT8 or another mode. Choose a mode, then set it for the selected rows or for all of them. An ADIF file calls any QSO you leave blank RTTY."
+msgstr "%d 数字化的QSO不表示它们是RTTY,FT8还是另一种模式. 选择一个模式,然后为所选行或所有行设置它。 ADIF 文件调用您留下空白的 RTTY QSO 。"
+
+#: uappstrings.sunknownsubmodessave
+#, fuzzy
+msgid "Save and Export"
+msgstr "保存和导出"
+
+#: uappstrings.sunknownsubmodessetall
+#, fuzzy
+msgid "Set All"
+msgstr "全部设置"
+
+#: uappstrings.sunknownsubmodessetselected
+#, fuzzy
+msgid "Set Selected"
+msgstr "设置选中项"
+
+#: uappstrings.sunknownsubmodesskip
+#, fuzzy
+msgid "Export Unchanged"
+msgstr "不更改直接导出"
+
+#: uappstrings.sunknownsubmodestitle
+#, fuzzy
+msgid "Digital QSOs with no submode"
+msgstr "无子模式的数字化QSO"
+
+#: uappstrings.sverifychecksubmodesknown
+#, fuzzy
+msgid "Every digital QSO has a submode"
+msgstr "每个数字QSO都有子模式"

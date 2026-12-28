@@ -16937,3 +16937,58 @@ msgstr "トランスバーターのオフセットは %d から %d までの整�
 #, fuzzy
 msgid "Stopped sending to the server: %d QSO(s) sent, %d not sent."
 msgstr "サーバーへの送信を中止しました: %d QSO 送信済み、%d 未送信。"
+
+#: uappstrings.schecksubmodesallknown
+#, fuzzy
+msgid "Every digital QSO says which mode it was."
+msgstr "デジタルQSOはどのモードだったかを言います。"
+
+#: uappstrings.schecksubmodesunknown
+#, fuzzy
+msgid "%0:d digital QSO(s) do not say whether they were RTTY, FT8 or another mode. TR4W asks about them when you export ADIF or Cabrillo; you can also set the mode in Edit QSO. The first: %1:s."
+msgstr "%0:d デジタル QSO(s) は RTTY、FT8 または別のモードであったかどうかは言いません。 TR4W は ADIF や Cabrillo をエクスポートする際にそれらについて尋ねます。また、Edit QSO でモードを設定することもできます。 最初の: %1:sお問い合わせ"
+
+#: uappstrings.sunknownsubmodeschoose
+#, fuzzy
+msgid "Mode:"
+msgstr "モード:"
+
+#: uappstrings.sunknownsubmodescoltime
+#, fuzzy
+msgid "UTC"
+msgstr "UTCについて"
+
+#: uappstrings.sunknownsubmodesintro
+#, fuzzy
+msgid "%d digital QSO(s) do not say whether they were RTTY, FT8 or another mode. Choose a mode, then set it for the selected rows or for all of them. An ADIF file calls any QSO you leave blank RTTY."
+msgstr "%d デジタル QSO(s) は RTTY、FT8 または別のモードであったかどうかは言いません。 モードを選択し、選択した行またはそれらすべてに設定します。 ADIFファイルでは、空白のRTTYを残すQSOを呼び出すことができます。"
+
+#: uappstrings.sunknownsubmodessave
+#, fuzzy
+msgid "Save and Export"
+msgstr "保存してエクスポート"
+
+#: uappstrings.sunknownsubmodessetall
+#, fuzzy
+msgid "Set All"
+msgstr "すべてに設定"
+
+#: uappstrings.sunknownsubmodessetselected
+#, fuzzy
+msgid "Set Selected"
+msgstr "選択した行に設定"
+
+#: uappstrings.sunknownsubmodesskip
+#, fuzzy
+msgid "Export Unchanged"
+msgstr "変更せずにエクスポート"
+
+#: uappstrings.sunknownsubmodestitle
+#, fuzzy
+msgid "Digital QSOs with no submode"
+msgstr "サブモードなしのデジタルQSO"
+
+#: uappstrings.sverifychecksubmodesknown
+#, fuzzy
+msgid "Every digital QSO has a submode"
+msgstr "あらゆるデジタルQSOにサブモードがあります"

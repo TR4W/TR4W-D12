@@ -192,6 +192,7 @@ uses
   uUDPBroadcastConfig, // usContact
   uContestBase,      // ContestLoggedQSORefusal -- the contest refuses a record
   uContestRegistry,  // ContestIdentity -- the record's own contest
+  uMissingSubmode,   // FillMissingSubmode
   (* SExchangeImproperLicenseYear -- a received year the contest's kind
      refuses (issue 298). *)
   uAppStrings,
@@ -574,17 +575,10 @@ begin
       EditQSOSetItemIndex(FLD_BAND, Ord(inAct_Band));
       end;
 
-   // A record written before extended modes existed carries eNoMode; widen it
-   // from the plain mode so the combo has something to select.
-   if EditableQSORXData.ExtMode = eNoMode then
-      begin
-      case EditableQSORXData.Mode of
-        CW:      EditableQSORXData.ExtMode := eCW;
-        Phone:   EditableQSORXData.ExtMode := eSSB;
-        Digital: EditableQSORXData.ExtMode := eRTTY;
-        FM:      EditableQSORXData.ExtMode := eFM;
-        end;
-      end;
+   (* A record with no submode gets the one its mode implies, so the combo has
+     something to select. A digital contact whose submode cannot be known shows
+     NoMode and is saved as it was, not as RTTY (issue 582). *)
+   FillMissingSubmode(ContestIdentity(EditableQSORXData.ceContest), EditableQSORXData);
 
    EditQSOSetItemIndex(FLD_MODE, Ord(EditableQSORXData.ExtMode));
 

@@ -19774,3 +19774,58 @@ msgstr "Przesunięcie transwertera musi być liczbą całkowitą w Hz od %d do %
 #, fuzzy
 msgid "Stopped sending to the server: %d QSO(s) sent, %d not sent."
 msgstr "Przerwano wysyłanie na serwer: wysłano QSO: %d, nie wysłano: %d."
+
+#: uappstrings.schecksubmodesallknown
+#, fuzzy
+msgid "Every digital QSO says which mode it was."
+msgstr "Każde cyfrowe QSO ma podaną emisję."
+
+#: uappstrings.schecksubmodesunknown
+#, fuzzy
+msgid "%0:d digital QSO(s) do not say whether they were RTTY, FT8 or another mode. TR4W asks about them when you export ADIF or Cabrillo; you can also set the mode in Edit QSO. The first: %1:s."
+msgstr "%0:d Cyfrowe QSO nie określają, czy były to RTTY, FT8 czy inne tryby. TR4W pyta o nich podczas eksportu ADIF lub Cabrillo; można również ustawić tryb w Edycja QSO. Pierwszy: %1:s."
+
+#: uappstrings.sunknownsubmodeschoose
+#, fuzzy
+msgid "Mode:"
+msgstr "Emisja:"
+
+#: uappstrings.sunknownsubmodescoltime
+#, fuzzy
+msgid "UTC"
+msgstr "UTC"
+
+#: uappstrings.sunknownsubmodesintro
+#, fuzzy
+msgid "%d digital QSO(s) do not say whether they were RTTY, FT8 or another mode. Choose a mode, then set it for the selected rows or for all of them. An ADIF file calls any QSO you leave blank RTTY."
+msgstr "%d Cyfrowe QSO nie określają, czy były to RTTY, FT8 czy inne tryby. Wybierz tryb, a następnie ustaw go dla wybranych wierszy lub dla wszystkich z nich. Akta ADIF wywołują każdy QSO, który zostawi puste RTTY."
+
+#: uappstrings.sunknownsubmodessave
+#, fuzzy
+msgid "Save and Export"
+msgstr "Zapisz i eksportuj"
+
+#: uappstrings.sunknownsubmodessetall
+#, fuzzy
+msgid "Set All"
+msgstr "Ustaw wszystkie"
+
+#: uappstrings.sunknownsubmodessetselected
+#, fuzzy
+msgid "Set Selected"
+msgstr "Ustaw zaznaczone"
+
+#: uappstrings.sunknownsubmodesskip
+#, fuzzy
+msgid "Export Unchanged"
+msgstr "Eksportuj bez zmian"
+
+#: uappstrings.sunknownsubmodestitle
+#, fuzzy
+msgid "Digital QSOs with no submode"
+msgstr "Cyfrowe QSO bez podtrybu"
+
+#: uappstrings.sverifychecksubmodesknown
+#, fuzzy
+msgid "Every digital QSO has a submode"
+msgstr "Każde cyfrowe QSO ma podtryb"

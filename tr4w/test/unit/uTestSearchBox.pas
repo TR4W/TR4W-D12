@@ -41,6 +41,7 @@ uses
    uInputCaption,
    uCommonValuesForm, uEditQSOForm, uExternalLoggersForm, uKeyerEditForm,
    uLogSearchForm, uNewContestForm, uPrefsForm, uRadioEditForm, uSetupWizardForm,
+   uUnknownSubmodesForm,
    uExternalLoggerConfig,
    uSettingsLegacy, uTR4WConfigFile, uFileText, utils_text, VC,
    uTestShowOffScreen;
@@ -536,6 +537,7 @@ begin
       CheckForm(TPrefsForm);
       CheckForm(TRadioEditForm);
       CheckForm(TfrmSetupWizard);
+      CheckForm(TfrmUnknownSubmodes);
 
       EnumResourceNames(HInstance, RT_RCDATA, @CollectBoxForms, PtrInt(wanted));
       wanted.CustomSort(CompareNames);

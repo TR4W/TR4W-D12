@@ -16399,3 +16399,58 @@ msgstr "Posun transvertoru musí být celé číslo v Hz od %d do %d, bez odděl
 #, fuzzy
 msgid "Stopped sending to the server: %d QSO(s) sent, %d not sent."
 msgstr "Odesílání na server se zastavilo: odesláno %d QSO, neodesláno %d."
+
+#: uappstrings.schecksubmodesallknown
+#, fuzzy
+msgid "Every digital QSO says which mode it was."
+msgstr "U každého digitálního QSO je uveden druh provozu."
+
+#: uappstrings.schecksubmodesunknown
+#, fuzzy
+msgid "%0:d digital QSO(s) do not say whether they were RTTY, FT8 or another mode. TR4W asks about them when you export ADIF or Cabrillo; you can also set the mode in Edit QSO. The first: %1:s."
+msgstr "%0:d digitální QSO (QSO) neříkají, zda byly RTTY, FT8 nebo jiný režim. TR4W se na ně ptá, když exportujete ADIF nebo Cabrillo; můžete také nastavit režim v Edit QSO. První: %1:s."
+
+#: uappstrings.sunknownsubmodeschoose
+#, fuzzy
+msgid "Mode:"
+msgstr "Režim:"
+
+#: uappstrings.sunknownsubmodescoltime
+#, fuzzy
+msgid "UTC"
+msgstr "UTC"
+
+#: uappstrings.sunknownsubmodesintro
+#, fuzzy
+msgid "%d digital QSO(s) do not say whether they were RTTY, FT8 or another mode. Choose a mode, then set it for the selected rows or for all of them. An ADIF file calls any QSO you leave blank RTTY."
+msgstr "%d digitální QSO (QSO) neříkají, zda byly RTTY, FT8 nebo jiný režim. Vyberte režim, pak jej nastavte pro vybrané řádky nebo pro všechny. Soubor ADIF zavolá kterémukoli QSO, který zanechá prázdné RTTY."
+
+#: uappstrings.sunknownsubmodessave
+#, fuzzy
+msgid "Save and Export"
+msgstr "Uložit a exportovat"
+
+#: uappstrings.sunknownsubmodessetall
+#, fuzzy
+msgid "Set All"
+msgstr "Nastavit vše"
+
+#: uappstrings.sunknownsubmodessetselected
+#, fuzzy
+msgid "Set Selected"
+msgstr "Nastavit vybrané"
+
+#: uappstrings.sunknownsubmodesskip
+#, fuzzy
+msgid "Export Unchanged"
+msgstr "Exportovat beze změny"
+
+#: uappstrings.sunknownsubmodestitle
+#, fuzzy
+msgid "Digital QSOs with no submode"
+msgstr "Digitální QSO bez podrežimu"
+
+#: uappstrings.sverifychecksubmodesknown
+#, fuzzy
+msgid "Every digital QSO has a submode"
+msgstr "Každé digitální QSO má podrežim"

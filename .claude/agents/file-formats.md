@@ -136,6 +136,12 @@ diffable, and a guess about its type is not good enough for a regression input.
 
 **The corpus is blind to scoring.** It proves the bytes, not the points.
 
+**A digital contact may have no submode (issue 582).** `uMissingSubmode` holds the rule: CW, Phone and FM
+always get one from the mode; Digital gets RTTY where the contest takes only RTTY, and is otherwise left
+`eNoMode`, never `eData` (an RTTY contest scores that 0). `uUnknownSubmodesForm` asks the operator before
+an ADIF or Cabrillo export and never blocks it: a contact left blank is written as RTTY. A headless export
+does not ask.
+
 ## Cross-checks you have
 
 **An independent ADIF validator (2026-10-23).** `tr4w/test/adif-validate/validate-adif-outputs.sh`

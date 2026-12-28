@@ -849,6 +849,28 @@ resourcestring
    (* Its result with no BACKUP DESTINATION set: a pass, said plainly. *)
    SVerifyBackupLocalOnly = 'No backup destination is set: backups are kept on this computer only.';
 
+   (* Issue 582: digital contacts whose submode is not known. *)
+   SVerifyCheckSubmodesKnown = 'Every digital QSO has a submode';
+   SCheckSubmodesAllKnown = 'Every digital QSO says which mode it was.';
+   (* %0:d how many QSOs, %1:s the first few of them, each a call and a UTC
+     date and time. *)
+   SCheckSubmodesUnknown =
+      '%0:d digital QSO(s) do not say whether they were RTTY, FT8 or another ' +
+      'mode. TR4W asks about them when you export ADIF or Cabrillo; you can ' +
+      'also set the mode in Edit QSO. The first: %1:s.';
+   (* THE WINDOW THAT ASKS, before an export. %d is how many QSOs. *)
+   SUnknownSubmodesTitle = 'Digital QSOs with no submode';
+   SUnknownSubmodesIntro =
+      '%d digital QSO(s) do not say whether they were RTTY, FT8 or another ' +
+      'mode. Choose a mode, then set it for the selected rows or for all of ' +
+      'them. An ADIF file calls any QSO you leave blank RTTY.';
+   SUnknownSubmodesChoose = 'Mode:';
+   SUnknownSubmodesSetSelected = 'Set Selected';
+   SUnknownSubmodesSetAll = 'Set All';
+   SUnknownSubmodesSave = 'Save and Export';
+   SUnknownSubmodesSkip = 'Export Unchanged';
+   SUnknownSubmodesColTime = 'UTC';
+
    (* A CHECK THAT RAISED.  %s is the exception's own text (it is not
      translated: it comes from the RTL, SQLite or the operating system). *)
    SVerifyCheckNotCompleted  = 'The check could not be completed: %s';

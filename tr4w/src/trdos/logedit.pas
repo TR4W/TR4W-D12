@@ -382,6 +382,7 @@ uses
   (* ContestIdentity -- the multiplier hint asks the session's contest which
      domestic multiplier a call implies, and which bands it uses (M8). *)
   uContestRegistry,
+  uMissingSubmode,   (* FillMissingSubmode *)
   uScoreTotals,
   (* ContestSession -- the initial exchange set-up resolved (M10 S9a). *)
   uContestSession,
@@ -909,7 +910,7 @@ begin
      TempRXData.Band := ActiveBand;
      end;
   TempRXData.Mode := Mode;
-  SetExtendedModeFromMode(TempRXData);
+  FillMissingSubmode(ContestIdentity(Contest), TempRXData);
   TempRXData.QTHString := DomesticMult;
 
   if FoundDomesticQTH(TempRXData) then

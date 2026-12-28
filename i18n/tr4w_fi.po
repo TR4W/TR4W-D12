@@ -16173,3 +16173,58 @@ msgstr "Transvertterin siirtymän on oltava kokonaisluku hertseinä välillä %d
 #, fuzzy
 msgid "Stopped sending to the server: %d QSO(s) sent, %d not sent."
 msgstr "Lähetys palvelimelle keskeytyi: %d QSO:ta lähetetty, %d lähettämättä."
+
+#: uappstrings.schecksubmodesallknown
+#, fuzzy
+msgid "Every digital QSO says which mode it was."
+msgstr "Jokaisesta digitaalisesta QSO:sta näkyy, mikä lähetelaji se oli."
+
+#: uappstrings.schecksubmodesunknown
+#, fuzzy
+msgid "%0:d digital QSO(s) do not say whether they were RTTY, FT8 or another mode. TR4W asks about them when you export ADIF or Cabrillo; you can also set the mode in Edit QSO. The first: %1:s."
+msgstr "%0:d Digitaaliset QSO:t eivät sano, olivatko ne RTTY, FT8 vai jokin muu tila. TR4W kysyy niistä, kun viet ADIF:ää tai Cabrilloa; voit myös asettaa tilan Muokkaa QSO:ta. Ensimmäinen: %1:s."
+
+#: uappstrings.sunknownsubmodeschoose
+#, fuzzy
+msgid "Mode:"
+msgstr "Tila:"
+
+#: uappstrings.sunknownsubmodescoltime
+#, fuzzy
+msgid "UTC"
+msgstr "UTC"
+
+#: uappstrings.sunknownsubmodesintro
+#, fuzzy
+msgid "%d digital QSO(s) do not say whether they were RTTY, FT8 or another mode. Choose a mode, then set it for the selected rows or for all of them. An ADIF file calls any QSO you leave blank RTTY."
+msgstr "%d Digitaaliset QSO:t eivät sano, olivatko ne RTTY, FT8 vai jokin muu tila. Valitse tila ja aseta se valituille riveille tai kaikille. ADIF-tiedosto kutsuu QSO:ta, jonka jätät tyhjäksi RTTY:ksi."
+
+#: uappstrings.sunknownsubmodessave
+#, fuzzy
+msgid "Save and Export"
+msgstr "Tallenna ja vie"
+
+#: uappstrings.sunknownsubmodessetall
+#, fuzzy
+msgid "Set All"
+msgstr "Aseta kaikki"
+
+#: uappstrings.sunknownsubmodessetselected
+#, fuzzy
+msgid "Set Selected"
+msgstr "Aseta valitut"
+
+#: uappstrings.sunknownsubmodesskip
+#, fuzzy
+msgid "Export Unchanged"
+msgstr "Vie muuttamatta"
+
+#: uappstrings.sunknownsubmodestitle
+#, fuzzy
+msgid "Digital QSOs with no submode"
+msgstr "Digitaaliset QSO:t ilman alitilaa"
+
+#: uappstrings.sverifychecksubmodesknown
+#, fuzzy
+msgid "Every digital QSO has a submode"
+msgstr "Jokaisella digitaalisella QSO:lla on alitila"

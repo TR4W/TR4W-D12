@@ -555,6 +555,7 @@ uses
      S9c until M11 S5; they ask the contest now. *)
   uContestSession,
   uAppStrings,   (* SExportNotWritten *)
+  uUnknownSubmodesForm,   (* AskAboutUnknownSubmodes (issue 582) *)
   uLogNote;   (* NoteText -- MakeNotesList *)
 // mo.DomList (ADIF CNTY long-name lookup) is reachable via the
 // interface-section 'uses uMults' clause above.
@@ -880,6 +881,8 @@ procedure CreateCabrilloFile;
     score: LONGINT;
   begin
 
+  (* Asked before the log is read: an answer changes and rescores it. *)
+  AskAboutUnknownSubmodes;
   SetTransmittersId := False;
   (* THE CABRILLO'S NAME IS THE LOG'S, NOT THE CALL'S (NY4I, 2026-10-26):
     <log name>.log beside <log name>.adi and the .db. LogExportFileName owns
@@ -3467,6 +3470,8 @@ procedure ExportToADIF;
     dtReportTime: TDateTime;
     exportKept: boolean;
   begin
+  (* Asked before the log is read: an answer changes and rescores it. *)
+  AskAboutUnknownSubmodes;
   dtReportTime := Now;
   (* THE EXPORT'S FILE NAME: the log's name with .adi for its extension. *)
   NameReportsFileAfterLog(lekADIF);

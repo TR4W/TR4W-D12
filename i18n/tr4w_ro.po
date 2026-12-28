@@ -16442,3 +16442,58 @@ msgstr "Decalajul transverterului trebuie să fie un număr întreg de Hz de la 
 #, fuzzy
 msgid "Stopped sending to the server: %d QSO(s) sent, %d not sent."
 msgstr "Trimiterea către server s-a oprit: %d QSO trimise, %d netrimise."
+
+#: uappstrings.schecksubmodesallknown
+#, fuzzy
+msgid "Every digital QSO says which mode it was."
+msgstr "Fiecare QSO digital spune ce mod era."
+
+#: uappstrings.schecksubmodesunknown
+#, fuzzy
+msgid "%0:d digital QSO(s) do not say whether they were RTTY, FT8 or another mode. TR4W asks about them when you export ADIF or Cabrillo; you can also set the mode in Edit QSO. The first: %1:s."
+msgstr "%0:d QSO digitale (s) nu spun dacă acestea au fost RTTY, FT8 sau un alt mod. TR4W întreabă despre ele atunci când exportați ADIF sau Cabrillo; puteți seta, de asemenea, modul în Edit QSO. Primul: %1:s."
+
+#: uappstrings.sunknownsubmodeschoose
+#, fuzzy
+msgid "Mode:"
+msgstr "Mod:"
+
+#: uappstrings.sunknownsubmodescoltime
+#, fuzzy
+msgid "UTC"
+msgstr "UTC"
+
+#: uappstrings.sunknownsubmodesintro
+#, fuzzy
+msgid "%d digital QSO(s) do not say whether they were RTTY, FT8 or another mode. Choose a mode, then set it for the selected rows or for all of them. An ADIF file calls any QSO you leave blank RTTY."
+msgstr "%d QSO digitale (s) nu spun dacă acestea au fost RTTY, FT8 sau un alt mod. Alegeți un mod, apoi setați-l pentru rândurile selectate sau pentru toate. Un fișier ADIF numește orice QSO vă lăsați RTTY gol."
+
+#: uappstrings.sunknownsubmodessave
+#, fuzzy
+msgid "Save and Export"
+msgstr "Salvează și exportă"
+
+#: uappstrings.sunknownsubmodessetall
+#, fuzzy
+msgid "Set All"
+msgstr "Setează toate"
+
+#: uappstrings.sunknownsubmodessetselected
+#, fuzzy
+msgid "Set Selected"
+msgstr "Setează selectate"
+
+#: uappstrings.sunknownsubmodesskip
+#, fuzzy
+msgid "Export Unchanged"
+msgstr "Exportă neschimbat"
+
+#: uappstrings.sunknownsubmodestitle
+#, fuzzy
+msgid "Digital QSOs with no submode"
+msgstr "QSO digitale fără submod"
+
+#: uappstrings.sverifychecksubmodesknown
+#, fuzzy
+msgid "Every digital QSO has a submode"
+msgstr "Fiecare QSO digital are un submod"
