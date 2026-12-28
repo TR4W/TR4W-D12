@@ -267,7 +267,7 @@ type
       Socket: TIdUDPServer; TargetAddr: string; TargetPort: Word);
     procedure SendPing;
     procedure SendLoginPacket;
-    procedure SendTokenAck;
+    procedure SendToken(aRequest: Byte);
     procedure SendTokenRenew;
     procedure SendStreamRequest;
     procedure SendCivOpen;
@@ -947,6 +947,16 @@ begin
   if (FControlSocket <> nil) and (FRemoteId <> 0) then
      begin
      try
+        (* LOG OUT FIRST. Closing the connection does not end the login: the
+          radio keeps the token until it expires, 90 s after its last renewal,
+          and then ends whatever session is running. The reconnect left its own
+          token behind, so it went on: four drops in four minutes, each 90 s
+          after the previous session's last renewal (IC-7110, 2026-12-28). *)
+        if FToken <> 0 then
+           begin
+           SendToken(ICOM_TOKEN_REMOVE);
+           FToken := 0;
+           end;
         logger.Debug(LogPrefix + ' Disconnect: SendControlDisconnect');
         SendControlPacket(ICOM_PKT_DISCONNECT, FControlSocket,
            FRemoteId, FRadioAddress, FControlPort, FSendSeq);
@@ -1589,7 +1599,7 @@ begin
   StartTimer(ICOM_TIMER_TOKEN, ICOM_TOKEN_RENEWAL_INTERVAL);
 
   // Send Token Acknowledgment
-  SendTokenAck;
+  SendToken(ICOM_TOKEN_ACK);
   SetState(icsAuthenticated);
 end;
 
@@ -1714,9 +1724,10 @@ end;
   is the radio REPORTING it, ~0.4 s early, which is the house preference and
   about 1.5 s instead.
 
-  IT SHOULD NOW BE UNREACHABLE.  The session is revoked because the token was
-  never renewed, and the timer thread renews it.  This is the belt to that
-  braces, and if it ever fires the log line says so plainly. *)
+  TWO THINGS CAUSED IT, both ours: a token never renewed (the timer thread
+  renews it now) and the token of an EARLIER session running out (Disconnect
+  gives it back now).  If this fires again, look first for a login 90 s
+  before it that was never logged out. *)
 procedure TIcomNetworkTransport.HandleConnInfoPacket(
   const Data: array of Byte; DataLen: Integer);
 var
@@ -2033,7 +2044,8 @@ begin
                [FAuthSeq, FSendSeq - 1]);
 end;
 
-procedure TIcomNetworkTransport.SendTokenAck;
+(* Accept ($02), renew ($05) or give back ($01) the login token. *)
+procedure TIcomNetworkTransport.SendToken(aRequest: Byte);
 var
   Pkt: TTokenPacket;
   PktStr: AnsiString;
@@ -2046,7 +2058,7 @@ begin
   Pkt.RcvdID := FRemoteId;
   Pkt.PayloadSize := SwapLongWord(ICOM_TOKEN_PKT_SIZE - $10);
   Pkt.RequestReply := $01;
-  Pkt.RequestType := ICOM_TOKEN_ACK;
+  Pkt.RequestType := aRequest;
   Pkt.TokRequest := FTokRequest;
   Pkt.Token := FToken;
   Pkt.AuthStartID := FAuthStartId;
@@ -2068,50 +2080,22 @@ begin
      FSendLock.Leave;
   end;
 
-  logger.Debug(LogPrefix + ' Sent token ack, token=$%.8x, outerSeq=%d',
-               [FToken, FSendSeq - 1]);
+  logger.Debug(LogPrefix + ' Sent token request $%.2x, token=$%.8x, outerSeq=%d',
+               [aRequest, FToken, FSendSeq - 1]);
 end;
 
 procedure TIcomNetworkTransport.SendTokenRenew;
-var
-  Pkt: TTokenPacket;
-  PktStr: AnsiString;
 begin
-  FillChar(Pkt, SizeOf(Pkt), 0);
-  Pkt.Len := ICOM_TOKEN_PKT_SIZE;
-  Pkt.PktType := ICOM_PKT_DATA;  // Auth packets use PktType=0 (same as DATA)
-  Pkt.Seq := 0;  // Placeholder — SendTrackedPacket patches bytes [6..7]
-  Pkt.SentID := FMyId;
-  Pkt.RcvdID := FRemoteId;
-  Pkt.PayloadSize := SwapLongWord(ICOM_TOKEN_PKT_SIZE - $10);
-  Pkt.RequestReply := $01;
-  Pkt.RequestType := ICOM_TOKEN_RENEW;
-  Pkt.TokRequest := FTokRequest;
-  Pkt.Token := FToken;
-  Pkt.AuthStartID := FAuthStartId;
-  Pkt.ResetCap := SwapWord(ICOM_RESET_CAP);
-  Pkt.CommonCap := FCommonCap;
-  Move(FMacAddress, Pkt.MacAddress, 6);
-
-  (* Inner and outer sequence under one hold -- see SendLoginPacket (issue
-    214).  NOTE the order: this one increments BEFORE it stamps, unlike the
-    other three FAuthSeq senders.  That is what went on the wire before the
-    lock was added and it is kept exactly; whether it is intended is not
-    settled here. *)
+  (* NOTE the extra increment: the renewal has always skipped one inner
+    sequence, and the radios accept it, so what goes on the wire is kept.
+    FSendLock is re-entrant: the skip and the send are one hold (issue 214). *)
   FSendLock.Enter;
   try
      Inc(FAuthSeq);
-     Pkt.InnerSeq := SwapWord(FAuthSeq);
-
-     // Send via SendTrackedPacket (uses FSendSeq, stored in TX buffer)
-     SetLength(PktStr, SizeOf(Pkt));
-     Move(Pkt, PktStr[1], SizeOf(Pkt));
-     SendTrackedPacket(FControlSocket, PktStr, FRadioAddress, FControlPort, FSendSeq);
+     SendToken(ICOM_TOKEN_RENEW);
   finally
      FSendLock.Leave;
   end;
-
-  logger.Debug(LogPrefix + ' Sent token renewal, outerSeq=%d', [FSendSeq - 1]);
 end;
 
 procedure TIcomNetworkTransport.SendStreamRequest;

@@ -104,6 +104,7 @@ const
   ICOM_MAGIC_CLOSE         = $00;
 
   // Token request types
+  ICOM_TOKEN_REMOVE        = $01;   // log out: give the token back
   ICOM_TOKEN_ACK           = $02;
   ICOM_TOKEN_RENEW         = $05;
 

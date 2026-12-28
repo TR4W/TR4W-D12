@@ -774,11 +774,14 @@ Proper disconnection is **critical**. If you don't disconnect cleanly, the radio
 
 1. Send CI-V Close (OpenClose packet with magic=$00) on CI-V socket
 2. Send Disconnect (control packet type $05) on CI-V socket
-3. Send Disconnect (control packet type $05) on control socket
-4. **Wait 100ms** before closing sockets
-5. Close both sockets
+3. Send a token request with RequestType $01 (log out) on control socket
+4. Send Disconnect (control packet type $05) on control socket
+5. **Wait 100ms** before closing sockets
+6. Close both sockets
 
-> **CRITICAL QUIRK**: The 100ms delay in step 4 is essential. UDP `sendto()` is asynchronous — the data is queued in the OS network stack but may not have been transmitted yet when the function returns. If you close the socket immediately, the disconnect packets may be silently discarded. The radio never receives them and stays in "connected" state, blocking all reconnection attempts.
+> **Step 3 is not optional.** Without it the radio keeps the login until 90 s after its last renewal, then ends whatever session is running at that moment (IC-7110, measured four times, 2026-12-28).
+
+> **CRITICAL QUIRK**: The 100ms delay in step 5 is essential. UDP `sendto()` is asynchronous — the data is queued in the OS network stack but may not have been transmitted yet when the function returns. If you close the socket immediately, the disconnect packets may be silently discarded. The radio never receives them and stays in "connected" state, blocking all reconnection attempts.
 
 ### Program Exit
 

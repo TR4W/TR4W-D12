@@ -62,7 +62,7 @@ uses
    uIcomNetworkTransport;
 
 type
-   (* A RADIO THAT ANSWERS EXACTLY TWICE: "I Am Here", then "Disconnect".
+   (* A RADIO THAT ANSWERS ONLY WHEN THE TEST TELLS IT TO.
 
      It holds no protocol state of its own.  Everything it records is written on
      its own Indy listener thread and read on the test's thread, so a lock
@@ -78,9 +78,12 @@ type
       FAYTs:         Integer;
       FCallers:      Integer;     (* how many different port and id pairs asked *)
       FDisconnects:  Integer;
+      FGoodbyes:     string;      (* token requests by number, D for a disconnect *)
       procedure DoRead(AThread: TIdUDPListenerThread; const AData: TIdBytes;
                        ABinding: TIdSocketHandle);
+      procedure SendBytes(const aBytes: TIdBytes);
       procedure SendControl(PktType: Word; SentID, RcvdID: LongWord);
+      function  TransportId: LongWord;
    public
       constructor Create;
       destructor Destroy; override;
@@ -88,7 +91,10 @@ type
       function  AreYouTheres: Integer;
       function  Callers: Integer;
       function  DisconnectsReceived: Integer;
+      function  Goodbyes: string;
       procedure ReplyIAmHere;
+      procedure ReplyReady;
+      procedure AcceptLogin;
       procedure SendDisconnect;
    end;
 
@@ -98,6 +104,7 @@ type
       procedure Test_FreeWithoutConnectingIsClean;
       procedure Test_OneCallerGoesOnAskingUntilAnswered;
       procedure Test_ARadioStillBeingAskedIsNotStuck;
+      procedure Test_DisconnectLogsOutFirst;
    public
       procedure RunAllTests; override;
    end;
@@ -111,6 +118,7 @@ uses
    uRadioRegistry;
 
 const
+   FAKE_TOKEN    = $27249F6F;
    FAKE_RADIO_ID = $A1B2C3D4;   (* any non-zero id; the transport only echoes it *)
 
 // ============================================================================
@@ -161,6 +169,7 @@ procedure TFakeIcomRadio.DoRead(AThread: TIdUDPListenerThread;
                                 const AData: TIdBytes; ABinding: TIdSocketHandle);
 var
    pkt: TControlPacket;
+   token: TTokenPacket;
 begin
    if Length(AData) < SizeOf(TControlPacket) then
       begin
@@ -191,6 +200,18 @@ begin
         ICOM_PKT_DISCONNECT:
            begin
            Inc(FDisconnects);
+           FGoodbyes := FGoodbyes + 'D';
+           end;
+        ICOM_PKT_DATA:
+           begin
+           if Length(AData) = SizeOf(TTokenPacket) then
+              begin
+              Move(AData[0], token, SizeOf(token));
+              if token.Token = FAKE_TOKEN then
+                 begin
+                 FGoodbyes := FGoodbyes + IntToStr(token.RequestType);
+                 end;
+              end;
            end;
       end;
    finally
@@ -228,10 +249,28 @@ begin
    end;
 end;
 
-(* ONE SEND PATH, so the two replies cannot drift in how they are framed. *)
-procedure TFakeIcomRadio.SendControl(PktType: Word; SentID, RcvdID: LongWord);
+function TFakeIcomRadio.Goodbyes: string;
+begin
+   FLock.Enter;
+   try
+      Result := FGoodbyes;
+   finally
+      FLock.Leave;
+   end;
+end;
+
+function TFakeIcomRadio.TransportId: LongWord;
+begin
+   FLock.Enter;
+   try
+      Result := FTransportId;
+   finally
+      FLock.Leave;
+   end;
+end;
+
+procedure TFakeIcomRadio.SendBytes(const aBytes: TIdBytes);
 var
-   pkt:  TControlPacket;
    host: string;
    port: Word;
 begin
@@ -248,6 +287,14 @@ begin
       Exit;
       end;
 
+   FServer.SendBuffer(host, port, aBytes);
+end;
+
+(* ONE SEND PATH, so the replies cannot drift in how they are framed. *)
+procedure TFakeIcomRadio.SendControl(PktType: Word; SentID, RcvdID: LongWord);
+var
+   pkt: TControlPacket;
+begin
    FillChar(pkt, SizeOf(pkt), 0);
    pkt.Len     := SizeOf(TControlPacket);
    pkt.PktType := PktType;
@@ -255,21 +302,30 @@ begin
    pkt.SentID  := SentID;
    pkt.RcvdID  := RcvdID;
 
-   FServer.SendBuffer(host, port, RawToBytes(pkt, SizeOf(pkt)));
+   SendBytes(RawToBytes(pkt, SizeOf(pkt)));
 end;
 
 procedure TFakeIcomRadio.ReplyIAmHere;
-var
-   theirId: LongWord;
 begin
-   FLock.Enter;
-   try
-      theirId := FTransportId;
-   finally
-      FLock.Leave;
-   end;
+   SendControl(ICOM_PKT_I_AM_HERE, FAKE_RADIO_ID, TransportId);
+end;
 
-   SendControl(ICOM_PKT_I_AM_HERE, FAKE_RADIO_ID, theirId);
+procedure TFakeIcomRadio.ReplyReady;
+begin
+   SendControl(ICOM_PKT_ARE_YOU_READY, FAKE_RADIO_ID, TransportId);
+end;
+
+procedure TFakeIcomRadio.AcceptLogin;
+var
+   pkt: TLoginResponsePacket;
+begin
+   FillChar(pkt, SizeOf(pkt), 0);
+   pkt.Len     := SizeOf(TLoginResponsePacket);
+   pkt.PktType := ICOM_PKT_DATA;
+   pkt.SentID  := FAKE_RADIO_ID;
+   pkt.RcvdID  := TransportId;
+   pkt.Token   := FAKE_TOKEN;
+   SendBytes(RawToBytes(pkt, SizeOf(pkt)));
 end;
 
 procedure TFakeIcomRadio.SendDisconnect;
@@ -373,6 +429,45 @@ begin
    end;
 end;
 
+(* CLOSING THE CONNECTION DOES NOT END THE LOGIN. An IC-7110 kept the login 90 s
+  and then ended the session that had taken its place (2026-12-28), so the
+  token goes back (request 1) before the disconnect, and only once. *)
+procedure TIcomTeardownTests.Test_DisconnectLogsOutFirst;
+var
+   radio:     TFakeIcomRadio;
+   transport: TIcomNetworkTransport;
+   waited:    integer;
+begin
+   BeginTest('Test_DisconnectLogsOutFirst');
+
+   transport := nil;
+   radio := TFakeIcomRadio.Create;
+   try
+      transport := TIcomNetworkTransport.Create;
+      transport.Connect('127.0.0.1', radio.Port, 'tr4wtest', 'tr4wtest');
+      Check(WaitForAYT(radio, 3000), 'the radio is called');
+      radio.ReplyIAmHere;
+      Check(WaitForState(transport, icsWaitingForReady, 3000), 'I Am Here is accepted');
+      radio.ReplyReady;
+      Check(WaitForState(transport, icsWaitingForLogin, 3000), 'the login is sent');
+      radio.AcceptLogin;
+      Check(WaitForState(transport, icsAuthenticated, 3000), 'the login is accepted');
+
+      transport.Disconnect;
+      transport.Disconnect;
+      waited := 0;
+      while (Pos('D', radio.Goodbyes) = 0) and (waited < 3000) do
+         begin
+         Sleep(10);
+         Inc(waited, 10);
+         end;
+      CheckEquals('21D', radio.Goodbyes, 'accept the token, give it back, disconnect');
+   finally
+      FreeAndNil(transport);
+      FreeAndNil(radio);
+   end;
+end;
+
 (* The cheap half of the same lifetime: a transport that never connected owns a
   running timer thread and nothing else, and must still destruct.  This is what
   breaks first if the timer thread ever stops being joined before the sockets
@@ -472,6 +567,7 @@ begin
    Test_OneCallerGoesOnAskingUntilAnswered;
    Test_ARadioStillBeingAskedIsNotStuck;
    Test_RadioDisconnectTearsTheTransportDown;
+   Test_DisconnectLogsOutFirst;
 end;
 
 initialization

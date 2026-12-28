@@ -309,6 +309,14 @@ connection (`NoteNotConnected` ends it): carried over, it gave up the next
 connection after 0 ms and 3 s. Do not send test "are you there" packets to a
 radio TR4W is to connect to: each may leave a half-open session.
 
+**DISCONNECT LOGS OUT OF AN ICOM (token request `$01`) BEFORE IT CLOSES**
+(2026-12-28). The radio keeps a login that was not given back until 90 s after
+its last renewal, then ends the session running at that moment, so one reconnect
+caused a drop every 70 to 80 s: measured four times on the IC-7110, the fourth
+predicted. Renewals were answered `$00000000` throughout, so an accepted renewal
+does not mean the session is safe. A TR4W that is killed cannot log out: expect
+one drop within 90 s of the next start.
+
 **A PULLED CABLE DOES NOT BREAK A TCP SOCKET** (issue #455, 2026-12-12,
 measured). `SocketIsConnected` stays True and a blocked `ReadLn` waits; the
 link only dies when the OS gives up retransmitting something WE wrote and

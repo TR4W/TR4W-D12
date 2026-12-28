@@ -1,5 +1,12 @@
 # Bench queue — what is waiting for a real run
 
+## Added 2026-12-28 -- THE SUB RECEIVER IS IGNORED, AND TR4W LOGS OUT OF AN ICOM (IC-7110; radio-factory)
+
+- [x] **IC-7110, SUB selected**: it transmits on MAIN; VFO A and B stay MAIN's, a spot click tunes MAIN, and exchanging MAIN and SUB is followed. "those worked" -- NY4I, 2026-12-28.
+- [x] **IC-7110, TR4W closed and started again at once**: one session of over three minutes, no drop; Discover while connected left it up. Before, the radio ended the session every 70 to 80 s.
+- [ ] **IC-9700, SUB selected**: the same, and which band transmits. It is taken to be MAIN; not measured.
+- [ ] **Any other network Icom (IC-7610, IC-7760, IC-9700, IC-705)**: close TR4W, start it at once, leave it three minutes. EXPECT: no drop.
+
 ## Added 2026-12-27 -- AN ICOM ON A WIFI LINK THAT DROPS PACKETS (radio-factory)
 
 - [x] **IC-7110, network over WiFi**: connects in under a second, and connects again by itself after a dropout. NY4I, 2026-12-27.
@@ -5602,10 +5609,8 @@ PTT, split and RIT/XIT commands. [Icom CI-V guide, pp. 5–18](https://www.icom.
   native driver for the bench. [Icom CI-V guide, pp. 4–5, 16, 18](https://www.icom.co.jp/support/manual/9102/) · [Icom regional model specifications](https://www.icomjapan.com/news/4765/) · [Hamlib model list](https://github.com/Hamlib/Hamlib/blob/master/include/hamlib/riglist.h)
 - **MAIN and SUB.** `25/26 00/01` address MAIN's selected and unselected VFOs.
   `07 D2` reports MAIN/SUB focus. Compare TR4W's frequency and mode display
-  and tuning with both front-panel focus settings. TR4W reads frequency via
-  `25`, but the legacy `05/06` writes and untagged mode updates lack an
-  explicit MAIN selector. Tagged `25/26` operations are the documented path
-  for explicit MAIN control. [Icom CI-V guide, pp. 6, 16, 29](https://www.icom.co.jp/support/manual/9102/) · [AetherSDR implementation](https://github.com/aethersdr/AetherSDR/pull/7507)
+  and tuning with both front-panel focus settings: done 2026-12-28 (top of
+  this file). TR4W reads and sets MAIN with `25/26` and ignores SUB. [Icom CI-V guide, pp. 6, 16, 29](https://www.icom.co.jp/support/manual/9102/) · [AetherSDR implementation](https://github.com/aethersdr/AetherSDR/pull/7507)
 - **DATA mode.** Check entry into and exit from DATA. The IC-7110 uses the
   binary DATA flag `00/01`, while the shared driver accepts configured IDs
   2 and 3. Icom documents DATA off as `1A 06 00 00`. TR4W's shared legacy
