@@ -77,6 +77,8 @@ uses
    uContestWRT,
    uContestBARTGRTTY,
    uContestBARTGSprint,
+   uContestBARTGSprint75,
+   uContestBARTGPSK63,
    uContestURCDXRTTY,
    uContestRusWWDigi,
    VC;
@@ -561,6 +563,8 @@ begin
       expected.Add(RUS_WW_DIGI_CONTEST_ID);
       expected.Add(BARTG_RTTY_CONTEST_ID);
       expected.Add(BARTG_SPRINT_CONTEST_ID);
+      expected.Add(BARTG_SPRINT75_CONTEST_ID);
+      expected.Add(BARTG_PSK63_CONTEST_ID);
       contests := ContestsToWalk;
       for k := 0 to High(contests) do
          begin
@@ -570,8 +574,10 @@ begin
                      ContestWho(contests[k]) + ' states Digital messages exactly when listed');
          if states then
             begin
-            CheckTrue(contests[k].UsesMode(Digital, eRTTY),
-                      ContestWho(contests[k]) + ' states Digital messages, so it credits RTTY');
+            CheckTrue(contests[k].UsesMode(Digital, eRTTY) or
+                      contests[k].UsesMode(Digital, ePSK63),
+                      ContestWho(contests[k]) +
+                      ' states Digital messages, so it credits a mode that sends them');
             end;
          end;
    finally

@@ -108,6 +108,7 @@ uses
       -- by-id contests. *)
    uContestBARTGRTTY,
    uContestBARTGSprint,
+   uContestBARTGSprint75,
    uContestURCDXRTTY,
    uTestContestObjects,
    (* ALLJA_PREFECTURE_PATTERN, ALLJA_POWER_CLASS_PATTERN -- 2026-11-23. *)
@@ -1862,7 +1863,7 @@ end;
    is held to the same table. *)
 procedure TContestDisplayTests.Test_RTTYOnlyContestsWriteEveryCreditedQSOAsRY;
 var
-   handles: array[0..3] of TContestHandle;
+   handles: array[0..4] of TContestHandle;
    otherRTTY: array[0..3] of TContestHandle;
    k: integer;
    rules: TContestBase;
@@ -1876,6 +1877,7 @@ begin
    CheckTrue(FindContestById(BARTG_RTTY_CONTEST_ID, handles[1]), 'BARTG RTTY is registered');
    CheckTrue(FindContestById(BARTG_SPRINT_CONTEST_ID, handles[2]), 'the BARTG Sprint is registered');
    CheckTrue(FindContestById(URC_DX_RTTY_CONTEST_ID, handles[3]), 'the URC DX RTTY is registered');
+   CheckTrue(FindContestById(BARTG_SPRINT75_CONTEST_ID, handles[4]), 'the BARTG Sprint75 is registered');
 
    for k := 0 to High(handles) do
       begin

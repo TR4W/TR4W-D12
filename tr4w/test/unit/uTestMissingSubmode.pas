@@ -36,7 +36,8 @@ type
    private
       procedure Test_TheRadioOrWSJTXWins;
       procedure Test_CWPhoneAndFMHaveOneAnswer;
-      procedure Test_DigitalIsRTTYOnlyWhereTheContestSaysSo;
+      procedure Test_TheOneDigitalModeAContestTakes;
+      procedure Test_ARadioCannotSayPSK63;
       procedure Test_NoContestChangesItsVerdictOrItsCabrillo;
       procedure Test_WhatTheOperatorIsAsked;
       procedure Test_EveryOfferIsADigitalMode;
@@ -57,6 +58,7 @@ uses
    uAppStrings,
    uContestBase,
    uContestRegistry,
+   uContestBARTGPSK63,  (* BARTG_PSK63_CONTEST_ID *)
    uLogRepository,      (* TLogRepository, LogStoreRepository's type *)
    uLogStore,
    PostUnit,            (* Contest *)
@@ -111,15 +113,77 @@ begin
    CheckTrue(rec.ExtMode = eFM, 'FM');
 end;
 
-procedure TMissingSubmodeTests.Test_DigitalIsRTTYOnlyWhereTheContestSaysSo;
+function PSK63Contest: TContestHandle;
 begin
-   BeginTest('Test_DigitalIsRTTYOnlyWhereTheContestSaysSo');
-   CheckTrue(DigitalIsRTTYOnly(Rules(ARRL_RTTY_ROUNDUP)), 'the RTTY Roundup');
-   CheckTrue(DigitalIsRTTYOnly(Rules(CQWWRTTY)), 'CQ WW RTTY');
-   CheckFalse(DigitalIsRTTYOnly(Rules(ARRLFIELDDAY)), 'Field Day takes any digital mode');
-   CheckFalse(DigitalIsRTTYOnly(Rules(CQWWCW)), 'a CW contest takes no RTTY');
+   if not FindContestById(BARTG_PSK63_CONTEST_ID, Result) then
+      begin
+      raise Exception.Create('the BARTG Sprint PSK63 is not registered');
+      end;
+end;
+
+procedure TMissingSubmodeTests.Test_TheOneDigitalModeAContestTakes;
+var
+   all: TContestIdentityList;
+   i: integer;
+   others: string;
+begin
+   BeginTest('Test_TheOneDigitalModeAContestTakes');
+   CheckTrue(OnlyDigitalSubmode(Rules(ARRL_RTTY_ROUNDUP)) = eRTTY, 'the RTTY Roundup');
+   CheckTrue(OnlyDigitalSubmode(Rules(CQWWRTTY)) = eRTTY, 'CQ WW RTTY');
+   CheckTrue(OnlyDigitalSubmode(ContestIdentity(PSK63Contest)) = ePSK63, 'the BARTG Sprint PSK63');
+   CheckTrue(OnlyDigitalSubmode(Rules(ARRLFIELDDAY)) = eNoMode, 'Field Day takes any digital mode');
+   CheckTrue(OnlyDigitalSubmode(Rules(CQWWCW)) = eNoMode, 'a CW contest takes none');
+   CheckTrue(SubmodeForMode(ContestIdentity(PSK63Contest), Digital) = ePSK63, 'PSK63 is stored');
    CheckTrue(SubmodeForMode(Rules(ARRL_RTTY_ROUNDUP), Digital) = eRTTY, 'RTTY is stored');
    CheckTrue(SubmodeForMode(Rules(ARRLFIELDDAY), Digital) = eNoMode, 'and otherwise nothing is');
+
+   (* EVERY CONTEST WHOSE ONE DIGITAL MODE IS NOT RTTY, by name: a contact with
+      no submode takes that mode there without a question. *)
+   all := RegisteredContests;
+   others := '';
+   for i := 0 to High(all) do
+      begin
+      if not (OnlyDigitalSubmode(all[i]) in [eNoMode, eRTTY]) then
+         begin
+         others := others + all[i].DisplayName + ' = ' +
+                   ExtendedModeStringArray[OnlyDigitalSubmode(all[i])] + '; ';
+         end;
+      end;
+   CheckEquals('BARTG Sprint PSK63 Contest = PSK63; ', others, 'the contests of one digital mode other than RTTY');
+end;
+
+(* A radio says PSK (eData or ePSK31 to TR4W) when it is sending PSK63. Only a
+   contest that takes nothing but PSK63 may read it so. *)
+procedure TMissingSubmodeTests.Test_ARadioCannotSayPSK63;
+var
+   saved: TContestHandle;
+   rec: ContestExchange;
+   m: ExtendedModeType;
+begin
+   BeginTest('Test_ARadioCannotSayPSK63');
+   saved := Contest;
+   try
+      Contest := PSK63Contest;
+      for m in [eData, eData_R, ePSK31, ePSK_R, ePSK63, eNoMode] do
+         begin
+         rec := QSO(Digital, eNoMode);
+         StateSubmode(rec, m);
+         CheckTrue(rec.ExtMode = ePSK63, 'the radio says ' + ExtendedModeStringArray[m]);
+         end;
+      rec := QSO(Digital, eNoMode);
+      StateSubmode(rec, eRTTY);
+      CheckTrue(rec.ExtMode = eRTTY, 'a radio in RTTY is in RTTY: no points');
+      rec := QSO(Digital, eFT8);
+      StateSubmode(rec, eData);
+      CheckTrue(rec.ExtMode = eFT8, 'WSJT-X stated it');
+
+      Contest := ContestHandleOf(ARRL_RTTY_ROUNDUP);
+      rec := QSO(Digital, eNoMode);
+      StateSubmode(rec, eData);
+      CheckTrue(rec.ExtMode = eData, 'DATA in an RTTY contest stays DATA');
+   finally
+      Contest := saved;
+   end;
 end;
 
 procedure TMissingSubmodeTests.Test_NoContestChangesItsVerdictOrItsCabrillo;
@@ -355,7 +419,8 @@ procedure TMissingSubmodeTests.RunAllTests;
 begin
    Test_TheRadioOrWSJTXWins;
    Test_CWPhoneAndFMHaveOneAnswer;
-   Test_DigitalIsRTTYOnlyWhereTheContestSaysSo;
+   Test_TheOneDigitalModeAContestTakes;
+   Test_ARadioCannotSayPSK63;
    Test_NoContestChangesItsVerdictOrItsCabrillo;
    Test_WhatTheOperatorIsAsked;
    Test_EveryOfferIsADigitalMode;

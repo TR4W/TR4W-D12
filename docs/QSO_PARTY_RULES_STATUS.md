@@ -248,10 +248,10 @@ lists (Nebraska 93, New England 68) match our `.dom` files code for code. Idaho'
 | Idaho | Saturday start "xxxxZ" (13), end 03:59Z (22), 12 noon to 11:59 pm Eastern | 1600Z for 12 hours, which fits the UTC end; the local times are an hour later |
 | Nebraska | Satellite QSOs are 4 points (28, 48) | Not built: NY4I, "leave satellite alone" |
 | Nebraska | Separate FT8/FT4 grid competition (90-104) | Not built |
-| Nebraska | "Spotting, including self spotting, is encouraged" (134) | Does not say self-spotting is allowed |
-| New England | "Use of spotting assistance and self-spotting is permitted" (8) | Does not say self-spotting is allowed |
+| Nebraska | "Spotting, including self spotting, is encouraged" (134) | Built (issue 540) |
+| New England | "Use of spotting assistance and self-spotting is permitted" (8) | Built (issue 540) |
 | New England | New England stations "must copy the county for New England stations worked" (12) | Built (issue 540): in New England a state alone (`59 MA`) is refused |
-| New England | Logs by e-mail to logs@neqp.org (22) | States no address |
+| New England | Logs by e-mail to logs@neqp.org (22) | Built (issue 540) |
 
 ## QSO parties by name only
 

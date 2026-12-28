@@ -39,6 +39,7 @@ uses
       Test_EveryClassSitsOnTheBaseOrAFamily. *)
    uContestARRLDXBase, uContestARRLSSBase, uContestCQWWBase, uContestCQWPXBase,
    uContestNRAUBalticBase,
+   uContestBARTGSprintBase,
    (* M2's in-state detection: the shipped .dom path and the key reader. *)
    Classes, uAppPaths, uDomFileKeys,
    (* ShippedDomDir -- the test binary's view of target\dom. *)
@@ -3134,7 +3135,7 @@ end;
    counted, so a third contest cannot be slipped under it unnoticed. *)
 procedure TContestFactoryTests.Test_EveryClassSitsOnTheBaseOrAFamily;
 const
-   FamilyCount = 6;
+   FamilyCount = 7;
 var
    q108Contests: TContestIdentityList;
    k: integer;
@@ -3152,6 +3153,9 @@ begin
    families[3] := TContestCQWWBase;
    families[4] := TContestCQWPXBase;
    families[5] := TContestNRAUBalticBase;
+   (* The three rules texts are one but for the mode, the date and the entry
+      classes -- see the unit's header (issue 466). *)
+   families[6] := TContestBARTGSprintBase;
 
    for i := 0 to FamilyCount - 1 do
       begin

@@ -1019,7 +1019,7 @@ uses
   uDigitalProgramLaunch,      // StopDigitalProgramIfOwned -- the program TR4W started comes down at exit
   uRotatorControl,           // RotatorPathHeading
   uVerificationForm,       // ShowVerificationChecks -- Tools menu
-  uMissingSubmode,         // FillMissingSubmode -- a contact the radio gave no submode
+  uMissingSubmode,         // SubmodeFromRadio; FillMissingSubmode -- a contact the radio gave no submode
   uHowDoIForm,             // ShowHowDoI -- Help menu, issue 396
   uSupportBundleForm,      // ShowSupportBundle -- Help menu, 2026-12-15
   uSetupWizardForm,        // ShowSetupWizard -- Tools menu
@@ -13817,7 +13817,7 @@ begin
      if (radioMode = aQso.Mode) or
         ((radioMode in VOICE) and (aQso.Mode in VOICE)) then
         begin
-        aQso.ExtMode := aRadioSubmode;
+        aQso.ExtMode := SubmodeFromRadio(ContestIdentity(Contest), aRadioSubmode);
         end;
      end;
   FillMissingSubmode(ContestIdentity(Contest), aQso);

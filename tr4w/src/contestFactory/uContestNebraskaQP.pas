@@ -282,6 +282,9 @@ type
       (* THE LOG GRID'S COLUMNS -- see TContestBase.LogColumns
          (2026-12-15). *)
       function LogColumns: TLogColumnSet; override;
+      (* SELF-SPOTTING -- see TContestBase.AllowsSelfSpotting. *)
+      function AllowsSelfSpotting: boolean; override;
+      function SelfSpotMinimumMinutes: integer; override;
       (* EDIT QSO'S CONTEST SPECIFIC BOXES -- see TContestBase.ContestSpecificValues. *)
       function ContestSpecificValues: TContestSpecificValues; override;
       (* THE NEW CONTEST DIALOG'S CATEGORY-MODE -- see
@@ -460,6 +463,20 @@ end;
 function TContestNebraskaQP.GetSubmissionEmail: string;
 begin
    Result := 'nebraskaqsoparty@gmail.com';
+end;
+
+(* "Spotting, including self spotting, is encouraged." (NEQP Rules.txt) *)
+function TContestNebraskaQP.AllowsSelfSpotting: boolean;
+begin
+   Result := True;
+end;
+
+(* TEN MINUTES IS NOT THE SPONSOR'S NUMBER: the rules state no interval. It is
+   the community minimum NY4I gave for issue 188, as Sweepstakes states it
+   (TContestARRLSSBase.SelfSpotMinimumMinutes). *)
+function TContestNebraskaQP.SelfSpotMinimumMinutes: integer;
+begin
+   Result := 10;
 end;
 
 function TContestNebraskaQP.GetDomesticFileName: string;

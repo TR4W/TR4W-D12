@@ -19,7 +19,8 @@ bases beneath them, and `uContestFixedPoints` -- which since M3 holds only the
 a fixed-points contest sits on `TContestBase` and calls the helper from its own
 `CalculateQSOPoints`. The family bases are a closed list held by
 `Test_EveryClassSitsOnTheBaseOrAFamily` (state parties, ARRL DX, ARRL SS, CQ WW,
-CQ WPX, NRAU-Baltic); adding one means adding it there, on evidence.
+CQ WPX, NRAU-Baltic, and the BARTG Sprint series -- issue 466, 2026-12-28: three rules texts compared
+line by line, the same but for mode, date and entry classes); adding one means adding it there, on evidence.
 
 **Count them with `ls tr4w/src/contestFactory` — never write the number down.**
 

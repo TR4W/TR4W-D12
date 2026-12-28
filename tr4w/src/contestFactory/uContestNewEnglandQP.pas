@@ -270,6 +270,9 @@ type
       (* THE LOG GRID'S COLUMNS -- see TContestBase.LogColumns
          (2026-12-15). *)
       function LogColumns: TLogColumnSet; override;
+      (* SELF-SPOTTING -- see TContestBase.AllowsSelfSpotting. *)
+      function AllowsSelfSpotting: boolean; override;
+      function SelfSpotMinimumMinutes: integer; override;
       (* EDIT QSO'S CONTEST SPECIFIC BOXES -- see TContestBase.ContestSpecificValues. *)
       function ContestSpecificValues: TContestSpecificValues; override;
       (* THE NEW CONTEST DIALOG'S CATEGORY-MODE -- see
@@ -465,9 +468,26 @@ begin
    Result := 0;
 end;
 
+(* "We prefer that logs be uploaded ... or email to logs@neqp.org."
+   (NEWE-2026-Rules.txt, Reporting) *)
 function TContestNewEnglandQP.GetSubmissionEmail: string;
 begin
-   Result := '';
+   Result := 'logs@neqp.org';
+end;
+
+(* "Use of spotting assistance and self-spotting is permitted in all
+   categories." (NEWE-2026-Rules.txt) *)
+function TContestNewEnglandQP.AllowsSelfSpotting: boolean;
+begin
+   Result := True;
+end;
+
+(* TEN MINUTES IS NOT THE SPONSOR'S NUMBER: the rules state no interval. It is
+   the community minimum NY4I gave for issue 188, as Sweepstakes states it
+   (TContestARRLSSBase.SelfSpotMinimumMinutes). *)
+function TContestNewEnglandQP.SelfSpotMinimumMinutes: integer;
+begin
+   Result := 10;
 end;
 
 (* The out-of-New-England county file -- see the header ("DF IS 'neqso'").

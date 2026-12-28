@@ -96,6 +96,8 @@ uses
    SysUtils,
    VC,
    uContestBase,
+   uContestBARTGSprint,
+   uContestBARTGSprint75,
    uContestNames,
    uContestRegistry,
    uTestRegisteredContests;
@@ -441,7 +443,7 @@ const
        Friendly: 'NCCC Sprint';
        Display: 'NCCC Sprint'; DomesticFile: 'naqp'),
       (* NEWENGLANDQSO *)
-      (Token: 'NEWEQP'; WA7BNM: 10; QRZRUID: 0; Email: '';
+      (Token: 'NEWEQP'; WA7BNM: 10; QRZRUID: 0; Email: 'logs@neqp.org';
        Friendly: 'New England QSO Party';
        Display: 'New England QSO Party'; DomesticFile: 'neqso'),
       (* NCQSOPARTY *)
@@ -1030,6 +1032,13 @@ var
             begin
             Result := True;
             end;
+         end;
+      (* WA7BNM 230 and 513, and DXLog.net's BARTG_S and BARTG_S75: BARTG-SPRINT
+         for both. Registered by id, so neither is a legacy member. *)
+      if ((a.ClassType = TContestBARTGSprint)   and (b.ClassType = TContestBARTGSprint75)) or
+         ((a.ClassType = TContestBARTGSprint75) and (b.ClassType = TContestBARTGSprint)) then
+         begin
+         Result := True;
          end;
    end;
 

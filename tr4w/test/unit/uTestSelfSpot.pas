@@ -60,6 +60,8 @@ uses
    uContestMinnesotaQP,
    uContestOntarioQP,
    uContestAtlanticCanadaQP,
+   uContestNebraskaQP,
+   uContestNewEnglandQP,
    uContestCanadaWinter,
    uContestCanadaDay,
    uTestRegisteredContests;   (* ContestsToWalk *)
@@ -303,14 +305,15 @@ begin
 end;
 
 (* THE EXACT SET, each from its sponsor's text: Sweepstakes, the two RAC
-   contests (by category, above) and five QSO parties whose rules permit self-spotting and state no interval -- their ten
+   contests (by category, above) and seven QSO parties whose rules permit self-spotting and state no interval -- their ten
    minutes is the community minimum Sweepstakes states. *)
 procedure TSelfSpotTests.Test_OnlyTheNamedContestsAllowItAndAtTenMinutes;
 const
-   ALLOWED: array[0..8] of TContestClass = (
+   ALLOWED: array[0..10] of TContestClass = (
       TContestARRLSSCW, TContestARRLSSSSB, TContestColoradoQP,
       TContestVirginiaQP, TContestMinnesotaQP, TContestOntarioQP,
-      TContestAtlanticCanadaQP, TContestCanadaWinter, TContestCanadaDay);
+      TContestAtlanticCanadaQP, TContestCanadaWinter, TContestCanadaDay,
+      TContestNebraskaQP, TContestNewEnglandQP);
 var
    all: TContestIdentityList;
    seen: array[Low(ALLOWED)..High(ALLOWED)] of integer;

@@ -594,6 +594,13 @@ Unit tested (`uTestContestWWDigi`) through the inbound ADIF path, not through a 
 - [ ] **Tesla, RTC, RU3AX, ARRL Digital rescore.** /RESCORE an existing log of each: points move only at the edges (Tesla KN04->MN20 is now 24, was 28). Expected; existing logs keep their stored points until rescored.
 - [ ] **RADIUS OF EARTH changes no points.** Set RADIUS OF EARTH to a different value and /RESCORE a WWL or European VHF log: the score is the same. The distance shown beside a call still follows the setting.
 
+## Added 2026-12-28 -- BARTG SPRINT75 AND BARTG SPRINT PSK63 (issue 466; contest-factory, fldigi)
+
+The same exchange, points and multipliers as the January Sprint; `uTestContestBARTG` holds them. Nothing has been seen live.
+
+- [ ] **PSK63 is logged as PSK63.** Open a BARTG Sprint PSK63 contest with the radio in DATA (or PSK) and fldigi on its PSK63 modem. Log a contact: it earns 1 point and its Cabrillo line says `PS`. The operator sets the modem in fldigi; TR4W does not.
+- [ ] **Sprint75 with a real RTTY engine at 75 baud.** The operator sets 75 baud in MMTTY or fldigi; TR4W does not.
+
 ## Added 2026-12-14 -- BARTG HF RTTY AND THE BARTG JANUARY SPRINT, TWO NEW CONTESTS (contest-factory, cw-keying, file-formats)
 
 Two contests registered by id (`BARTG-RTTY`, `BARTG-SPRINT`; rules in `docs/ContestRules/BARTG/`). The unit tests (`uTestContestBARTG`) hold identity, schedule, bands, call areas, parse routing, export columns, score and the stated Digital messages; nothing has been seen live.

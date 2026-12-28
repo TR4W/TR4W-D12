@@ -18,12 +18,12 @@ If not, ref:
 http://www.gnu.org/licenses/gpl-3.0.txt
  *)
 
-(* THE RULES THE TWO BARTG RTTY CONTESTS SHARE -- added 2026-12-14 with the
-  BARTG HF RTTY Contest (uContestBARTGRTTY) and the BARTG January Sprint
-  (uContestBARTGSprint). A LEAF: it names no contest, and each class calls
-  it from its own code (the uDXMultiplierKey pattern). Both rules texts are
-  docs/ContestRules/BARTG/bartg-hf-rtty-rules-2025-v3.txt and
-  bartg-sprint-rules-2025-v3.txt; they state these rules in the same words:
+(* THE RULES THE BARTG CONTESTS SHARE -- added 2026-12-14 with the BARTG HF
+  RTTY Contest (uContestBARTGRTTY) and the BARTG January Sprint, now one of
+  the Sprint series (uContestBARTGSprintBase). A LEAF: it names no contest,
+  and each class calls it from its own code (the uDXMultiplierKey pattern).
+  The rules texts are in docs/ContestRules/BARTG/; they state these rules in
+  the same words:
 
     * "All DXCC countries (including JA, W, VE and VK) and all JA, W, VE and
       VK call areas count as multipliers" -- BARTGCallAreaKey is the call
@@ -60,7 +60,7 @@ type
    TBARTGCredited = function(const aQso: ContestExchange): boolean of object;
 
 const
-   (* "80m, 40m, 20m, 15m & 10m" -- both contests. *)
+   (* "80m, 40m, 20m, 15m & 10m" -- every BARTG contest. *)
    BARTG_BANDS = [Band80, Band40, Band20, Band15, Band10];
 
    (* "A maximum of six (6) continent multipliers is allowed." *)

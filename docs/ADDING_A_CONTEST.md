@@ -225,7 +225,7 @@ rather than failing it: issue #138.)
 |---|---|---|
 | a single-state US QSO party: one host state, county multipliers, an out-of-state entrant works only the host state | `TContestStateQSOPartyBase` | `uContestGeorgiaQP` |
 | anything else | `TContestBase` | `uContestURCDXRTTY` |
-| another running of a family that already exists | that family's base: `TContestARRLDXBase`, `TContestARRLSSBase`, `TContestCQWWBase`, `TContestCQWPXBase`, `TContestNRAUBalticBase` | the sibling leaf |
+| another running of a family that already exists | that family's base: `TContestARRLDXBase`, `TContestARRLSSBase`, `TContestCQWWBase`, `TContestCQWPXBase`, `TContestNRAUBalticBase`, `TContestBARTGSprintBase` | the sibling leaf |
 
 Georgia's DX entrant sends the letters `DX`. If your sponsor has a DX
 entrant send its own country prefix instead, or writes a different Cabrillo

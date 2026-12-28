@@ -147,7 +147,8 @@ begin
          cmDIGITAL:
             begin
             CheckTrue(contests[k].UsesMode(Digital, eFT8) or
-                      contests[k].UsesMode(Digital, ePSK31),
+                      contests[k].UsesMode(Digital, ePSK31) or
+                      contests[k].UsesMode(Digital, ePSK63),
                       who + ' offers DIGI and credits a digital mode');
             end;
          end;

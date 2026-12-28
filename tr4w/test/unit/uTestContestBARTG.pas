@@ -18,11 +18,11 @@ If not, ref:
 http://www.gnu.org/licenses/gpl-3.0.txt
  *)
 
-(* THE TWO BARTG RTTY CONTESTS -- added 2026-12-14: the BARTG HF RTTY Contest
-  (uContestBARTGRTTY) and the BARTG January Sprint (uContestBARTGSprint), and
-  the leaf they share (uBARTGRules). The rules are
-  docs/ContestRules/BARTG/bartg-hf-rtty-rules-2025-v3.txt and
-  bartg-sprint-rules-2025-v3.txt; each test quotes the rule it holds.
+(* THE BARTG CONTESTS -- the BARTG HF RTTY Contest (uContestBARTGRTTY) and the
+  Sprint series (uContestBARTGSprintBase): the January Sprint, and since
+  2026-12-28 (issue 466) the Sprint75 and the Sprint PSK63. The leaf they
+  share is uBARTGRules. The rules are the four texts in
+  docs/ContestRules/BARTG; each test quotes the rule it holds.
 
   THE EXPECTED EXPORT COLUMNS ARE NOT FROM A SPONSOR SAMPLE: the rules give
   the exchange's order ("G3XXX 599 156 1749", "G3XXX 156") and no Cabrillo
@@ -55,6 +55,10 @@ type
       procedure Test_ScoreIsPointsTimesMultipliersTimesContinents;
       procedure Test_DigitalMessages;
       procedure Test_TimeTokenDoublesAsTheSavedTime;
+      procedure Test_Sprint75AndPSK63Identity;
+      procedure Test_Sprint75AndPSK63Schedules;
+      procedure Test_TheSeriesSharesItsRules;
+      procedure Test_PSK63Mode;
    end;
 
 implementation
@@ -68,9 +72,12 @@ uses
    uContestSchedule,
    uContestBARTGRTTY,
    uContestBARTGSprint,
+   uContestBARTGSprint75,
+   uContestBARTGPSK63,
    uBARTGRules,
    uDigitalContestMessages,
    uTestContestObjects,
+   uTestRegisteredContests,
    uTestExchangeParserStub;
 
 (* ---------------------------------------------------------------------------
@@ -93,6 +100,16 @@ end;
 function SprintHandle: TContestHandle;
 begin
    Result := HandleOfId(BARTG_SPRINT_CONTEST_ID);
+end;
+
+function Sprint75Handle: TContestHandle;
+begin
+   Result := HandleOfId(BARTG_SPRINT75_CONTEST_ID);
+end;
+
+function PSK63Handle: TContestHandle;
+begin
+   Result := HandleOfId(BARTG_PSK63_CONTEST_ID);
 end;
 
 function BARTGQso(const aCall, aCountryID: string; aContinent: ContinentType): ContestExchange;
@@ -546,6 +563,191 @@ begin
    CheckEquals('TOM TOM & &', RepeatedExchange(['TOM', '', '&']), 'empty left out');
 end;
 
+(* ---------------------------------------------------------------------------
+   THE SPRINT75 AND THE SPRINT PSK63 -- issue 466
+   --------------------------------------------------------------------------- *)
+
+procedure TContestBARTGTests.Test_Sprint75AndPSK63Identity;
+var
+   s75: TContestBase;
+   psk: TContestBase;
+   legacy: ContestType;
+begin
+   BeginTest('Test_Sprint75AndPSK63Identity');
+   s75 := ContestIdentity(Sprint75Handle);
+   psk := ContestIdentity(PSK63Handle);
+   CheckFalse(TryLegacyContestOf(s75, legacy), 'the Sprint75 has no legacy number');
+   CheckFalse(TryLegacyContestOf(psk, legacy), 'nor has the PSK63');
+
+   CheckEquals('BARTG Sprint75 Contest', s75.DisplayName, 'Sprint75 display name');
+   (* WA7BNM and DXLog.net's BARTG_S75 both write the January Sprint's name. *)
+   CheckEquals('BARTG-SPRINT', s75.CabrilloName, 'Sprint75 Cabrillo CONTEST:');
+   CheckEquals('BARTG-SPRINT75', s75.ADIFContestId, 'Sprint75 ADIF CONTEST_ID');
+   CheckEquals(513, s75.WA7BNMId, 'Sprint75 WA7BNM id');
+
+   CheckEquals('BARTG Sprint PSK63 Contest', psk.DisplayName, 'PSK63 display name');
+   (* DXLog.net's BARTG_PSK63: CABRILLO_CONTEST_NAME=BARTG-PSK63. *)
+   CheckEquals('BARTG-PSK63', psk.CabrilloName, 'PSK63 Cabrillo CONTEST:');
+   CheckEquals('BARTG-PSK63', psk.ADIFContestId, 'PSK63 ADIF CONTEST_ID');
+   CheckEquals(703, psk.WA7BNMId, 'PSK63 WA7BNM id');
+end;
+
+(* Sprint75: "the fourth Sunday of April from 1700 UTC until 2059 UTC"; PSK63:
+   "the third Sunday of September from 1700 UTC until 2059 UTC". 2027: April
+   25 and September 19. *)
+procedure TContestBARTGTests.Test_Sprint75AndPSK63Schedules;
+
+   procedure CheckRun(aHandle: TContestHandle; aMonth, aDay: integer; const aDate: string);
+   var
+      schedule: TContestSchedule;
+      parseError: string;
+      key: TDateTime;
+   begin
+      CheckTrue(TryParseContestSchedule(ContestIdentity(aHandle).Schedule, schedule, parseError),
+                'the schedule parses: ' + parseError);
+      CheckTrue(TryScheduleSortKey(schedule, EncodeDateTime(2027, 1, 1, 0, 0, 0, 0), key), 'key');
+      CheckEquals(aDate + ' 17:00', FormatDateTime('yyyy-mm-dd hh:nn', key), '2027 start');
+      CheckTrue(TryScheduleSortKey(schedule, EncodeDateTime(2027, aMonth, aDay, 20, 58, 0, 0), key),
+                'at 20:58');
+      CheckEquals(aDate + ' 20:58', FormatDateTime('yyyy-mm-dd hh:nn', key), 'still running');
+      CheckTrue(TryScheduleSortKey(schedule, EncodeDateTime(2027, aMonth, aDay, 21, 1, 0, 0), key),
+                'at 21:01');
+      CheckEquals('2028', FormatDateTime('yyyy', key), 'over until next year');
+   end;
+
+begin
+   BeginTest('Test_Sprint75AndPSK63Schedules');
+   CheckRun(Sprint75Handle, 4, 25, '2027-04-25');
+   CheckRun(PSK63Handle, 9, 19, '2027-09-19');
+end;
+
+(* The words the three texts share: the serial alone, 1 point, a station once
+   on each band, multipliers once in the contest, points x multipliers x
+   continents. *)
+procedure TContestBARTGTests.Test_TheSeriesSharesItsRules;
+var
+   pass: integer;
+   h: TContestHandle;
+   ext: ExtendedModeType;
+   who: string;
+   obj: TContestBase;
+   exch: ContestExchange;
+   qso: ContestExchange;
+   my: TMyStationExchange;
+   ctx: TCabrilloQSOContext;
+   key: PrefixMultiplierString;
+   msg: string;
+   band: BandType;
+   expected: integer;
+   totals: TScoreTotals;
+   view: TLoggedQSOList;
+   session: TSessionDefaults;
+begin
+   BeginTest('Test_TheSeriesSharesItsRules');
+   for pass := 0 to 2 do
+      begin
+      ext := eRTTY;
+      case pass of
+         0:
+            begin
+            h := SprintHandle;
+            end;
+         1:
+            begin
+            h := Sprint75Handle;
+            end;
+         else
+            begin
+            h := PSK63Handle;
+            ext := ePSK63;
+            end;
+         end;
+      who := ContestIdentity(h).DisplayName + ': ';
+
+      for band := Low(BandType) to High(BandType) do
+         begin
+         expected := 0;
+         if band in [Band80, Band40, Band20, Band15, Band10] then
+            begin
+            expected := 1;
+            end;
+         CheckEquals(expected, PointsFor(h, band, Digital, ext), who + 'band ' + IntToStr(Ord(band)));
+         end;
+      CheckEquals(0, PointsFor(h, Band20, Digital, eFT8), who + 'FT8');
+      CheckEquals(0, PointsFor(h, Band20, Digital, ePSK31), who + 'PSK31');
+      CheckEquals(0, PointsFor(h, Band20, CW, eCW), who + 'CW');
+      CheckEquals(0, PointsFor(h, Band20, Phone, eUSB), who + 'phone');
+
+      obj := Make(h, NoStation);
+      view := TLoggedQSOList.Create;
+      session := TSessionDefaults.Create;
+      try
+         CheckTrue(obj.Flags = [cfQSOByBand], who + 'QSOs per band, multipliers once');
+         CheckTrue(obj.HasDXMultiplier and obj.HasPrefixMultiplier, who + 'countries and call areas');
+         CheckTrue(obj.CountryMode = ARRLCountryMode, who + '"All DXCC countries"');
+         CheckTrue(obj.PrefixMultiplierKey(BARTGQso('W0XXX/5', 'K', NorthAmerica), key), who + 'area');
+         CheckEquals('K5', string(key), who + 'W0XXX/5 is call area 5');
+
+         exch := Default(ContestExchange);
+         CheckTrue(obj.ParseReceivedExchange('156', StubSession, exch, msg), who + 'the serial alone');
+         CheckEquals('ParseRSTQSONumber', GAsked, who + 'the format');
+
+         my := Default(TMyStationExchange);
+         ctx := Default(TCabrilloQSOContext);
+         ctx.RSTSent := '599';
+         ctx.RSTReceived := '599';
+         qso := BARTGQso('G3XXX', 'G', Europe);
+         qso.ExtMode := ext;
+         qso.NumberSent := 7;
+         qso.NumberReceived := 156;
+         CheckEquals('007', Trim(obj.FormatCabrilloSentExchange(my, qso, ctx)), who + 'sent');
+         CheckEquals('156', Trim(obj.FormatCabrilloReceivedExchange(my, qso, ctx)), who + 'received');
+
+         totals := Default(TScoreTotals);
+         totals.QSOPoints := 10;
+         totals.ScoredBand := AllBands;
+         totals.SessionCountsMultipliers := True;
+         totals.Mults[AllBands, Both, rmDX] := 3;
+         totals.Mults[AllBands, Both, rmPrefix] := 2;
+         view.Add(qso);
+         qso := BARTGQso('W1AW', 'K', NorthAmerica);
+         qso.ExtMode := ext;
+         view.Add(qso);
+         CheckEquals(100, obj.FinalScore(totals, view), who + '10 x 5 x 2 continents');
+
+         obj.DescribeSession(NoStation, session);
+         CheckTrue(session.Mode = Digital, who + 'starts in Digital');
+         obj.DescribeDigitalMessages(NoStation, session);
+         CheckEquals(' # # @ ', session.DigitalCQExchange, who + 'the serial twice, no RST');
+      finally
+         session.Free;
+         view.Free;
+         obj.Free;
+      end;
+      end;
+end;
+
+(* "PSK63 only (use Cabrillo mode code PS in your log)". *)
+procedure TContestBARTGTests.Test_PSK63Mode;
+var
+   psk: TContestBase;
+   ext: ExtendedModeType;
+begin
+   BeginTest('Test_PSK63Mode');
+   psk := ContestIdentity(PSK63Handle);
+   for ext := Low(ExtendedModeType) to High(ExtendedModeType) do
+      begin
+      CheckTrue(psk.UsesMode(Digital, ext) = (ext in [ePSK63, eNoMode]),
+                'credits PSK63 alone: ' + ExtendedModeStringArray[ext]);
+      end;
+   CheckEquals('PS', psk.CabrilloModeString(Digital, ePSK63), 'PSK63 is PS');
+   CheckEquals('PS', psk.CabrilloModeString(Digital, eNoMode), 'no submode stated: PS');
+   CheckEquals('RY', psk.CabrilloModeString(Digital, eRTTY), 'an RTTY X-QSO is still RY');
+   CheckEquals('DG', psk.CabrilloModeString(Digital, eFT8), 'an FT8 one DG');
+   CheckEquals('CW', psk.CabrilloModeString(CW, eCW), 'and a CW one CW');
+   CheckEquals(0, PointsFor(PSK63Handle, Band20, Digital, eRTTY), 'RTTY earns nothing');
+end;
+
 procedure TContestBARTGTests.RunAllTests;
 begin
    Test_Identity;
@@ -561,6 +763,10 @@ begin
    Test_ScoreIsPointsTimesMultipliersTimesContinents;
    Test_DigitalMessages;
    Test_TimeTokenDoublesAsTheSavedTime;
+   Test_Sprint75AndPSK63Identity;
+   Test_Sprint75AndPSK63Schedules;
+   Test_TheSeriesSharesItsRules;
+   Test_PSK63Mode;
 end;
 
 end.
