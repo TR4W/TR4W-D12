@@ -16512,3 +16512,8 @@ msgstr "Self-spot refuzat: acest concurs îl permite doar participanților mobil
 #, fuzzy
 msgid "Self-spot refused: this contest allows it only for its special 1x1 calls. Nothing sent."
 msgstr "Self-spot refuzat: acest concurs îl permite doar indicativelor sale speciale 1x1. Nu s-a trimis nimic."
+
+#: uappstrings.slogsavednotrescored
+#, fuzzy
+msgid "Saved, but the log could not be rescored: points may be wrong, and other programs may not have been told. Rescore the log. See tr4w.log."
+msgstr "Salvat, dar logul nu a putut fi recalculat: punctele pot fi greșite, iar alte programe poate nu au fost anunțate. Recalculați logul. Vedeți tr4w.log."

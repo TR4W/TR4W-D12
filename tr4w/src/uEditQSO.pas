@@ -65,8 +65,8 @@ procedure CallsignChangedInEditForm;
 procedure AfterEditQSOClosed;
 function SaveQSOToEditableLog: boolean;
 (* THE SAVE WITHOUT THE WINDOWS THAT SHOW THE LOG: the exchange read, the boxes
-  read and judged, the row written, the log rescored and the change announced.
-  False, and nothing written, when any of it is refused. SaveQSOToEditableLog
+  read and judged, the row written, the log rescored and the change announced
+  -- not announced when the rescore failed, and the status line says so. False, and nothing written, when any of it is refused. SaveQSOToEditableLog
   calls it and then loads the log into the windows. *)
 function WriteQSOFromEditForm: boolean;
 (* THE EXCHANGE BOX WAS LEFT (issue 580): what the operator corrected in it is
@@ -1354,9 +1354,21 @@ begin
   SendRecordToServer(NET_WIRE_EDIT_ID, saved);
 end;
 
+(* THE CHANGE IS IN THE LOG AND THE RESCORE AFTER IT IS NOT: the stored points
+  may be out of date, so no one is told of the change (issue 580). The server
+  still gets it: the row is stored as owed to it. *)
+procedure SayNotRescored;
+begin
+  QuickDisplay(SLogSavedNotRescored);
+  DoABeep(Warning);
+  logger.Error('[EditQSO] the change is in the log but the rescore after it ' +
+               'failed; it was not announced (Club Log and WRL queue it with the row)');
+end;
+
 function WriteQSOFromEditForm: boolean;
 var
   before: ContestExchange;
+  rescored: boolean;
 begin
   (* THE EXCHANGE FIRST: Save can be reached with the box still holding the
     focus, and the save reads the boxes it fills. BEFORE the copy below: once
@@ -1379,7 +1391,12 @@ begin
      Exit;
      end;
 
-  tUpdateLog(actRescore);
+  rescored := tUpdateLog(actRescore);
+  if not rescored then
+     begin
+     SayNotRescored;
+     Exit;
+     end;
   AnnounceSavedEdit(IndexOfItemInLogForEdit);
 end;
 
@@ -1429,7 +1446,11 @@ begin
       write did not. Not for the operator alone: no score reads it. *)
    if aRescore then
       begin
-      RescoreLog;
+      if not RescoreLog then
+         begin
+         SayNotRescored;
+         Exit;
+         end;
       end;
 
    announced := 0;

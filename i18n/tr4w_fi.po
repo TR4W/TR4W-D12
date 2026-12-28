@@ -16243,3 +16243,8 @@ msgstr "Self-spot hylätty: tämä kilpailu sallii sen vain mobiili- ja portable
 #, fuzzy
 msgid "Self-spot refused: this contest allows it only for its special 1x1 calls. Nothing sent."
 msgstr "Self-spot hylätty: tämä kilpailu sallii sen vain erityisille 1x1-kutsuilleen. Mitään ei lähetetty."
+
+#: uappstrings.slogsavednotrescored
+#, fuzzy
+msgid "Saved, but the log could not be rescored: points may be wrong, and other programs may not have been told. Rescore the log. See tr4w.log."
+msgstr "Tallennettu, mutta lokia ei voitu laskea uudelleen: pisteet voivat olla väärin, eikä muille ohjelmille ehkä ole ilmoitettu. Laske loki uudelleen. Katso tr4w.log."

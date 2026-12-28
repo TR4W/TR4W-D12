@@ -16033,3 +16033,8 @@ msgstr "Селфспот відхилено: у цьому змаганні ві
 #, fuzzy
 msgid "Self-spot refused: this contest allows it only for its special 1x1 calls. Nothing sent."
 msgstr "Селфспот відхилено: у цьому змаганні він дозволений лише спеціальним позивним 1x1. Нічого не надіслано."
+
+#: uappstrings.slogsavednotrescored
+#, fuzzy
+msgid "Saved, but the log could not be rescored: points may be wrong, and other programs may not have been told. Rescore the log. See tr4w.log."
+msgstr "Збережено, але лог не вдалося перерахувати: очки можуть бути неправильними, а інші програми могли не отримати повідомлення. Перерахуйте лог. Див. tr4w.log."

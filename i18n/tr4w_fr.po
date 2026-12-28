@@ -17011,3 +17011,8 @@ msgstr "Auto-spot refusé : ce concours ne l'autorise que pour les participation
 #, fuzzy
 msgid "Self-spot refused: this contest allows it only for its special 1x1 calls. Nothing sent."
 msgstr "Auto-spot refusé : ce concours ne l'autorise que pour ses indicatifs spéciaux 1x1. Rien n'a été envoyé."
+
+#: uappstrings.slogsavednotrescored
+#, fuzzy
+msgid "Saved, but the log could not be rescored: points may be wrong, and other programs may not have been told. Rescore the log. See tr4w.log."
+msgstr "Enregistré, mais le log n'a pas pu être recalculé : les points peuvent être faux et d'autres programmes n'ont peut-être pas été informés. Recalculez le log. Voir tr4w.log."

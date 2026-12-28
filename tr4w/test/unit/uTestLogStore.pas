@@ -114,6 +114,7 @@ type
       procedure TestEditQSOKeepsAnExchangeWhoseSaveWasRefused;
       procedure TestEditQSOSavesAnUntouchedImportUnchanged;
       procedure TestEditQSOAnnouncesTheRescoredContact;
+      procedure TestARescoreThatFailsAnnouncesNothing;
       (* A FULL DISK (2026-11-18, NY4I's D: drive): the log goes READ-ONLY
         and stays readable; a DAMAGED log still stands the store down. *)
       procedure TestAFullDiskLeavesTheLogReadable;
@@ -193,6 +194,7 @@ uses
    uQTCS,           (* QTCWasSend, MarkQTCBookSent -- the book's mark *)
    PostUnit,   (* ExportToADIF -- the export a deleted QSO must not reach *)
    uEditQSO,         (* LoadQSOIntoEditForm, WriteQSOFromEditForm *)
+   MainUnit,         (* tUpdateLog *)
    uEditQSOForm,     (* EditQSOForm *)
    uEditedExchange,  (* ExchangeFieldsThatDiffer *)
    uQsoDispatcher,   (* QsoDispatcher -- what an edit announces *)
@@ -2993,6 +2995,77 @@ begin
    end;
 end;
 
+(* ISSUE 580: THE EDIT IS IN THE LOG AND THE RESCORE AFTER IT IS REFUSED. The
+  trigger refuses a row written as a dupe, which only the rescore writes. *)
+procedure TLogStoreTests.TestARescoreThatFailsAnnouncesNothing;
+var
+   first: ContestExchange;
+   second: ContestExchange;
+   stored: ContestExchange;
+   config: TUDPBroadcastConfig;
+   savedConfig: TUDPBroadcastConfig;
+   row: integer;
+   found: boolean;
+begin
+   BeginTest('Edit QSO: a rescore that fails announces nothing');
+
+   PrepareMigration(FIXTURE_SET);
+   SetUpSession(CQWWSSB, [], '');
+   savedConfig := UDPBroadcaster.Snapshot;
+   config := TUDPBroadcastConfig.Create;
+   try
+      config.AddDestination('10.1.1.1', 12061, [usContact]);
+      config.Enabled := True;
+      UDPBroadcaster.Configure(config);
+      UDPBroadcaster.SetTransport(KeepBroadcast);
+      QsoDispatcher.Synchronous := True;
+      InstallQsoSinks;
+
+      CheckTrue(LogStoreEnsureOpen, 'the first open migrates the log');
+      CheckTrue(tUpdateLog(actRescore), 'a rescore that is written answers True');
+      LogStoreClose;
+      ExecOnFile(FDb, ['CREATE TRIGGER refuse_dupe BEFORE UPDATE ON qso ' +
+                       'WHEN NEW.is_dupe = 1 AND OLD.is_dupe = 0 ' +
+                       'BEGIN SELECT RAISE(ABORT, ''rescore refused''); END']);
+      CheckTrue(LogStoreEnsureOpen, 'opened again');
+
+      CheckTrue(LogSourceReadAtIndex(0, first), 'the first row is read');
+      found := False;
+      row := 0;
+      while (not found) and (row < 100) do
+         begin
+         Inc(row);
+         found := LogSourceReadAtIndex(row, second) and (second.Band = first.Band) and
+                  (second.QSOPoints > 0) and (second.Callsign <> first.Callsign);
+         end;
+      CheckTrue(found, 'a later contact that earns points');
+
+      OpenEditQSOOn(row);
+      CheckTrue(LoadQSOIntoEditForm, 'the contact is shown');
+      EditQSOForm.edtCallsign.Text := string(first.Callsign);
+      GBroadcasts := 0;
+      CheckTrue(WriteQSOFromEditForm, 'the edit itself is saved');
+      CheckEquals(0, GBroadcasts, 'and nothing is broadcast');
+
+      LogStoreForgetFailureForTests;
+      LogStoreClose;
+      CheckTrue(LogStoreEnsureOpen, 'the log opens again');
+      CheckTrue(LogSourceReadAtIndex(row, stored), 'the row is read back');
+      CheckEquals(string(first.Callsign), string(stored.Callsign), 'with the call as edited');
+      CheckFalse(stored.ceDupe, 'and the dupe never written');
+      CheckFalse(tUpdateLog(actRescore), 'the rescore answers that it failed');
+   finally
+      LogStoreForgetFailureForTests;
+      QsoDispatcher.Synchronous := False;
+      UDPBroadcaster.SetTransport(nil);
+      UDPBroadcaster.Configure(savedConfig);
+      savedConfig.Free;
+      config.Free;
+      RestoreSession;
+      Restore;
+   end;
+end;
+
 (* THE CONTEST VALUES WINDOW'S ENGINE (plan 2.4 / 2.5): how many correction
   backups the scratch folder holds. *)
 function CountCorrectionBackups(const aDir: string): integer;
@@ -4056,6 +4129,7 @@ begin
    TestEditQSOKeepsAnExchangeWhoseSaveWasRefused;
    TestEditQSOSavesAnUntouchedImportUnchanged;
    TestEditQSOAnnouncesTheRescoredContact;
+   TestARescoreThatFailsAnnouncesNothing;
    TestAFullDiskLeavesTheLogReadable;
    TestADamagedLogStillStandsTheStoreDown;
    TestAFreedDiskRecoversWithoutARestart;

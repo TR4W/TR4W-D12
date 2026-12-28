@@ -19844,3 +19844,8 @@ msgstr "Self-spot odrzucony: te zawody zezwalają na niego tylko stacjom mobilny
 #, fuzzy
 msgid "Self-spot refused: this contest allows it only for its special 1x1 calls. Nothing sent."
 msgstr "Self-spot odrzucony: te zawody zezwalają na niego tylko swoim specjalnym znakom 1x1. Nic nie wysłano."
+
+#: uappstrings.slogsavednotrescored
+#, fuzzy
+msgid "Saved, but the log could not be rescored: points may be wrong, and other programs may not have been told. Rescore the log. See tr4w.log."
+msgstr "Zapisano, ale nie udało się przeliczyć logu: punkty mogą być błędne, a inne programy mogły nie zostać powiadomione. Przelicz log. Zobacz tr4w.log."

@@ -16469,3 +16469,8 @@ msgstr "Self-spot odmítnut: tento závod ho dovoluje jen mobilním a přenosný
 #, fuzzy
 msgid "Self-spot refused: this contest allows it only for its special 1x1 calls. Nothing sent."
 msgstr "Self-spot odmítnut: tento závod ho dovoluje jen svým zvláštním značkám 1x1. Nic nebylo odesláno."
+
+#: uappstrings.slogsavednotrescored
+#, fuzzy
+msgid "Saved, but the log could not be rescored: points may be wrong, and other programs may not have been told. Rescore the log. See tr4w.log."
+msgstr "Uloženo, ale log se nepodařilo přepočítat: body mohou být chybné a jiné programy o tom možná nevědí. Přepočítejte log. Viz tr4w.log."

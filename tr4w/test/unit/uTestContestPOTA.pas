@@ -71,6 +71,7 @@ type
       procedure Test_TheBaseExchangeBlockIsTheSRXString;
       procedure Test_POTAImportsAParkOrAState;
       procedure Test_OnlyPOTAOffersTheParkTools;
+      procedure Test_AParkDoesNotReplaceAStateCorrectedByHand;
       procedure Test_OnlyPOTAEditsTheWorkedState;
       procedure Test_TheParksSettleTheState;
       procedure Test_ACorrectedExchangeGivesTheStateANewContactGets;
@@ -1068,7 +1069,10 @@ begin
    CheckEquals('', StateOfWorkedParks('US-1100,US-9999'), 'one of the parks is not known');
    CheckEquals('OR', StateOfWorkedParks('US-4562@US-OR'), 'the location given with the park');
 
-   CheckEquals('GA', EditedState('', 'FL', 'US-0663', 'FL'), 'edit: a park given, the state follows');
+   CheckEquals('GA', EditedState('', '', 'US-0663', ''), 'edit: a park given fills a blank state');
+   CheckEquals('FL', EditedState('', 'FL', 'US-0663', 'FL'), 'edit: a park replaces no state the station gave');
+   CheckEquals('FL', EditedState('US-0663', 'GA', 'US-0700', 'GA'), 'edit: another park, its state');
+   CheckEquals('TX', EditedState('US-0663', 'TX', 'US-0700', 'TX'), 'edit: a state corrected by hand stays');
    CheckEquals('SC', EditedState('', 'FL', 'US-0663', 'SC'), 'edit: the state typed in it stands');
    CheckEquals('FL', EditedState('US-0663', 'FL', 'US-0663', 'FL'), 'edit: the same park changes nothing');
    CheckEquals('', EditedState('US-0663', 'GA', 'US-4562', 'GA'), 'edit: the old park''s state goes with it');
@@ -1112,6 +1116,45 @@ begin
       Check('US-0663', 'US-0700', 'FL');
       Check('FL', 'US-4562', '');
       Check('US-0663', 'FL', 'FL');
+   finally
+      RestoreSession;
+   end;
+end;
+
+(* A STATE CORRECTED BY HAND IS NOT THE PARK'S TO REPLACE (Codex's review of
+   issue 580): the state is corrected first, the exchange later, as Edit QSO does
+   both -- read by ApplyEditedExchange, then the save's own completion. *)
+procedure TContestPOTATests.Test_AParkDoesNotReplaceAStateCorrectedByHand;
+
+   procedure Check(const aOldText, aNewText: string);
+   var
+      loaded: ContestExchange;
+      edited: ContestExchange;
+      refusal: string;
+      entered: boolean;
+   begin
+      entered := Enter('K6RB', aOldText, loaded);
+      CheckTrue(entered, aOldText + ' is entered: ' + ExchangeErrorMessage);
+      loaded.ceContest := Contest;
+      loaded.DomesticQTH := 'TX';
+      loaded.DomMultQTH := 'TX';
+      edited := loaded;
+      CheckTrue(ApplyEditedExchange(edited, aOldText, aNewText, refusal), 'read: ' + refusal);
+      CheckEquals('TX', string(edited.DomesticQTH), aOldText + ' to ' + aNewText);
+      RecompleteReceivedContact(ContestIdentity(POTA), loaded, edited);
+      CheckEquals('TX', string(edited.DomesticQTH), aOldText + ' to ' + aNewText + ', saved');
+   end;
+
+const
+   COUNTRIES: array[0..1] of string = ('K', 'VE');
+begin
+   BeginTest('Test_AParkDoesNotReplaceAStateCorrectedByHand');
+   LoadParkFixture;
+   SetUpSession(POTA, COUNTRIES, '');
+   try
+      Check('579 FL', 'US-0663');
+      Check('US-0663', 'US-0700');
+      Check('US-0663', 'US-4562');
    finally
       RestoreSession;
    end;
@@ -1214,6 +1257,7 @@ begin
    Test_TheBaseExchangeBlockIsTheSRXString;
    Test_POTAImportsAParkOrAState;
    Test_OnlyPOTAOffersTheParkTools;
+   Test_AParkDoesNotReplaceAStateCorrectedByHand;
    Test_OnlyPOTAEditsTheWorkedState;
    Test_TheParksSettleTheState;
    Test_ACorrectedExchangeGivesTheStateANewContactGets;

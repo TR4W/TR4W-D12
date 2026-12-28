@@ -406,8 +406,9 @@ procedure LoadinLog;
 (* RESCORE THE WHOLE LOG AND RELOAD IT -- the Rescore command. Was the pair
   `tUpdateLog(actRescore); LoadinLog;` written out at four sites (the menu,
   the QSO editor, ADIF import, a multi-op update); named at M9b, when a fifth
-  needed it -- a CATEGORY-POWER change in the Cabrillo summary window. *)
-procedure RescoreLog;
+  needed it -- a CATEGORY-POWER change in the Cabrillo summary window.
+  The answer is tUpdateLog's. *)
+function RescoreLog: boolean;
 (* THE TEXT OF ONE LOG ROW, COLUMN BY COLUMN.
 
   BuildLogRow is the only thing that knows how a QSO is displayed -- 360 lines
@@ -882,7 +883,10 @@ procedure tWinHelp(WindowHelpID: Byte);
 
 
 procedure UpdateWindows;
-procedure tUpdateLog(UpdAction: UpadateAction);
+(* True when every record was read and every changed one is in the log. False:
+  nothing was written, the store has said why, and the stored points, dupes and
+  multipliers may be out of date -- so nobody may be told them (issue 580). *)
+function tUpdateLog(UpdAction: UpadateAction): boolean;
 (* The per-QSO body of the rescore -- see the implementation. *)
 procedure RecomputeQSOScoring(var aRX: ContestExchange); overload;
 (* A STORED QSO, SCORED BY ITS OWN RECORDED STATION (log schema 3, stage 3) --
@@ -9748,9 +9752,9 @@ begin
     'rundll32.exe shell32.dll,Control_RunDLL timedate.cpl,,%u', [i]));
 end;
 
-procedure RescoreLog;
+function RescoreLog: boolean;
 begin
-  tUpdateLog(actRescore);
+  Result := tUpdateLog(actRescore);
   LoadinLog;
 end;
 
@@ -10861,7 +10865,7 @@ begin
   CalculateQSOPoints(aRX, aMyFacts);
 end;
 
-procedure tUpdateLog(UpdAction: UpadateAction);
+function tUpdateLog(UpdAction: UpadateAction): boolean;
 label
   1, 2, 3, 4;
 var
@@ -10943,6 +10947,7 @@ begin
     Every UpdAction goes through this one loop, so all three that have
     callers -- actRescore, actSetClearDupesheetBit, actClearMults -- read
     and write this way; actResetClearDupesheetBit and actGetCRC32 have none. *)
+  Result := False;
   if not LogSourceOpen then
      begin
      Exit;
@@ -11149,6 +11154,9 @@ begin
 
      if LogStoreUpdateQSOsByRowId(Pending) then
         begin
+        (* -1 is a log that could not be counted; short is one that could not
+          be read to the end. *)
+        Result := QSOCounter = LogSize;
         (* WHAT WAS WRITTEN, IN ONE LINE. The per-record line above itemises
           what scoring and the country lookup changed; a row can also be
           rewritten for a difference outside those fields, and without this

@@ -17007,3 +17007,8 @@ msgstr "セルフスポットを拒否しました: このコンテストで許�
 #, fuzzy
 msgid "Self-spot refused: this contest allows it only for its special 1x1 calls. Nothing sent."
 msgstr "セルフスポットを拒否しました: このコンテストで許可されるのは特別な 1x1 コールサインのみです。何も送信されませんでした。"
+
+#: uappstrings.slogsavednotrescored
+#, fuzzy
+msgid "Saved, but the log could not be rescored: points may be wrong, and other programs may not have been told. Rescore the log. See tr4w.log."
+msgstr "保存しましたが、ログを再計算できませんでした。得点が正しくない可能性があり、他のプログラムに通知されていない可能性があります。ログを再計算してください。tr4w.log を参照してください。"

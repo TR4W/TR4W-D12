@@ -840,7 +840,7 @@ begin
    CheckTrue(Pos('NumberSent :=', body) = 0,
              'and the drain assigns no serial of its own');
 
-   p := Pos('procedure RescoreLog;' + sLineBreak + 'begin', text);
+   p := Pos('function RescoreLog: boolean;' + sLineBreak + 'begin', text);
    CheckTrue(p > 0, 'RescoreLog''s body is found');
    e := PosEx('end;', text, p);
    body := Copy(text, p, e - p);

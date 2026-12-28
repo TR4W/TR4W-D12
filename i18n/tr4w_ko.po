@@ -16948,3 +16948,8 @@ msgstr "셀프 스폿 거부: 이 콘테스트는 모바일 및 포터블 참가
 #, fuzzy
 msgid "Self-spot refused: this contest allows it only for its special 1x1 calls. Nothing sent."
 msgstr "셀프 스폿 거부: 이 콘테스트는 특별 1x1 호출부호에만 허용합니다. 아무것도 전송되지 않았습니다."
+
+#: uappstrings.slogsavednotrescored
+#, fuzzy
+msgid "Saved, but the log could not be rescored: points may be wrong, and other programs may not have been told. Rescore the log. See tr4w.log."
+msgstr "저장했지만 로그를 다시 계산하지 못했습니다. 점수가 틀릴 수 있고 다른 프로그램에 알려지지 않았을 수 있습니다. 로그를 다시 계산하십시오. tr4w.log를 참조하십시오."

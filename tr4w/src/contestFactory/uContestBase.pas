@@ -6153,9 +6153,10 @@ function SentZoneKindOfQSO(aContest: TContestBase;
    station sent, the operator typed or the file said is never replaced. *)
 procedure CompleteReceivedContact(aContest: TContestBase; var aQso: ContestExchange);
 
-(* A CONTACT WHOSE EXCHANGE WAS EDITED: where the new exchange tells something
-   else than the old one did, the field follows it -- unless this edit changed
-   that field itself. An edit that leaves the exchange alone changes nothing. *)
+(* A CONTACT WHOSE EXCHANGE WAS EDITED: a field that is blank, or holds what the
+   old exchange told, follows what the new one tells. Any other value was given
+   by the station or corrected by hand, and stands, as does a field this edit
+   changed itself. An edit that leaves the exchange alone changes nothing. *)
 procedure RecompleteReceivedContact(aContest: TContestBase; const aBefore: ContestExchange;
                                     var aAfter: ContestExchange);
 
@@ -10966,14 +10967,10 @@ begin
          held := WorkedStationField(aAfter, fact);
          if (was.Texts[fact] <> now.Texts[fact])            and
             (held = WorkedStationField(aBefore, fact))      and
+            ((held = '') or (held = was.Texts[fact]))       and
             TakesWorkedStationFact(aContest, fact)          then
             begin
-            (* The new exchange says something else. One that says nothing
-               takes away only what the old one had given. *)
-            if (now.Texts[fact] <> '') or (held = was.Texts[fact]) then
-               begin
-               SetWorkedStationField(aAfter, fact, now.Texts[fact]);
-               end;
+            SetWorkedStationField(aAfter, fact, now.Texts[fact]);
             end;
          end;
    finally

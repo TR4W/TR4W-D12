@@ -2180,6 +2180,7 @@ resourcestring
      read-only (issue 349): a write or a commit failed, or the row was not
      there. Nothing was sent anywhere. ONE LINE: keep it short. *)
    SLogChangeNotSaved = 'NOT SAVED -- the contest log did not take this change. See tr4w.log.';
+   SLogSavedNotRescored = 'Saved, but the log could not be rescored: points may be wrong, and other programs may not have been told. Rescore the log. See tr4w.log.';
 
    (* THE ENTRY AREA'S LOG STATUS (uEntryStatus, 2026-11-22): the first line
      of the panel beside the call and exchange. The reason follows on the
