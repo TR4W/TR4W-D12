@@ -29,6 +29,8 @@ type
       procedure Test_SplitKeyDownLeavesVFOAsMode;
       procedure Test_SplitKeyDownLeavesVFOAsFrequency;
       procedure Test_AModePushOutOfSplitIsVFOAs;
+      procedure Test_SubReceiverNeverReachesTheVFOs;
+      procedure Test_VFOAIsSetOnMainByName;
       procedure Test_TheFilterChoiceGoesWithTheMode;
       procedure Test_EveryStoredFilterChoiceReachesTheRadio;
       procedure Test_RITCarriesItsSign;
@@ -139,16 +141,94 @@ end;
 
 procedure TIcomSplitFilterRITTests.Test_AModePushOutOfSplitIsVFOAs;
 var
-   r: TIcom7110Probe;
+   r: TIcom7100Probe;
 begin
-   BeginTest('Out of split a mode push still sets VFO A at once');
-   r := TIcom7110Probe.Create;
+   BeginTest('One receiver, out of split: a mode push still sets VFO A at once');
+   r := TIcom7100Probe.Create;
    try
       r.Push(CivBytes([$0F, $00]));
       r.Push(CivBytes([$01, $03, $02]));
       CheckTrue(r.mode[nrVFOA] = rmCW, 'CW');
    finally
       r.Free;
+   end;
+end;
+
+(* The frames of 2026-12-28 05:18Z to 05:19Z: MAIN on 14.095.09 CW with
+  14.096.09 USB-D beside it, SUB selected on 146.520 FM and then 144.462.5. *)
+procedure TIcomSplitFilterRITTests.Test_SubReceiverNeverReachesTheVFOs;
+var
+   r: TIcom7110Probe;
+
+   procedure MainAnswers;
+   begin
+      r.Push(CivBytes([$26, $00, $03, $00, $03]));
+      r.Push(CivBytes([$26, $01, $01, $01, $01]));
+      r.Push(CivBytes([$25, $00, $90, $50, $09, $14, $00]));
+      r.Push(CivBytes([$25, $01, $90, $60, $09, $14, $00]));
+   end;
+
+   procedure CheckMain(const aWhen: string);
+   begin
+      CheckTrue(r.mode[nrVFOA] = rmCW, aWhen + ': VFO A is CW');
+      CheckEquals(14095090, Integer(r.vfo[nrVFOA].Frequency), aWhen + ': VFO A');
+      CheckTrue(r.mode[nrVFOB] = rmData, aWhen + ': VFO B is data');
+      CheckEquals(14096090, Integer(r.vfo[nrVFOB].Frequency), aWhen + ': VFO B');
+   end;
+
+begin
+   BeginTest('IC-7110: selecting or changing SUB leaves MAIN''s VFO A and B alone');
+   r := TIcom7110Probe.Create;
+   try
+      r.Push(CivBytes([$0F, $00]));
+      MainAnswers;
+      CheckMain('at the start');
+      r.sent := '';
+
+      r.Push(CivBytes([$01, $05, $01]));                   (* SUB selected: FM *)
+      r.Push(CivBytes([$00, $00, $00, $52, $46, $01]));    (* 146.520 *)
+      CheckMain('SUB on 146.520 FM');
+      CheckTrue(Pos(CivBytes([$26, $00, $FD]), r.sent) > 0, 'MAIN''s mode is asked for');
+      CheckTrue(Pos(CivBytes([$25, $00, $FD]), r.sent) > 0, 'and its frequency');
+      CheckEquals(0, Pos(CivBytes([$1A, $06, $FD]), r.sent), 'not the selected receiver''s data mode');
+      MainAnswers;
+
+      r.Push(CivBytes([$01, $01, $01]));                   (* 144.462.5 USB *)
+      r.Push(CivBytes([$00, $00, $25, $46, $44, $01]));
+      r.Push(CivBytes([$1A, $06, $00, $00]));
+      CheckMain('SUB on 144.462.5 USB');
+   finally
+      r.Free;
+   end;
+end;
+
+procedure TIcomSplitFilterRITTests.Test_VFOAIsSetOnMainByName;
+var
+   r: TIcom7110Probe;
+   one: TIcom7100Probe;
+begin
+   BeginTest('IC-7110: VFO A is set with $25 $00 and $26 $00; a one-receiver Icom keeps $05 and $06');
+   r := TIcom7110Probe.Create;
+   try
+      r.SetFrequency(14025000, nrVFOA, rmCW);
+      CheckTrue(Pos(CivBytes([$25, $00, $00, $50, $02, $14, $00, $FD]), r.sent) > 0, 'frequency');
+      CheckTrue(Pos(CivBytes([$26, $00, $03, $00, $01, $FD]), r.sent) > 0, 'mode');
+      CheckEquals(0, Pos(CivBytes([$E0, $05]), r.sent), 'no $05');
+      CheckEquals(0, Pos(CivBytes([$E0, $06]), r.sent), 'no $06');
+      r.sent := '';
+      r.SetMode(rmData, nrVFOA);
+      CheckTrue(Pos(CivBytes([$26, $00, $01, $01, $01, $FD]), r.sent) > 0, 'data mode in the same frame');
+   finally
+      r.Free;
+   end;
+
+   one := TIcom7100Probe.Create;
+   try
+      one.SetFrequency(14025000, nrVFOA, rmCW);
+      CheckTrue(Pos(CivBytes([$05, $00, $50, $02, $14, $00, $FD]), one.sent) > 0, 'IC-7100: $05');
+      CheckTrue(Pos(CivBytes([$06, $03, $01, $FD]), one.sent) > 0, 'IC-7100: $06');
+   finally
+      one.Free;
    end;
 end;
 
@@ -160,16 +240,16 @@ begin
    r := TIcom7110Probe.Create;
    try
       r.SetMode(rmCW, nrVFOA);
-      CheckTrue(Pos(CivBytes([$06, $03, $01, $FD]), r.sent) > 0, 'no choice: FIL1, as before');
+      CheckTrue(Pos(CivBytes([$26, $00, $03, $00, $01, $FD]), r.sent) > 0, 'no choice: FIL1, as before');
       r.ApplyFilterNumber(0);
       r.sent := '';
       r.SetMode(rmCW, nrVFOA);
-      CheckTrue(Pos(CivBytes([$06, $03, $01, $FD]), r.sent) > 0, '0 is no choice');
+      CheckTrue(Pos(CivBytes([$26, $00, $03, $00, $01, $FD]), r.sent) > 0, '0 is no choice');
 
       r.ApplyFilterNumber(3);
       r.sent := '';
       r.SetMode(rmCW, nrVFOA);
-      CheckTrue(Pos(CivBytes([$06, $03, $03, $FD]), r.sent) > 0, 'VFO A: FIL3');
+      CheckTrue(Pos(CivBytes([$26, $00, $03, $00, $03, $FD]), r.sent) > 0, 'VFO A: FIL3');
       r.sent := '';
       r.SetMode(rmUSB, nrVFOB);
       CheckTrue(Pos(CivBytes([$26, $01, $01, $00, $03, $FD]), r.sent) > 0, 'VFO B: FIL3');
@@ -231,8 +311,8 @@ begin
       r.vfo[nrVFOA].Frequency := 7240000;
       r.VFOBumpUp(nrVFOA);
       r.VFOBumpUp(nrVFOA);
-      CheckTrue(r.sent = CivBytes([$FE, $FE, $BA, $E0, $05, $20, $00, $24, $07, $00, $FD,
-                                   $FE, $FE, $BA, $E0, $05, $40, $00, $24, $07, $00, $FD]),
+      CheckTrue(r.sent = CivBytes([$FE, $FE, $BA, $E0, $25, $00, $20, $00, $24, $07, $00, $FD,
+                                   $FE, $FE, $BA, $E0, $25, $00, $40, $00, $24, $07, $00, $FD]),
                 'two steps are two frames, the second from the first');
       r.VFOBumpDown(nrVFOA);
       CheckEquals(7240020, Integer(r.vfo[nrVFOA].Frequency), 'and down again');
@@ -268,6 +348,8 @@ begin
    Test_SplitKeyDownLeavesVFOAsMode;
    Test_SplitKeyDownLeavesVFOAsFrequency;
    Test_AModePushOutOfSplitIsVFOAs;
+   Test_SubReceiverNeverReachesTheVFOs;
+   Test_VFOAIsSetOnMainByName;
    Test_TheFilterChoiceGoesWithTheMode;
    Test_EveryStoredFilterChoiceReachesTheRadio;
    Test_RITCarriesItsSign;

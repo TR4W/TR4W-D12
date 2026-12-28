@@ -180,12 +180,13 @@ type
     FDirectFreqRoute: Boolean;               // True → $00 transceive routed directly to FActiveVFO (no round-trip $25 query)
                                              //   Use for radios where $07 $D2 is unreliable but $00 always reflects active VFO
                                              //   (e.g. IC-9700). Overrides FSupportsExtendedVFOBCommands path in $00 handler.
-    FMainBandProcessingOnly: Boolean;        // True → radio only supports $25/$26 for MAIN band (IC-9700, IC-9100).
-                                             //   In satellite mode these radios return FA (NG) for $25; demotes that
-                                             //   NAK log from Warn to Debug so it does not spam the log.
-    FActiveVFOInverted: Boolean;             // True → $07 $D2 response byte semantics are inverted:
-                                             //   $00 = VFO B active, $01 = VFO A active (IC-9700).
-                                             //   IC-7610/IC-7760 use $00 = VFO A active (default False).
+    (* TWO RECEIVERS, MAIN AND SUB, EACH WITH ITS OWN VFO A AND B, and $25/$26
+      reach MAIN's pair only (IC-7110, IC-9700). TR4W's VFO A and B are MAIN's
+      selected and other VFO; SUB is never shown, set or logged, because the
+      radio transmits on MAIN whichever is selected (IC-7110, NY4I, 2026-12-28).
+      Whatever names no receiver ($00, $01, $04, $1A $06, and $05 and $06 to
+      set) means the SELECTED one, so it is a hint to ask MAIN and no more. *)
+    FMainBandProcessingOnly: Boolean;
     FModeSetIncludesFilter: Boolean;         // True → $06 set-mode carries a trailing filter byte ($06 <mode> <filter>).
                                              //   False → mode byte only ($06 <mode>); old Icoms (IC-718) NAK the filter byte.
     FCWModeSetOmitsFilter: Boolean;          // True → as above, but for CW / CW-R only (Ten-Tec Omni VI, issue 181:
@@ -264,7 +265,11 @@ type
       while $26 $00 answered CW throughout. So in split the push only prompts
       the two questions that name their VFO. A radio without $25/$26 has no
       such question, and keeps the push. *)
-    function PushMayBeTheTransmitVFO: boolean;
+    (* Nor does it on a radio with a SUB receiver, in split or not: selecting SUB
+      pushes SUB's mode and frequency. *)
+    function PushNamesNoVFO: boolean;
+    (* The frame that sets VFO A: by name where $05 would tune SUB. *)
+    function SetVFOAFrame(freq: LongInt): string;
     procedure QueryVFOAMode;              // $26 $00 — VFO A mode (when VFO B is active)
     procedure QueryVFOBMode; override;    // $26 $01 — VFO B mode
     procedure QueryActiveVFO; override;   // $07 $D2 — which VFO is active (if FSupportsActiveVFOQuery)
@@ -584,8 +589,7 @@ begin
   FTransceiverIDQueried := False;
   FLastRxByteTick      := 0;   // "long ago" -- the first send is never gated
   FDirectFreqRoute          := False;  // Override True in subclass for radios where $07 $D2 is unreliable
-  FMainBandProcessingOnly   := False;  // Override True for IC-9700, IC-9100 (satellite-mode $25 returns FA)
-  FActiveVFOInverted        := False;  // Override True for IC-9700 ($00=$B active, $01=$A active)
+  FMainBandProcessingOnly   := False;  // Override True for a radio with MAIN and SUB receivers
   FPollPhase := 0;
 
   // ---- Bandscope ----------------------------------------------------------
@@ -1348,7 +1352,7 @@ begin
    // block (pFactoryRadio), which owns the display-update path.
    // Queries here are for state that the polling thread doesn't know about.
    SendToRadio(BuildCIVCommand($1A, #$05 + FTransceiveMenuBytes));  // Transceive state
-   if SupportsDataMode then
+   if SupportsDataMode and (not FMainBandProcessingOnly) then       // $26 brings MAIN's
       begin
       SendToRadio(BuildCIVCommand($1A, #$06));                       // Data mode on/off
       end;
@@ -1698,16 +1702,17 @@ begin
            // made at the rig, so the section watcher has to see it here as well as
            // on the $25 poll reply.  Bench, 2026-08-05: a move to 432.1 MHz arrived
            // as "$00 freq push" and the re-probe hooked only to $25 never fired.
-           MaybeReprobeBandEdges(freq);
+           // Not for a radio with a SUB receiver: the frequency may be SUB's, and
+           // the $25 answer this push asks for does it from MAIN's.
+           if not FMainBandProcessingOnly then
+              begin
+              MaybeReprobeBandEdges(freq);
+              end;
            if (FSupportsActiveVFOQuery or FDirectFreqRoute) and
-              (not FActiveVFOInverted)                     and
-              (not PushMayBeTheTransmitVFO)                then
+              (not PushNamesNoVFO)                         then
               begin
               // Route directly to FActiveVFO — only for radios where FActiveVFO is
               // reliably current and $00 is the best frequency source.
-              // FActiveVFOInverted radios (IC-9700) fall through to the $25 pair path
-              // below — $25/$00 and $25/$01 give unambiguous VFO A/B data and avoid
-              // the FActiveVFO staleness window that occurs on VFO switch.
               logger.Debug('[%s] $00 freq push: %d Hz → VFO %s (direct)',
                  [radioModel, freq, IfThen(FActiveVFO = nrVFOA, 'A', 'B')]);
               Self.vfo[FActiveVFO].Frequency := freq;
@@ -1768,22 +1773,9 @@ begin
       begin
         if Length(data) >= 1 then
            begin
-           // IC-9700 (FActiveVFOInverted): FActiveVFO is unreliable during and after a
-           // VFO swap — routing the $01 push directly to FActiveVFO would write the wrong
-           // slot. Use the push as a trigger to refresh all four VFO slots via unambiguous
-           // literal-addressed $25 and $26 queries. Both freq and mode are refreshed because
-           // a mode change on IC-9700 (e.g. Main/Sub swap) may affect both VFOs.
-           if FActiveVFOInverted then
+           if PushNamesNoVFO then
               begin
-              logger.Debug('[%s] $01 mode push → triggering $25/$26 full refresh', [radioModel]);
-              QueryVFOAFrequency;  // $25 $00 → nrVFOA
-              QueryVFOAMode;       // $26 $00 → nrVFOA
-              QueryVFOBFrequency;  // $25 $01 → nrVFOB
-              QueryVFOBMode;       // $26 $01 → nrVFOB
-              end
-           else if PushMayBeTheTransmitVFO then
-              begin
-              logger.Debug('[%s] $01 mode push in split → asking $26 for both VFOs', [radioModel]);
+              logger.Debug('[%s] $01 mode push names no VFO → asking $26 for both', [radioModel]);
               QueryVFOAMode;       // $26 $00 → nrVFOA, data mode included
               QueryVFOBMode;       // $26 $01 → nrVFOB
               end
@@ -1872,32 +1864,16 @@ begin
       begin
         // $07 $D2 <value> — active VFO query response or push when VFO changes.
         // Standard (IC-7610, IC-7760): $00 = VFO A active, $01 = VFO B active.
-        // Inverted  (IC-9700):         $00 = VFO B active, $01 = VFO A active.
         if (Length(data) >= 2) and (Ord(data[1]) = $D2) then
            begin
-           logger.Trace('[%s] $07 $D2 raw value = $%.2x (FActiveVFOInverted=%s)',
-              [radioModel, Ord(data[2]), BoolToStr(FActiveVFOInverted, True)]);
-           if FActiveVFOInverted then
+           logger.Trace('[%s] $07 $D2 raw value = $%.2x', [radioModel, Ord(data[2])]);
+           if Ord(data[2]) = $00 then
               begin
-              if Ord(data[2]) = $00 then
-                 begin
-                 vfoSlot := nrVFOB
-                 end
-              else
-                 begin
-                 vfoSlot := nrVFOA;
-                 end;
+              vfoSlot := nrVFOA
               end
            else
               begin
-              if Ord(data[2]) = $00 then
-                 begin
-                 vfoSlot := nrVFOA
-                 end
-              else
-                 begin
-                 vfoSlot := nrVFOB;
-                 end;
+              vfoSlot := nrVFOB;
               end;
            if vfoSlot <> FActiveVFO then
               begin
@@ -2103,6 +2079,11 @@ begin
            // dm=00 → data off; dm=01/02/03 → D1/D2/D3 (all mean "data" to a logger)
            else if SupportsDataMode and (Ord(data[1]) = $06) and (Length(data) >= 2) then
               begin
+              if FMainBandProcessingOnly then
+                 begin
+                 QueryVFOAMode;   // it may be SUB's data mode: ask MAIN
+                 Exit;
+                 end;
               if Ord(data[2]) = $00 then
                  begin
                  // Data mode OFF — restore the base voice/CW mode
@@ -2484,9 +2465,22 @@ begin
   SendToRadio(BuildCIVCommand($25, CIV_SUBCMD_VFO_B));
 end;
 
-function TIcomRadio.PushMayBeTheTransmitVFO: boolean;
+function TIcomRadio.PushNamesNoVFO: boolean;
 begin
-  Result := localSplitEnabled and FSupportsExtendedVFOBCommands;
+  Result := FMainBandProcessingOnly or
+            (localSplitEnabled and FSupportsExtendedVFOBCommands);
+end;
+
+function TIcomRadio.SetVFOAFrame(freq: LongInt): string;
+begin
+  if FMainBandProcessingOnly then
+     begin
+     Result := BuildCIVCommand($25, CIV_SUBCMD_VFO_A + FreqToBCD(freq));
+     end
+  else
+     begin
+     Result := BuildCIVCommand($05, FreqToBCD(freq));
+     end;
 end;
 
 procedure TIcomRadio.QueryVFOAMode;
@@ -2663,8 +2657,7 @@ begin
      end
   else
      begin
-     // VFO A: $05 sets the active VFO directly.
-     SendToRadio(BuildCIVCommand($05, bcdFreq));
+     SendToRadio(SetVFOAFrame(freq));
      end;
   logger.debug('[%s.SetFrequency] Set VFO %s to %d Hz', [radioModel, IfThen(vfo = nrVFOA, 'A', 'B'), freq]);
   // Optimistic update: Icom radios do not transceive-push $00 in response to a
@@ -2701,6 +2694,7 @@ var
   modeCmd: Byte;
   filterCmd: Byte;
   dataMode: Byte;
+  vfoByte: string;
 begin
   logger.Debug('[%s.SetMode] Setting VFO %s to TRadioMode=%d', [radioModel, IfThen(vfo = nrVFOA, 'A', 'B'), Ord(mode)]);
 
@@ -2725,14 +2719,24 @@ begin
     modeCmd := $01;  // Default to USB
   end;
 
-  if (vfo = nrVFOB) and FSupportsExtendedVFOBCommands then
+  if FMainBandProcessingOnly or
+     ((vfo = nrVFOB) and FSupportsExtendedVFOBCommands) then
      begin
      // Use $26 $01 <mode> <dataMode> <filter> to set VFO B mode directly,
      // without any VFO-swap sequence. The $07 $01 / $06 / $07 $00 approach
      // races with CI-V transceive pushes over network connections — the $06
      // command lands on whichever VFO is active when the radio processes it,
      // which may still be VFO A. $26 $01 targets VFO B unconditionally.
-     // This matches the serial path (logradio.pas IcomRadiosThatSupportVFOB).
+     // A radio with a SUB receiver takes VFO A the same way ($26 $00): $06 would
+     // set SUB when SUB is selected.
+     if vfo = nrVFOB then
+        begin
+        vfoByte := CIV_SUBCMD_VFO_B;
+        end
+     else
+        begin
+        vfoByte := CIV_SUBCMD_VFO_A;
+        end;
      if mode in [rmAFSK, rmData, rmDataRev] then
         begin
         dataMode := FDataModeID
@@ -2741,9 +2745,9 @@ begin
         begin
         dataMode := 0;
         end;
-     logger.Debug('[%s.SetMode] Sending $26 $01 modeCmd=$%.2x dataMode=$%.2x filterCmd=$%.2x',
-        [radioModel, modeCmd, dataMode, filterCmd]);
-     SendToRadio(BuildCIVCommand($26, #$01 + CivChr(modeCmd) + CivChr(dataMode) + CivChr(filterCmd)));
+     logger.Debug('[%s.SetMode] Sending $26 $%.2x modeCmd=$%.2x dataMode=$%.2x filterCmd=$%.2x',
+        [radioModel, Ord(vfoByte[1]), modeCmd, dataMode, filterCmd]);
+     SendToRadio(BuildCIVCommand($26, vfoByte + CivChr(modeCmd) + CivChr(dataMode) + CivChr(filterCmd)));
      end
   else
      begin
@@ -2918,7 +2922,7 @@ begin
      key repeats about every 33 ms and the send queue spaces frames 25 ms, so
      two frames would fall behind and the radio go on tuning after the key is
      up. *)
-   SendToRadio(BuildCIVCommand($05, FreqToBCD(target)));
+   SendToRadio(SetVFOAFrame(target));
    Self.vfo[aVFO].Frequency := target;
    Self.vfo[aVFO].Band := FreqToRadioBand(target);
 end;

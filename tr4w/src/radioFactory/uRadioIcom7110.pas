@@ -22,9 +22,10 @@ unit uRadioIcom7110;
    Icom guide A7894-4J confirms $BA/$E0 framing, CAT CW, voice memories,
    and the scope geometry. USB, REMOTE and Wi-Fi operation await a TR4W bench.
 
-   $25/$26 address the selected and unselected VFOs of MAIN. $07 $D2 is
-   MAIN/SUB receiver focus. The scope has one selectable source ($27 $12).
-   See docs/BENCH_QUEUE.md for the shared driver's MAIN/SUB and DATA gaps.
+   TWO RECEIVERS, MAIN AND SUB, EACH WITH ITS OWN VFO A AND B. $25/$26 reach
+   MAIN's pair only, and the radio transmits on MAIN with SUB selected (NY4I,
+   2026-12-28), so SUB is ignored: FMainBandProcessingOnly. $07 $D2 says which
+   receiver is selected. The scope has one selectable source ($27 $12).
 }
 
 interface
@@ -55,6 +56,7 @@ begin
    radioModel := 'Icom IC-7110';
    // A7894-4J p. 10: $0136 is CI-V Transceive. $0131 is USB CW keying.
    FTransceiveMenuBytes := #$01 + #$36;
+   FMainBandProcessingOnly := True;
    logger.Info('[TIcom7110Radio.Create] Created IC-7110 instance with CI-V address $BA');
    FCapabilities.Flags := FCapabilities.Flags + [rcCWByCAT, rcCWSpeedSync, rcPlayDVK, rcSpectrum];
 
