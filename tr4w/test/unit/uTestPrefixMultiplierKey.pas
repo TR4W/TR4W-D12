@@ -218,11 +218,11 @@ const
       (Contest: UBASSB;         Station: psON; Qso: pqON4;  Assigns: False; Key: ''),
       (Contest: UBASSB;         Station: psON; Qso: pqW1AW; Assigns: False; Key: ''),
 
-      (* CQ MM: South America from outside it; the Americas from inside. *)
+      (* CQ MM: South America, for every entrant (the sponsor's rule 10.1). *)
       (Contest: CQMM;           Station: psUS; Qso: pqPY2;  Assigns: True;  Key: 'PY2'),
       (Contest: CQMM;           Station: psUS; Qso: pqW1AW; Assigns: False; Key: ''),
       (Contest: CQMM;           Station: psDX; Qso: pqPY2;  Assigns: True;  Key: 'PY2'),
-      (Contest: CQMM;           Station: psPY; Qso: pqW1AW; Assigns: True;  Key: 'W1'),
+      (Contest: CQMM;           Station: psPY; Qso: pqW1AW; Assigns: False; Key: ''),
       (Contest: CQMM;           Station: psPY; Qso: pqPY2;  Assigns: True;  Key: 'PY2'),
       (Contest: CQMM;           Station: psPY; Qso: pqON4;  Assigns: False; Key: ''),
 

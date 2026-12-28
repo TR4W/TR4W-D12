@@ -100,7 +100,7 @@ const
       that already had them and the CQ WW three; the modes by the CQ WW three
       alone. Generated once from the frozen contest matrix's ids; edited by
       hand from then on, only ever DOWN. *)
-   BANDS_NOT_YET_STATED: array[0..146] of string = (
+   BANDS_NOT_YET_STATED: array[0..145] of string = (
       'ALL JA', 'ALL-ASIAN-DX-CW', 'ALL-ASIAN-DX-SSB', 'ALRS-UA1DZ-CUP',
       'AP-SPRINT', 'ARCI', 'ARI-DX',
       'ARKTIKA-SPRING', 'ARRL-DIGI', 'ARRL-DX-CW',
@@ -110,7 +110,7 @@ const
       'BLACK SEA CUP', 'BWQP', 'CANADA DAY',
       'CANADA WINTER', 'CIS', 'COUNTY HUNTER',
       'CQ-M', 'CQ-VHF', 'CQ-WPX-CW', 'CQ-WPX-RTTY',
-      'CQ-WPX-SSB', 'CQIR', 'CQMM',
+      'CQ-WPX-SSB', 'CQIR',
       'CWOPEN', 'CWOPS', 'DARC-10M', 'DARC-WAEDC-CW',
       'DARC-WAEDC-SSB', 'DARC-XMAS', 'EU-SPRINT-AUTUMN-CW', 'EU-SPRINT-AUTUMN-SSB',
       'EU-SPRINT-SPRING-CW', 'EU-SPRINT-SPRING-SSB', 'EUDX', 'EUROPEAN HFC',
@@ -146,7 +146,7 @@ const
       'YUDX'
       );
 
-   MODES_NOT_YET_STATED: array[0..153] of string = (
+   MODES_NOT_YET_STATED: array[0..151] of string = (
       'ALL JA', 'ALL-ASIAN-DX-CW', 'ALL-ASIAN-DX-SSB',
       'ALRS-UA1DZ-CUP', 'AP-SPRINT', 'ARCI', 'ARI-DX',
       'ARKTIKA-SPRING', 'ARRL-10', 'ARRL-160',
@@ -157,14 +157,14 @@ const
       'CANADA DAY', 'CANADA WINTER', 'CIS',
       'COUNTY HUNTER', 'CQ-160-CW', 'CQ-160-SSB',
       'CQ-M', 'CQ-VHF', 'CQ-WPX-CW', 'CQ-WPX-RTTY',
-      'CQ-WPX-SSB', 'CQIR', 'CQMM',
+      'CQ-WPX-SSB', 'CQIR',
       'CWOPEN', 'CWOPS', 'DARC-10M', 'DARC-WAEDC-CW',
       'DARC-WAEDC-SSB', 'DARC-XMAS', 'DELAWARE QSO PARTY', 'EU-SPRINT-AUTUMN-CW',
       'EU-SPRINT-AUTUMN-SSB', 'EU-SPRINT-SPRING-CW', 'EU-SPRINT-SPRING-SSB', 'EUDX',
       'EUROPEAN HFC', 'EUROPEAN VHF', 'FISTS',
       'FOC MARATHON', 'GACW-WWSA-CW', 'GAGARIN-CUP', 'GENERAL QSO',
       'GRID LOC', 'HA DX', 'HELVETIA', 'HF-TESLA',
-      'IARU-HF', 'IDAHO QSO PARTY', 'IN7QPNE',
+      'IARU-HF', 'IN7QPNE',
       'INTERNET SPRINT', 'IRTS', 'JA LONG PREFECT', 'JIDX-CW',
       'JIDX-SSB', 'KCJ', 'KIDS DAY', 'KING-OF-SPAIN-CW',
       'KING-OF-SPAIN-SSB', 'KVP', 'LABRE', 'LOCUST QSO PARTY',

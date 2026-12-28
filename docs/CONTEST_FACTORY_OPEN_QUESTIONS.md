@@ -653,6 +653,7 @@ different event), so Q123 still needs the SRR digital cup's own rules.
   - **(c) CQMM:** D7 (`:8211-8230`) credits phone; no current CQMM rules
     were found (the CWJF site did not resolve; only a 2017 mirror and a 2026
     newsletter without rules). Not unambiguous, so D7 stands: phone counts.
+    **Superseded 2026-12-28:** NY4I supplied the current rules, "Only CW". CW only.
   - **(d) ARRL Digi:** the rules win -- ARRL's current published rules
     (Digital-Rules.pdf, v1.1, 08 Feb 2022), rule 2.2: *"Use any digital mode
     (excluding RTTY) that supports the contest's 4-digit grid square

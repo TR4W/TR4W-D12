@@ -4012,7 +4012,7 @@ begin
       qso.TenTenNum := $FFFF;
       CheckEquals(2, Scored, 'Ten-Ten with no number still scores 2');
 
-      (* WRTC and CQMM: off 80-10 m, 0 -- and no InhibitMults. *)
+      (* WRTC: off 80-10 m, 0 -- and no InhibitMults. *)
       Use(WRTC);
       Fresh(Band160, CW, 'DL', Europe);
       CheckEquals(0, Scored, 'WRTC 160 m: 0');
@@ -4027,6 +4027,27 @@ begin
       Fresh(Band20, CW, 'K', NorthAmerica);
       qso.QTHString := 'SAM';
       CheckEquals(10, Scored, 'CQMM a QTH ending M: 10');
+      Fresh(Band20, CW, 'DL', Europe);
+      qso.QTHString := 'EUC';
+      CheckEquals(3, Scored, 'CQMM a QTH ending C, a multi-operator station: its continent''s 3');
+      Fresh(Band40, CW, string(station.MyCountry), Oceania);
+      CheckEquals(1, Scored, 'CQMM our own country is 1, whatever continent was sent');
+      CheckTrue(ContestIdentity(CQMM).CountryMode = ARRLCountryMode, 'CQMM counts the DXCC list');
+      Fresh(Band40, CW, 'PY', SouthAmerica);
+      qso.Callsign := 'PY4KL/MM';
+      qso.QTHString := 'SAM';
+      CheckEquals(3, Scored, 'CQMM a /MM station: 3 whatever the band, country or letter');
+      Fresh(Band40, Phone, 'DL', Europe);
+      CheckEquals(0, Scored, 'CQMM phone: 0, a CW contest');
+      Fresh(Band40, Digital, 'DL', Europe);
+      CheckEquals(0, Scored, 'CQMM digital: 0');
+      Fresh(Band30, CW, 'DL', Europe);
+      CheckEquals(0, Scored, 'CQMM 30 m: 0');
+      qso.Callsign := 'PY4KL/MM';
+      CheckFalse(ContestIdentity(CQMM).CountsAsMultiplier(qso, rmPrefix), 'CQMM a /MM station is no prefix');
+      CheckFalse(ContestIdentity(CQMM).CountsAsMultiplier(qso, rmDX), 'and no country');
+      qso.Callsign := 'PY4KL';
+      CheckTrue(ContestIdentity(CQMM).CountsAsMultiplier(qso, rmPrefix), 'CQMM ashore it is');
 
       (* STEW PERRY: two equal grids are 0 km, 1 point, AT EVERY POWER -- the
          sponsor's power factor is on the final score, never on a QSO

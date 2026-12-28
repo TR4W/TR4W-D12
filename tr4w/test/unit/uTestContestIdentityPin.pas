@@ -735,7 +735,7 @@ const
        Friendly: 'Black Sea Cup International';
        Display: 'Black Sea Cup International'; DomesticFile: ''),
       (* CQMM *)
-      (Token: 'CQMM'; WA7BNM: 21; QRZRUID: 34; Email: '';
+      (Token: 'CQMM'; WA7BNM: 21; QRZRUID: 34; Email: 'cwjf@cqmmdx.com';
        Friendly: 'CQMM DX Contest';
        Display: 'CQMM DX Contest'; DomesticFile: ''),
       (* SASPRINT *)

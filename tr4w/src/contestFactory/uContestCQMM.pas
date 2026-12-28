@@ -42,17 +42,33 @@ http://www.gnu.org/licenses/gpl-3.0.txt
   exists, so the whole contest is transcribed here, exactly: the row above
   as literals (Test_MovedRowValuesStillMatchTheArray), and every legacy arm
   that named it, each arm deleted from the shared code it stood in. The
-  contest matrix is the proof: every line of its record but `contest.class`
-  is unchanged.
+  contest matrix was the proof on that day; the sponsor's rules below have
+  moved its record since.
 
-  SCORING: CQMMQSOPointMethod -- on 80 to 10 m only: another continent 3,
-  another country 2, our own 1, the first two doubled on 80 and 40 m; 10
-  for a station whose three-character QTH ends M, Q or Y. Off those bands
-  0, multipliers still earned (no InhibitMults, no UsesBand -- Q44).
+  THE SPONSOR'S RULES, READ 2026-12-28 (cqmmdx_rules_en.docx.md, supplied by
+  NY4I), changed six things here. Until then no current rules were at hand
+  and D7 stood (Q98 (c)):
 
-  SET-UP: a South American station counts South and North American
-  prefixes (anyone else keeps the head's); DXCC multipliers by band over
-  all bands (TSessionDefaults.DXCCMultByBand, M7b batch 2); 80 m.
+    * "Mode: Only CW (A1A)" (3.1): phone and digital were scored.
+    * "Bands: 80, 40, 20, 15 and 10 meters" (3.2): UsesBand, as Q44 decided.
+      Another band also earned its multiplier.
+    * "Maritime Mobile Station (/MM) worth 3 points regardless band, country
+      or continent" (9.5) and "does not count as valid multiplier" (10).
+    * Multipliers are "valid for all country, regardless of continents": "the
+      different PREFIXES in South America" by band (10.1). A South American
+      station counted North America's too.
+    * "All countries on the DXCC list" (10.2): CountryMode. Sicily, IT9, was a
+      country beside Italy.
+    * "QSO with same DXCC worth 1 point" (9.1) is asked before the continent: a
+      country in two continents, or a mistyped continent, scored 3.
+
+  SCORING (9): another continent 3, another country 2, our own 1, the first
+  two doubled on 80 and 40 m; 10 for a member (M), a QRP station (Q) or a YL
+  (Y), the letter after the continent. C, a multi-operator station (8.4), is
+  worth what its continent is.
+
+  SET-UP: DXCC multipliers once over all bands (10.2,
+  TSessionDefaults.DXCCMultByBand, M7b batch 2); 80 m.
 
   NOT MOVED, ON PURPOSE: LOGEDIT's remaining-multiplier display and
   MainUnit's prefix rule read this contest's prefix kinds, not its name --
@@ -107,6 +123,14 @@ type
          TContestBase: ScoreQSO is the one public scoring entry. *)
       procedure CalculateQSOPoints(var aQso: ContestExchange); override;
    public
+      (* 80 to 10 m, CW only (rules 3.1, 3.2) -- see the header. *)
+      function UsesBand(aBand: BandType): boolean; override;
+      function UsesMode(aMode: ModeType; aExtMode: ExtendedModeType): boolean; override;
+      (* A /MM STATION IS NOT A MULTIPLIER (rule 10) -- see
+         TContestBase.CountsAsMultiplier. *)
+      function CountsAsMultiplier(const aQso: ContestExchange;
+                                  aKind: RemainingMultiplierType): boolean; override;
+   public
       (* SET-UP -- see TContestBase.DescribeSession. *)
       procedure DescribeSession(const aStation: TStationContext;
                                 aSession: TSessionDefaults); override;
@@ -123,6 +147,8 @@ type
       function PrefixMultiplierKey(const aQso: ContestExchange;
                                    out aKey: PrefixMultiplierString): boolean; override;
    public
+      (* THE CTY COUNTRY LIST -- see TContestBase.CountryMode (M11 S4). *)
+      function CountryMode: CountryModeType; override;
       (* DOES IT HAVE A DX MULTIPLIER AT THIS STATION? -- see
          TContestBase.HasDXMultiplier (M11 S4 part 2). *)
       function HasDXMultiplier: boolean; override;
@@ -145,40 +171,58 @@ uses
    uExchangeFields,
    uCabrilloExchange,
    uContestRegistry,
+   uCallSignRoutines,   (* MaritimeMobileStation *)
    uTR4WStrings;
 
-(* CQMMQSOPointMethod -- the legacy LOGSTUFF arm for this
-   contest's point method, moved here as it stood (M7b batch 2). The arm
-   was deleted at M10 S3; see git history or the D7 tree. *)
+function TContestCQMM.UsesBand(aBand: BandType): boolean;
+begin
+   Result := aBand in [Band80, Band40, Band20, Band15, Band10];
+end;
+
+function TContestCQMM.UsesMode(aMode: ModeType; aExtMode: ExtendedModeType): boolean;
+begin
+   Result := aMode = CW;
+end;
+
+function TContestCQMM.CountsAsMultiplier(const aQso: ContestExchange;
+                                         aKind: RemainingMultiplierType): boolean;
+begin
+   Result := not MaritimeMobileStation(string(aQso.Callsign));
+end;
+
+(* Rule 9. The band and the mode are asked before this is. /MM first: "regardless
+   band, country or continent". *)
 procedure TContestCQMM.CalculateQSOPoints(var aQso: ContestExchange);
 var
    rxCty: CallString;
    ptsMult: integer;
 begin
-   rxCty := aQso.QTH.CountryID;
-
-   if aQso.Band in [Band80..Band10] then
+   if MaritimeMobileStation(string(aQso.Callsign)) then
       begin
-      ptsMult := integer(aQso.Band in [Band40, Band80]) + 1;
-      if aQso.QTH.Continent <> Station.MyContinent then
-         begin
-         aQso.QSOPoints := 3 * ptsMult;
-         end
-      else if rxCty <> Station.MyCountry then
-         begin
-         aQso.QSOPoints := 2 * ptsMult;
-         end
-      else
-         begin
-         aQso.QSOPoints := 1;
-         end;
+      aQso.QSOPoints := 3;
+      Exit;
+      end;
 
-      if Length(aQso.QTHString) = 3 then
+   rxCty := aQso.QTH.CountryID;
+   ptsMult := integer(aQso.Band in [Band40, Band80]) + 1;
+   if rxCty = Station.MyCountry then
+      begin
+      aQso.QSOPoints := 1;
+      end
+   else if aQso.QTH.Continent <> Station.MyContinent then
+      begin
+      aQso.QSOPoints := 3 * ptsMult;
+      end
+   else
+      begin
+      aQso.QSOPoints := 2 * ptsMult;
+      end;
+
+   if Length(aQso.QTHString) = 3 then
+      begin
+      if aQso.QTHString[3] in ['M', 'Q', 'Y'] then
          begin
-         if aQso.QTHString[3] in ['M', 'Q', 'Y'] then
-            begin
-            aQso.QSOPoints := 10;
-            end;
+         aQso.QSOPoints := 10;
          end;
       end;
 end;
@@ -190,8 +234,7 @@ end;
 
 (* WHEN IT RUNS -- Q99 (docs/CONTEST_SCHEDULES.csv, applied 2026-11-16). CSV
    row CQMM: status candidate; rules https://www.cqmmdx.com/rules; rules
-   year 2026/2027. CANDIDATE: date from a calendar, not yet checked against
-   the sponsor's rules. *)
+   year 2026/2027. *)
 function TContestCQMM.GetSchedule: string;
 begin
    Result := '3rd Saturday of April at 09:00 UTC for 39h';
@@ -228,7 +271,7 @@ end;
 
 function TContestCQMM.GetSubmissionEmail: string;
 begin
-   Result := '';
+   Result := 'cwjf@cqmmdx.com';   (* rule 15 a: "sent by email to" *)
 end;
 
 function TContestCQMM.GetDomesticFileName: string;
@@ -326,45 +369,34 @@ begin
    Result := True;
 end;
 
-(* THE PREFIX MULTIPLIER KEY -- M11 S3, 2026-10-14, moved from
-   LOGEDIT.SetPrefix.
-   From inside South America, the Americas' CTY prefixes
-   (`SouthAndNorthAmericanPrefixes`, which DescribeSession chose there); from
-   anywhere else, South America's (`SouthAmericanPrefixes`, the trait). The
-   station test was DescribeSession's until M11 S3 part 2. *)
+(* THE PREFIX MULTIPLIER KEY -- South America's prefixes, for every entrant
+   (rule 10.1). *)
 function TContestCQMM.PrefixMultiplierKey(const aQso: ContestExchange;
                                           out aKey: PrefixMultiplierString): boolean;
 begin
    aKey := '';
    Result := False;
-   if Station.MyContinent = SouthAmerica then
+   if aQso.QTH.Continent = SouthAmerica then
       begin
-      if aQso.QTH.Continent in [NorthAmerica, SouthAmerica] then
-         begin
-         aKey := aQso.QTH.Prefix;
-         Result := True;
-         end;
-      end
-   else
-      begin
-      if aQso.QTH.Continent = SouthAmerica then
-         begin
-         aKey := aQso.QTH.Prefix;
-         Result := True;
-         end;
+      aKey := aQso.QTH.Prefix;
+      Result := True;
       end;
 end;
 
-(* A DX MULTIPLIER AT EVERY STATION -- M11 S4 part 2, 2026-10-14: the trait
-   this class stated (`CQDXCC`) until the kind was deleted. *)
+(* THE DXCC LIST, not CTY.DAT's DXCC + WAE (rule 10.2). *)
+function TContestCQMM.CountryMode: CountryModeType;
+begin
+   Result := ARRLCountryMode;
+end;
+
+(* A DX MULTIPLIER AT EVERY STATION (rule 10.2). *)
 function TContestCQMM.HasDXMultiplier: boolean;
 begin
    Result := True;
 end;
 
 (* THE DX MULTIPLIER KEY -- M11 S4, 2026-10-14, moved from LOGDUPE.GetDXQTH.
-   Every country counts: the key is the CTY country -- GetDXQTH's `else`
-   arm, for the session's CQDXCC. *)
+   Every country counts: the key is the CTY country. *)
 function TContestCQMM.DXMultiplierKey(const aQso: ContestExchange;
                                       out aKey: DXMultiplierString): boolean;
 begin
@@ -387,10 +419,11 @@ begin
 end;
 
 (* THE NEW CONTEST DIALOG'S CATEGORY-MODE -- see
-   TContestBase.DefaultCategoryMode. Blank: no rules text in the tree names its mode categories. *)
+   TContestBase.DefaultCategoryMode. CW: "The category-mode must be CW" (the
+   sponsor's Cabrillo page). *)
 function TContestCQMM.DefaultCategoryMode: tCategoryMode;
 begin
-   Result := cmUNSET;
+   Result := cmCW;
 end;
 
 initialization
