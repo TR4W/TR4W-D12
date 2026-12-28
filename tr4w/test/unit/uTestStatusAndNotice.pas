@@ -99,6 +99,7 @@ type
       procedure Test_TheBoxesSayWhatTheyAre;
       procedure Test_ARadioSpeedChangeIsDrawnOnTheMainThread;
       procedure Test_ARadioThatCannotSayItsFrequencyLogsNoOldOne;
+      procedure Test_AFrequencyThatIsGoneLeavesTheScreen;
       procedure Test_TheCodeSpeedCellIsGreyInDigital;
       procedure Test_ANoticeFromAWorkerThreadIsHandedOverWhole;
       procedure Test_TheCWThreadLeavesTheAutoCQRepeatToTheMainThread;
@@ -3724,6 +3725,34 @@ begin
    end;
 end;
 
+(* The frequency row is drawn when the radio stops saying where it is, too. *)
+procedure TStatusAndNoticeTests.Test_AFrequencyThatIsGoneLeavesTheScreen;
+var
+   savedElement: TMainWindowElement;
+begin
+   BeginTest('Test_AFrequencyThatIsGoneLeavesTheScreen');
+   EnsureMainForm;
+   savedElement := gSpeedRig.FreqElement;
+   try
+      gSpeedRig.tRadioPanelSlot := 0;
+      gSpeedRig.FreqElement := mweRadioTwoFreq;
+      gSpeedRig.CurrentStatus.Freq := 144187720;
+      gSpeedRig.CurrentStatus.VFO[VFOA].Frequency := 144187720;
+      DisplayCurrentStatus(@gSpeedRig);
+      Drain;
+      CheckEquals('144187.72', Trim(string(MainElement(mweRadioTwoFreq).Caption)), 'shown');
+
+      gSpeedRig.CurrentStatus.Freq := 0;
+      gSpeedRig.CurrentStatus.VFO[VFOA].Frequency := 0;
+      DisplayCurrentStatus(@gSpeedRig);
+      Drain;
+      CheckEquals('', string(MainElement(mweRadioTwoFreq).Caption), 'and gone');
+   finally
+      gSpeedRig.FreqElement := savedElement;
+      SetElementText(mweRadioTwoFreq, '');
+   end;
+end;
+
 (* THE CODE SPEED CELL IS GREY WHERE IT MEANS NOTHING (NY4I, 2026-12-14).
 
   In Digital nothing writes the cell, so the last CW speed stayed and looked
@@ -4166,6 +4195,7 @@ begin
    Test_TheBoxesSayWhatTheyAre;
    Test_ARadioSpeedChangeIsDrawnOnTheMainThread;
    Test_ARadioThatCannotSayItsFrequencyLogsNoOldOne;
+   Test_AFrequencyThatIsGoneLeavesTheScreen;
    Test_TheCodeSpeedCellIsGreyInDigital;
    Test_ANoticeFromAWorkerThreadIsHandedOverWhole;
    Test_TheCWThreadLeavesTheAutoCQRepeatToTheMainThread;

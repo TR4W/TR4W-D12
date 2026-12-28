@@ -1545,66 +1545,18 @@ begin
    h := rig.tRadioPanelSlot;   { the PANEL SLOT -- see TRadioRecord }
    //if h = 0 then Exit;
    //tSetWindowRedraw(h,false);
-   if rig.CurrentStatus.VFO[VFOA].Frequency <>
-      rig.CurrentStatus.previousVFO[VFOA].Frequency then
+   (* ALWAYS, a frequency of 0 included. This drew only what differed from
+     previousVFO, which nothing ever moved off 0, so a radio that stopped
+     saying where it is kept its last frequency on screen (IC-9700 in satellite
+     mode, NY4I, 2026-12-28). It runs on a status change or the UDP heartbeat.
+     HANDED OVER, NOT WRITTEN: this is the polling thread and the frequency row
+     is an LCL control; see uPanelUpdate.puElement. *)
+   if h <> 0 then
       begin
-      if TR4W_HAMLIB_DEBUG then
-         begin
-         logger.Info('[DisplayCurrentStatus:%s] VFOA display update: %d ? %d',
-            [rig^.RadioName,
-             rig.CurrentStatus.previousVFO[VFOA].Frequency,
-             rig.CurrentStatus.VFO[VFOA].Frequency]);
-         end;
-      if h <> 0 then
-         begin
-         PostPanelText(h, 102,
-            FrequencyText(rig.CurrentStatus.VFO[VFOA].Frequency));
-         end;
-      // HANDED OVER, NOT WRITTEN.  This runs on the polling thread and the
-      // frequency row is an LCL control; see uPanelUpdate.puElement.
-      PostElementText(rig^.FreqElement, FrequencyText(rig.CurrentStatus.Freq));
-      end
-   else
-      begin
-      rig.CurrentStatus.previousVFO[VFOA].Frequency :=
-         rig.CurrentStatus.VFO[VFOA].Frequency;
+      PostPanelText(h, 102, FrequencyText(rig.CurrentStatus.VFO[VFOA].Frequency));
+      PostPanelText(h, 104, FrequencyText(rig.CurrentStatus.VFO[VFOB].Frequency));
       end;
-   (*fa := rig.CurrentStatus.VFO[VFOA].Frequency;    // This is so pointless updates do not flicker.
-   if fa <> saveVFOAFreq then                      // We need a changed flag so we can check them all.
-      begin
-      if h <> 0 then
-         begin
-         SetDlgItemTextA(h, 102, FreqToPChar(fa));
-         end;
-      PostElementText(rig^.FreqElement, string(FreqToPChar(rig.CurrentStatus.Freq)));
-      end
-   else
-      begin
-      saveVFOAFreq := fa;
-      end;
-      *)
-   if rig.CurrentStatus.VFO[VFOB].Frequency <>
-      rig.CurrentStatus.previousVFO[VFOB].Frequency then
-      begin
-      if TR4W_HAMLIB_DEBUG then
-         begin
-         logger.Info('[DisplayCurrentStatus:%s] VFOB display update: %d ? %d',
-            [rig^.RadioName,
-             rig.CurrentStatus.previousVFO[VFOB].Frequency,
-             rig.CurrentStatus.VFO[VFOB].Frequency]);
-         end;
-      if h <> 0 then
-         begin
-         PostPanelText(h, 104,
-            FrequencyText(rig.CurrentStatus.VFO[VFOB].Frequency));
-         end;
-      //Windows.SetWindowTextA(rig^.FreqWindowHandle, FreqToPChar(rig.CurrentStatus.Freq));
-      end
-   else
-      begin
-      rig.CurrentStatus.previousVFO[VFOB].Frequency :=
-         rig.CurrentStatus.VFO[VFOB].Frequency;
-      end;
+   PostElementText(rig^.FreqElement, FrequencyText(rig.CurrentStatus.Freq));
    //tSetWindowRedraw(h,true);
    //UpdateWindow(h);
    (* THE RADIO THAT REPORTED IT. This wrote to the ACTIVE radio whichever one
