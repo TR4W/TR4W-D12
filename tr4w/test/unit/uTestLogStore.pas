@@ -113,6 +113,7 @@ type
       (* ISSUE 580: Edit QSO's own form and save, on an imported log. *)
       procedure TestEditQSOKeepsAnExchangeWhoseSaveWasRefused;
       procedure TestEditQSOSavesAnUntouchedImportUnchanged;
+      procedure TestEditQSOAnnouncesTheRescoredContact;
       (* A FULL DISK (2026-11-18, NY4I's D: drive): the log goes READ-ONLY
         and stays readable; a DAMAGED log still stands the store down. *)
       procedure TestAFullDiskLeavesTheLogReadable;
@@ -188,11 +189,16 @@ uses
    LOGWIND,         (* LastCQFrequency -- a session-state value to change *)
    LogStuff,        (* Sheet -- DupeAndMultSheet.SaveRestartFile *)
    LOGWAE,          (* NumberAvailableQTCsForThisCall, QTCsToBeSendArray -- a QTC book *)
+   uWireQso, uQsoColumns, (* TWireValues, QsoWireColumns -- a server row *)
    uQTCS,           (* QTCWasSend, MarkQTCBookSent -- the book's mark *)
    PostUnit,   (* ExportToADIF -- the export a deleted QSO must not reach *)
    uEditQSO,         (* LoadQSOIntoEditForm, WriteQSOFromEditForm *)
    uEditQSOForm,     (* EditQSOForm *)
    uEditedExchange,  (* ExchangeFieldsThatDiffer *)
+   uQsoDispatcher,   (* QsoDispatcher -- what an edit announces *)
+   uQsoSinks,        (* InstallQsoSinks *)
+   uUDPBroadcaster,
+   uUDPBroadcastConfig,
    uTestEngineEntry; (* SetUpSession, RestoreSession. LAST. *)
 
 const
@@ -1927,6 +1933,94 @@ begin
    end;
 end;
 
+var
+   (* The last contact broadcast an edit sent, and how many. *)
+   GBroadcast: AnsiString = '';
+   GBroadcasts: integer = 0;
+
+procedure KeepBroadcast(const aAddress: string; const aPort: integer;
+                        const aPayload: AnsiString);
+begin
+   GBroadcast := aPayload;
+   Inc(GBroadcasts);
+end;
+
+(* ISSUE 580: WHAT AN EDIT ANNOUNCES IS THE CONTACT AS RESCORED. Only the
+  rescore knows a dupe, so the contact is edited into one and back: 0 points go
+  out, then the points it earns. *)
+procedure TLogStoreTests.TestEditQSOAnnouncesTheRescoredContact;
+var
+   first: ContestExchange;
+   second: ContestExchange;
+   stored: ContestExchange;
+   config: TUDPBroadcastConfig;
+   savedConfig: TUDPBroadcastConfig;
+   row: integer;
+   found: boolean;
+   callBefore: string;
+begin
+   BeginTest('Edit QSO: the broadcast carries the points the rescore gives');
+
+   PrepareMigration(FIXTURE_SET);
+   SetUpSession(CQWWSSB, [], '');
+   savedConfig := UDPBroadcaster.Snapshot;
+   config := TUDPBroadcastConfig.Create;
+   try
+      config.AddDestination('10.1.1.1', 12061, [usContact]);
+      config.Enabled := True;
+      UDPBroadcaster.Configure(config);
+      UDPBroadcaster.SetTransport(KeepBroadcast);
+      QsoDispatcher.Synchronous := True;
+      InstallQsoSinks;
+
+      CheckTrue(LogStoreEnsureOpen, 'the first open migrates the log');
+      CheckTrue(LogSourceReadAtIndex(0, first), 'the first row is read');
+      (* A later contact on the same band that earns points. *)
+      found := False;
+      row := 0;
+      while (not found) and (row < 100) do
+         begin
+         Inc(row);
+         found := LogSourceReadAtIndex(row, second) and (second.Band = first.Band) and
+                  (second.QSOPoints > 0) and (second.Callsign <> first.Callsign);
+         end;
+      CheckTrue(found, 'the log holds such a contact');
+      callBefore := string(second.Callsign);
+
+      OpenEditQSOOn(row);
+      CheckTrue(LoadQSOIntoEditForm, 'the contact is shown');
+      EditQSOForm.edtCallsign.Text := string(first.Callsign);
+      GBroadcasts := 0;
+      CheckTrue(WriteQSOFromEditForm, 'saved as a second contact with the first station');
+      CheckEquals(1, GBroadcasts, 'one broadcast');
+      CheckTrue(LogSourceReadAtIndex(row, stored), 'the row is read back');
+      CheckTrue(stored.ceDupe, 'it is a dupe');
+      CheckEquals(0, stored.QSOPoints, 'worth nothing');
+      CheckTrue(Pos('<points>0</points>', GBroadcast) > 0, 'and the broadcast says so');
+
+      OpenEditQSOOn(row);
+      CheckTrue(LoadQSOIntoEditForm, 'shown again');
+      EditQSOForm.edtCallsign.Text := callBefore;
+      GBroadcasts := 0;
+      CheckTrue(WriteQSOFromEditForm, 'saved with its own call');
+      CheckEquals(1, GBroadcasts, 'one broadcast');
+      CheckTrue(LogSourceReadAtIndex(row, stored), 'the row is read back');
+      CheckTrue(stored.QSOPoints > 0, 'it earns points again');
+      CheckTrue(Pos(AnsiString('<points>' + IntToStr(stored.QSOPoints) + '</points>'),
+                    GBroadcast) > 0, 'and the broadcast carries them');
+      CheckTrue(Pos(AnsiString('<call>' + callBefore + '</call>'), GBroadcast) > 0,
+                'with the call');
+   finally
+      QsoDispatcher.Synchronous := False;
+      UDPBroadcaster.SetTransport(nil);
+      UDPBroadcaster.Configure(savedConfig);
+      savedConfig.Free;
+      config.Free;
+      RestoreSession;
+      Restore;
+   end;
+end;
+
 (* HEADLESS, A LOCKED LOG AT OPEN FAILS THE OPEN AND STANDS THE STORE DOWN --
   once. It is never asked about, and it must not be re-opened (probe, wait and
   all) by every later store call of a batch run. *)
@@ -2170,6 +2264,8 @@ var
 
 var
    n: integer;
+   serverRows: array of TWireValues;
+   serverKeys: TQsoSessionKeys;
 begin
    BeginTest('a full disk freed: the next save tries again and logs -- no restart, no second modal');
 
@@ -2224,6 +2320,19 @@ begin
       CheckEquals(1, GNotices, 'and STILL one modal for this log');
       CheckTrue(Pos('read-only (disk full)', LogStoreNotSavedText) > 0,
                 'the status line says why: ' + LogStoreNotSavedText);
+
+      (* THE CATCH-UP FROM THE SERVER TRIES THE DISK AGAIN TOO (issue 542). One
+        row with no identity: nothing is stored, and the call succeeds only
+        when the log can be written. *)
+      SetLength(serverRows, 1);
+      SetLength(serverRows[0], QsoWireColumns.Count);
+      SetLength(serverKeys, 1);
+      CheckFalse(LogStoreSaveWireRows(serverRows, serverKeys, n),
+                 'still full: the server''s QSOs are refused');
+      LogStoreFreeTheDiskForTests;
+      CheckTrue(LogStoreSaveWireRows(serverRows, serverKeys, n),
+                'space freed: the server''s QSOs are taken, with no contact logged first');
+      CheckFalse(LogStoreIsReadOnly, 'and the log is writable again');
 
       (* What a crash would leave: the store let go of without a commit. *)
       tSilentExport := True;
@@ -3946,6 +4055,7 @@ begin
    TestALockedLogAtOpenHeadlessStandsDown;
    TestEditQSOKeepsAnExchangeWhoseSaveWasRefused;
    TestEditQSOSavesAnUntouchedImportUnchanged;
+   TestEditQSOAnnouncesTheRescoredContact;
    TestAFullDiskLeavesTheLogReadable;
    TestADamagedLogStillStandsTheStoreDown;
    TestAFreedDiskRecoversWithoutARestart;

@@ -1213,7 +1213,9 @@ begin
    CheckTrue(Pos('LogStoreChangeNotSavedText', body) > x, 'and says why');
    CheckTrue(x < Pos('PostQsoEvent(', body), 'before any UDP, logger or HamScore notice');
    CheckTrue(x < Pos('SendRecordToServer(', body), 'and before the server is told');
-   CheckTrue(x < Pos('RescoreLog;', body), 'and before the rescore');
+   CheckTrue(x < Pos('tUpdateLog(actRescore);', body), 'and before the rescore');
+   CheckTrue(Pos('tUpdateLog(actRescore);', body) < Pos('AnnounceSavedEdit(IndexOfItemInLogForEdit);', body),
+             'which works out the dupes and multipliers the notices carry');
 
    (* LOGSUBS2.DeleteLastContact (Alt-Y). *)
    text := SourceText('trdos' + PathDelim + 'logsubs2.pas');
@@ -1376,7 +1378,7 @@ begin
    text := SourceText('uEditQSO.pas');
    s := Pos('StampOffContest(EditableQSORXData);', text);
    CheckTrue(s > 0, 'Edit QSO''s save stamps the rule');
-   CheckTrue(s < Pos('SendRecordToServer(NET_WIRE_EDIT_ID, EditableQSORXData);', text),
+   CheckTrue(s < Pos('SendRecordToServer(NET_WIRE_EDIT_ID, saved);', text),
              'before the edit goes to the network');
    CheckTrue(s < Pos('LogStoreUpdateQSOAtIndex(IndexInMap, EditableQSORXData', text),
              'and before it is written');

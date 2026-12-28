@@ -5801,6 +5801,10 @@ begin
          begin
          Exit;
          end;
+      (* As a save does (issue 542): space freed since a full disk made the log
+        read-only, and the catch-up goes ahead. Until 2026-12-28 it was refused
+        until this station logged a contact. *)
+      LogStoreTryRecoverWrites;
       if RefuseReadOnly('adding the server''s QSOs') then
          begin
          Exit;

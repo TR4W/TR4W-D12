@@ -65,9 +65,9 @@ procedure CallsignChangedInEditForm;
 procedure AfterEditQSOClosed;
 function SaveQSOToEditableLog: boolean;
 (* THE SAVE WITHOUT THE WINDOWS THAT SHOW THE LOG: the exchange read, the boxes
-  read and judged, the row written and the change announced. False, and nothing
-  written, when any of it is refused. SaveQSOToEditableLog calls it and then
-  rescores and redraws, which needs the main window. *)
+  read and judged, the row written, the log rescored and the change announced.
+  False, and nothing written, when any of it is refused. SaveQSOToEditableLog
+  calls it and then loads the log into the windows. *)
 function WriteQSOFromEditForm: boolean;
 (* THE EXCHANGE BOX WAS LEFT (issue 580): what the operator corrected in it is
   read by the contest and shown in the boxes it fills. False when the contest
@@ -809,9 +809,6 @@ var
   TempByte: Byte;
   qsoY, qsoMo, qsoD, qsoH, qsoMi, qsoS, qsoMs: word;
   editedMyFacts: TQsoMyFacts;
-  storedFacts: TQsoMyFacts;
-  storedSent: AnsiString;
-  editedSecondKey: integer;
   qthBefore: Str10;
   saved: boolean;
 begin
@@ -1230,26 +1227,6 @@ begin
     its recorded one, or the operator's correction of it in this dialog. *)
   CalculateQSOPoints(EditableQSORXData, MyFactsAsSaved);
 
-  (* WHAT THE EDIT EVENT CARRIES IS READ NOW, BEFORE THE WRITE, and the event
-     is posted only AFTER THE COMMIT (issue 349). This posted to the external
-     loggers, UDP and HamScore, and sent the edit to the multi-op server,
-     before the store was asked -- and the store answered nothing, so a write
-     that failed was announced everywhere as made. The reads stay here so the
-     event is exactly what it was: the stored station and sent exchange as
-     the row holds them, and the multiplier sheet as it stood. *)
-  editedSecondKey := 0;
-  if (not EditableQSORXData.ceQSO_Deleted) and (not EditableQSORXData.ceXQSO) then
-     begin
-     (* THE EDITED QSO DESCRIBES THE STATION IT RECORDED, not today's settings
-       (issue 95; Q13: an edit changes only what was edited). Our station is
-       what the save will leave -- the recorded one, or the operator's own
-       correction -- and the sent exchange is the row's exchange_sent. *)
-     LogSourceReadStationAtIndex(IndexInMap, storedFacts, storedSent);
-     (* ITS SECOND DOMESTIC KEY (issue #318) as the sheet stood when it was
-        logged: the rows before it replayed, then the record as edited. *)
-     editedSecondKey := AdditionalDomesticMultipliersOfLoggedQSO(IndexInMap, EditableQSORxData);
-     end;
-
   (* A GATE ON OPENING THE BINARY .TRW STOOD HERE AND DISCARDED EVERY EDIT on
     a log this build made, which has no .TRW (NY4I's bench, 2026-09-02). The
     .TRW routines are deleted now (issue 385).
@@ -1305,16 +1282,47 @@ begin
      Exit;
      end;
 
+ end;
+
+(* THE SAVED EDIT, TOLD TO THE NETWORK, UDP, THE EXTERNAL LOGGERS AND HAMSCORE
+  -- AFTER THE RESCORE (issue 580). Whether the contact is a dupe, and which
+  multipliers it earns, depend on the rows before it, and only the rescore works
+  them out: announced before it, a contact edited into a dupe went out with
+  points. Read back from the log, so what is told is what the log holds. *)
+procedure AnnounceSavedEdit(const aRecordIndex: integer);
+var
+  saved: ContestExchange;
+  facts: TQsoMyFacts;
+  sent: AnsiString;
+  secondKey: integer;
+  found: boolean;
+begin
+  found := False;
+  if LogSourceOpen then
+     begin
+     found := LogSourceReadAtIndex(aRecordIndex, saved);
+     (* Our station and the sent exchange as the row holds them (issue 95), a
+        correction made in this window included. *)
+     LogSourceReadStationAtIndex(aRecordIndex, facts, sent);
+     LogSourceClose;
+     end;
+  if not found then
+     begin
+     logger.Error('[EditQSO] the edit to record %d is in the log but could not ' +
+                  'be read back; it was not announced', [aRecordIndex]);
+     Exit;
+     end;
+
   // Deleted QSOs send a contactdelete only.
   // Edited (non-deleted) QSOs send a contactreplace so consumers update in place.
-  if EditableQSORXData.ceQSO_Deleted then
+  if saved.ceQSO_Deleted then
      begin
      // Issue #783 -- HamScore RTC: send <contactdelete> next cycle.
      // ONE MESSAGE to the QSO dispatcher: UDP, external logger, HamScore.
-     PostQsoEvent(qmDeleted, EditableQSORXData, NotCapturedMyFacts, '', 0,
+     PostQsoEvent(qmDeleted, saved, NotCapturedMyFacts, '', 0,
                   UDPBroadcaster.Enabled(usContact), True);
      end
-  else if EditableQSORXData.ceXQSO then
+  else if saved.ceXQSO then
      begin
      // Issues #949 / #954 -- X-QSO is NOT a delete. The contact really happened,
      // so it stays in the log and the external logger and keeps the serial it
@@ -1324,7 +1332,7 @@ begin
      // the next serial is the high-water mark of numbers actually sent, not a
      // QSO count -- the X-QSO record stays in the log so it still counts toward
      // that mark.  See NextSerialToSend / MaxSerialSent, Issue #954.)
-     PostQsoEvent(qmDeleted, EditableQSORXData, NotCapturedMyFacts, '', 0,
+     PostQsoEvent(qmDeleted, saved, NotCapturedMyFacts, '', 0,
                   UDPBroadcaster.Enabled(usContact), False);
      end
   else
@@ -1335,15 +1343,16 @@ begin
      // separate connections (DXKeeper reads one command per connection), and
      // the re-log is sent only if the delete succeeds.
      // Issue #783 -- HamScore RTC: send <contactreplace> next cycle.
-     (* The station, sent exchange and second key were read before the
-        write, above. *)
-     PostQsoEvent(qmEdited, EditableQSORxData, MyFactsAsSaved, storedSent,
-                  editedSecondKey, UDPBroadcaster.Enabled(usContact), True);
+     (* ITS SECOND DOMESTIC KEY (issue #318) as the sheet stood when it was
+        logged: the rows before it replayed, then the record as edited. *)
+     secondKey := AdditionalDomesticMultipliersOfLoggedQSO(aRecordIndex, saved);
+     PostQsoEvent(qmEdited, saved, facts, sent, secondKey,
+                  UDPBroadcaster.Enabled(usContact), True);
      end;
 
   (* THE SERVER HEARS OF THE EDIT ONLY ONCE IT IS IN THE LOG (issue 349). *)
-  SendRecordToServer(NET_WIRE_EDIT_ID, EditableQSORXData);
- end;
+  SendRecordToServer(NET_WIRE_EDIT_ID, saved);
+end;
 
 function WriteQSOFromEditForm: boolean;
 var
@@ -1367,7 +1376,11 @@ begin
      begin
      (* A REFUSED SAVE CHANGES NOTHING. What was typed is still in the boxes. *)
      EditableQSORXData := before;
+     Exit;
      end;
+
+  tUpdateLog(actRescore);
+  AnnounceSavedEdit(IndexOfItemInLogForEdit);
 end;
 
 function SaveQSOToEditableLog: boolean;
@@ -1389,7 +1402,7 @@ begin
     The three globals this used -- FullLogEditHandle, LogEditListView,
     FullLogEditIndex -- went with the dialog. *)
 
-  RescoreLog;
+  LoadinLog;
   if FindStationInCallsignColumn(EditableQSORXData.Callsign) = -1 then
      begin
      AddCallsignToStationColumn(EditableQSORXData.Callsign);
