@@ -53,7 +53,7 @@ sh tr4w/build/build-unix.sh      # Linux, Raspberry Pi and macOS; build-linux.sh
   `--corpus` and `--roundtrip`, last in `all`, on the PACKAGED binary. The Linux, Pi and
   macOS jobs judge them with `build/check-corpus-stages.sh`, after the uploads. Without
   adifmt the validator exits 3 and the row `adifmt (...)` is SKIP, a warning, never a
-  pass. `TR4W_FETCH_ADIFMT=1` (repo variable; NY4I has not approved it) downloads the
+  pass. `TR4W_FETCH_ADIFMT=1` (repo variable, on since 2026-12-28, approved by NY4I) downloads the
   pinned adifmt (`build/fetch-adifmt.sh`) and then requires it.
 - **macOS has bash 3.2** and no `timeout` on every Mac: no `declare -A` in a test script;
   use `corpus_run_with_timeout`.

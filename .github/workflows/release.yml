@@ -151,7 +151,8 @@ env:
   # when it cannot, which is more useful than a wrong hardcoded default.
   FPC_HOME:    ${{ vars.FPC_HOME    || '' }}
   LAZARUS_DIR: ${{ vars.LAZARUS_DIR || '' }}
-  # THE ADIFMT SWITCH for the Linux, Pi and macOS jobs (issue 489). Off: the
+  # THE ADIFMT SWITCH for the Linux, Pi and macOS jobs (issue 489), on since
+  # 2026-12-28. Off: the
   # corpus and round trip run, and adifmt is reported "not run". 1: build-unix.sh
   # downloads the pinned adifmt into the job's workspace and the gate requires
   # its verdict. The Windows job builds its own and does not read this.

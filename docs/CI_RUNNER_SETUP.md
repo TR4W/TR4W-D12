@@ -124,8 +124,7 @@ on 2026-12-03. Its cache is `$RUNNER_TOOL_CACHE/tr4w-hamlib`.
 
 **Linux, Pi and both Macs:** the golden corpus and the ADIF round trip run on the packaged
 build, so they need **python3**, and on Linux a display or `xvfb-run`. **adifmt is not
-installed on any of them**; its verdict is reported as not run. The repo variable
-`TR4W_FETCH_ADIFMT=1` makes `build-unix.sh` download the pinned release binary into the
+installed on them**: the repo variable `TR4W_FETCH_ADIFMT=1` (on since 2026-12-28) makes `build-unix.sh` download the pinned release binary into the
 job's `build-out/adifmt` (`tr4w/build/fetch-adifmt.sh`), and the job then requires it.
 
 ### 3. Repo variables (optional)
