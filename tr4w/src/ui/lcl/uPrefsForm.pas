@@ -1569,6 +1569,9 @@ type
         closed the way its Cancel closes it, which asks when it holds changes.
         False (and the editor brought to the front) when it stayed open. *)
       function ReleaseShowingEditor(const aEditor: TCustomForm): boolean;
+      procedure KeepAbovePreferences(const aEditor: TCustomForm);
+      (* Preferences, and over it whichever of its editors is open. *)
+      procedure BringToFrontWithEditors;
    private
       (* Filled by CheckEveryInventoriedSettingHasOneEditor: each key with no
         editor or with two, one per line; '' when none is faulty. *)
@@ -1580,6 +1583,8 @@ type
       FParentOverview: TPanel;
       procedure ShowParentOverview(const aNode: TTreeNode);
       procedure OverviewLinkClick(Sender: TObject);
+      (* What the radio editor's Discover shows beside an address it found. *)
+      function DescribeRadioAddress(const aAddress: string): string;
    public
       (* A setting on some page was changed and not saved. *)
       property HasEdits: boolean read FDirty;
@@ -1937,7 +1942,6 @@ uses
    uTR4WConfigFile,
    uRadioConfigApply,
    uRadioRegistry,
-   uCAT,        // DiscoverNetworkRadios
    uTelnet,     // TelnetRefreshClusterList -- the cluster window's drop-down
    uUDPBroadcaster,   // TestDestination, and Configure once the settings are saved
    uN1MMLogListener,  // N1MMLogListenerApply, when the settings are saved
@@ -2536,7 +2540,7 @@ procedure BringPreferencesToFront;
 begin
    if (gPrefsForm <> nil) and gPrefsForm.Visible then
       begin
-      gPrefsForm.BringToFront;
+      gPrefsForm.BringToFrontWithEditors;
       end;
 end;
 
@@ -3377,7 +3381,7 @@ begin
                end;
 
             clashRadio := TCIRadioUsingServerPort(FStore, tciPort,
-                                                  RegisteredNetworkPortId('TCI'));
+                                                  DefaultTCIServerPort);
             if clashRadio <> '' then
                begin
                // The server and the operator's own TCI radio want one port on
@@ -3775,6 +3779,7 @@ begin
    if FKeyerEditor = nil then
       begin
       FKeyerEditor := TfrmKeyerEdit.Create(Self);
+      KeepAbovePreferences(FKeyerEditor);
       end;
 
    FKeyerEditIsNew  := True;
@@ -3808,6 +3813,7 @@ begin
    if FKeyerEditor = nil then
       begin
       FKeyerEditor := TfrmKeyerEdit.Create(Self);
+      KeepAbovePreferences(FKeyerEditor);
       end;
 
    // The editor works on a CLONE, so Cancel costs nothing -- the same rule the
@@ -7791,6 +7797,11 @@ begin
       end;
 end;
 
+function TPrefsForm.DescribeRadioAddress(const aAddress: string): string;
+begin
+   Result := SavedRadiosAtAddress(FStore, aAddress, DisplayNameId);
+end;
+
 procedure TPrefsForm.btnAddClick(Sender: TObject);
 begin
    if not ReleaseShowingEditor(FEditor) then
@@ -7800,6 +7811,8 @@ begin
    if FEditor = nil then
       begin
       FEditor := TRadioEditForm.Create(Self);
+      KeepAbovePreferences(FEditor);
+      FEditor.OnDescribeAddress := DescribeRadioAddress;
       end;
 
    FEditIsNew  := True;
@@ -7833,6 +7846,8 @@ begin
    if FEditor = nil then
       begin
       FEditor := TRadioEditForm.Create(Self);
+      KeepAbovePreferences(FEditor);
+      FEditor.OnDescribeAddress := DescribeRadioAddress;
       end;
 
    // The editor works on a CLONE, so Cancel really cancels.  The original is
@@ -12332,6 +12347,7 @@ begin
    if FUDPEditor = nil then
       begin
       FUDPEditor := TfrmUDPDestinationEdit.Create(Self);
+      KeepAbovePreferences(FUDPEditor);
       end;
 
    FUDPEditIsNew  := True;
@@ -12363,6 +12379,7 @@ begin
    if FUDPEditor = nil then
       begin
       FUDPEditor := TfrmUDPDestinationEdit.Create(Self);
+      KeepAbovePreferences(FUDPEditor);
       end;
 
    // A CLONE, so Cancel costs nothing -- the same rule the radio and keyer
@@ -12975,6 +12992,32 @@ end;
 function TPrefsForm.SaveBeforeClosing: boolean;
 begin
    Result := ApplyNow(False);
+end;
+
+(* AN EDITOR IS OWNED BY PREFERENCES, so the window system keeps it above:
+  raising Preferences hid it, and coming back from another program raises
+  Preferences last (uMainForm.TActivationRaiser; NY4I, 2026-12-28). *)
+procedure TPrefsForm.KeepAbovePreferences(const aEditor: TCustomForm);
+begin
+   aEditor.PopupParent := Self;
+   aEditor.PopupMode   := Forms.pmExplicit;
+end;
+
+procedure TPrefsForm.BringToFrontWithEditors;
+
+   procedure RaiseEditor(const aEditor: TCustomForm);
+   begin
+      if (aEditor <> nil) and aEditor.Visible then
+         begin
+         aEditor.BringToFront;
+         end;
+   end;
+
+begin
+   BringToFront;
+   RaiseEditor(FKeyerEditor);
+   RaiseEditor(FUDPEditor);
+   RaiseEditor(FEditor);
 end;
 
 function TPrefsForm.ReleaseShowingEditor(const aEditor: TCustomForm): boolean;

@@ -299,19 +299,7 @@ const
   RIG_MODEL_DUMMY       = 1;
   RIG_MODEL_NETRIGCTL   = 2;
 
-  // Elecraft
-  RIG_MODEL_K3          = 2029;
-  RIG_MODEL_K4          = 2039;  // Elecraft K4
-
-  // Yaesu
-  RIG_MODEL_FT991       = 1035;
-  RIG_MODEL_FTDX101D    = 1043;
-  RIG_MODEL_FTDX101MP   = 1044;
-
-  // Icom
-  RIG_MODEL_IC7300      = 3073;
-  RIG_MODEL_IC7610      = 3079;
-  RIG_MODEL_IC9700      = 3081;
+  (* No radio is listed here: each registers its own rig_model (uRadioRegistry). *)
 
 {-----------------------------------------------------------------------------
   Core API Functions

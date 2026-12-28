@@ -84,10 +84,11 @@ initialization
   logger := TLogLogger.GetLogger('uRadioIcom7800');
   RegisterRadio(IC7800,
      CreateIcom7800,
-     'Icom IC-7800', [rlSerial], 0, False,
+     'Icom IC-7800', [rlSerial], 0, nil,
      SerialParams(9600, 8, PARITY_NONE, 1)
      ,
      3056
      , 106);
+  MarkRadioSettings(IC7800, [rsFilterNumber, rsDataModeID]);
 
 end.

@@ -330,7 +330,7 @@ write('commands/coverage.md', '\n'.join(coverage))
 radio_rows = []
 native_pattern = re.compile(
     r"RegisterRadio(?:ById)?\(\s*('?\w+'?)\s*,\s*\w+\s*,\s*"
-    r"(?:\w+\s*,\s*)?'([^']+)'\s*,\s*\[([^]]*)\]\s*,\s*(\w+)\s*,\s*(True|False)\s*,"
+    r"(?:\w+\s*,\s*)?'([^']+)'\s*,\s*\[([^]]*)\]\s*,\s*(\w+)\s*,\s*(\w+)\s*,"
     r"\s*SerialParams\((\d+),\s*(\d+),\s*(\w+),\s*(\d+)\)", re.I)
 ham_pattern = re.compile(
     r"RegisterHamLibOnlyRadio\(\s*(\w+)\s*,\s*\w+\s*,\s*'([^']+)'\s*,\s*(\d+)\s*,"
@@ -360,7 +360,7 @@ for path, code in radio_sources.items():
             'Yes' if 'rlSerial' in links else 'No',
             'Yes' if 'rlNetwork' in links else 'No',
             port if 'rlNetwork' in links and port != '0' else '—',
-            'Yes' if discover.lower() == 'true' else 'No',
+            'No' if discover.lower() == 'nil' else 'Yes',   # the routine it registers
             f'{baud} / {bits} / {parity.removeprefix("PARITY_")} / {stop}' if 'rlSerial' in links else '—',
             path.relative_to(ROOT).as_posix()))
     for m in ham_matches:

@@ -57,7 +57,7 @@ end;
 initialization
   RegisterRadio(FTDX3000,
      CreateYaesuFTDX3000,
-     'Yaesu FTDX-3000', [rlSerial], 0, False,
+     'Yaesu FTDX-3000', [rlSerial], 0, nil,
      SerialParams(4800, 8, PARITY_NONE, 2)
      ,
      1037

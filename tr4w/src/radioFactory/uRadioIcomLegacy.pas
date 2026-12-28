@@ -200,31 +200,35 @@ initialization
 
   RegisterRadio(IC706,
      CreateIcom706,
-     'Icom IC-706', [rlSerial], 0, False,
+     'Icom IC-706', [rlSerial], 0, nil,
      SerialParams(1200, 8, PARITY_NONE, 1)
      ,
      3009
      , 72);
   RegisterRadio(IC706II,
      CreateIcom706MkII,
-     'Icom IC-706MkII', [rlSerial], 0, False,
+     'Icom IC-706MkII', [rlSerial], 0, nil,
      SerialParams(1200, 8, PARITY_NONE, 1)
      ,
      3010
      , 78);
   RegisterRadio(IC706IIG,
      CreateIcom706MkIIG,
-     'Icom IC-706MkIIG', [rlSerial], 0, False,
+     'Icom IC-706MkIIG', [rlSerial], 0, nil,
      SerialParams(1200, 8, PARITY_NONE, 1)
      ,
      3011
      , 88);
   RegisterRadio(IC7000,
      CreateIcom7000,
-     'Icom IC-7000', [rlSerial], 0, False,
+     'Icom IC-7000', [rlSerial], 0, nil,
      SerialParams(9600, 8, PARITY_NONE, 1)
      ,
      3060
      , 112);
+  MarkRadioSettings(IC706, [rsFilterNumber, rsDataModeID]);
+  MarkRadioSettings(IC706II, [rsFilterNumber, rsDataModeID]);
+  MarkRadioSettings(IC706IIG, [rsFilterNumber, rsDataModeID]);
+  MarkRadioSettings(IC7000, [rsFilterNumber, rsDataModeID]);
 
 end.

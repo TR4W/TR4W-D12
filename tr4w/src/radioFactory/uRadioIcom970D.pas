@@ -66,10 +66,11 @@ end;
 initialization
   RegisterRadio(IC970D,
      CreateIcom970D,
-     'Icom IC-970D', [rlSerial], 0, False,
+     'Icom IC-970D', [rlSerial], 0, nil,
      SerialParams(9600, 8, PARITY_NONE, 1)
      ,
      3035
      , 46);
+  MarkRadioSettings(IC970D, [rsFilterNumber, rsDataModeID]);
 
 end.

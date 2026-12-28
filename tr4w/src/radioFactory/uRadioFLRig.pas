@@ -1136,7 +1136,7 @@ initialization
      bridge as a fallback. *)
    RegisterRadio(FLRIG,
       CreateFLRig,
-      'FLRig (XML-RPC)', [rlNetwork], FLRIG_DEFAULT_PORT, False,
+      'FLRig (XML-RPC)', [rlNetwork], FLRIG_DEFAULT_PORT, nil,
       (* Network only, so the serial row is never used to open a port -- but
         EVERY ENUM REGISTRATION STATES A SELECTABLE SERIAL ROW
         (uTestSerialParams walks the enum: a selectable baud, 8 data bits, no

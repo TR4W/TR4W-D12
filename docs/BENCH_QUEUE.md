@@ -9253,3 +9253,9 @@ Run on Windows, Linux and macOS, with fldigi and (Windows) MMTTY.
 - [ ] **The program starts and stops with the window.** DIGITAL PROGRAM PATH set, fldigi not running: opening the Digital window starts it; closing the window quits it (fldigi.terminate, then killed after 3 s if it stays). Start fldigi yourself first: opening and closing the window leaves it running. Quit TR4W with the window open and a TR4W-started program: it comes down too. No path set: the status line says so and nothing starts.
 - [ ] **The MMTTY window is gone.** Windows menu has no MMTTY row, and the Digital window shows MMTTY's decoded text (Windows; the dispatch now exists, see the 2026-12-17 MMTTY remote mode list).
 - [ ] **Ctrl+= resends the last Digital message (issue 463; fldigi built but NEVER run against a real fldigi).** DIGITAL ENGINE = FLDIGI, Digital mode, fldigi running. Send an F-key message, wait for it to finish, press Ctrl+= in the call window AND with the Digital window focused: the same text goes out again and ends (the ^r is appended). Ctrl+= before anything was sent does nothing. A CW message sent earlier is not replayed in Digital, and the reverse. A free-form line typed in the Digital window is NOT remembered (not built).
+
+## Added 2026-12-27 -- Discover in the radio editor (radio-factory)
+
+Seen working on an IC-7110, an IC-9700 and two K4s (names, the address kept, the list emptied for another radio).
+
+- [ ] **A Flex is still found.** Its search is now registered by the radio, and was not run after the change.

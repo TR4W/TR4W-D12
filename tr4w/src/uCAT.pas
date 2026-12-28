@@ -38,10 +38,6 @@ uses
   LogK1EA,
   Tree,
   Classes,
-  uK4Discovery,
-  uFlexDiscovery,
-  uIcomNetworkDiscovery,
-  uIcomNetworkTypes,
   uTR4WStrings,
   utils_text,
   LCLStrConsts;
@@ -51,12 +47,6 @@ procedure CloseCATAndKeyerForThisRadio;
 // this afterwards, or newly-created keys stay stranded at the end of the
 // section instead of beside their radio's block.  It was implementation-only
 // while this dialog was the sole writer; it no longer is.
-
-// Published for the Preferences window.  Broadcasts for K4, FlexRadio or Icom
-// network radios and appends the IP addresses found.  BLOCKS for the discovery
-// timeout (about 3 s), so callers with a UI must run it off the main thread --
-// see uPrefsForm.HandleDiscover.
-procedure DiscoverNetworkRadios(rt: InterfacedRadioType; Found: TStringList);
 
 
 var
@@ -86,67 +76,6 @@ uses
 // sourceless binary .res files -- adding one control to the design meant
 // hand-editing eleven of them.  A designed .lfm has neither problem, which is
 // most of the argument for the conversion.
-
-
-procedure DiscoverNetworkRadios(rt: InterfacedRadioType; Found: TStringList);
-(* Each discovery returns a dynamic array of its own record (pointer audit
-  2.7, 2026-11-05): there is nothing to free, so the try/finally and the
-  Dispose loops that matched a cast to an allocation are gone. *)
-var
-  k4Radios   : TK4DiscoveredRadios;
-  flexRadios : TFlexDiscoveredRadios;
-  icomRadios : TDiscoveredRadios;
-  i          : Integer;
-  a          : Integer;
-begin
-  if rt = K4 then
-     begin
-     k4Radios := TK4Discovery.DiscoverRadios(3000);
-     for i := 0 to High(k4Radios) do
-        begin
-        (* ONE ENTRY PER ADDRESS, each labelled with the radio's hostname:
-          '192.168.73.159=192.168.73.159 (K4Z-SN00199.local)'. A K4 Zero with
-          Wi-Fi and Ethernet up reports both its addresses in one reply. The
-          text before '=' is what the IP field receives. *)
-        for a := 0 to TK4Discovery.AddressCount(k4Radios[i]) - 1 do
-           begin
-           (* ASCII only -- an address, '=' and a K4-SN#####.local host name --
-             so the explicit narrowing to AnsiString cannot lose a character. *)
-           Found.Add(AnsiString(TK4Discovery.FoundEntry(k4Radios[i], a)));
-           end;
-        end;
-     end
-  else if rt = FLEX then
-     begin
-     // Flex discovery is PASSIVE -- the radio broadcasts to UDP 4992 once a
-     // second and we listen.  It must be tested BEFORE the rtICOM branch only in
-     // the sense that FLEX is rt:rtKenwood and would otherwise match nothing:
-     // before this branch existed the search fell through and always reported
-     // "no Flex radios found".
-     flexRadios := TFlexDiscovery.DiscoverRadios(FLEX_DISCOVERY_TIMEOUT_MS);
-     for i := 0 to High(flexRadios) do
-        begin
-        Found.Add(flexRadios[i].IPAddress);
-        end;
-     end
-  // Was `RadioParametersArray[rt].rt = rtICOM`.  This branch picks a DISCOVERY
-  // MECHANISM, and it sits beside explicit K4 and FLEX branches doing the same,
-  // so the honest question is who made the radio -- the registry's display name
-  // already carries that and ManufacturerOf reads it, with no radio instance
-  // needed (this runs in the dialog, before anything is connected).
-  //
-  // Note this is NARROWER than the old test in one harmless way: rt = rtICOM
-  // also covered the Ten-Tec OMNI6, a CI-V rig -- but the OMNI6 is serial-only
-  // and has no network discovery to run, so it never reached here meaningfully.
-  else if SameText(uRadioRegistry.ManufacturerOf(rt), 'Icom') then
-     begin
-     icomRadios := TIcomNetworkDiscovery.DiscoverRadios(3000);
-     for i := 0 to High(icomRadios) do
-        begin
-        Found.Add(icomRadios[i].IPAddress);
-        end;
-     end;
-end;
 
 
 procedure CloseCATAndKeyerForThisRadio;

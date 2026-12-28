@@ -43,7 +43,7 @@ type
 implementation
 
 uses
-  SysUtils, Log4D;
+  SysUtils, Log4D, uIcomNetworkDiscovery;
 
 var
   logger: TLogLogger;
@@ -99,7 +99,7 @@ initialization
     limit". Any future id-only radio needs the same treatment. }
   RegisterRadioById('IC7110',
      CreateIcom7110,
-     'Icom IC-7110', [rlSerial, rlNetwork], 50001, True,
+     'Icom IC-7110', [rlSerial, rlNetwork], 50001, DiscoverIcomRadios,
      SerialParams(19200, 8, PARITY_NONE, 1),
      3085,        // HamLib: the IC-705's, until this radio has its own
      186);        // CI-V $BA
@@ -108,5 +108,6 @@ initialization
   // password. ApplyNetworkCredentials on the class is what USES them; this is
   // what lets the UI ask before a radio object exists.
   MarkNetworkCredentials('IC7110');
+  MarkRadioSettings('IC7110', [rsFilterNumber, rsDataModeID]);
 
 end.

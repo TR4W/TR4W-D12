@@ -577,7 +577,7 @@ initialization
   // (`[IC78..IC9700, FT100, Orion]`).
   RegisterRadio(ORION,
      CreateTenTecOrion,
-     'Ten-Tec Orion', [rlSerial], 0, False,
+     'Ten-Tec Orion', [rlSerial], 0, nil,
      SerialParams(57600, 8, PARITY_NONE, 1)
      ,
      16008

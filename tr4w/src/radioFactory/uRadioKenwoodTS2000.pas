@@ -62,7 +62,7 @@ end;
 initialization
   RegisterRadio(TS2000,
      CreateKenwoodTS2000,
-     'Kenwood TS-2000', [rlSerial], 0, False,
+     'Kenwood TS-2000', [rlSerial], 0, nil,
      SerialParams(4800, 8, PARITY_NONE, 2)
      ,
      2014

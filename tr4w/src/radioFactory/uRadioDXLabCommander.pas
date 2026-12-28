@@ -1317,7 +1317,7 @@ initialization
      discoverable = False: the document describes no discovery. *)
    RegisterRadioById('DXLABCOMMANDER',
       CreateDXLabCommander,
-      'DXLab Commander', [rlNetwork], COMMANDER_DEFAULT_PORT, False,
+      'DXLab Commander', [rlNetwork], COMMANDER_DEFAULT_PORT, nil,
       SerialParams(0, 0, PARITY_NONE, 0)   // network-only; the serial row is unused
    );
 

@@ -78,11 +78,12 @@ end;
 initialization
   RegisterRadio(KX3,
      CreateKX3,
-     'Elecraft KX3', [rlSerial], 0, False,
+     'Elecraft KX3', [rlSerial], 0, nil,
      // 1 stop bit: Elecraft serial is 8N1 (NY4I 2026-07-30) -- see uRadioElecraftK2.
      SerialParams(38400, 8, PARITY_NONE, 1)
      ,
      2045
      );
+  MarkAutoInfoLevel(KX3, [rlSerial]);
 
 end.

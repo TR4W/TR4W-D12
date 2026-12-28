@@ -66,10 +66,11 @@ end;
 initialization
   RegisterRadio(IC735,
      CreateIcom735,
-     'Icom IC-735', [rlSerial], 0, False,
+     'Icom IC-735', [rlSerial], 0, nil,
      SerialParams(1200, 8, PARITY_NONE, 1)
      ,
      3019
      , 4);
+  MarkRadioSettings(IC735, [rsFilterNumber, rsDataModeID]);
 
 end.

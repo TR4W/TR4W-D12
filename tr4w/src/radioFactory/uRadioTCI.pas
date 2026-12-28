@@ -1303,8 +1303,9 @@ initialization
    // nothing behind it was the pre-implementation Flex mistake.
    RegisterRadioById('TCI',
       CreateTCI,
-      'TCI (ExpertSDR / Thetis / AetherSDR)', [rlNetwork], 50001, False,
+      'TCI (ExpertSDR / Thetis / AetherSDR)', [rlNetwork], 50001, nil,
       SerialParams(0, 0, PARITY_NONE, 0)   // network-only; the serial row is unused
    );
+   MarkTCIClient('TCI');
 
 end.

@@ -297,7 +297,7 @@ end;
 initialization
   RegisterRadio(FT747GX,
      CreateFT747GX,
-     'Yaesu FT-747GX', [rlSerial], 0, False,
+     'Yaesu FT-747GX', [rlSerial], 0, nil,
      SerialParams(4800, 8, PARITY_NONE, 2)
      ,
      1005

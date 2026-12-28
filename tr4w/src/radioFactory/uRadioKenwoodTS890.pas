@@ -96,7 +96,7 @@ end;
 initialization
   RegisterRadio(TS890,
      CreateKenwoodTS890,
-     'Kenwood TS-890S', [rlSerial, rlNetwork], 60000, False,
+     'Kenwood TS-890S', [rlSerial, rlNetwork], 60000, nil,
      SerialParams(4800, 8, PARITY_NONE, 2)
      ,
      2041

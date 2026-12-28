@@ -530,6 +530,10 @@ Notes:
       (both are ordinary Pascal program sources that FPC compiles; the Delphi
       extension is historical, and `tr4w.lpi` points at `tr4w.lpr`)
 - [ ] A row in `ID_CW_PINS` if the radio declares `rcCWByCAT`
+- [ ] The routine that finds it on the network, or `nil`, in the registration
+      (`DiscoverIcomRadios`, `DiscoverK4Radios`, `DiscoverFlexRadios`)
+- [ ] `MarkRadioSettings` / `MarkAutoInfoLevel` for the operator settings it acts on;
+      the radio editor offers no others
 - [ ] `MarkNetworkCredentials` if its network link authenticates — an id-only
       radio is invisible to the taxonomy pin that would otherwise force the
       decision, so nothing will remind you

@@ -74,7 +74,7 @@ end;
 initialization
   RegisterRadio(FT2000,
      CreateYaesuFT2000,
-     'Yaesu FT-2000', [rlSerial], 0, False,
+     'Yaesu FT-2000', [rlSerial], 0, nil,
      SerialParams(4800, 8, PARITY_NONE, 2)
      ,
      1029

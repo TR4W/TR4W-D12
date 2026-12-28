@@ -66,7 +66,7 @@ end;
 initialization
   RegisterRadio(TS590,
      CreateKenwoodTS590,
-     'Kenwood TS-590', [rlSerial], 0, False,
+     'Kenwood TS-590', [rlSerial], 0, nil,
      SerialParams(4800, 8, PARITY_NONE, 2)
      ,
      2031

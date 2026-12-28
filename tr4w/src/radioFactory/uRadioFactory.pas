@@ -75,13 +75,11 @@ type
                                             dtr: Boolean = False): TFactoryRadioBase;
       class function GetSupportedModels: string;
 
-      // Network metadata (Issue #1028) -- default TCP/UDP port, "is this a network
-      // radio", and whether TR4W can auto-discover it on the LAN.  Keyed on
-      // InterfacedRadioType; the values come from the radio registry (each radio
-      // unit self-registers its port + discoverable flag).
+      // Network metadata (Issue #1028) -- default TCP/UDP port and "is this a
+      // network radio".  Keyed on InterfacedRadioType; the values come from the
+      // radio registry (each radio unit self-registers its port).
       class function DefaultNetworkPort(model: InterfacedRadioType): integer;
       class function IsNetworkModel(model: InterfacedRadioType): boolean;
-      class function IsDiscoverable(model: InterfacedRadioType): boolean;
    end;
 
    ERadioFactoryException = class(Exception);
@@ -249,7 +247,7 @@ begin
 end;
 
 // Network metadata now lives in the radio registry -- each radio unit
-// self-registers its default port + discoverable flag.  These read it, keyed
+// self-registers its default port.  These read it, keyed
 // on InterfacedRadioType.  A 0 port means "not a network radio"; an unregistered
 // (legacy, non-factory) radio reads 0 / False.
 class function TRadioFactory.DefaultNetworkPort(model: InterfacedRadioType): integer;
@@ -260,11 +258,6 @@ end;
 class function TRadioFactory.IsNetworkModel(model: InterfacedRadioType): boolean;
 begin
    Result := uRadioRegistry.RegisteredNetworkPort(model) > 0;
-end;
-
-class function TRadioFactory.IsDiscoverable(model: InterfacedRadioType): boolean;
-begin
-   Result := uRadioRegistry.RegisteredDiscoverable(model);
 end;
 
 initialization

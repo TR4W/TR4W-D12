@@ -57,7 +57,7 @@ interface
 implementation
 
 uses
-   uRadioRegistry, uRadioFlexAPI, uRadioFlexCAT, VC;
+   uRadioRegistry, uRadioFlexAPI, uRadioFlexCAT, uFlexDiscovery, VC;
 
 // NAMED unit-level constructors, not anonymous functions.  None of these
 // captured anything, so the anonymous form bought nothing and cost a
@@ -76,12 +76,9 @@ initialization
    RegisterRadio(FLEX,
       CreateFlexAPI,   // network: 4992 Ethernet API
       CreateFlexCAT,   // serial:  ZZ CAT
-      // discoverable = True, and now backed by a real implementation:
-      // uFlexDiscovery listens for the radio's 1 Hz VITA-49 broadcast on UDP
-      // 4992, dispatched from uCAT.DiscoverNetworkRadios.  Before that existed
-      // this flag was True with nothing behind it, so the dialog offered a
-      // Discover button that could only ever report "no Flex radios found".
-      'Flex 6000+', [rlSerial, rlNetwork], 4992, True,
+      // DiscoverFlexRadios (uFlexDiscovery) listens for the radio's 1 Hz
+      // VITA-49 broadcast on UDP 4992.
+      'Flex 6000+', [rlSerial, rlNetwork], 4992, DiscoverFlexRadios,
      SerialParams(4800, 8, PARITY_NONE, 2)
      ,
      2036

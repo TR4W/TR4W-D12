@@ -3178,8 +3178,8 @@ begin
 
       // The effective server port, exactly as startup resolves it (0 = the
       // server's default).  A TCI radio's own port 0 is ITS registered
-      // default, which happens to be the same number today but is not the
-      // same fact.
+      // default (DefaultTCIServerPort), which happens to be the same number
+      // today but is not the same fact.
       tciServerPort := RadioLibraryTCIPort;
       if tciServerPort <= 0 then
          begin
@@ -3187,7 +3187,7 @@ begin
          end;
       RadioLibraryTCIClashingRadio :=
          TCIRadioUsingServerPort(store, tciServerPort,
-                                 RegisteredNetworkPortId('TCI'));
+                                 DefaultTCIServerPort);
 
       // APPLIED AT STARTUP, and all three of these were missing -- the store
       // held the values, Preferences displayed them, and the program never

@@ -58,7 +58,7 @@ end;
 initialization
   RegisterRadio(TS940,
      CreateKenwoodTS940,
-     'Kenwood TS-940', [rlSerial], 0, False,
+     'Kenwood TS-940', [rlSerial], 0, nil,
      SerialParams(4800, 8, PARITY_NONE, 2)
      ,
      2011

@@ -79,7 +79,7 @@ end;
 initialization
   RegisterRadio(FTDX10,
      CreateFTDX10,
-     'Yaesu FTDX-10', [rlSerial], 0, False,
+     'Yaesu FTDX-10', [rlSerial], 0, nil,
      SerialParams(4800, 8, PARITY_NONE, 2)
      ,
      1042

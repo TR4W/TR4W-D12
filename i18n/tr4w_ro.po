@@ -16403,3 +16403,8 @@ msgstr ""
 msgid "One contact holds one place, and this exchange names more of them: %s"
 msgstr ""
 
+#: ulclformhelpers.tc_radioedit_searchfailed
+#, fuzzy
+msgid "The search for radios could not be run: %s"
+msgstr ""
+

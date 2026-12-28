@@ -149,6 +149,7 @@ resourcestring
    TC_RADIOEDIT_DISCOVER     = 'Discover';
    TC_RADIOEDIT_SEARCHING    = 'Searching...';
    TC_RADIOEDIT_NONEFOUND    = 'No radios answered.';
+   TC_RADIOEDIT_SEARCHFAILED = 'The search for radios could not be run: %s';
    TC_RADIOEDIT_BADCIV       = 'The CI-V address must be a hex value, e.g. 88 or $88.';
    // Shown greyed INSIDE an empty field, so "blank" reads as "using this"
    // rather than as "you forgot something".
@@ -578,7 +579,6 @@ procedure FillSerialPortCombo(const aCombo: TSearchBox;
   copy of this had been written separately and one had already been the
   "opening the editor cleared my port" defect.  See the body. *)
 procedure SelectStoredPort(const aCombo: TSearchBox; const aStored: string);
-function IsIcomRadio(const aRegistryId: string): boolean;
 // The role each serial control line performs, spelled EXACTLY as
 // tr4w_RTSDTRTypeSA does (logradio.pas:100).  The vocabulary is reproduced here
 // rather than reached for, because pulling LOGRADIO into a designed FMX form
@@ -1969,37 +1969,6 @@ begin
          end;
 
    SelectByTag(aCombo, wanted);
-end;
-
-// Is this registry id an Icom?  ManufacturerOf reads the first word of the
-// registry DISPLAY NAME ('Icom IC-7300' -> 'Icom'), which is the only
-// manufacturer the registry actually records.  For a string-id radio there is
-// no enum to ask, so the display name is read directly -- the same rule, one
-// step earlier.
-//
-// A capability flag would be better than a brand test, and if a non-Icom radio
-// ever grows a filter byte this should become one.  It is a brand test today
-// because the two settings it gates ARE brand-specific: 'ICOM FILTER BYTE' and
-// 'ICOM DATA MODE ID' are the config keys' own names.
-function IsIcomRadio(const aRegistryId: string): boolean;
-var
-   model: InterfacedRadioType;
-begin
-   if Trim(aRegistryId) = '' then
-      begin
-      Result := False;
-      Exit;
-      end;
-
-   model := ModelForId(aRegistryId);
-   if model <> NoInterfacedRadio then
-      begin
-      Result := SameText(ManufacturerOf(model), 'Icom');
-      end
-   else
-      begin
-      Result := SameText(Copy(Trim(DisplayNameId(aRegistryId)), 1, 4), 'Icom');
-      end;
 end;
 
 procedure FillStopBitsCombo(const aCombo: TSearchBox; const aSelected: integer);

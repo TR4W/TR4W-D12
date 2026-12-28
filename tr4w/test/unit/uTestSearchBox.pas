@@ -33,7 +33,7 @@ type
 implementation
 
 uses
-   SysUtils, Classes, Forms, Controls, StdCtrls, LCLType,
+   SysUtils, Classes, Forms, Controls, StdCtrls, LCLType, LMessages,
    uAppStrings,
    uSearchMatch,
    {$IFDEF WINDOWS}Windows,{$ENDIF}
@@ -354,7 +354,17 @@ begin
       box.OpenList(True);
       CheckTrue((box.Popup.Grid.TopRow <= 49) and (box.Popup.Grid.TopRow > 40),
                 'it opens at the value');
-      box.Popup.Close;
+      (* A click on what takes no focus closes it; one on its own rows or on
+        the box does not. *)
+      Application.NotifyUserInputHandler(box.Popup.Grid, LM_LBUTTONDOWN);
+      CheckTrue(box.Popup.IsOpen, 'a click in the list leaves it open');
+      Application.NotifyUserInputHandler(box, LM_LBUTTONDOWN);
+      CheckTrue(box.Popup.IsOpen, 'and so does one on the box');
+      Application.NotifyUserInputHandler(page, LM_MOUSEMOVE);
+      CheckTrue(box.Popup.IsOpen, 'and a mouse that only moves');
+      Application.NotifyUserInputHandler(page, LM_LBUTTONDOWN);
+      CheckFalse(box.Popup.IsOpen, 'a click on the page behind it closes it');
+      CheckEquals('50', box.Value, 'and the value stays');
 
       (* No room below: over the box. *)
       box.Top := 300;

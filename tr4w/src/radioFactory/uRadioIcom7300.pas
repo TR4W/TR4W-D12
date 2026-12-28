@@ -86,10 +86,11 @@ initialization
   // The IC-7300 (unlike the 7300MK2) is serial/USB-CAT only -- no network.
   RegisterRadio(IC7300,
      CreateIcom7300,
-     'Icom IC-7300', [rlSerial], 0, False,
+     'Icom IC-7300', [rlSerial], 0, nil,
      SerialParams(19200, 8, PARITY_NONE, 1)
      ,
      3073
      , 148);
+  MarkRadioSettings(IC7300, [rsFilterNumber, rsDataModeID]);
 
 end.

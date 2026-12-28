@@ -100,6 +100,14 @@ here was wrong within a day, twice.
   driver's trait, because the tick reaches every native driver. There is no
   `Settings.Operating.FrequencyPollRate` any more; the command name is in
   `uCFG.OWNED_BY_A_STORE`.
+- **A radio registers the routine that finds it on the network** (`TRadioDiscovery`,
+  2026-12-27), or nil. There is no yes/no flag. The editor calls
+  `DiscoverRadios(id, list)` and never learns which radio it is. A search that
+  could not be run raises; an empty list means that nothing answered.
+- **Nothing outside the factory asks which model a radio is, not even to show or
+  hide a setting.** Declare the trait (`MarkRadioSettings`, `MarkTCIClient`,
+  `MarkAutoInfoLevel` by link) and ask by
+  registry ID: an enum test cannot see an id-only radio (IC-7110, TCI).
 - **The HamLib rig_model is `uRadioRegistry.HamLibModelFor`** (2026-11-17): the
   operator's `TRadioDefinition.HamLibID` when > 0, for ANY radio driven through
   HamLib (`RadioDrivenThroughHamLib`: the box ticked, or a HamLib-only type),

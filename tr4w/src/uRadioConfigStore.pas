@@ -1169,13 +1169,24 @@ function ResolveFormerFrequencyPollRate(const aSettingsRate: integer;
   bare "could not bind".
 
   "This machine" is the loopback range 127.x.x.x, 'localhost', '::1' (with or
-  without brackets) and an empty address.  A radio TCPPort of 0 means the
-  model's default, which the caller states in aRadioDefaultPort (the store
-  cannot know it and stays pure RTL).  A non-TCI radio never clashes: the id
-  is compared, not the port alone. *)
+  without brackets) and an empty address.  WHICH RADIOS ARE TCI CLIENTS, and on
+  what port when TCPPort is 0, is the radio's own statement: the caller passes
+  uRadioRegistry.DefaultTCIServerPort (0 = not a TCI client), because the store
+  stays pure RTL. *)
+type
+   TTCIServerPortOf = function(const aRegistryId: string): integer;
+   TRadioTypeNameOf = function(const aRegistryId: string): string;
+
 function TCIRadioUsingServerPort(const aStore: TRadioConfigStore;
                                  const aServerPort: integer;
-                                 const aRadioDefaultPort: integer): string;
+                                 aDefaultPortOf: TTCIServerPortOf): string;
+
+(* THE SAVED NETWORK RADIOS AT aAddress, as 'name, type' joined by '; ', or ''.
+  What Discover shows beside an address it found: an Icom does not say what it
+  is until someone logs in, but the operator's own library knows. *)
+function SavedRadiosAtAddress(const aStore: TRadioConfigStore;
+                              const aAddress: string;
+                              aTypeNameOf: TRadioTypeNameOf): string;
 
 (* WHY A RADIO DEFINITION CANNOT CONNECT AS SAVED (issue 437).
 
@@ -5074,25 +5085,24 @@ end;
 
 function TCIRadioUsingServerPort(const aStore: TRadioConfigStore;
                                  const aServerPort: integer;
-                                 const aRadioDefaultPort: integer): string;
+                                 aDefaultPortOf: TTCIServerPortOf): string;
 var
    i: integer;
    radio: TRadioDefinition;
    radioPort: integer;
+   defaultPort: integer;
 begin
    Result := '';
    for i := 0 to aStore.RadioCount - 1 do
       begin
       radio := aStore.Radio(i);
-      (* UnicodeSameText, NOT SameText: the plain name takes AnsiStrings and
-        narrows RegistryId (see uAppPaths). *)
-      if UnicodeSameText(radio.RegistryId, 'TCI') and
-         IsThisMachineAddress(radio.IPAddress) then
+      defaultPort := aDefaultPortOf(radio.RegistryId);
+      if (defaultPort > 0) and IsThisMachineAddress(radio.IPAddress) then
          begin
          radioPort := radio.TCPPort;
          if radioPort <= 0 then
             begin
-            radioPort := aRadioDefaultPort;
+            radioPort := defaultPort;
             end;
 
          if radioPort = aServerPort then
@@ -5100,6 +5110,35 @@ begin
             Result := radio.Name;
             Exit;
             end;
+         end;
+      end;
+end;
+
+function SavedRadiosAtAddress(const aStore: TRadioConfigStore;
+                              const aAddress: string;
+                              aTypeNameOf: TRadioTypeNameOf): string;
+var
+   i: integer;
+   radio: TRadioDefinition;
+begin
+   Result := '';
+   if Trim(aAddress) = '' then
+      begin
+      Exit;
+      end;
+
+   for i := 0 to aStore.RadioCount - 1 do
+      begin
+      radio := aStore.Radio(i);
+      (* A radio saved as serial may still hold an old address. *)
+      if (radio.Transport = rtNetwork) and
+         UnicodeSameText(Trim(radio.IPAddress), Trim(aAddress)) then
+         begin
+         if Result <> '' then
+            begin
+            Result := Result + '; ';
+            end;
+         Result := Result + radio.Name + ', ' + aTypeNameOf(radio.RegistryId);
          end;
       end;
 end;

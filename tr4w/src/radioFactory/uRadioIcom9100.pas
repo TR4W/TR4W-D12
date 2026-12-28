@@ -76,10 +76,11 @@ end;
 initialization
   RegisterRadio(IC9100,
      CreateIcom9100,
-     'Icom IC-9100', [rlSerial], 0, False,
+     'Icom IC-9100', [rlSerial], 0, nil,
      SerialParams(19200, 8, PARITY_NONE, 1)
      ,
      3068
      , 124);
+  MarkRadioSettings(IC9100, [rsFilterNumber, rsDataModeID]);
 
 end.

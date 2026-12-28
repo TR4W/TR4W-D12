@@ -95,6 +95,7 @@ type
       procedure GridPrepareCanvas(Sender: TObject; aCol, aRow: Integer;
                                   aState: TGridDrawState);
       procedure GridExit(Sender: TObject);
+      procedure UserInput(Sender: TObject; Msg: Cardinal);
    public
       (* Under aBox, which owns it and keeps the focus. *)
       constructor CreateFor(aBox: TWinControl);
@@ -237,6 +238,7 @@ uses
    SysUtils, Math, Graphics,
    uDrawingDark,   (* QuietText -- a hint that reads in Dark, issue 408 *)
    LCLType,        (* VK_ *)
+   LMessages,      (* LM_LBUTTONDOWN *)
    uAppStrings;    (* SSearchList* *)
 
 const
@@ -259,6 +261,7 @@ end;
 destructor TSearchPopup.Destroy;
 begin
    Application.RemoveAsyncCalls(Self);
+   Application.RemoveOnUserInputHandler(UserInput);
    inherited Destroy;
 end;
 
@@ -346,6 +349,10 @@ begin
    FNote.Caption := aNote;
    FNote.Visible := aNote <> '';
 
+   if not FPanel.Visible then
+      begin
+      Application.AddOnUserInputHandler(UserInput);
+      end;
    FPanel.Visible := True;
    FPanel.BringToFront;
    Place;
@@ -484,6 +491,7 @@ procedure TSearchPopup.Close;
 begin
    if IsOpen then
       begin
+      Application.RemoveOnUserInputHandler(UserInput);
       FPanel.Visible := False;
       (* No rows left behind: a form that compares its controls' values
         (ControlValuesSignature) must find it as it was. *)
@@ -582,6 +590,44 @@ begin
       begin
       FGrid.Canvas.Brush.Color := clWindow;
       FGrid.Canvas.Font.Color  := clWindowText;
+      end;
+end;
+
+(* A CLICK ANYWHERE ELSE CLOSES THE LIST, as it closes a TComboBox's. The box
+  losing the focus is not enough: a click on a panel, a label or a page moves no
+  focus (NY4I, 2026-12-28).
+
+  macOS: the cocoa widget set reports keys here and no mouse button, so there
+  the list still waits for the focus to move. *)
+procedure TSearchPopup.UserInput(Sender: TObject; Msg: Cardinal);
+var
+   target: TControl;
+begin
+   if (Msg <> LM_LBUTTONDOWN) and (Msg <> LM_RBUTTONDOWN) and
+      (Msg <> LM_MBUTTONDOWN) and (Msg <> LM_LBUTTONDBLCLK) then
+      begin
+      Exit;
+      end;
+   if not (Sender is TControl) then
+      begin
+      Exit;
+      end;
+
+   target := TControl(Sender);
+   if (target = FBox) or FBox.IsParentOf(target) or
+      (target = FPanel) or FPanel.IsParentOf(target) then
+      begin
+      Exit;
+      end;
+
+   (* The box puts back a half-typed search as it does when it is left. *)
+   if Assigned(FOnLeave) then
+      begin
+      FOnLeave(Self);
+      end
+   else
+      begin
+      Close;
       end;
 end;
 

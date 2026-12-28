@@ -140,7 +140,7 @@ initialization
   // FT-991 and FT-991A are the same radio to CAT; TR4W's enum has one member.
   RegisterRadio(FT991,
      CreateYaesuFT991,
-     'Yaesu FT-991', [rlSerial], 0, False,
+     'Yaesu FT-991', [rlSerial], 0, nil,
      SerialParams(4800, 8, PARITY_NONE, 2)
      ,
      1035

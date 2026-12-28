@@ -505,10 +505,11 @@ end;
 initialization
   RegisterRadio(FT1000MP,
      CreateFT1000MP,
-     'Yaesu FT-1000MP', [rlSerial], 0, False,
+     'Yaesu FT-1000MP', [rlSerial], 0, nil,
      SerialParams(4800, 8, PARITY_NONE, 2)
      ,
      1024
      );
+  MarkRadioSettings(FT1000MP, [rsCWReverse]);
 
 end.

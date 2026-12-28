@@ -33,7 +33,7 @@ unit uRadioHamLibDirect;
   Usage:
     var radio: THamLibDirect;
     radio := THamLibDirect.Create(@MyProcessMsg);
-    radio.HamLibModelID := RIG_MODEL_K4;
+    radio.HamLibModelID := HamLibModelFor(id, operatorModel);   // uRadioRegistry
     radio.SerialPort := COM12;
     radio.BaudRate := 38400;
     radio.Connect;
@@ -141,7 +141,7 @@ type
     function GetISConnected: boolean; override;
 
   public
-    HamLibModelID: Integer;    // RIG_MODEL_K4, RIG_MODEL_IC7300, etc.
+    HamLibModelID: Integer;    // the riglist.h number the radio registered
     BaudRate: Integer;         // 38400, 9600, etc.
     COMPortName: string;       // 'COM3', '/dev/ttyS0', etc.
     CIVAddress: string;        // For Icom radios

@@ -72,10 +72,11 @@ end;
 initialization
   RegisterRadio(IC7200,
      CreateIcom7200,
-     'Icom IC-7200', [rlSerial], 0, False,
+     'Icom IC-7200', [rlSerial], 0, nil,
      SerialParams(19200, 8, PARITY_NONE, 1)
      ,
      3061
      , 118);
+  MarkRadioSettings(IC7200, [rsFilterNumber, rsDataModeID]);
 
 end.

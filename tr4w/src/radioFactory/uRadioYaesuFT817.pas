@@ -75,7 +75,7 @@ end;
 initialization
   RegisterRadio(FT817,
      CreateYaesuFT817,
-     'Yaesu FT-817', [rlSerial], 0, False,
+     'Yaesu FT-817', [rlSerial], 0, nil,
      SerialParams(4800, 8, PARITY_NONE, 2)
      ,
      1020

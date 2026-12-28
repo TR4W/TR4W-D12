@@ -85,6 +85,9 @@ type
     class function FoundEntry(const Radio: TK4DiscoveredRadio; aIndex: Integer): string;
   end;
 
+(* What a radio registers as its search: see uRadioRegistry.TRadioDiscovery. *)
+procedure DiscoverK4Radios(aFound: TStrings);
+
 implementation
 
 uses
@@ -366,6 +369,11 @@ begin
        end;
        end;
 
+    if clients.Count = 0 then
+       begin
+       raise Exception.Create('no network interface could send the search');
+       end;
+
     // Collect replies across all interface sockets for TimeoutMs.
     StartTime := GetTickCount64;
     while (clients.Count > 0) and ((GetTickCount64 - StartTime) < LongWord(TimeoutMs)) do
@@ -437,6 +445,24 @@ begin
     clients.Free;
     TIdStack.DecUsage;
   end;
+end;
+
+procedure DiscoverK4Radios(aFound: TStrings);
+var
+  radios: TK4DiscoveredRadios;
+  i, a: Integer;
+begin
+  radios := TK4Discovery.DiscoverRadios(3000);
+  for i := 0 to High(radios) do
+     begin
+     (* ONE ENTRY PER ADDRESS, labelled with the radio's hostname: a K4 Zero with
+       Wi-Fi and Ethernet up reports both its addresses in one reply. *)
+     for a := 0 to TK4Discovery.AddressCount(radios[i]) - 1 do
+        begin
+        (* ASCII only, so narrowing to AnsiString cannot lose a character. *)
+        aFound.Add(AnsiString(TK4Discovery.FoundEntry(radios[i], a)));
+        end;
+     end;
 end;
 
 initialization

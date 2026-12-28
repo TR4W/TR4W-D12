@@ -106,6 +106,9 @@ type
     class function ValueFor(const Payload, Key: string): string;
   end;
 
+(* What a radio registers as its search: see uRadioRegistry.TRadioDiscovery. *)
+procedure DiscoverFlexRadios(aFound: TStrings);
+
 implementation
 
 uses
@@ -246,7 +249,7 @@ begin
          begin
          logger.Warn('[FlexDiscovery] Could not bind UDP %d: %s',
                      [FLEX_DISCOVERY_PORT, E.Message]);
-         Exit;
+         raise;   // the search was not run: not the same as "none found"
          end;
     end;
 
@@ -310,6 +313,18 @@ begin
     client.Free;
     TIdStack.DecUsage;
   end;
+end;
+
+procedure DiscoverFlexRadios(aFound: TStrings);
+var
+  radios: TFlexDiscoveredRadios;
+  i: Integer;
+begin
+  radios := TFlexDiscovery.DiscoverRadios(FLEX_DISCOVERY_TIMEOUT_MS);
+  for i := 0 to High(radios) do
+     begin
+     aFound.Add(AnsiString(radios[i].IPAddress));
+     end;
 end;
 
 initialization

@@ -47,14 +47,13 @@ unit uRadioRegistry;
   path).  The enum-facing lookups exist so the factory + LOGRADIO connect path
   keep working unchanged while the drop-down/config migrate to the id.
 
-  networkPort/discoverable feed TRadioFactory's DefaultNetworkPort /
-  IsNetworkModel / IsDiscoverable.
+  networkPort feeds TRadioFactory's DefaultNetworkPort / IsNetworkModel.
 }
 
 interface
 
 uses
-   uFactoryRadioBase, VC;
+   Classes, uFactoryRadioBase, VC;
 
 type
    // Re-export the factory radio base type so a registrant unit needs only
@@ -68,6 +67,17 @@ type
    // nothing here and cost a closure-capable compiler (FPC 3.2.2 stable has
    // none).  Same change, same reasoning, as the rotator factory.
    TRadioCtor = function: TFactoryRadioBase;
+
+   (* HOW A RADIO IS FOUND ON THE NETWORK. A radio that can be found registers the
+     routine that finds it; nil means that it cannot be. There is no separate
+     yes/no flag, and nothing outside the factory chooses a routine by model:
+     the IC-7110 said "discoverable", was unknown to the K4 / Flex / Icom chain
+     that did the searching, and its Discover button did nothing (2026-12-27).
+
+     Adds one entry per address: a bare address, or '<address>=<text shown>'.
+     BLOCKS for about three seconds, so it is called on a worker thread. Raises
+     when the search could not be run at all. *)
+   TRadioDiscovery = procedure(aFound: TStrings);
 
    // Which transports the factory can build this radio for.  A radio configured
    // on the "wrong" transport (e.g. a network-only Kenwood on a serial port)
@@ -152,7 +162,7 @@ procedure RegisterRadio(model: InterfacedRadioType;
                         const displayName: string;
                         links: TRadioLinks;
                         networkPort: integer;
-                        discoverable: Boolean;
+                        const discovery: TRadioDiscovery;
                         const serial: TSerialParams;
                         hamlibID: Integer = 0;
                         civAddress: Byte = 0); overload;
@@ -176,7 +186,7 @@ procedure RegisterRadio(model: InterfacedRadioType;
                         const displayName: string;
                         links: TRadioLinks;
                         networkPort: integer;
-                        discoverable: Boolean;
+                        const discovery: TRadioDiscovery;
                         const serial: TSerialParams;
                         hamlibID: Integer = 0;
                         civAddress: Byte = 0); overload;
@@ -200,7 +210,7 @@ procedure RegisterRadioById(const id: string;
                             const displayName: string;
                             links: TRadioLinks;
                             networkPort: integer;
-                            discoverable: Boolean;
+                            const discovery: TRadioDiscovery;
                             const serial: TSerialParams;
                             hamlibID: Integer = 0;
                             civAddress: Byte = 0);
@@ -233,7 +243,6 @@ function CreateInstanceForLink(model: InterfacedRadioType; link: TRadioLink): TF
 function CreateInstanceForLinkId(const id: string; link: TRadioLink): TFactoryRadioBase;
 function DisplayName(model: InterfacedRadioType): string;
 function RegisteredNetworkPort(model: InterfacedRadioType): integer;
-function RegisteredDiscoverable(model: InterfacedRadioType): Boolean;
 // Default serial port settings for a model.  The radio dialog seeds its baud /
 // data / parity / stop controls from these when the operator picks a radio.
 // ---- CAPABILITIES BY MODEL, WITHOUT AN INSTANCE ----------------------------
@@ -332,6 +341,33 @@ function CreateInstanceId(const id: string): TFactoryRadioBase;
 function DisplayNameId(const id: string): string;
 function RegisteredNetworkPortId(const id: string): integer;
 function RegisteredDiscoverableId(const id: string): Boolean;
+(* Runs the search this radio registered. See TRadioDiscovery. *)
+procedure DiscoverRadios(const id: string; aFound: TStrings);
+
+(* DOES THE OPERATOR'S AUTO-INFO LEVEL DO ANYTHING on this link of this radio?
+  By link, because a K4 takes it over serial and must ignore it over the
+  network. Declared by the radio's own unit with MarkAutoInfoLevel. *)
+function UsesAutoInfoLevel(const id: string; link: TRadioLink): Boolean;
+procedure MarkAutoInfoLevel(model: InterfacedRadioType; links: TRadioLinks);
+
+(* THE OPERATOR SETTINGS ONLY SOME RADIOS HAVE. A radio's own unit declares the
+  ones it acts on, and the radio editor offers those and no others: nothing
+  outside the factory asks which model or which make a radio is. *)
+type
+   TRadioSetting = (rsFilterNumber,   // the filter sent with a mode change
+                    rsDataModeID,     // the data mode number sent for digital modes
+                    rsCWReverse);     // CW on the reverse sideband
+   TRadioSettings = set of TRadioSetting;
+
+function HasRadioSetting(const id: string; setting: TRadioSetting): Boolean;
+procedure MarkRadioSettings(const id: string; settings: TRadioSettings); overload;
+procedure MarkRadioSettings(model: InterfacedRadioType; settings: TRadioSettings); overload;
+
+(* The port on which this radio looks for a TCI SERVER when the operator gave
+  none, or 0 for a radio that is not a TCI client. TR4W's own TCI server must
+  not take the port of one on this PC (TCIRadioUsingServerPort). *)
+function DefaultTCIServerPort(const id: string): integer;
+procedure MarkTCIClient(const id: string);
 
 { Does this radio's NETWORK link authenticate -- should a UI offer user+password?
 
@@ -421,7 +457,10 @@ type
       displayName: string;
       links: TRadioLinks;
       networkPort: integer;
-      discoverable: Boolean;
+      discovery: TRadioDiscovery;   // finds it on the network; nil = cannot be found
+      autoInfoLinks: TRadioLinks;   // links on which the auto-info level is used
+      settings: TRadioSettings;     // MarkRadioSettings
+      tciClient: Boolean;           // MarkTCIClient
       networkCredentials: Boolean;  // the network link authenticates: offer user+password
       { Announced after LOGRADIO's legacy tables were frozen, so those tables
         have no row for it and the legacy cross-check tests must skip it.
@@ -453,7 +492,7 @@ end;
 procedure DoRegister(const id: string; model: InterfacedRadioType;
                      const ctor: TRadioCtor; const serialCtor: TRadioCtor;
                      const displayName: string;
-                     links: TRadioLinks; networkPort: integer; discoverable: Boolean;
+                     links: TRadioLinks; networkPort: integer; const discovery: TRadioDiscovery;
                      const serial: TSerialParams;
                      hamlibID: Integer = 0;
                      civAddress: Byte = 0);
@@ -467,12 +506,15 @@ begin
    reg.displayName := displayName;
    reg.links := links;
    reg.networkPort := networkPort;
-   reg.discoverable := discoverable;
+   reg.discovery := discovery;
    // OFF unless the radio says otherwise (MarkNetworkCredentials). A radio that
    // authenticates but forgets to declare it shows no credential fields and then
    // simply fails to connect -- which is why the pin test exists rather than a
    // comment asking people to remember.
    reg.networkCredentials := False;
+   reg.autoInfoLinks := [];   // MarkAutoInfoLevel
+   reg.settings := [];        // MarkRadioSettings
+   reg.tciClient := False;    // MarkTCIClient
    // Off unless the radio says otherwise. A radio that IS post-legacy but
    // forgets to say so simply fails the legacy cross-checks, loudly -- the
    // safe direction, unlike the reverse.
@@ -504,14 +546,14 @@ procedure RegisterRadio(model: InterfacedRadioType;
                         const displayName: string;
                         links: TRadioLinks;
                         networkPort: integer;
-                        discoverable: Boolean;
+                        const discovery: TRadioDiscovery;
                         const serial: TSerialParams;
                         hamlibID: Integer = 0;
                         civAddress: Byte = 0);
 begin
    // Derive the string id from the enum member name (IC718 -> 'IC718').
    DoRegister(GetEnumName(TypeInfo(InterfacedRadioType), Ord(model)), model,
-              ctor, nil, displayName, links, networkPort, discoverable, serial,
+              ctor, nil, displayName, links, networkPort, discovery, serial,
               hamlibID, civAddress);
 end;
 
@@ -521,13 +563,13 @@ procedure RegisterRadio(model: InterfacedRadioType;
                         const displayName: string;
                         links: TRadioLinks;
                         networkPort: integer;
-                        discoverable: Boolean;
+                        const discovery: TRadioDiscovery;
                         const serial: TSerialParams;
                         hamlibID: Integer = 0;
                         civAddress: Byte = 0);
 begin
    DoRegister(GetEnumName(TypeInfo(InterfacedRadioType), Ord(model)), model,
-              networkCtor, serialCtor, displayName, links, networkPort, discoverable, serial,
+              networkCtor, serialCtor, displayName, links, networkPort, discovery, serial,
               hamlibID, civAddress);
 end;
 
@@ -536,7 +578,7 @@ procedure RegisterRadioById(const id: string;
                             const displayName: string;
                             links: TRadioLinks;
                             networkPort: integer;
-                            discoverable: Boolean;
+                            const discovery: TRadioDiscovery;
                             const serial: TSerialParams;
                             hamlibID: Integer = 0;
                             civAddress: Byte = 0);
@@ -547,7 +589,7 @@ begin
      constructor: the radio dialog offers it as the editable default, and a
      silent 0 there is a legal-looking address the radio will never answer to. }
    DoRegister(id, NoInterfacedRadio, ctor, nil, displayName, links, networkPort,
-              discoverable, serial, hamlibID, civAddress);
+              discovery, serial, hamlibID, civAddress);
 end;
 
 procedure RegisterHamLibOnlyRadio(model: InterfacedRadioType;
@@ -560,7 +602,7 @@ var
    reg: TRadioReg;
 begin
    id := GetEnumName(TypeInfo(InterfacedRadioType), Ord(model));
-   DoRegister(id, model, ctor, nil, displayName, [rlSerial, rlNetwork], 0, False, serial);
+   DoRegister(id, model, ctor, nil, displayName, [rlSerial, rlNetwork], 0, nil, serial);
    // Patch the hamlib fields onto the stored row (DoRegister defaults them off).
    if gById.TryGetValue(id, reg) then
       begin
@@ -694,7 +736,25 @@ function RegisteredDiscoverableId(const id: string): Boolean;
 var
    reg: TRadioReg;
 begin
-   Result := RegById(id, reg) and reg.discoverable;
+   Result := RegById(id, reg) and Assigned(reg.discovery);
+end;
+
+procedure DiscoverRadios(const id: string; aFound: TStrings);
+var
+   reg: TRadioReg;
+begin
+   if not (RegById(id, reg) and Assigned(reg.discovery)) then
+      begin
+      raise Exception.CreateFmt('"%s" registers no network search', [id]);
+      end;
+   reg.discovery(aFound);
+end;
+
+function UsesAutoInfoLevel(const id: string; link: TRadioLink): Boolean;
+var
+   reg: TRadioReg;
+begin
+   Result := RegById(id, reg) and (link in reg.autoInfoLinks);
 end;
 
 function RegisteredNetworkCredentialsId(const id: string): Boolean;
@@ -796,6 +856,75 @@ begin
          'MarkPostLegacy: no radio registered as "%s"', [id]);
       end;
    reg.postLegacy := True;
+   gById.AddOrSetValue(id, reg);
+end;
+
+procedure MarkAutoInfoLevel(model: InterfacedRadioType; links: TRadioLinks);
+var
+   id: string;
+   reg: TRadioReg;
+begin
+   (* Loud when unknown, like MarkNetworkCredentials(id). *)
+   id := GetEnumName(TypeInfo(InterfacedRadioType), Ord(model));
+   if not gById.TryGetValue(id, reg) then
+      begin
+      raise Exception.CreateFmt(
+         'MarkAutoInfoLevel: no radio registered as "%s"', [id]);
+      end;
+
+   reg.autoInfoLinks := links;
+   gById.AddOrSetValue(id, reg);
+end;
+
+function HasRadioSetting(const id: string; setting: TRadioSetting): Boolean;
+var
+   reg: TRadioReg;
+begin
+   Result := RegById(id, reg) and (setting in reg.settings);
+end;
+
+procedure MarkRadioSettings(model: InterfacedRadioType; settings: TRadioSettings);
+begin
+   (* GetEnumName, not a call with `model`: see MarkNetworkCredentials. *)
+   MarkRadioSettings(GetEnumName(TypeInfo(InterfacedRadioType), Ord(model)), settings);
+end;
+
+procedure MarkRadioSettings(const id: string; settings: TRadioSettings);
+var
+   reg: TRadioReg;
+begin
+   if not gById.TryGetValue(id, reg) then
+      begin
+      raise Exception.CreateFmt(
+         'MarkRadioSettings: no radio registered as "%s"', [id]);
+      end;
+
+   reg.settings := settings;
+   gById.AddOrSetValue(id, reg);
+end;
+
+function DefaultTCIServerPort(const id: string): integer;
+var
+   reg: TRadioReg;
+begin
+   Result := 0;
+   if RegById(id, reg) and reg.tciClient then
+      begin
+      Result := RegisteredNetworkPortId(id);
+      end;
+end;
+
+procedure MarkTCIClient(const id: string);
+var
+   reg: TRadioReg;
+begin
+   if not gById.TryGetValue(id, reg) then
+      begin
+      raise Exception.CreateFmt(
+         'MarkTCIClient: no radio registered as "%s"', [id]);
+      end;
+
+   reg.tciClient := True;
    gById.AddOrSetValue(id, reg);
 end;
 
@@ -1152,13 +1281,6 @@ begin
       begin
       Result := reg.serial;
       end;
-end;
-
-function RegisteredDiscoverable(model: InterfacedRadioType): Boolean;
-var
-   reg: TRadioReg;
-begin
-   Result := RegByModel(model, reg) and reg.discoverable;
 end;
 
 // ---- id <-> enum bridge + enumeration ---------------------------------------

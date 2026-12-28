@@ -101,6 +101,7 @@ type
       procedure Test_TCIDefaultsWhenAbsent;
       procedure Test_TCIServerPortClashWithLocalTCIRadio;
       procedure Test_TCIServerPortNoClash;
+      procedure Test_SavedRadiosAtAddress;
       procedure Test_TCISaveStopsWritingTheOldKey;
       procedure Test_AReadOnlyFileIsRefusedNotWedged;
       procedure Test_LoggingRoundTrips;
@@ -3592,6 +3593,21 @@ begin
    end;
 end;
 
+(* The registry's DefaultTCIServerPort, as this unit needs it. *)
+function TestTCIPortOf(const aRegistryId: string): integer;
+begin
+   Result := 0;
+   if aRegistryId = 'TCI' then
+      begin
+      Result := 50001;
+      end;
+end;
+
+function TestTypeNameOf(const aRegistryId: string): string;
+begin
+   Result := 'type ' + aRegistryId;
+end;
+
 (* A one-radio library, for the TCI server port clash check. *)
 function MakeClashStore(const aRegistryId, aAddress: string;
                         const aPort: integer): TRadioConfigStore;
@@ -3621,7 +3637,7 @@ begin
       begin
       store := MakeClashStore('TCI', ADDRESSES[i], 40001);
       try
-         CheckEquals('My SDR', TCIRadioUsingServerPort(store, 40001, 50001),
+         CheckEquals('My SDR', TCIRadioUsingServerPort(store, 40001, TestTCIPortOf),
                      'clash for address "' + ADDRESSES[i] + '"');
       finally
          store.Free;
@@ -3631,9 +3647,9 @@ begin
    // Port 0 on the radio means the model's default, passed in by the caller.
    store := MakeClashStore('TCI', '127.0.0.1', 0);
    try
-      CheckEquals('My SDR', TCIRadioUsingServerPort(store, 50001, 50001),
+      CheckEquals('My SDR', TCIRadioUsingServerPort(store, 50001, TestTCIPortOf),
                   'radio default port clashes with server on that port');
-      CheckEquals('', TCIRadioUsingServerPort(store, 40001, 50001),
+      CheckEquals('', TCIRadioUsingServerPort(store, 40001, TestTCIPortOf),
                   'radio default port does not clash with another port');
    finally
       store.Free;
@@ -3648,7 +3664,7 @@ begin
 
    store := MakeClashStore('TCI', '127.0.0.1', 40001);
    try
-      CheckEquals('', TCIRadioUsingServerPort(store, 50001, 50001),
+      CheckEquals('', TCIRadioUsingServerPort(store, 50001, TestTCIPortOf),
                   'a different server port does not clash');
    finally
       store.Free;
@@ -3656,7 +3672,7 @@ begin
 
    store := MakeClashStore('TCI', '192.168.1.50', 40001);
    try
-      CheckEquals('', TCIRadioUsingServerPort(store, 40001, 50001),
+      CheckEquals('', TCIRadioUsingServerPort(store, 40001, TestTCIPortOf),
                   'a TCI radio on another PC does not clash');
    finally
       store.Free;
@@ -3664,7 +3680,7 @@ begin
 
    store := MakeClashStore('K4', '127.0.0.1', 40001);
    try
-      CheckEquals('', TCIRadioUsingServerPort(store, 40001, 50001),
+      CheckEquals('', TCIRadioUsingServerPort(store, 40001, TestTCIPortOf),
                   'a non-TCI radio on the same port does not clash');
    finally
       store.Free;
@@ -3672,8 +3688,50 @@ begin
 
    store := TRadioConfigStore.Create;
    try
-      CheckEquals('', TCIRadioUsingServerPort(store, 40001, 50001),
+      CheckEquals('', TCIRadioUsingServerPort(store, 40001, TestTCIPortOf),
                   'an empty library does not clash');
+   finally
+      store.Free;
+   end;
+end;
+
+procedure TRadioConfigStoreTests.Test_SavedRadiosAtAddress;
+var
+   store: TRadioConfigStore;
+   err: string;
+
+   procedure Add(const aName, aId, aAddress: string; aTransport: TRadioTransport);
+   var
+      radio: TRadioDefinition;
+   begin
+      radio := TRadioDefinition.Create;
+      radio.Name       := aName;
+      radio.RegistryId := aId;
+      radio.IPAddress  := aAddress;
+      radio.Transport  := aTransport;
+      store.AddRadio(radio, err);
+   end;
+
+begin
+   BeginTest('Test_SavedRadiosAtAddress');
+   store := TRadioConfigStore.Create;
+   try
+      Add('Shack', 'IC9700', '192.0.2.10', rtNetwork);
+      Add('Old serial', 'IC718', '192.0.2.10', rtSerial);
+      Add('Twin A', 'K4', '192.0.2.20', rtNetwork);
+      Add('Twin B', 'FLEX', ' 192.0.2.20 ', rtNetwork);
+      Add('No address', 'IC705', '', rtNetwork);
+
+      CheckEquals('Shack, type IC9700',
+                  SavedRadiosAtAddress(store, '192.0.2.10', TestTypeNameOf),
+                  'the network radio at the address, and not a serial one');
+      CheckEquals('Twin A, type K4; Twin B, type FLEX',
+                  SavedRadiosAtAddress(store, '192.0.2.20', TestTypeNameOf),
+                  'two saved radios at one address are both named');
+      CheckEquals('', SavedRadiosAtAddress(store, '192.0.2.30', TestTypeNameOf),
+                  'nothing is saved at this address');
+      CheckEquals('', SavedRadiosAtAddress(store, '', TestTypeNameOf),
+                  'an empty address names no radio');
    finally
       store.Free;
    end;
@@ -4191,6 +4249,7 @@ begin
    Test_TCIDefaultsWhenAbsent;
    Test_TCIServerPortClashWithLocalTCIRadio;
    Test_TCIServerPortNoClash;
+   Test_SavedRadiosAtAddress;
    Test_TCISaveStopsWritingTheOldKey;
    Test_AReadOnlyFileIsRefusedNotWedged;
    Test_LoggingRoundTrips;

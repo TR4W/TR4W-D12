@@ -47,7 +47,7 @@ type
 implementation
 
 uses
-  SysUtils, Log4D;
+  SysUtils, Log4D, uIcomNetworkDiscovery;
 
 var
   logger: TLogLogger;
@@ -112,7 +112,7 @@ initialization
   logger := TLogLogger.GetLogger('uRadioIcom705');
   RegisterRadio(IC705,
      CreateIcom705,
-     'Icom IC-705', [rlSerial, rlNetwork], 50001, True,
+     'Icom IC-705', [rlSerial, rlNetwork], 50001, DiscoverIcomRadios,
      SerialParams(19200, 8, PARITY_NONE, 1)
      ,
      3085
@@ -122,5 +122,6 @@ initialization
   // password. ApplyNetworkCredentials on the class is what USES them; this is
   // what lets the UI ask before a radio object exists.
   MarkNetworkCredentials(IC705);
+  MarkRadioSettings(IC705, [rsFilterNumber, rsDataModeID]);
 
 end.

@@ -70,10 +70,11 @@ end;
 initialization
   RegisterRadio(IC7410,
      CreateIcom7410,
-     'Icom IC-7410', [rlSerial], 0, False,
+     'Icom IC-7410', [rlSerial], 0, nil,
      SerialParams(19200, 8, PARITY_NONE, 1)
      ,
      3067
      , 128);
+  MarkRadioSettings(IC7410, [rsFilterNumber, rsDataModeID]);
 
 end.

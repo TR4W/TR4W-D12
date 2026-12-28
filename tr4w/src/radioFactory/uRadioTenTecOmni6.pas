@@ -79,7 +79,7 @@ end;
 initialization
   RegisterRadio(OMNI6,
      CreateTenTecOmni6,
-     'Ten-Tec Omni VI (CI-V)', [rlSerial], 0, False,
+     'Ten-Tec Omni VI (CI-V)', [rlSerial], 0, nil,
      SerialParams(9600, 8, PARITY_NONE, 1)
      ,
      3051

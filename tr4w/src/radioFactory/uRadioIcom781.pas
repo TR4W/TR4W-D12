@@ -66,10 +66,11 @@ end;
 initialization
   RegisterRadio(IC781,
      CreateIcom781,
-     'Icom IC-781', [rlSerial], 0, False,
+     'Icom IC-781', [rlSerial], 0, nil,
      SerialParams(9600, 8, PARITY_NONE, 1)
      ,
      3031
      , 38);
+  MarkRadioSettings(IC781, [rsFilterNumber, rsDataModeID]);
 
 end.

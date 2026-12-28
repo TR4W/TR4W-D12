@@ -292,7 +292,7 @@ end;
 initialization
   RegisterRadio(FT767,
      CreateFT767,
-     'Yaesu FT-767', [rlSerial], 0, False,
+     'Yaesu FT-767', [rlSerial], 0, nil,
      SerialParams(4800, 8, PARITY_NONE, 2)
      ,
      1009

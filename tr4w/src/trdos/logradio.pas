@@ -530,57 +530,6 @@ var
    // uRadioRegistry.ManufacturerOf (first word of the display name), and the
    // legacy table's own rt field for protocol grouping.
 
-type
-   RigType = (rtUnknown, rtICOM, rtKenwood, rtYaesu1, rtYaesu2, rtYaesu3, rtYaesu4, rtJST, rtOrion, rtHamlib);
-
-   BaudRateType = (BR1200, BR2400, BR4800, BR9600, BR19200, BR38400, BR57600, BR115200);
-{
-const
-  Baud_Rate_Array                       : array[BaudRateType] of integer =
-    (
-    1200, 2400, 4800, 9600, 19200, 38400, 57600 , 115200
-    );
-}
-// RadioParametersArray STAYS, and is not dead code.  Nothing in the running
-// program reads it any more -- but test/unit/uTestIcomRegistry.pas does, as the
-// ORACLE for the Icom migration: it builds each Icom through the registry and
-// compares its CI-V address against RadioParametersArray[m].RA, so a mistake in
-// the 28 hand-transcribed addresses fails a test instead of looking like a bad
-// cable.  Deleting the table would delete the proof.  It goes when that test
-// does, and not before.  To ADD a radio, do not touch this table -- it is no
-// longer a registry.  Read docs/ADDING_A_RADIO.md.
-type
-   TRadioParameters = record
-      //    Name: PChar;
-      br:   BaudRateType; //Baud Rate
-      p:    byte; //Polling
-      c:    byte; //ShiftInCQMode
-      s:    byte; //ShiftInSPMode
-      t:    byte; //PTTViaCommand
-      RA:   byte; //ReceiverAddress
-      SW:   byte; //Swap
-      SFOC: byte; //SetFreqOpCode
-      SMOC: byte; //SetModeOpCode
-      SPOC: byte; //SetPTTOpCode
-      RX:   byte; //RXOpCode
-      TX:   byte; //TXOpCode
-      mb:   byte; //PositionOfModeByte
-
-      CW:   byte; //CWLOpCode
-      //    CWU: Byte; //CWLOpCode
-      LSB:  byte; //LSBOpCode
-      USB:  byte; //USBOpCode
-      FM:   byte; //FMOpCode
-      AM:   byte; //AMOpCode
-      DIGL: byte; //DigLOpCode
-      DIGU: byte; //DigUOpCode
-
-      hamlibID: integer;
-      rt: RigType;
-   end;
-
-//const
-//  YaesuReplyRigs                        : array[0..1] of InterfacedRadioType = (FT857, FT897);
 { RadioParametersArray LIVED HERE AND IS GONE (2026-08-28).
 
   A 101-row array[InterfacedRadioType] of the D7 program's per-model radio
@@ -616,62 +565,6 @@ type
   from the enum itself, so it cannot fall out of step, and the few models the
   file spells differently declare that with MarkConfigToken. Adding a radio no
   longer requires touching this unit at all, which was the point (NY4I). }
-
-
- {
-    const
-    Radio_Type_Array: array[InterfacedRadioType] of PChar = (
-    'NONE',
-    'K2',
-    'TS850',
-    'FT100',
-    'FT450',
-    'FT736R',
-    'FT767',
-    'FT817',
-    'FT818',
-    'FT840',
-    'FT847',
-    'FT857',
-    'FT890',
-    'FT897',
-    'FT900',
-    'FT920',
-    'FT950',
-    'FT990',
-    'FT1000',
-    'FT1000MP',
-    'FT2000',
-    'FTDX9000',
-    'IC706',
-    'IC706II',
-    'IC706IIG',
-    'IC707',
-    'IC718',
-    'IC725',
-    'IC726',
-    'IC728',
-    'IC729',
-    'IC735',
-    'IC736',
-    'IC737',
-    'IC738',
-    'IC746',
-    'IC746PRO',
-    'IC756',
-    'IC756PRO',
-    'IC756PROII',
-    'IC756PROIII',
-    'IC761',
-    'IC765',
-    'IC775',
-    'IC781',
-    'IC7000',
-    'IC7800',
-    'OMNI6',
-    'JST245',
-    'ORION');
-}
 
 
 // Has the radio's status changed since the last poll?
@@ -3201,18 +3094,6 @@ function tPTTVIACATForRadio(aRadio: RadioPtr; PTTOn: boolean): boolean;
 var
    ro: TFactoryRadioBase;
    rig: RadioPtr;
-const
-
-   FT890PTTOn =
-      CHR($00) + CHR($00) + CHR($00) + CHR($01) + CHR($0F);
-   FT890PTTOff =
-      CHR($00) + CHR($00) + CHR($00) + CHR($00) + CHR($0F);
-
-   FT817PTTOn =
-      CHR($00) + CHR($00) + CHR($00) + CHR($00) + CHR($08);
-   FT817PTTOff =
-      CHR($00) + CHR($00) + CHR($00) + CHR($00) + CHR($88);
-
 begin
    Result := False;
    if aRadio <> nil then

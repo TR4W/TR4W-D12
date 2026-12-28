@@ -68,7 +68,7 @@ end;
 initialization
   RegisterRadio(FT450,
      CreateYaesuFT450,
-     'Yaesu FT-450', [rlSerial], 0, False,
+     'Yaesu FT-450', [rlSerial], 0, nil,
      SerialParams(4800, 8, PARITY_NONE, 2)
      ,
      1027

@@ -22,6 +22,7 @@ uses
    uRadioElecraftBase, uFactoryRadioBase, uRadioSendQueue, uRadioBand, StrUtils, SysUtils, Math, TF, Log4D, VC, uRadioRegistry, uCWFraming,
      uElecraftIF,   // shared IF decode -- the K3 uses the same one
      uSpectrumTypes, uK4SpectrumThread,   // the panadapter stream on CAT port + 1
+     uK4Discovery,       // DiscoverK4Radios
      uK4DisplayReport,   // the radio's own display settings (#REF, #SCL, #AR ...)
      SyncObjs;           // FDisplayStateLock
 
@@ -1674,12 +1675,14 @@ end;
 initialization
   RegisterRadio(K4,
      CreateK4,
-     'Elecraft K4', [rlSerial, rlNetwork], 9200, True,
+     'Elecraft K4', [rlSerial, rlNetwork], 9200, DiscoverK4Radios,
      // 1 stop bit: Elecraft serial is 8N1 (NY4I 2026-07-30) -- see uRadioElecraftK2.
      SerialParams(38400, 8, PARITY_NONE, 1)
      ,
      2047
      );
+  (* Serial only: a network session needs its own level (ApplyAutoInfoLevel). *)
+  MarkAutoInfoLevel(K4, [rlSerial]);
 
 
 end.

@@ -3248,7 +3248,7 @@ begin
    txFreq := RXData.Frequency;
 
    if (whichUDP = udpLookupInfo) and
-      (ActiveRadioPtr.RadioModel <> NoInterfacedRadio) then
+      (ActiveRadioPtr.RadioId <> '') then   // by id: an IC-7110 has no enum member
       begin
       // ONE read of the radio, three fields used from it.  The split flag, the
       // RX frequency and the VFO B frequency go out together in a single UDP
@@ -3410,7 +3410,7 @@ begin
             #9 + '<points>' + Format('%d',[RXData.QSOPoints]) + '</points>' + sLineBreak +
             #9 + '<radionr>' + Format('%d',[Ord(RxData.ceRadio)]) + '</radionr>' + sLineBreak +
             #9 + '<RoverLocation></RoverLocation>' + sLineBreak +
-            #9 + '<RadioInterfaced>' + Format('%d',[IfThen(ActiveRadioPtr.RadioModel <> NoInterfacedRadio,1,0)]) + '</RadioInterfaced>' + sLineBreak +  // ny4i Issue 82
+            #9 + '<RadioInterfaced>' + Format('%d',[IfThen(ActiveRadioPtr.RadioId <> '',1,0)]) + '</RadioInterfaced>' + sLineBreak +  // ny4i Issue 82
             #9 + '<NetworkedCompNr>0</NetworkedCompNr>' + sLineBreak + // TODO
             #9 + '<IsOriginal>True</IsOriginal>' + sLineBreak +
             #9 + '<NetBiosName>' + LocalComputerName + '</NetBiosName>' + sLineBreak +

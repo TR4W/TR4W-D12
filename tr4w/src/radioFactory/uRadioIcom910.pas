@@ -70,7 +70,7 @@ end;
 initialization
   RegisterRadio(IC910,
      CreateIcom910,
-     'Icom IC-910', [rlSerial], 0, False,
+     'Icom IC-910', [rlSerial], 0, nil,
      SerialParams(9600, 8, PARITY_NONE, 1)
      ,
      3044
@@ -81,5 +81,6 @@ initialization
     which is not its enum name, so it is declared rather than derived --
     otherwise every existing config naming this radio would stop parsing. }
   MarkConfigToken(IC910, 'IC910H');
+  MarkRadioSettings(IC910, [rsFilterNumber, rsDataModeID]);
 
 end.

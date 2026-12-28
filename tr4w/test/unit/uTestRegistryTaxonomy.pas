@@ -39,7 +39,8 @@
 interface
 
 uses
-   SysUtils, Classes, TypInfo, uTR4WTestFramework, uRadioRegistry, VC;
+   SysUtils, Classes, TypInfo, uTR4WTestFramework, uRadioRegistry, VC,
+   uFactoryRadioBase, uRadioIcomBase;
 
 type
    TRegistryTaxonomyTests = class(TTestCase)
@@ -51,6 +52,9 @@ type
       procedure Test_NetworkCredentialsArePinned;
       procedure Test_EveryNetworkRadioDeclaresCredentialsEitherWay;
       procedure Test_ConfigTokensAreTheEnumNamesOrDeclared;
+      procedure Test_ARadioThatCanBeFoundRegistersItsSearch;
+      procedure Test_AutoInfoLevelIsDeclaredByLink;
+      procedure Test_OperatorSettingsAreDeclared;
    public
       procedure RunAllTests; override;
    end;
@@ -358,6 +362,92 @@ begin
              Format('checked %d tokens; problems: %s', [n, bad]));
 end;
 
+procedure TRegistryTaxonomyTests.Test_ARadioThatCanBeFoundRegistersItsSearch;
+(* BY ID, over every radio. The IC-7110 has no enum member, and its Discover
+  button did nothing because the search was chosen by enum (2026-12-27). *)
+const
+   FOUND_ON_THE_NETWORK: array[0..12] of string =
+      ('K4', 'FLEX', 'IC705', 'IC7110', 'IC7300MK2', 'IC7600', 'IC7610', 'IC7700',
+       'IC7760', 'IC7850', 'IC7851', 'IC905', 'IC9700');
+var
+   ids: TArray<string>;
+   i, k: integer;
+   expected, refused: boolean;
+   none: TStringList;
+begin
+   ids := RegisteredIds;
+   for i := 0 to High(ids) do
+      begin
+      expected := False;
+      for k := 0 to High(FOUND_ON_THE_NETWORK) do
+         begin
+         expected := expected or (ids[i] = FOUND_ON_THE_NETWORK[k]);
+         end;
+      Check(RegisteredDiscoverableId(ids[i]) = expected,
+            ids[i] + ': registers a network search only when it is on the pinned list');
+      Check((not expected) or SupportsNetworkId(ids[i]),
+            ids[i] + ': a radio that can be found has a network link');
+      end;
+
+   (* A K3 has no search: asking for one is refused, not answered "none found". *)
+   none := TStringList.Create;
+   try
+      refused := False;
+      try
+         DiscoverRadios('K3', none);
+      except
+         on E: Exception do
+            begin
+            refused := True;
+            end;
+      end;
+      Check(refused, 'a search that is not registered is refused');
+   finally
+      none.Free;
+   end;
+end;
+
+procedure TRegistryTaxonomyTests.Test_AutoInfoLevelIsDeclaredByLink;
+var
+   ids: TArray<string>;
+   i: integer;
+begin
+   ids := RegisteredIds;
+   for i := 0 to High(ids) do
+      begin
+      Check(UsesAutoInfoLevel(ids[i], rlSerial) =
+            ((ids[i] = 'K2') or (ids[i] = 'K3') or (ids[i] = 'KX3') or (ids[i] = 'K4')),
+            ids[i] + ': auto-info level on serial');
+      Check(not UsesAutoInfoLevel(ids[i], rlNetwork),
+            ids[i] + ': no radio takes the auto-info level over the network');
+      end;
+end;
+
+procedure TRegistryTaxonomyTests.Test_OperatorSettingsAreDeclared;
+(* The class decides who must declare: every Icom driver acts on both. *)
+var
+   ids: TArray<string>;
+   i: integer;
+   radio: TFactoryRadioBase;
+   isIcom: boolean;
+begin
+   ids := RegisteredIds;
+   for i := 0 to High(ids) do
+      begin
+      radio := CreateInstanceId(ids[i]);
+      try
+         isIcom := (radio is TIcomRadio) and (Pos('Icom ', DisplayNameId(ids[i])) = 1);
+      finally
+         radio.Free;
+      end;
+      Check(HasRadioSetting(ids[i], rsFilterNumber) = isIcom, ids[i] + ': filter number');
+      Check(HasRadioSetting(ids[i], rsDataModeID) = isIcom, ids[i] + ': data mode ID');
+      Check(HasRadioSetting(ids[i], rsCWReverse) = (ids[i] = 'FT1000MP'),
+            ids[i] + ': CW reverse');
+      Check((DefaultTCIServerPort(ids[i]) > 0) = (ids[i] = 'TCI'), ids[i] + ': TCI client');
+      end;
+end;
+
 procedure TRegistryTaxonomyTests.RunAllTests;
 begin
    Test_IsHamLibOnly_MatchesRetiredSet;
@@ -367,6 +457,9 @@ begin
    Test_NetworkCredentialsArePinned;
    Test_EveryNetworkRadioDeclaresCredentialsEitherWay;
    Test_ConfigTokensAreTheEnumNamesOrDeclared;
+   Test_ARadioThatCanBeFoundRegistersItsSearch;
+   Test_AutoInfoLevelIsDeclaredByLink;
+   Test_OperatorSettingsAreDeclared;
 end;
 
 end.

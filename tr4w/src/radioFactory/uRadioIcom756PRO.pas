@@ -68,10 +68,11 @@ end;
 initialization
   RegisterRadio(IC756PRO,
      CreateIcom756PRO,
-     'Icom IC-756PRO', [rlSerial], 0, False,
+     'Icom IC-756PRO', [rlSerial], 0, nil,
      SerialParams(9600, 8, PARITY_NONE, 1)
      ,
      3027
      , 92);
+  MarkRadioSettings(IC756PRO, [rsFilterNumber, rsDataModeID]);
 
 end.

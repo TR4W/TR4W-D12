@@ -71,7 +71,7 @@ type
 
 implementation
 
-uses Log4D;
+uses Log4D, uIcomNetworkDiscovery;
 
 var
   logger: TLogLogger;
@@ -120,7 +120,7 @@ initialization
   logger := TLogLogger.GetLogger('uRadioIcom7700');
   RegisterRadio(IC7700,
      CreateIcom7700,
-     'Icom IC-7700', [rlSerial, rlNetwork], 50001, True,
+     'Icom IC-7700', [rlSerial, rlNetwork], 50001, DiscoverIcomRadios,
      SerialParams(19200, 8, PARITY_NONE, 1)
      ,
      3062
@@ -128,5 +128,6 @@ initialization
 
   // The network link authenticates, as on every other network Icom.
   MarkNetworkCredentials(IC7700);
+  MarkRadioSettings(IC7700, [rsFilterNumber, rsDataModeID]);
 
 end.

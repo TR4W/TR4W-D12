@@ -68,7 +68,7 @@ type
 implementation
 
 uses
-  Log4D;
+  Log4D, uIcomNetworkDiscovery;
 
 var
   logger: TLogLogger;
@@ -116,7 +116,7 @@ initialization
   // It also keeps radioModel honest, so their log and bug report say IC-7851.
   RegisterRadio(IC7851,
      CreateIcom7851,
-     'Icom IC-7851', [rlSerial, rlNetwork], 50001, True,
+     'Icom IC-7851', [rlSerial, rlNetwork], 50001, DiscoverIcomRadios,
      SerialParams(19200, 8, PARITY_NONE, 1)
      ,
      3075
@@ -126,5 +126,6 @@ initialization
   // password. ApplyNetworkCredentials on the class is what USES them; this is
   // what lets the UI ask before a radio object exists.
   MarkNetworkCredentials(IC7851);
+  MarkRadioSettings(IC7851, [rsFilterNumber, rsDataModeID]);
 
 end.

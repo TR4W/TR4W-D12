@@ -73,7 +73,7 @@ end;
 initialization
   RegisterRadio(FTDX9000,
      CreateYaesuFTDX9000,
-     'Yaesu FTDX-9000', [rlSerial], 0, False,
+     'Yaesu FTDX-9000', [rlSerial], 0, nil,
      SerialParams(4800, 8, PARITY_NONE, 2)
      ,
      1030
