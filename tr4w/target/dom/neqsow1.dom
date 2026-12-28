@@ -1,6 +1,6 @@
 CTCap > Ct = CTCap, TOLCT, HARCT, ^Capital
 CTGbr > Ct = CTGbr, ^Greater Bridgeport
-CTLcr > Ct = CTLcr, ^Lower CT Rivier
+CTLcr > Ct = CTLcr, ^Lower CT River
 CTNau > Ct = CTNau, NHVCT, ^Naugatuck
 CTNoe > Ct = CTNoe, WNDCT, ^Northeast
 CTNow > Ct = CTNow, CTNWH, ^Northwest

@@ -642,7 +642,8 @@ begin
          end;
       NEWENGLANDQSO:
          begin
-         Result := StepBox(TC_NEWENGLAND);
+         Result := StepComment(Format(TC_ENTERYOURCOUNTYORSTATEPOROVINCEDX,
+                                      [TC_NEWENGLAND, TC_NEWENGLAND]), ncfMyState);
          end;
       NRAUBALTICCW:
          begin
@@ -970,10 +971,6 @@ begin
       LZDX:
          begin
          Result := StepComment(TC_ENTERYOURDISTRICTABBREVIATION, ncfMyState);
-         end;
-      NEWENGLANDQSO:
-         begin
-         Result := StepComment(TC_NEWENGLANDSTATEABREVIATION, ncfMyState);
          end;
       OKDX:
          begin

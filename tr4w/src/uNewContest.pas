@@ -805,6 +805,9 @@ begin
       end;
 
    HostAreaActive := True;
+   (* The box's region, for the question at OK (IAmInAgreesWithMyCall): asked
+     only of a contest that states where the region is -- New England. *)
+   IAmInRegion := HostArea.Area;
    frmNewContest.ShowIAmIn(Format(TC_IAMIN, [HostArea.Area]));
    ShowHostAreaMode;
 end;

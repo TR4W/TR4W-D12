@@ -18,7 +18,7 @@ CTCAP   CapitalRegion
 CTCap = CTCap, TOLCT, HARCT, ^Capital
 CTGBR   GreaterBridgept
 CTGbr = CTGbr, ^Greater Bridgeport
-CTLcr = CTLcr, ^Lower CT Rivier
+CTLcr = CTLcr, ^Lower CT River
 CTNAU   NaugatuckValley
 CTNOE   Northeastern
 CTNau = CTNau, NHVCT, ^Naugatuck

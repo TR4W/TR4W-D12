@@ -205,6 +205,7 @@ type
       (* THE NEW CONTEST DIALOG'S PROMPTS -- uNewContest's, moved here at
          M9a. See TContestBase.DescribeNewContestPrompts. *)
       procedure DescribeNewContestPrompts(aPrompts: TNewContestPrompts); override;
+      function DescribeNewContestHostArea(out aArea: TNewContestHostArea): boolean; override;
       function DescribeNewContestHome(out aHome: TNewContestHome): boolean; override;
    private
       (* DOES THIS ENTRANT COUNT A DX MULTIPLIER? -- the station test
@@ -297,6 +298,8 @@ uses
 const
    (* The area the host-area refusal names. *)
    NEQP_HOST_AREA = 'New England';
+   (* Its states: none is an entry for a station outside (New Contest). *)
+   NEQP_HOST_STATES = 'CT MA ME NH RI VT';
 
 (* THE HOST-AREA RULE, BOTH SIDES -- see the declaration (Q107). *)
 function TContestNewEnglandQP.ParseReceivedExchange(const aText: string;
@@ -639,15 +642,29 @@ begin
    aSession.AddDomesticCountries(DomesticCountriesKVEKH6KL);
 end;
 
-(* THE NEW CONTEST DIALOG'S PROMPTS -- uNewContest's two
-   `case SelectedContest of` arms for this contest, moved here as they
-   stood (M9a, 2026-10-02): the steps on CHOOSING the contest, then the
-   ones on ticking its "I am in" box. See
-   TContestBase.DescribeNewContestPrompts. *)
+(* THE NEW CONTEST DIALOG ASKS FOR THE COUNTY, as the 7QP's does (issue 540,
+   NY4I 2026-12-28). It asked a New England station for its state alone, so the
+   exchange went out without the county, and asked a station outside nothing.
+   The box and the county list are DescribeNewContestHostArea's. *)
 procedure TContestNewEnglandQP.DescribeNewContestPrompts(aPrompts: TNewContestPrompts);
 begin
-   aPrompts.OfferIAmIn(TC_NEWENGLAND);
-   aPrompts.AskFieldWithCommentWhenInside(TC_NEWENGLANDSTATEABREVIATION, ncfMyState);
+   aPrompts.AskFieldWithComment(Format(TC_ENTERYOURCOUNTYORSTATEPOROVINCEDX,
+                                       [TC_NEWENGLAND, TC_NEWENGLAND]),
+                                ncfMyState);
+end;
+
+(* THE PLACES ARE NEQSO'S KEYS, state and county in one word (MAMID). Every one
+   begins with one of the six states, which is DescribeSession's own test, so
+   a county chosen here is judged inside. *)
+function TContestNewEnglandQP.DescribeNewContestHostArea(out aArea: TNewContestHostArea): boolean;
+begin
+   (* The base fills every field; it answers False, this being no US state
+      party (GetIsUSQSOParty). *)
+   inherited DescribeNewContestHostArea(aArea);
+   aArea.Area := TC_NEWENGLAND;
+   aArea.HostStates := NEQP_HOST_STATES;
+   aArea.PlacesFile := DomesticFileName;
+   Result := True;
 end;
 
 (* NEW ENGLAND IS PART OF K -- issue 167. Only a ticked box with a call

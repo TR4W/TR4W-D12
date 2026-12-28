@@ -248,6 +248,7 @@ procedure TNewContestHomeTests.Test_EveryStatedRegionHasABox;
 var
    contests: TContestIdentityList;
    home: TNewContestHome;
+   area: TNewContestHostArea;
    stating: integer;
    i: integer;
 begin
@@ -288,7 +289,9 @@ begin
          Continue;
          end;
       inc(stating);
-      CheckTrue(OffersIAmInBox(contests[i]), ContestWho(contests[i]) +
+      (* A box is a prompt of the contest's own, or its host area's. *)
+      CheckTrue(OffersIAmInBox(contests[i]) or
+                contests[i].DescribeNewContestHostArea(area), ContestWho(contests[i]) +
                 ': states a region for a box it does not offer');
       CheckTrue((Trim(home.Countries) <> '') or (home.Continent <> UnknownContinent),
                 ContestWho(contests[i]) + ': states a region of neither countries ' +

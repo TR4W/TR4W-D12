@@ -311,7 +311,10 @@ begin
          end;
 
       inc(offering);
-      CheckTrue(contests[i].IsUSQSOParty, ContestWho(contests[i]) +
+      (* New England's set-up tests the state the county begins with; its
+        places are held to that in the New England lines below. *)
+      CheckTrue(contests[i].IsUSQSOParty or (handle = ContestHandleOf(NEWENGLANDQSO)),
+                ContestWho(contests[i]) +
                 ': only a party whose set-up runs the in-state test offers the box');
       CheckFalse(expectedWithout, ContestWho(contests[i]) + ': states no box');
       CheckTrue(area.Field = ncfMyState, ContestWho(contests[i]) +
@@ -357,6 +360,28 @@ begin
              'the 7QP, a multi-state party off the party base, offers it');
    CheckEquals('AZ ID MT NV OR UT WA WY', area.HostStates,
                'the 7QP refuses each of its eight states outside');
+
+   (* NEW ENGLAND (issue 540): the county, state first, in one word. *)
+   CheckTrue(ContestIdentity(ContestHandleOf(NEWENGLANDQSO)).DescribeNewContestHostArea(area),
+             'New England offers it');
+   places := THostAreaPlaces.Create;
+   try
+      places.LoadFromFile(PlacesPath(area));
+      CheckEquals(68, places.Count, 'New England''s 68 counties');
+      CheckTrue(places.IndexOfKey('MAMID') >= 0, 'Middlesex, Massachusetts is MAMID');
+      for k := 0 to places.Count - 1 do
+         begin
+         CheckTrue(Pos(' ' + Copy(places.Key(k), 1, 2) + ' ', ' ' + area.HostStates + ' ') > 0,
+                   places.Key(k) + ' begins with one of the six states');
+         end;
+      CheckEquals(Format(SNewContestHostAreaEntryIsInside, ['MA', area.Area]),
+                  HostAreaOutsideRefusal(places, area.Area, area.HostStates, 'MA'),
+                  'a New England state typed outside is refused');
+      CheckEquals('', HostAreaOutsideRefusal(places, area.Area, area.HostStates, 'FL'),
+                  'Florida is outside');
+   finally
+      places.Free;
+   end;
 end;
 
 (* A fresh, never-shown dialog with uNewContest's rules attached. *)

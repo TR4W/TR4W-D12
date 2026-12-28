@@ -216,14 +216,15 @@ the sponsor wants."
    MY STATE, and so does its ADIF.
 6. **When we are the DX station:** the default messages of group 1 hold `{MY_DXCC_PREFIX}`, which keys the station's own
    prefix. Vermont's DX entrant sends a report only. New England's sends DX.
+7. **Wisconsin** says "State or Province or Country" on the rules page (131) and DX on the Cabrillo page (87, 121). NY4I,
+   2026-12-28: take DX or the country's prefix, and write DX.
+8. **A New England station sends its state and county in one word**, `MAMID`. The New Contest window offers the 68
+   counties (NY4I, 2026-12-28).
 
 ### Still open
 
 - **New Mexico** names an entity (110) and logs DX (350); its class states no DX rule, so the typed word is not checked.
-- **Wisconsin contradicts itself** about a DX entrant: "State or Province or Country" on the rules page (131), "DX" on
-  the Cabrillo page (87, 121). TR4W sends and logs DX.
-- **What a New England station sends**: the New Contest window asks for the state alone, so the exchange goes out without
-  the county, and there is no default exchange message in New England.
+- **New England has no default exchange message** for a station in New England.
 - **The parties marked "any word accepted"** give no warning about a wrong word. The log line says DX whatever was typed.
 
 ## The issue's question: which DX rules check nothing today?

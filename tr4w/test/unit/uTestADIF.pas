@@ -1989,7 +1989,7 @@ const
       ('acqp_cty.dom', 'cpqp_cty.dom', 'ontario_cty.dom', 'quebec_cty.dom', 've7_cty.dom');
    (* Where a file differs from the county's own spelling (other files write
      DeKalb and DeWitt) or abbreviates. *)
-   FILE_DIFFERS = '|Dekalb|Dewitt|Lac Qui Parle|Lower CT Rivier|';
+   FILE_DIFFERS = '|Dekalb|Dewitt|Lac Qui Parle|Lower CT River|';
 var
    search: TSearchRec;
    lines: TStringList;
