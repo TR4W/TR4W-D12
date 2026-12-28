@@ -807,13 +807,8 @@ begin
       session.Free;
       end;
 
-   (* THE EMPTY ARMS STATE NOTHING. *)
-   session := Describe(EUDX, KansasStation);
-   try
-      CheckTrue(StatesNothing(session), 'EUDX: its arm was empty');
-   finally
-      session.Free;
-      end;
+   (* THE EMPTY ARM STATES NOTHING.  EUDX states its sent state since issue
+     577 (uTestContestUI). *)
    session := Describe(RFASCHAMPIONSHIPCW, KansasStation);
    try
       CheckTrue(StatesNothing(session), 'AS-CHAMP: its arm was empty');

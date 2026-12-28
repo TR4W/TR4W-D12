@@ -7036,5 +7036,2046 @@
          "SAM"
       ],
       "source": "docs/ContestRules/CQMM/cqmmdx_cabrillo_log_format.pdf, the sponsor's sample line: \"QSO: 14000 CW 2011-04-17 1622 ZZ1M 599 SAM KU2M 599 NA 0\"; cqmmdx_rules_en.docx.md 8: \"RST + Continent ( eg, 599 EU, 599 SA, 599 AF )\"."
+   },
+   {
+      "name": "BARTG-SPRINT",
+      "contest": "BARTG-SPRINT",
+      "station": {
+         "MY CALL": "NY4I"
+      },
+      "station_settings": {
+         "State": "FL",
+         "Section": "WCF",
+         "Grid": "EL88PA",
+         "Name": "TOM",
+         "ItuZone": 8,
+         "Zone": "5"
+      },
+      "worked": "G3XXX",
+      "typed": "156",
+      "band": "20",
+      "mode": "DIGI",
+      "sent": [
+         "001"
+      ],
+      "received": [
+         "156"
+      ],
+      "source": "docs/ContestRules/BARTG/bartg-sprint-rules-2025-v3.txt, EXCHANGE: 'MESSAGE NUMBER: The number must be a three or four figure number starting at 001 and incrementing by one per QSO. Example: G3XXX 156', and 'No RST to be sent'. The rules show no QSO line, so the column order is the general Cabrillo one."
+   },
+   {
+      "name": "BARTG-SPRINT75",
+      "contest": "BARTG-SPRINT75",
+      "station": {
+         "MY CALL": "NY4I"
+      },
+      "station_settings": {
+         "State": "FL",
+         "Section": "WCF",
+         "Grid": "EL88PA",
+         "Name": "TOM",
+         "ItuZone": 8,
+         "Zone": "5"
+      },
+      "worked": "G3XXX",
+      "typed": "156",
+      "band": "20",
+      "mode": "DIGI",
+      "sent": [
+         "001"
+      ],
+      "received": [
+         "156"
+      ],
+      "source": "docs/ContestRules/BARTG/bartg-sprint75-rules-2026-v1.txt, EXCHANGE: 'MESSAGE NUMBER: The number must be a three or four figure number starting at 001 and incrementing by one per QSO. Example: G3XXX 156', and 'No RST to be sent'. The rules show no QSO line, so the column order is the general Cabrillo one."
+   },
+   {
+      "name": "BARTG-PSK63",
+      "contest": "BARTG-PSK63",
+      "station": {
+         "MY CALL": "NY4I"
+      },
+      "station_settings": {
+         "State": "FL",
+         "Section": "WCF",
+         "Grid": "EL88PA",
+         "Name": "TOM",
+         "ItuZone": 8,
+         "Zone": "5"
+      },
+      "worked": "G3XXX",
+      "typed": "156",
+      "band": "20",
+      "mode": "DIGI",
+      "sent": [
+         "001"
+      ],
+      "received": [
+         "156"
+      ],
+      "source": "docs/ContestRules/BARTG/bartg-psk63-rules-2025-v3.txt, EXCHANGE: 'MESSAGE NUMBER: The number must be a three or four figure number starting at 001 and incrementing by one per QSO. Example: G3XXX 156', and 'No RST to be sent'. The rules show no QSO line, so the column order is the general Cabrillo one."
+   },
+   {
+      "name": "ARRL-10-US-WORKS-DX",
+      "contest": "ARRL-10",
+      "station": {
+         "MY CALL": "NY4I",
+         "MY STATE": "FL"
+      },
+      "i_am_in": true,
+      "station_settings": {
+         "State": "FL",
+         "Section": "WCF",
+         "Grid": "EL88PA",
+         "Name": "TOM",
+         "ItuZone": 8,
+         "Zone": "5"
+      },
+      "worked": "DL1ABC",
+      "typed": "599 123",
+      "band": "10",
+      "mode": "CW",
+      "sent": [
+         "599",
+         "FL"
+      ],
+      "received": [
+         "599",
+         "123"
+      ],
+      "source": "docs/ContestRules/ARRL/10-Meter-Rules.md, Special Rules 4.1-4.2: 'Signal report', 'W/VE and Mexican stations also send their state or province'; 4.3: 'DX stations also send a serial number'; the rules show no QSO line, so the column order is the general Cabrillo one (my call and exchange, then theirs)"
+   },
+   {
+      "name": "ARRL-10-US-WORKS-DX-SSB",
+      "contest": "ARRL-10",
+      "station": {
+         "MY CALL": "NY4I",
+         "MY STATE": "FL"
+      },
+      "i_am_in": true,
+      "station_settings": {
+         "State": "FL",
+         "Section": "WCF",
+         "Grid": "EL88PA",
+         "Name": "TOM",
+         "ItuZone": 8,
+         "Zone": "5"
+      },
+      "worked": "PY5ZZZ",
+      "typed": "59 1256",
+      "band": "10",
+      "mode": "SSB",
+      "sent": [
+         "59",
+         "FL"
+      ],
+      "received": [
+         "59",
+         "1256"
+      ],
+      "source": "docs/ContestRules/ARRL/10-Meter-Rules.md, Introduction, sample contact: 'PY5EG 59 CT Answer: 59 1256'; 4.3: 'DX stations also send a serial number'; the rules show no QSO line, so the column order is the general Cabrillo one (my call and exchange, then theirs)"
+   },
+   {
+      "name": "ARRL-10-US-WORKS-US",
+      "contest": "ARRL-10",
+      "station": {
+         "MY CALL": "NY4I",
+         "MY STATE": "FL"
+      },
+      "i_am_in": true,
+      "station_settings": {
+         "State": "FL",
+         "Section": "WCF",
+         "Grid": "EL88PA",
+         "Name": "TOM",
+         "ItuZone": 8,
+         "Zone": "5"
+      },
+      "worked": "W1AW",
+      "typed": "599 CT",
+      "band": "10",
+      "mode": "CW",
+      "sent": [
+         "599",
+         "FL"
+      ],
+      "received": [
+         "599",
+         "CT"
+      ],
+      "source": "docs/ContestRules/ARRL/10-Meter-Rules.md, Special Rules 4.1-4.2: 'Signal report', 'W/VE and Mexican stations also send their state or province'; the rules show no QSO line, so the column order is the general Cabrillo one (my call and exchange, then theirs)"
+   },
+   {
+      "name": "ARRL-10-US-WORKS-VE",
+      "contest": "ARRL-10",
+      "station": {
+         "MY CALL": "NY4I",
+         "MY STATE": "FL"
+      },
+      "i_am_in": true,
+      "station_settings": {
+         "State": "FL",
+         "Section": "WCF",
+         "Grid": "EL88PA",
+         "Name": "TOM",
+         "ItuZone": 8,
+         "Zone": "5"
+      },
+      "worked": "VE6ZZZ",
+      "typed": "59 AB",
+      "band": "10",
+      "mode": "SSB",
+      "sent": [
+         "59",
+         "FL"
+      ],
+      "received": [
+         "59",
+         "AB"
+      ],
+      "source": "docs/ContestRules/ARRL/10-Meter-Rules.md, Special Rules 4.1-4.2: 'Signal report', 'W/VE and Mexican stations also send their state or province'; the rules show no QSO line, so the column order is the general Cabrillo one (my call and exchange, then theirs)"
+   },
+   {
+      "name": "ARRL-10-US-WORKS-HAWAII",
+      "contest": "ARRL-10",
+      "station": {
+         "MY CALL": "NY4I",
+         "MY STATE": "FL"
+      },
+      "i_am_in": true,
+      "station_settings": {
+         "State": "FL",
+         "Section": "WCF",
+         "Grid": "EL88PA",
+         "Name": "TOM",
+         "ItuZone": 8,
+         "Zone": "5"
+      },
+      "worked": "KH6ZZ",
+      "typed": "599 HI",
+      "band": "10",
+      "mode": "CW",
+      "sent": [
+         "599",
+         "FL"
+      ],
+      "received": [
+         "599",
+         "HI"
+      ],
+      "source": "docs/ContestRules/ARRL/10-Meter-Rules.md, Special Rules 4.1-4.2: 'Signal report', 'W/VE and Mexican stations also send their state or province'; 4.2: 'Hawaii (KH6) and Alaska (KL7) operate as US stations and not DX stations'; the rules show no QSO line, so the column order is the general Cabrillo one (my call and exchange, then theirs)"
+   },
+   {
+      "name": "ARRL-10-US-WORKS-MARITIME-MOBILE",
+      "contest": "ARRL-10",
+      "station": {
+         "MY CALL": "NY4I",
+         "MY STATE": "FL"
+      },
+      "i_am_in": true,
+      "station_settings": {
+         "State": "FL",
+         "Section": "WCF",
+         "Grid": "EL88PA",
+         "Name": "TOM",
+         "ItuZone": 8,
+         "Zone": "5"
+      },
+      "worked": "W1ZZZ/MM",
+      "typed": "599 2",
+      "band": "10",
+      "mode": "CW",
+      "sent": [
+         "599",
+         "FL"
+      ],
+      "received": [
+         "599",
+         "2"
+      ],
+      "source": "docs/ContestRules/ARRL/10-Meter-Rules.md, Special Rules 4.1-4.2: 'Signal report', 'W/VE and Mexican stations also send their state or province'; 4.4: 'Maritime mobile stations also send their ITU region (1-3)'; the rules show no QSO line, so the column order is the general Cabrillo one (my call and exchange, then theirs)"
+   },
+   {
+      "name": "ARRL-10-HAWAII-WORKS-US",
+      "contest": "ARRL-10",
+      "station": {
+         "MY CALL": "KH6ZZ",
+         "MY STATE": "HI"
+      },
+      "i_am_in": true,
+      "station_settings": {
+         "State": "HI",
+         "Section": "PAC",
+         "Grid": "BL11AH",
+         "Name": "KEN",
+         "ItuZone": 61,
+         "Zone": "31"
+      },
+      "worked": "W1AW",
+      "typed": "599 CT",
+      "band": "10",
+      "mode": "CW",
+      "sent": [
+         "599",
+         "HI"
+      ],
+      "received": [
+         "599",
+         "CT"
+      ],
+      "source": "docs/ContestRules/ARRL/10-Meter-Rules.md, Special Rules 4.1-4.2: 'Signal report', 'W/VE and Mexican stations also send their state or province'; 4.2: 'Hawaii (KH6) and Alaska (KL7) operate as US stations and not DX stations'; the rules show no QSO line, so the column order is the general Cabrillo one (my call and exchange, then theirs)"
+   },
+   {
+      "name": "ARRL-10-VE-WORKS-US",
+      "contest": "ARRL-10",
+      "station": {
+         "MY CALL": "VE6ZZZ",
+         "MY STATE": "AB"
+      },
+      "i_am_in": true,
+      "station_settings": {
+         "State": "AB",
+         "Section": "AB",
+         "Grid": "DO33GK",
+         "Name": "BOB",
+         "ItuZone": 2,
+         "Zone": "4"
+      },
+      "worked": "W1AW",
+      "typed": "599 CT",
+      "band": "10",
+      "mode": "CW",
+      "sent": [
+         "599",
+         "AB"
+      ],
+      "received": [
+         "599",
+         "CT"
+      ],
+      "source": "docs/ContestRules/ARRL/10-Meter-Rules.md, Special Rules 4.1-4.2: 'Signal report', 'W/VE and Mexican stations also send their state or province'; the rules show no QSO line, so the column order is the general Cabrillo one (my call and exchange, then theirs)"
+   },
+   {
+      "name": "ARRL-10-DX-WORKS-US",
+      "contest": "ARRL-10",
+      "station": {
+         "MY CALL": "DL1ZZZ"
+      },
+      "i_am_in": false,
+      "station_settings": {
+         "State": "",
+         "Section": "DX",
+         "Grid": "JO62QM",
+         "Name": "HANS",
+         "ItuZone": 28,
+         "Zone": "14"
+      },
+      "worked": "W1AW",
+      "typed": "599 CT",
+      "band": "10",
+      "mode": "CW",
+      "sent": [
+         "599",
+         "001"
+      ],
+      "received": [
+         "599",
+         "CT"
+      ],
+      "source": "docs/ContestRules/ARRL/10-Meter-Rules.md, Special Rules 4.3: 'DX stations also send a serial number'; 4.2: 'W/VE and Mexican stations also send their state or province'; the rules show no QSO line, so the column order is the general Cabrillo one (my call and exchange, then theirs)"
+   },
+   {
+      "name": "ARRL-10-DX-WORKS-US-SSB",
+      "contest": "ARRL-10",
+      "station": {
+         "MY CALL": "DL1ZZZ"
+      },
+      "i_am_in": false,
+      "station_settings": {
+         "State": "",
+         "Section": "DX",
+         "Grid": "JO62QM",
+         "Name": "HANS",
+         "ItuZone": 28,
+         "Zone": "14"
+      },
+      "worked": "W1AW",
+      "typed": "59 CT",
+      "band": "10",
+      "mode": "SSB",
+      "sent": [
+         "59",
+         "001"
+      ],
+      "received": [
+         "59",
+         "CT"
+      ],
+      "source": "docs/ContestRules/ARRL/10-Meter-Rules.md, Special Rules 4.3: 'DX stations also send a serial number'; 4.2: 'W/VE and Mexican stations also send their state or province'; the rules show no QSO line, so the column order is the general Cabrillo one (my call and exchange, then theirs)"
+   },
+   {
+      "name": "ARRL-10-DX-WORKS-DX",
+      "contest": "ARRL-10",
+      "station": {
+         "MY CALL": "DL1ZZZ"
+      },
+      "i_am_in": false,
+      "station_settings": {
+         "State": "",
+         "Section": "DX",
+         "Grid": "JO62QM",
+         "Name": "HANS",
+         "ItuZone": 28,
+         "Zone": "14"
+      },
+      "worked": "G3XXX",
+      "typed": "599 045",
+      "band": "10",
+      "mode": "CW",
+      "sent": [
+         "599",
+         "001"
+      ],
+      "received": [
+         "599",
+         "045"
+      ],
+      "source": "docs/ContestRules/ARRL/10-Meter-Rules.md, Special Rules 4.3: 'DX stations also send a serial number'; Introduction: 'All stations may contact any other station'; the rules show no QSO line, so the column order is the general Cabrillo one (my call and exchange, then theirs)"
+   },
+   {
+      "name": "ARRL-RTTY-US-WORKS-DX",
+      "contest": "ARRL-RTTY",
+      "station": {
+         "MY CALL": "NY4I",
+         "MY STATE": "FL"
+      },
+      "i_am_in": true,
+      "station_settings": {
+         "State": "FL",
+         "Section": "WCF",
+         "Grid": "EL88PA",
+         "Name": "TOM",
+         "ItuZone": 8,
+         "Zone": "5"
+      },
+      "worked": "JA1ZZZ",
+      "typed": "599 428",
+      "band": "20",
+      "mode": "DIGI",
+      "sent": [
+         "599",
+         "FL"
+      ],
+      "received": [
+         "599",
+         "428"
+      ],
+      "source": "docs/ContestRules/ARRL/RTTY-RU-Rules.pdf, Special Rules 4.2.1: 'W/VE stations send a signal report and their state or province'; 4.2.2: 'DX stations send a signal report and serial number beginning with 1'; the rules show no QSO line, so the column order is the general Cabrillo one (my call and exchange, then theirs)"
+   },
+   {
+      "name": "ARRL-RTTY-US-WORKS-US",
+      "contest": "ARRL-RTTY",
+      "station": {
+         "MY CALL": "NY4I",
+         "MY STATE": "FL"
+      },
+      "i_am_in": true,
+      "station_settings": {
+         "State": "FL",
+         "Section": "WCF",
+         "Grid": "EL88PA",
+         "Name": "TOM",
+         "ItuZone": 8,
+         "Zone": "5"
+      },
+      "worked": "K9ZZZ",
+      "typed": "599 IL",
+      "band": "20",
+      "mode": "DIGI",
+      "sent": [
+         "599",
+         "FL"
+      ],
+      "received": [
+         "599",
+         "IL"
+      ],
+      "source": "docs/ContestRules/ARRL/RTTY-RU-Rules.pdf, Special Rules 4.2.1: 'W/VE stations send a signal report and their state or province'; the rules show no QSO line, so the column order is the general Cabrillo one (my call and exchange, then theirs)"
+   },
+   {
+      "name": "ARRL-RTTY-US-WORKS-HAWAII",
+      "contest": "ARRL-RTTY",
+      "station": {
+         "MY CALL": "NY4I",
+         "MY STATE": "FL"
+      },
+      "i_am_in": true,
+      "station_settings": {
+         "State": "FL",
+         "Section": "WCF",
+         "Grid": "EL88PA",
+         "Name": "TOM",
+         "ItuZone": 8,
+         "Zone": "5"
+      },
+      "worked": "KH6ZZ",
+      "typed": "599 032",
+      "band": "15",
+      "mode": "DIGI",
+      "sent": [
+         "599",
+         "FL"
+      ],
+      "received": [
+         "599",
+         "032"
+      ],
+      "source": "docs/ContestRules/ARRL/RTTY-RU-Rules.pdf, Special Rules 4.2.1: 'W/VE stations send a signal report and their state or province'; 4.2.2: 'DX stations send a signal report and serial number beginning with 1'; Glossary: W/VE is the 'United States and District of Columbia with the exception of Alaska and Hawaii'; 5.2.2: 'Hawaii (KH6) and Alaska (KL7) count as DXCC entities'; the rules show no QSO line, so the column order is the general Cabrillo one (my call and exchange, then theirs)"
+   },
+   {
+      "name": "ARRL-RTTY-VE-WORKS-US",
+      "contest": "ARRL-RTTY",
+      "station": {
+         "MY CALL": "VE6ZZZ",
+         "MY STATE": "AB"
+      },
+      "i_am_in": true,
+      "station_settings": {
+         "State": "AB",
+         "Section": "AB",
+         "Grid": "DO33GK",
+         "Name": "BOB",
+         "ItuZone": 2,
+         "Zone": "4"
+      },
+      "worked": "K9ZZZ",
+      "typed": "599 IL",
+      "band": "20",
+      "mode": "DIGI",
+      "sent": [
+         "599",
+         "AB"
+      ],
+      "received": [
+         "599",
+         "IL"
+      ],
+      "source": "docs/ContestRules/ARRL/RTTY-RU-Rules.pdf, Special Rules 4.2.1: 'W/VE stations send a signal report and their state or province'; the rules show no QSO line, so the column order is the general Cabrillo one (my call and exchange, then theirs)"
+   },
+   {
+      "name": "ARRL-RTTY-HAWAII-WORKS-US",
+      "contest": "ARRL-RTTY",
+      "station": {
+         "MY CALL": "KH6ZZ"
+      },
+      "i_am_in": false,
+      "station_settings": {
+         "State": "HI",
+         "Section": "PAC",
+         "Grid": "BL11AH",
+         "Name": "KEN",
+         "ItuZone": 61,
+         "Zone": "31"
+      },
+      "worked": "K9ZZZ",
+      "typed": "599 IL",
+      "band": "20",
+      "mode": "DIGI",
+      "sent": [
+         "599",
+         "001"
+      ],
+      "received": [
+         "599",
+         "IL"
+      ],
+      "source": "docs/ContestRules/ARRL/RTTY-RU-Rules.pdf, Special Rules 4.2.2: 'DX stations send a signal report and serial number beginning with 1'; Glossary: W/VE is the 'United States and District of Columbia with the exception of Alaska and Hawaii'; 5.2.2: 'Hawaii (KH6) and Alaska (KL7) count as DXCC entities'; the rules show no QSO line, so the column order is the general Cabrillo one (my call and exchange, then theirs)"
+   },
+   {
+      "name": "ARRL-RTTY-DX-WORKS-US",
+      "contest": "ARRL-RTTY",
+      "station": {
+         "MY CALL": "DL1ZZZ"
+      },
+      "i_am_in": false,
+      "station_settings": {
+         "State": "",
+         "Section": "DX",
+         "Grid": "JO62QM",
+         "Name": "HANS",
+         "ItuZone": 28,
+         "Zone": "14"
+      },
+      "worked": "K9ZZZ",
+      "typed": "599 IL",
+      "band": "20",
+      "mode": "DIGI",
+      "sent": [
+         "599",
+         "001"
+      ],
+      "received": [
+         "599",
+         "IL"
+      ],
+      "source": "docs/ContestRules/ARRL/RTTY-RU-Rules.pdf, Special Rules 4.2.2: 'DX stations send a signal report and serial number beginning with 1'; 4.2.1: 'W/VE stations send a signal report and their state or province'; the rules show no QSO line, so the column order is the general Cabrillo one (my call and exchange, then theirs)"
+   },
+   {
+      "name": "ARRL-RTTY-DX-WORKS-DX",
+      "contest": "ARRL-RTTY",
+      "station": {
+         "MY CALL": "DL1ZZZ"
+      },
+      "i_am_in": false,
+      "station_settings": {
+         "State": "",
+         "Section": "DX",
+         "Grid": "JO62QM",
+         "Name": "HANS",
+         "ItuZone": 28,
+         "Zone": "14"
+      },
+      "worked": "JA1ZZZ",
+      "typed": "599 428",
+      "band": "20",
+      "mode": "DIGI",
+      "sent": [
+         "599",
+         "001"
+      ],
+      "received": [
+         "599",
+         "428"
+      ],
+      "source": "docs/ContestRules/ARRL/RTTY-RU-Rules.pdf, Special Rules 4.2.2: 'DX stations send a signal report and serial number beginning with 1'; Introduction: 'All stations may contact any other station'; the rules show no QSO line, so the column order is the general Cabrillo one (my call and exchange, then theirs)"
+   },
+   {
+      "name": "BARTG-RTTY-US-WORKS-DX",
+      "contest": "BARTG-RTTY",
+      "station": {
+         "MY CALL": "NY4I"
+      },
+      "i_am_in": false,
+      "station_settings": {
+         "State": "FL",
+         "Section": "WCF",
+         "Grid": "EL88PA",
+         "Name": "TOM",
+         "ItuZone": 8,
+         "Zone": "5"
+      },
+      "worked": "G3XXX",
+      "typed": "599 156 1749",
+      "band": "20",
+      "mode": "DIGI",
+      "sent": [
+         "599",
+         "001",
+         "<UTC>"
+      ],
+      "received": [
+         "599",
+         "156",
+         "1749"
+      ],
+      "source": "docs/ContestRules/BARTG/bartg-hf-rtty-rules-2025-v3.txt, EXCHANGE: 'RST', 'MESSAGE NUMBER: ... starting at 001', 'TIME UTC (GMT): A full four figure UTC (GMT) time must be sent'; 'Example: G3XXX 599 156 1749'; the rules show no QSO line, so the column order is the general Cabrillo one (my call and exchange, then theirs)"
+   },
+   {
+      "name": "BARTG-RTTY-DX-WORKS-US",
+      "contest": "BARTG-RTTY",
+      "station": {
+         "MY CALL": "G4ZZZ"
+      },
+      "i_am_in": false,
+      "station_settings": {
+         "State": "",
+         "Section": "DX",
+         "Grid": "IO91WM",
+         "Name": "JOHN",
+         "ItuZone": 27,
+         "Zone": "14"
+      },
+      "worked": "W1AW",
+      "typed": "599 087 1312",
+      "band": "20",
+      "mode": "DIGI",
+      "sent": [
+         "599",
+         "001",
+         "<UTC>"
+      ],
+      "received": [
+         "599",
+         "087",
+         "1312"
+      ],
+      "source": "docs/ContestRules/BARTG/bartg-hf-rtty-rules-2025-v3.txt, EXCHANGE: 'RST', 'MESSAGE NUMBER: ... starting at 001', 'TIME UTC (GMT): A full four figure UTC (GMT) time must be sent'; 'Example: G3XXX 599 156 1749'; the rules show no QSO line, so the column order is the general Cabrillo one (my call and exchange, then theirs)"
+   },
+   {
+      "name": "DARC-10M-US-WORKS-DL",
+      "contest": "DARC-10M",
+      "station": {
+         "MY CALL": "NY4I"
+      },
+      "i_am_in": false,
+      "station_settings": {
+         "State": "FL",
+         "Section": "WCF",
+         "Grid": "EL88PA",
+         "Name": "TOM",
+         "ItuZone": 8,
+         "Zone": "5"
+      },
+      "worked": "DL1ABC",
+      "typed": "599 023 C12",
+      "band": "10",
+      "mode": "CW",
+      "sent": [
+         "599",
+         "001"
+      ],
+      "received": [
+         "599",
+         "023",
+         "C12"
+      ],
+      "source": "docs/ContestRules/DARC/10mContestRules.txt, Data exchange and scoring: 'Rapport (RS or RST)', 'a consecutive serial number starting with 001', 'additionally for DL stations: DOK of the callsign used or 'NM' if the callsign used is not assigned to a DOK'; the rules show no QSO line, so the column order is the general Cabrillo one (my call and exchange, then theirs)"
+   },
+   {
+      "name": "DARC-10M-US-WORKS-DL-NM",
+      "contest": "DARC-10M",
+      "station": {
+         "MY CALL": "NY4I"
+      },
+      "i_am_in": false,
+      "station_settings": {
+         "State": "FL",
+         "Section": "WCF",
+         "Grid": "EL88PA",
+         "Name": "TOM",
+         "ItuZone": 8,
+         "Zone": "5"
+      },
+      "worked": "DL2ABC",
+      "typed": "59 041 NM",
+      "band": "10",
+      "mode": "SSB",
+      "sent": [
+         "59",
+         "001"
+      ],
+      "received": [
+         "59",
+         "041",
+         "NM"
+      ],
+      "source": "docs/ContestRules/DARC/10mContestRules.txt, Data exchange and scoring: 'Rapport (RS or RST)', 'a consecutive serial number starting with 001', 'additionally for DL stations: DOK of the callsign used or 'NM' if the callsign used is not assigned to a DOK'; the rules show no QSO line, so the column order is the general Cabrillo one (my call and exchange, then theirs)"
+   },
+   {
+      "name": "DARC-10M-US-WORKS-DX",
+      "contest": "DARC-10M",
+      "station": {
+         "MY CALL": "NY4I"
+      },
+      "i_am_in": false,
+      "station_settings": {
+         "State": "FL",
+         "Section": "WCF",
+         "Grid": "EL88PA",
+         "Name": "TOM",
+         "ItuZone": 8,
+         "Zone": "5"
+      },
+      "worked": "G3XXX",
+      "typed": "599 017",
+      "band": "10",
+      "mode": "CW",
+      "sent": [
+         "599",
+         "001"
+      ],
+      "received": [
+         "599",
+         "017"
+      ],
+      "source": "docs/ContestRules/DARC/10mContestRules.txt, Data exchange and scoring: 'Rapport (RS or RST)', 'a consecutive serial number starting with 001', 'additionally for DL stations: DOK of the callsign used or 'NM' if the callsign used is not assigned to a DOK'; 'Stations to be worked: each'; the rules show no QSO line, so the column order is the general Cabrillo one (my call and exchange, then theirs)"
+   },
+   {
+      "name": "DARC-10M-DL-WORKS-US",
+      "contest": "DARC-10M",
+      "station": {
+         "MY CALL": "DL1ZZZ",
+         "MY STATE": "D04"
+      },
+      "i_am_in": true,
+      "station_settings": {
+         "State": "",
+         "Section": "DX",
+         "Grid": "JO62QM",
+         "Name": "HANS",
+         "ItuZone": 28,
+         "Zone": "14"
+      },
+      "worked": "W1AW",
+      "typed": "599 008",
+      "band": "10",
+      "mode": "CW",
+      "sent": [
+         "599",
+         "001",
+         "D04"
+      ],
+      "received": [
+         "599",
+         "008"
+      ],
+      "source": "docs/ContestRules/DARC/10mContestRules.txt, Data exchange and scoring: 'Rapport (RS or RST)', 'a consecutive serial number starting with 001', 'additionally for DL stations: DOK of the callsign used or 'NM' if the callsign used is not assigned to a DOK'; the rules show no QSO line, so the column order is the general Cabrillo one (my call and exchange, then theirs)"
+   },
+   {
+      "name": "DARC-10M-DL-WORKS-DL-SSB",
+      "contest": "DARC-10M",
+      "station": {
+         "MY CALL": "DL1ZZZ",
+         "MY STATE": "D04"
+      },
+      "i_am_in": true,
+      "station_settings": {
+         "State": "",
+         "Section": "DX",
+         "Grid": "JO62QM",
+         "Name": "HANS",
+         "ItuZone": 28,
+         "Zone": "14"
+      },
+      "worked": "DL1ABC",
+      "typed": "59 023 C12",
+      "band": "10",
+      "mode": "SSB",
+      "sent": [
+         "59",
+         "001",
+         "D04"
+      ],
+      "received": [
+         "59",
+         "023",
+         "C12"
+      ],
+      "source": "docs/ContestRules/DARC/10mContestRules.txt, Data exchange and scoring: 'Rapport (RS or RST)', 'a consecutive serial number starting with 001', 'additionally for DL stations: DOK of the callsign used or 'NM' if the callsign used is not assigned to a DOK'; the rules show no QSO line, so the column order is the general Cabrillo one (my call and exchange, then theirs)"
+   },
+   {
+      "name": "DARC-10M-DL-NM-WORKS-DX",
+      "contest": "DARC-10M",
+      "station": {
+         "MY CALL": "DL1ZZZ",
+         "MY STATE": "NM"
+      },
+      "i_am_in": true,
+      "station_settings": {
+         "State": "",
+         "Section": "DX",
+         "Grid": "JO62QM",
+         "Name": "HANS",
+         "ItuZone": 28,
+         "Zone": "14"
+      },
+      "worked": "G3XXX",
+      "typed": "599 017",
+      "band": "10",
+      "mode": "CW",
+      "sent": [
+         "599",
+         "001",
+         "NM"
+      ],
+      "received": [
+         "599",
+         "017"
+      ],
+      "source": "docs/ContestRules/DARC/10mContestRules.txt, Data exchange and scoring: 'Rapport (RS or RST)', 'a consecutive serial number starting with 001', 'additionally for DL stations: DOK of the callsign used or 'NM' if the callsign used is not assigned to a DOK'; the rules show no QSO line, so the column order is the general Cabrillo one (my call and exchange, then theirs)"
+   },
+   {
+      "name": "GAGARIN-CUP-US-WORKS-DX",
+      "contest": "GAGARIN-CUP",
+      "station": {
+         "MY CALL": "NY4I"
+      },
+      "i_am_in": false,
+      "station_settings": {
+         "State": "FL",
+         "Section": "WCF",
+         "Grid": "EL88PA",
+         "Name": "TOM",
+         "ItuZone": 8,
+         "Zone": "5"
+      },
+      "worked": "UA3ABC",
+      "typed": "599 29",
+      "band": "20",
+      "mode": "CW",
+      "sent": [
+         "599",
+         "8"
+      ],
+      "received": [
+         "599",
+         "29"
+      ],
+      "source": "docs/ContestRules/Garagin/rules.txt, GC-2026, Exchange numbers: 'RS(T) plus ITU zone number'; the rules show no QSO line, so the column order is the general Cabrillo one (my call and exchange, then theirs)"
+   },
+   {
+      "name": "GAGARIN-CUP-US-WORKS-DX-SSB",
+      "contest": "GAGARIN-CUP",
+      "station": {
+         "MY CALL": "NY4I"
+      },
+      "i_am_in": false,
+      "station_settings": {
+         "State": "FL",
+         "Section": "WCF",
+         "Grid": "EL88PA",
+         "Name": "TOM",
+         "ItuZone": 8,
+         "Zone": "5"
+      },
+      "worked": "DL1ABC",
+      "typed": "59 28",
+      "band": "20",
+      "mode": "SSB",
+      "sent": [
+         "59",
+         "8"
+      ],
+      "received": [
+         "59",
+         "28"
+      ],
+      "source": "docs/ContestRules/Garagin/rules.txt, GC-2026, Exchange numbers: 'RS(T) plus ITU zone number'; the rules show no QSO line, so the column order is the general Cabrillo one (my call and exchange, then theirs)"
+   },
+   {
+      "name": "GAGARIN-CUP-DX-WORKS-US",
+      "contest": "GAGARIN-CUP",
+      "station": {
+         "MY CALL": "UA3ZZZ"
+      },
+      "i_am_in": false,
+      "station_settings": {
+         "State": "",
+         "Section": "DX",
+         "Grid": "KO85TS",
+         "Name": "IVAN",
+         "ItuZone": 29,
+         "Zone": "16"
+      },
+      "worked": "W1AW",
+      "typed": "599 8",
+      "band": "20",
+      "mode": "CW",
+      "sent": [
+         "599",
+         "29"
+      ],
+      "received": [
+         "599",
+         "8"
+      ],
+      "source": "docs/ContestRules/Garagin/rules.txt, GC-2026, Exchange numbers: 'RS(T) plus ITU zone number'; the rules show no QSO line, so the column order is the general Cabrillo one (my call and exchange, then theirs)"
+   },
+   {
+      "name": "UBA-DX-CW-US-WORKS-ON",
+      "contest": "UBA-DX-CW",
+      "station": {
+         "MY CALL": "NY4I"
+      },
+      "i_am_in": false,
+      "station_settings": {
+         "State": "FL",
+         "Section": "WCF",
+         "Grid": "EL88PA",
+         "Name": "TOM",
+         "ItuZone": 8,
+         "Zone": "5"
+      },
+      "worked": "ON5ZZZ",
+      "typed": "599 034 GBN",
+      "band": "20",
+      "mode": "CW",
+      "sent": [
+         "599",
+         "001"
+      ],
+      "received": [
+         "599",
+         "034",
+         "GBN"
+      ],
+      "source": "docs/ContestRules/UBA/UBA-DX-Rules.txt, section 5: 'Stations with QTH outside of Belgium: RS(T) + serial number starting from 001'; 'Stations on Belgian territory: RS(T) + serial number starting with 001 + the abbreviation of the UBA section (e.g. 59001 ACC)'; sample line, section 10 (CORRECT): 'QSO: 28010 CW 2023-02-25 1302 ON9TT 599 001 ACC OP4K 599 003 ACC' for the column order"
+   },
+   {
+      "name": "UBA-DX-CW-US-WORKS-ON-NONMEMBER",
+      "contest": "UBA-DX-CW",
+      "station": {
+         "MY CALL": "NY4I"
+      },
+      "i_am_in": false,
+      "station_settings": {
+         "State": "FL",
+         "Section": "WCF",
+         "Grid": "EL88PA",
+         "Name": "TOM",
+         "ItuZone": 8,
+         "Zone": "5"
+      },
+      "worked": "ON6ZZZ",
+      "typed": "599 012 XXX",
+      "band": "20",
+      "mode": "CW",
+      "sent": [
+         "599",
+         "001"
+      ],
+      "received": [
+         "599",
+         "012",
+         "XXX"
+      ],
+      "source": "docs/ContestRules/UBA/UBA-DX-Rules.txt, section 5: 'Stations with QTH outside of Belgium: RS(T) + serial number starting from 001'; 'Stations which are not members of the UBA use XXX'; sample line, section 10 (CORRECT): 'QSO: 28010 CW 2023-02-25 1302 ON9TT 599 001 ACC OP4K 599 003 ACC' for the column order"
+   },
+   {
+      "name": "UBA-DX-CW-US-WORKS-DX",
+      "contest": "UBA-DX-CW",
+      "station": {
+         "MY CALL": "NY4I"
+      },
+      "i_am_in": false,
+      "station_settings": {
+         "State": "FL",
+         "Section": "WCF",
+         "Grid": "EL88PA",
+         "Name": "TOM",
+         "ItuZone": 8,
+         "Zone": "5"
+      },
+      "worked": "DL1ABC",
+      "typed": "599 056",
+      "band": "20",
+      "mode": "CW",
+      "sent": [
+         "599",
+         "001"
+      ],
+      "received": [
+         "599",
+         "056"
+      ],
+      "source": "docs/ContestRules/UBA/UBA-DX-Rules.txt, section 5: 'Stations with QTH outside of Belgium: RS(T) + serial number starting from 001'; section 6, outside Belgium: 'European Union ... 3 points'; sample line, section 10 (CORRECT): 'QSO: 28023 CW 2023-02-25 1311 ON9TT 599 002 ACC SV1BJW 599 012' for the column order"
+   },
+   {
+      "name": "UBA-DX-CW-ON-WORKS-DX",
+      "contest": "UBA-DX-CW",
+      "station": {
+         "MY CALL": "ON4ZZZ",
+         "MY STATE": "NLB"
+      },
+      "i_am_in": true,
+      "station_settings": {
+         "State": "",
+         "Section": "DX",
+         "Grid": "JO20EU",
+         "Name": "LUC",
+         "ItuZone": 27,
+         "Zone": "14"
+      },
+      "worked": "W1AW",
+      "typed": "599 012",
+      "band": "20",
+      "mode": "CW",
+      "sent": [
+         "599",
+         "001",
+         "NLB"
+      ],
+      "received": [
+         "599",
+         "012"
+      ],
+      "source": "docs/ContestRules/UBA/UBA-DX-Rules.txt, section 5: 'Stations on Belgian territory: RS(T) + serial number starting with 001 + the abbreviation of the UBA section (e.g. 59001 ACC)'; 'Stations with QTH outside of Belgium: RS(T) + serial number starting from 001'; sample line, section 10 (CORRECT): 'QSO: 28023 CW 2023-02-25 1311 ON9TT 599 002 ACC SV1BJW 599 012'"
+   },
+   {
+      "name": "UBA-DX-CW-ON-WORKS-ON",
+      "contest": "UBA-DX-CW",
+      "station": {
+         "MY CALL": "ON4ZZZ",
+         "MY STATE": "NLB"
+      },
+      "i_am_in": true,
+      "station_settings": {
+         "State": "",
+         "Section": "DX",
+         "Grid": "JO20EU",
+         "Name": "LUC",
+         "ItuZone": 27,
+         "Zone": "14"
+      },
+      "worked": "ON5ZZZ",
+      "typed": "599 003 GBN",
+      "band": "80",
+      "mode": "CW",
+      "sent": [
+         "599",
+         "001",
+         "NLB"
+      ],
+      "received": [
+         "599",
+         "003",
+         "GBN"
+      ],
+      "source": "docs/ContestRules/UBA/UBA-DX-Rules.txt, section 5: 'Stations on Belgian territory: RS(T) + serial number starting with 001 + the abbreviation of the UBA section (e.g. 59001 ACC)'; sample line, section 10 (CORRECT): 'QSO: 28010 CW 2023-02-25 1302 ON9TT 599 001 ACC OP4K 599 003 ACC'"
+   },
+   {
+      "name": "UBA-DX-CW-ON-NONMEMBER-WORKS-DX",
+      "contest": "UBA-DX-CW",
+      "station": {
+         "MY CALL": "ON4ZZZ",
+         "MY STATE": "XXX"
+      },
+      "i_am_in": true,
+      "station_settings": {
+         "State": "",
+         "Section": "DX",
+         "Grid": "JO20EU",
+         "Name": "LUC",
+         "ItuZone": 27,
+         "Zone": "14"
+      },
+      "worked": "W1AW",
+      "typed": "599 012",
+      "band": "20",
+      "mode": "CW",
+      "sent": [
+         "599",
+         "001",
+         "XXX"
+      ],
+      "received": [
+         "599",
+         "012"
+      ],
+      "source": "docs/ContestRules/UBA/UBA-DX-Rules.txt, section 5: 'Stations on Belgian territory: RS(T) + serial number starting with 001 + the abbreviation of the UBA section (e.g. 59001 ACC)'; 'Stations which are not members of the UBA use XXX'; sample line, section 10 (CORRECT): 'QSO: 28023 CW 2023-02-25 1311 ON9TT 599 002 ACC SV1BJW 599 012'"
+   },
+   {
+      "name": "UBA-DX-SSB-US-WORKS-ON",
+      "contest": "UBA-DX-SSB",
+      "station": {
+         "MY CALL": "NY4I"
+      },
+      "i_am_in": false,
+      "station_settings": {
+         "State": "FL",
+         "Section": "WCF",
+         "Grid": "EL88PA",
+         "Name": "TOM",
+         "ItuZone": 8,
+         "Zone": "5"
+      },
+      "worked": "ON5ZZZ",
+      "typed": "59 034 GBN",
+      "band": "20",
+      "mode": "SSB",
+      "sent": [
+         "59",
+         "001"
+      ],
+      "received": [
+         "59",
+         "034",
+         "GBN"
+      ],
+      "source": "docs/ContestRules/UBA/UBA-DX-Rules.txt, section 5: 'Stations with QTH outside of Belgium: RS(T) + serial number starting from 001'; 'Stations on Belgian territory: RS(T) + serial number starting with 001 + the abbreviation of the UBA section (e.g. 59001 ACC)'; sample line, section 10 (CORRECT): 'QSO: 28010 CW 2023-02-25 1302 ON9TT 599 001 ACC OP4K 599 003 ACC' for the column order"
+   },
+   {
+      "name": "UBA-DX-SSB-US-WORKS-ON-NONMEMBER",
+      "contest": "UBA-DX-SSB",
+      "station": {
+         "MY CALL": "NY4I"
+      },
+      "i_am_in": false,
+      "station_settings": {
+         "State": "FL",
+         "Section": "WCF",
+         "Grid": "EL88PA",
+         "Name": "TOM",
+         "ItuZone": 8,
+         "Zone": "5"
+      },
+      "worked": "ON6ZZZ",
+      "typed": "59 012 XXX",
+      "band": "20",
+      "mode": "SSB",
+      "sent": [
+         "59",
+         "001"
+      ],
+      "received": [
+         "59",
+         "012",
+         "XXX"
+      ],
+      "source": "docs/ContestRules/UBA/UBA-DX-Rules.txt, section 5: 'Stations with QTH outside of Belgium: RS(T) + serial number starting from 001'; 'Stations which are not members of the UBA use XXX'; sample line, section 10 (CORRECT): 'QSO: 28010 CW 2023-02-25 1302 ON9TT 599 001 ACC OP4K 599 003 ACC' for the column order"
+   },
+   {
+      "name": "UBA-DX-SSB-US-WORKS-DX",
+      "contest": "UBA-DX-SSB",
+      "station": {
+         "MY CALL": "NY4I"
+      },
+      "i_am_in": false,
+      "station_settings": {
+         "State": "FL",
+         "Section": "WCF",
+         "Grid": "EL88PA",
+         "Name": "TOM",
+         "ItuZone": 8,
+         "Zone": "5"
+      },
+      "worked": "DL1ABC",
+      "typed": "59 056",
+      "band": "20",
+      "mode": "SSB",
+      "sent": [
+         "59",
+         "001"
+      ],
+      "received": [
+         "59",
+         "056"
+      ],
+      "source": "docs/ContestRules/UBA/UBA-DX-Rules.txt, section 5: 'Stations with QTH outside of Belgium: RS(T) + serial number starting from 001'; section 6, outside Belgium: 'European Union ... 3 points'; sample line, section 10 (CORRECT): 'QSO: 28023 CW 2023-02-25 1311 ON9TT 599 002 ACC SV1BJW 599 012' for the column order"
+   },
+   {
+      "name": "UBA-DX-SSB-ON-WORKS-DX",
+      "contest": "UBA-DX-SSB",
+      "station": {
+         "MY CALL": "ON4ZZZ",
+         "MY STATE": "NLB"
+      },
+      "i_am_in": true,
+      "station_settings": {
+         "State": "",
+         "Section": "DX",
+         "Grid": "JO20EU",
+         "Name": "LUC",
+         "ItuZone": 27,
+         "Zone": "14"
+      },
+      "worked": "W1AW",
+      "typed": "59 012",
+      "band": "20",
+      "mode": "SSB",
+      "sent": [
+         "59",
+         "001",
+         "NLB"
+      ],
+      "received": [
+         "59",
+         "012"
+      ],
+      "source": "docs/ContestRules/UBA/UBA-DX-Rules.txt, section 5: 'Stations on Belgian territory: RS(T) + serial number starting with 001 + the abbreviation of the UBA section (e.g. 59001 ACC)'; 'Stations with QTH outside of Belgium: RS(T) + serial number starting from 001'; sample line, section 10 (CORRECT): 'QSO: 28023 CW 2023-02-25 1311 ON9TT 599 002 ACC SV1BJW 599 012'"
+   },
+   {
+      "name": "UBA-DX-SSB-ON-WORKS-ON",
+      "contest": "UBA-DX-SSB",
+      "station": {
+         "MY CALL": "ON4ZZZ",
+         "MY STATE": "NLB"
+      },
+      "i_am_in": true,
+      "station_settings": {
+         "State": "",
+         "Section": "DX",
+         "Grid": "JO20EU",
+         "Name": "LUC",
+         "ItuZone": 27,
+         "Zone": "14"
+      },
+      "worked": "ON5ZZZ",
+      "typed": "59 003 GBN",
+      "band": "80",
+      "mode": "SSB",
+      "sent": [
+         "59",
+         "001",
+         "NLB"
+      ],
+      "received": [
+         "59",
+         "003",
+         "GBN"
+      ],
+      "source": "docs/ContestRules/UBA/UBA-DX-Rules.txt, section 5: 'Stations on Belgian territory: RS(T) + serial number starting with 001 + the abbreviation of the UBA section (e.g. 59001 ACC)'; sample line, section 10 (CORRECT): 'QSO: 28010 CW 2023-02-25 1302 ON9TT 599 001 ACC OP4K 599 003 ACC'"
+   },
+   {
+      "name": "UBA-DX-SSB-ON-NONMEMBER-WORKS-DX",
+      "contest": "UBA-DX-SSB",
+      "station": {
+         "MY CALL": "ON4ZZZ",
+         "MY STATE": "XXX"
+      },
+      "i_am_in": true,
+      "station_settings": {
+         "State": "",
+         "Section": "DX",
+         "Grid": "JO20EU",
+         "Name": "LUC",
+         "ItuZone": 27,
+         "Zone": "14"
+      },
+      "worked": "W1AW",
+      "typed": "59 012",
+      "band": "20",
+      "mode": "SSB",
+      "sent": [
+         "59",
+         "001",
+         "XXX"
+      ],
+      "received": [
+         "59",
+         "012"
+      ],
+      "source": "docs/ContestRules/UBA/UBA-DX-Rules.txt, section 5: 'Stations on Belgian territory: RS(T) + serial number starting with 001 + the abbreviation of the UBA section (e.g. 59001 ACC)'; 'Stations which are not members of the UBA use XXX'; sample line, section 10 (CORRECT): 'QSO: 28023 CW 2023-02-25 1311 ON9TT 599 002 ACC SV1BJW 599 012'"
+   },
+   {
+      "name": "DARC-WAEDC-CW-US-WORKS-EU",
+      "contest": "DARC-WAEDC-CW",
+      "station": {
+         "MY CALL": "NY4I"
+      },
+      "i_am_in": false,
+      "station_settings": {
+         "State": "FL",
+         "Section": "WCF",
+         "Grid": "EL88PA",
+         "Name": "TOM",
+         "ItuZone": 8,
+         "Zone": "5"
+      },
+      "worked": "DL1ABC",
+      "typed": "599 123",
+      "band": "20",
+      "mode": "CW",
+      "sent": [
+         "599",
+         "001"
+      ],
+      "received": [
+         "599",
+         "123"
+      ],
+      "source": "docs/ContestRules/WAE/rules.txt, section 5: 'between a European (ref. WAE list) and a non-European station', 'The exchange consists of RS/RST and a progressive serial number starting with 001'; the rules show no QSO line, so the column order is the general Cabrillo one (my call and exchange, then theirs)"
+   },
+   {
+      "name": "DARC-WAEDC-CW-EU-WORKS-US",
+      "contest": "DARC-WAEDC-CW",
+      "station": {
+         "MY CALL": "DL1ZZZ"
+      },
+      "i_am_in": false,
+      "station_settings": {
+         "State": "",
+         "Section": "DX",
+         "Grid": "JO62QM",
+         "Name": "HANS",
+         "ItuZone": 28,
+         "Zone": "14"
+      },
+      "worked": "W1AW",
+      "typed": "599 045",
+      "band": "20",
+      "mode": "CW",
+      "sent": [
+         "599",
+         "001"
+      ],
+      "received": [
+         "599",
+         "045"
+      ],
+      "source": "docs/ContestRules/WAE/rules.txt, section 5: 'between a European (ref. WAE list) and a non-European station', 'The exchange consists of RS/RST and a progressive serial number starting with 001'; the rules show no QSO line, so the column order is the general Cabrillo one (my call and exchange, then theirs)"
+   },
+   {
+      "name": "DARC-WAEDC-CW-EU-WORKS-US-NO-SERIAL",
+      "contest": "DARC-WAEDC-CW",
+      "station": {
+         "MY CALL": "DL1ZZZ"
+      },
+      "i_am_in": false,
+      "station_settings": {
+         "State": "",
+         "Section": "DX",
+         "Grid": "JO62QM",
+         "Name": "HANS",
+         "ItuZone": 28,
+         "Zone": "14"
+      },
+      "worked": "W1AW",
+      "typed": "599 000",
+      "band": "20",
+      "mode": "CW",
+      "sent": [
+         "599",
+         "001"
+      ],
+      "received": [
+         "599",
+         "000"
+      ],
+      "source": "docs/ContestRules/WAE/rules.txt, section 5: 'between a European (ref. WAE list) and a non-European station', 'The exchange consists of RS/RST and a progressive serial number starting with 001'; 'If the station worked does not send a serial number, log the contact with number 000'; the rules show no QSO line, so the column order is the general Cabrillo one (my call and exchange, then theirs)"
+   },
+   {
+      "name": "DARC-WAEDC-SSB-US-WORKS-EU",
+      "contest": "DARC-WAEDC-SSB",
+      "station": {
+         "MY CALL": "NY4I"
+      },
+      "i_am_in": false,
+      "station_settings": {
+         "State": "FL",
+         "Section": "WCF",
+         "Grid": "EL88PA",
+         "Name": "TOM",
+         "ItuZone": 8,
+         "Zone": "5"
+      },
+      "worked": "DL1ABC",
+      "typed": "59 123",
+      "band": "20",
+      "mode": "SSB",
+      "sent": [
+         "59",
+         "001"
+      ],
+      "received": [
+         "59",
+         "123"
+      ],
+      "source": "docs/ContestRules/WAE/rules.txt, section 5: 'between a European (ref. WAE list) and a non-European station', 'The exchange consists of RS/RST and a progressive serial number starting with 001'; the rules show no QSO line, so the column order is the general Cabrillo one (my call and exchange, then theirs)"
+   },
+   {
+      "name": "DARC-WAEDC-SSB-EU-WORKS-US",
+      "contest": "DARC-WAEDC-SSB",
+      "station": {
+         "MY CALL": "DL1ZZZ"
+      },
+      "i_am_in": false,
+      "station_settings": {
+         "State": "",
+         "Section": "DX",
+         "Grid": "JO62QM",
+         "Name": "HANS",
+         "ItuZone": 28,
+         "Zone": "14"
+      },
+      "worked": "W1AW",
+      "typed": "59 045",
+      "band": "20",
+      "mode": "SSB",
+      "sent": [
+         "59",
+         "001"
+      ],
+      "received": [
+         "59",
+         "045"
+      ],
+      "source": "docs/ContestRules/WAE/rules.txt, section 5: 'between a European (ref. WAE list) and a non-European station', 'The exchange consists of RS/RST and a progressive serial number starting with 001'; the rules show no QSO line, so the column order is the general Cabrillo one (my call and exchange, then theirs)"
+   },
+   {
+      "name": "DARC-WAEDC-SSB-EU-WORKS-US-NO-SERIAL",
+      "contest": "DARC-WAEDC-SSB",
+      "station": {
+         "MY CALL": "DL1ZZZ"
+      },
+      "i_am_in": false,
+      "station_settings": {
+         "State": "",
+         "Section": "DX",
+         "Grid": "JO62QM",
+         "Name": "HANS",
+         "ItuZone": 28,
+         "Zone": "14"
+      },
+      "worked": "W1AW",
+      "typed": "59 000",
+      "band": "20",
+      "mode": "SSB",
+      "sent": [
+         "59",
+         "001"
+      ],
+      "received": [
+         "59",
+         "000"
+      ],
+      "source": "docs/ContestRules/WAE/rules.txt, section 5: 'between a European (ref. WAE list) and a non-European station', 'The exchange consists of RS/RST and a progressive serial number starting with 001'; 'If the station worked does not send a serial number, log the contact with number 000'; the rules show no QSO line, so the column order is the general Cabrillo one (my call and exchange, then theirs)"
+   },
+   {
+      "name": "MINITEST-RUSSIA-WORKS-DX",
+      "contest": "MINITEST",
+      "station": {
+         "MY CALL": "UA3ZZZ"
+      },
+      "i_am_in": false,
+      "station_settings": {
+         "State": "",
+         "Section": "DX",
+         "Grid": "KO85TS",
+         "Name": "IVAN",
+         "ItuZone": 29,
+         "Zone": "16"
+      },
+      "worked": "SP9ZZZ",
+      "typed": "599 004",
+      "band": "40",
+      "mode": "CW",
+      "sent": [
+         "599",
+         "001"
+      ],
+      "received": [
+         "599",
+         "004"
+      ],
+      "source": "docs/ContestRules/Minitest/minitour-rules.txt, section КОНТРОЛЬНЫЙ НОМЕР: \"Контрольный номер состоит из RST и порядкового номера QSO начиная с 001\"; bands \"17.00-17.59 UTC - 40 метров, 18.00-18.59 UTC - 80 метров\"; \"ВИД МОДУЛЯЦИИ: CW\". The rules show no QSO line, so the column order is the general Cabrillo one (my call and exchange, then theirs)."
+   },
+   {
+      "name": "MINITEST-US-WORKS-DX",
+      "contest": "MINITEST",
+      "station": {
+         "MY CALL": "NY4I"
+      },
+      "i_am_in": false,
+      "station_settings": {
+         "State": "FL",
+         "Section": "WCF",
+         "Grid": "EL88PA",
+         "Name": "TOM",
+         "ItuZone": 8,
+         "Zone": "5"
+      },
+      "worked": "UA3ZZZ",
+      "typed": "599 012",
+      "band": "80",
+      "mode": "CW",
+      "sent": [
+         "599",
+         "001"
+      ],
+      "received": [
+         "599",
+         "012"
+      ],
+      "source": "docs/ContestRules/Minitest/minitour-rules.txt, section КОНТРОЛЬНЫЙ НОМЕР: \"Контрольный номер состоит из RST и порядкового номера QSO начиная с 001\"; bands \"17.00-17.59 UTC - 40 метров, 18.00-18.59 UTC - 80 метров\"; \"ВИД МОДУЛЯЦИИ: CW\". The rules show no QSO line, so the column order is the general Cabrillo one (my call and exchange, then theirs)."
+   },
+   {
+      "name": "MINI40-US-WORKS-DX",
+      "contest": "MINI40",
+      "station": {
+         "MY CALL": "NY4I"
+      },
+      "i_am_in": false,
+      "station_settings": {
+         "State": "FL",
+         "Section": "WCF",
+         "Grid": "EL88PA",
+         "Name": "TOM",
+         "ItuZone": 8,
+         "Zone": "5"
+      },
+      "worked": "UA3ZZZ",
+      "typed": "599 007",
+      "band": "40",
+      "mode": "CW",
+      "sent": [
+         "599",
+         "001"
+      ],
+      "received": [
+         "599",
+         "007"
+      ],
+      "source": "docs/ContestRules/Minitest/minitour-rules.txt, section КОНТРОЛЬНЫЙ НОМЕР: \"Контрольный номер состоит из RST и порядкового номера QSO начиная с 001\"; bands \"17.00-17.59 UTC - 40 метров, 18.00-18.59 UTC - 80 метров\"; \"ВИД МОДУЛЯЦИИ: CW\". The rules show no QSO line, so the column order is the general Cabrillo one (my call and exchange, then theirs)."
+   },
+   {
+      "name": "MINI80-US-WORKS-DX",
+      "contest": "MINI80",
+      "station": {
+         "MY CALL": "NY4I"
+      },
+      "i_am_in": false,
+      "station_settings": {
+         "State": "FL",
+         "Section": "WCF",
+         "Grid": "EL88PA",
+         "Name": "TOM",
+         "ItuZone": 8,
+         "Zone": "5"
+      },
+      "worked": "UA3ZZZ",
+      "typed": "599 009",
+      "band": "80",
+      "mode": "CW",
+      "sent": [
+         "599",
+         "001"
+      ],
+      "received": [
+         "599",
+         "009"
+      ],
+      "source": "docs/ContestRules/Minitest/minitour-rules.txt, section КОНТРОЛЬНЫЙ НОМЕР: \"Контрольный номер состоит из RST и порядкового номера QSO начиная с 001\"; bands \"17.00-17.59 UTC - 40 метров, 18.00-18.59 UTC - 80 метров\"; \"ВИД МОДУЛЯЦИИ: CW\". The rules show no QSO line, so the column order is the general Cabrillo one (my call and exchange, then theirs)."
+   },
+   {
+      "name": "HF-TESLA-US-WORKS-DX",
+      "contest": "HF-TESLA",
+      "station": {
+         "MY CALL": "NY4I",
+         "MY GRID": "EL88"
+      },
+      "i_am_in": false,
+      "station_settings": {
+         "State": "FL",
+         "Section": "WCF",
+         "Grid": "EL88PA",
+         "Name": "TOM",
+         "ItuZone": 8,
+         "Zone": "5"
+      },
+      "worked": "YU1ZZZ",
+      "typed": "599 014 KN04",
+      "band": "40",
+      "mode": "CW",
+      "sent": [
+         "599",
+         "001",
+         "EL88"
+      ],
+      "received": [
+         "599",
+         "014",
+         "KN04"
+      ],
+      "source": "docs/ContestRules/Tesla/rules.txt, section VI Exchange: \"RST + QSO NR + QTH LOC\"; \"Starting from 001\"; \"first four characters of WW QTH locator\"; \"Exchange example: 599 023 KN03\". The rules show no QSO line, so the column order is the general Cabrillo one (my call and exchange, then theirs)."
+   },
+   {
+      "name": "HF-TESLA-SERBIA-WORKS-US",
+      "contest": "HF-TESLA",
+      "station": {
+         "MY CALL": "YU1ZZZ",
+         "MY GRID": "KN04"
+      },
+      "i_am_in": false,
+      "station_settings": {
+         "State": "",
+         "Section": "DX",
+         "Grid": "KN04FT",
+         "Name": "MILAN",
+         "ItuZone": 28,
+         "Zone": "15"
+      },
+      "worked": "W1AW",
+      "typed": "599 003 FN31",
+      "band": "80",
+      "mode": "CW",
+      "sent": [
+         "599",
+         "001",
+         "KN04"
+      ],
+      "received": [
+         "599",
+         "003",
+         "FN31"
+      ],
+      "source": "docs/ContestRules/Tesla/rules.txt, section VI Exchange: \"RST + QSO NR + QTH LOC\"; \"Starting from 001\"; \"first four characters of WW QTH locator\"; \"Exchange example: 599 023 KN03\". The rules show no QSO line, so the column order is the general Cabrillo one (my call and exchange, then theirs)."
+   },
+   {
+      "name": "WWDIGI-US-WORKS-DX",
+      "contest": "WWDIGI",
+      "station": {
+         "MY CALL": "NY4I",
+         "MY GRID": "EL88"
+      },
+      "i_am_in": false,
+      "station_settings": {
+         "State": "FL",
+         "Section": "WCF",
+         "Grid": "EL88PA",
+         "Name": "TOM",
+         "ItuZone": 8,
+         "Zone": "5"
+      },
+      "worked": "DL1ABC",
+      "typed": "JO31",
+      "band": "20",
+      "mode": "DIGI",
+      "sent": [
+         "EL88"
+      ],
+      "received": [
+         "JO31"
+      ],
+      "source": "docs/ContestRules/wwdigi26_eng.md, section III: \"CONTEST EXCHANGE: 4-character Grid Square.\" Section VIII.3: \"Grid Square: The first four characters of the Maidenhead locator system\". No signal report is part of the exchange. The rules show no QSO line, so the column order is the general Cabrillo one (my call and exchange, then theirs)."
+   },
+   {
+      "name": "WWDIGI-DX-WORKS-US",
+      "contest": "WWDIGI",
+      "station": {
+         "MY CALL": "DL1ABC",
+         "MY GRID": "JO31"
+      },
+      "i_am_in": false,
+      "station_settings": {
+         "State": "",
+         "Section": "DX",
+         "Grid": "JO31LK",
+         "Name": "HANS",
+         "ItuZone": 28,
+         "Zone": "14"
+      },
+      "worked": "W1AW",
+      "typed": "FN31",
+      "band": "20",
+      "mode": "DIGI",
+      "sent": [
+         "JO31"
+      ],
+      "received": [
+         "FN31"
+      ],
+      "source": "docs/ContestRules/wwdigi26_eng.md, section III: \"CONTEST EXCHANGE: 4-character Grid Square.\" Section VIII.3: \"Grid Square: The first four characters of the Maidenhead locator system\". No signal report is part of the exchange. The rules show no QSO line, so the column order is the general Cabrillo one (my call and exchange, then theirs)."
+   },
+   {
+      "name": "PCC-US-NONMEMBER-WORKS-NONMEMBER",
+      "contest": "PCC",
+      "station": {
+         "MY CALL": "NY4I"
+      },
+      "i_am_in": false,
+      "station_settings": {
+         "State": "FL",
+         "Section": "WCF",
+         "Grid": "EL88PA",
+         "Name": "TOM",
+         "ItuZone": 8,
+         "Zone": "5"
+      },
+      "worked": "SP9ZZZ",
+      "typed": "599 006",
+      "band": "20",
+      "mode": "CW",
+      "sent": [
+         "599",
+         "001"
+      ],
+      "received": [
+         "599",
+         "006"
+      ],
+      "source": "docs/ContestRules/PCCRules.txt, section 7 Contest Exchange: \"Non members should send RST + serial number, starting with 001 for the first contact. E.g. 599 001\". The rules show no QSO line, so the column order is the general Cabrillo one (my call and exchange, then theirs)."
+   },
+   {
+      "name": "PCC-DX-NONMEMBER-WORKS-NONMEMBER",
+      "contest": "PCC",
+      "station": {
+         "MY CALL": "YO3ZZZ"
+      },
+      "i_am_in": false,
+      "station_settings": {
+         "State": "",
+         "Section": "DX",
+         "Grid": "KN34BJ",
+         "Name": "ION",
+         "ItuZone": 28,
+         "Zone": "20"
+      },
+      "worked": "W1AW",
+      "typed": "599 011",
+      "band": "20",
+      "mode": "CW",
+      "sent": [
+         "599",
+         "001"
+      ],
+      "received": [
+         "599",
+         "011"
+      ],
+      "source": "docs/ContestRules/PCCRules.txt, section 7 Contest Exchange: \"Non members should send RST + serial number, starting with 001 for the first contact. E.g. 599 001\". The rules show no QSO line, so the column order is the general Cabrillo one (my call and exchange, then theirs)."
+   },
+   {
+      "name": "LABRE-US-WORKS-BRAZIL",
+      "contest": "LABRE",
+      "station": {
+         "MY CALL": "NY4I"
+      },
+      "i_am_in": false,
+      "station_settings": {
+         "State": "FL",
+         "Section": "WCF",
+         "Grid": "EL88PA",
+         "Name": "TOM",
+         "ItuZone": 8,
+         "Zone": "5"
+      },
+      "worked": "PY2ZZZ",
+      "typed": "59 SP",
+      "band": "20",
+      "mode": "SSB",
+      "sent": [
+         "59",
+         "NA"
+      ],
+      "received": [
+         "59",
+         "SP"
+      ],
+      "source": "docs/ContestRules/Regulamento-Contest-LABRE-DX-2026-Ingles-v3.pdf, section V Exchange: \"For stations in Brazil: shall inform RS(T) followed by a 2-digit Brazilian state abbreviation. For stations outside Brazil: shall inform RS(T) followed by a 2-digit code for the continent where the station is based.\" Table 1: São Paulo SP; Table 2: North America NA. The rules show no QSO line, so the column order is the general Cabrillo one (my call and exchange, then theirs)."
+   },
+   {
+      "name": "LABRE-US-WORKS-DX",
+      "contest": "LABRE",
+      "station": {
+         "MY CALL": "NY4I"
+      },
+      "i_am_in": false,
+      "station_settings": {
+         "State": "FL",
+         "Section": "WCF",
+         "Grid": "EL88PA",
+         "Name": "TOM",
+         "ItuZone": 8,
+         "Zone": "5"
+      },
+      "worked": "DL1ABC",
+      "typed": "599 EU",
+      "band": "20",
+      "mode": "CW",
+      "sent": [
+         "599",
+         "NA"
+      ],
+      "received": [
+         "599",
+         "EU"
+      ],
+      "source": "docs/ContestRules/Regulamento-Contest-LABRE-DX-2026-Ingles-v3.pdf, section V Exchange: \"For stations in Brazil: shall inform RS(T) followed by a 2-digit Brazilian state abbreviation. For stations outside Brazil: shall inform RS(T) followed by a 2-digit code for the continent where the station is based.\" Table 2: North America NA, Europe EU. Section VI.B.1 gives points for \"Contacts between stations on different continents\", with no limit to Brazil. The rules show no QSO line, so the column order is the general Cabrillo one (my call and exchange, then theirs)."
+   },
+   {
+      "name": "LABRE-BRAZIL-WORKS-DX",
+      "contest": "LABRE",
+      "station": {
+         "MY CALL": "PY2ZZZ",
+         "MY STATE": "SP"
+      },
+      "i_am_in": false,
+      "station_settings": {
+         "State": "",
+         "Section": "DX",
+         "Grid": "GG66RK",
+         "Name": "PAULO",
+         "ItuZone": 15,
+         "Zone": "11"
+      },
+      "worked": "DL1ABC",
+      "typed": "59 EU",
+      "band": "20",
+      "mode": "SSB",
+      "sent": [
+         "59",
+         "SP"
+      ],
+      "received": [
+         "59",
+         "EU"
+      ],
+      "source": "docs/ContestRules/Regulamento-Contest-LABRE-DX-2026-Ingles-v3.pdf, section V Exchange: \"For stations in Brazil: shall inform RS(T) followed by a 2-digit Brazilian state abbreviation. For stations outside Brazil: shall inform RS(T) followed by a 2-digit code for the continent where the station is based.\" Table 1: São Paulo SP; Table 2: Europe EU. The rules show no QSO line, so the column order is the general Cabrillo one (my call and exchange, then theirs)."
+   },
+   {
+      "name": "LABRE-BRAZIL-WORKS-BRAZIL",
+      "contest": "LABRE",
+      "station": {
+         "MY CALL": "PY2ZZZ",
+         "MY STATE": "SP"
+      },
+      "i_am_in": false,
+      "station_settings": {
+         "State": "",
+         "Section": "DX",
+         "Grid": "GG66RK",
+         "Name": "PAULO",
+         "ItuZone": 15,
+         "Zone": "11"
+      },
+      "worked": "PY1ZZZ",
+      "typed": "599 RJ",
+      "band": "40",
+      "mode": "CW",
+      "sent": [
+         "599",
+         "SP"
+      ],
+      "received": [
+         "599",
+         "RJ"
+      ],
+      "source": "docs/ContestRules/Regulamento-Contest-LABRE-DX-2026-Ingles-v3.pdf, section V Exchange: \"For stations in Brazil: shall inform RS(T) followed by a 2-digit Brazilian state abbreviation. For stations outside Brazil: shall inform RS(T) followed by a 2-digit code for the continent where the station is based.\" Table 1: São Paulo SP, Rio de Janeiro RJ. The rules show no QSO line, so the column order is the general Cabrillo one (my call and exchange, then theirs)."
+   },
+   {
+      "name": "LOCUST-US-WORKS-US",
+      "contest": "LOCUST QSO PARTY",
+      "station": {
+         "MY CALL": "NY4I"
+      },
+      "i_am_in": false,
+      "station_settings": {
+         "State": "FL",
+         "Section": "WCF",
+         "Grid": "EL88PA",
+         "Name": "TOM",
+         "ItuZone": 8,
+         "Zone": "5"
+      },
+      "worked": "W1AW",
+      "typed": "BOB CT",
+      "band": "40",
+      "mode": "CW",
+      "sent": [
+         "TOM",
+         "FL"
+      ],
+      "received": [
+         "BOB",
+         "CT"
+      ],
+      "source": "docs/ContestRules/LocustQP/LQP58_2015_Rules.pdf, CONTEST EXCHANGE: \"1. Operator NAME (Legal name, nickname or other); and, 2. QTH (U.S. Mainland State, Canadian Province, KH6 (HI), KL7 (AK) or KP2 (VI) / KP4 (PR) or “DX” for non W/K/VE North American Countries.\" On-air example: \"N3BB K4BAI JOHN GA\". \"There are NO Sprint-Type Serial Numbers used in the LQP.\" The rules show no QSO line, so the column order is the general Cabrillo one (my call and exchange, then theirs)."
+   },
+   {
+      "name": "LOCUST-US-WORKS-NA-DX",
+      "contest": "LOCUST QSO PARTY",
+      "station": {
+         "MY CALL": "NY4I"
+      },
+      "i_am_in": false,
+      "station_settings": {
+         "State": "FL",
+         "Section": "WCF",
+         "Grid": "EL88PA",
+         "Name": "TOM",
+         "ItuZone": 8,
+         "Zone": "5"
+      },
+      "worked": "XE1ZZZ",
+      "typed": "JOSE DX",
+      "band": "80",
+      "mode": "CW",
+      "sent": [
+         "TOM",
+         "FL"
+      ],
+      "received": [
+         "JOSE",
+         "DX"
+      ],
+      "source": "docs/ContestRules/LocustQP/LQP58_2015_Rules.pdf, CONTEST EXCHANGE: \"1. Operator NAME (Legal name, nickname or other); and, 2. QTH (U.S. Mainland State, Canadian Province, KH6 (HI), KL7 (AK) or KP2 (VI) / KP4 (PR) or “DX” for non W/K/VE North American Countries.\" On-air example: \"N3BB K4BAI JOHN GA\". \"There are NO Sprint-Type Serial Numbers used in the LQP.\" The rules show no QSO line, so the column order is the general Cabrillo one (my call and exchange, then theirs)."
+   },
+   {
+      "name": "LOCUST-NA-DX-WORKS-US",
+      "contest": "LOCUST QSO PARTY",
+      "station": {
+         "MY CALL": "XE1ZZZ"
+      },
+      "i_am_in": false,
+      "station_settings": {
+         "State": "",
+         "Section": "DX",
+         "Grid": "EK09KK",
+         "Name": "JOSE",
+         "ItuZone": 10,
+         "Zone": "6"
+      },
+      "worked": "W1AW",
+      "typed": "BOB CT",
+      "band": "40",
+      "mode": "CW",
+      "sent": [
+         "JOSE",
+         "DX"
+      ],
+      "received": [
+         "BOB",
+         "CT"
+      ],
+      "source": "docs/ContestRules/LocustQP/LQP58_2015_Rules.pdf, CONTEST EXCHANGE: \"1. Operator NAME (Legal name, nickname or other); and, 2. QTH (U.S. Mainland State, Canadian Province, KH6 (HI), KL7 (AK) or KP2 (VI) / KP4 (PR) or “DX” for non W/K/VE North American Countries.\" On-air example: \"N3BB K4BAI JOHN GA\". \"There are NO Sprint-Type Serial Numbers used in the LQP.\" The rules show no QSO line, so the column order is the general Cabrillo one (my call and exchange, then theirs)."
+   },
+   {
+      "name": "MCD-US-NONMEMBER-WORKS-MEMBER",
+      "contest": "MCD-QSO-PARTY",
+      "station": {
+         "MY CALL": "NY4I"
+      },
+      "i_am_in": false,
+      "station_settings": {
+         "State": "FL",
+         "Section": "WCF",
+         "Grid": "EL88PA",
+         "Name": "TOM",
+         "ItuZone": 8,
+         "Zone": "5"
+      },
+      "worked": "IK1ZZZ",
+      "typed": "599 MC145",
+      "band": "20",
+      "mode": "CW",
+      "sent": [
+         "599",
+         "001"
+      ],
+      "received": [
+         "599",
+         "MC145"
+      ],
+      "source": "docs/ContestRules/Marconi Day/77Hk9N-Regolamento_MCD_2027-ENG-NoIntro.pdf, Exchanges: \"Non-Members (Independent): RS(T) + Serial Number starting from 001 (e.g., 599 001)\"; \"Members: RS(T) + \"MC\" + membership number (e.g., 599 MC123)\". The rules show no QSO line, so the column order is the general Cabrillo one (my call and exchange, then theirs)."
+   },
+   {
+      "name": "MCD-US-NONMEMBER-WORKS-NONMEMBER",
+      "contest": "MCD-QSO-PARTY",
+      "station": {
+         "MY CALL": "NY4I"
+      },
+      "i_am_in": false,
+      "station_settings": {
+         "State": "FL",
+         "Section": "WCF",
+         "Grid": "EL88PA",
+         "Name": "TOM",
+         "ItuZone": 8,
+         "Zone": "5"
+      },
+      "worked": "DL1ABC",
+      "typed": "599 004",
+      "band": "40",
+      "mode": "CW",
+      "sent": [
+         "599",
+         "001"
+      ],
+      "received": [
+         "599",
+         "004"
+      ],
+      "source": "docs/ContestRules/Marconi Day/77Hk9N-Regolamento_MCD_2027-ENG-NoIntro.pdf, Exchanges: \"Non-Members (Independent): RS(T) + Serial Number starting from 001 (e.g., 599 001)\"; \"Members: RS(T) + \"MC\" + membership number (e.g., 599 MC123)\". The rules show no QSO line, so the column order is the general Cabrillo one (my call and exchange, then theirs)."
    }
 ]

@@ -248,22 +248,23 @@ end;
 
 procedure TContestLocustQP.DescribeSentExchange(aSent: TSentExchange);
 begin
+   (* A name, and a state, a province or DX (2015 rules, CONTEST EXCHANGE). *)
    aSent.Name;
-   aSent.State;
+   aSent.StateOrDX;
 end;
 
 function TContestLocustQP.GetCabrilloSentExchange(const aMy: TMyStationExchange;
                                                   const aQso: ContestExchange;
                                                   const aCtx: TCabrilloQSOContext): string;
 begin
-   Result := CabrilloSentNameState(aMy, aQso, aCtx);
+   Result := CabrilloSentNameStateOrDX(aMy, aQso, aCtx);
 end;
 
 function TContestLocustQP.GetCabrilloReceivedExchange(const aMy: TMyStationExchange;
                                                       const aQso: ContestExchange;
                                                       const aCtx: TCabrilloQSOContext): string;
 begin
-   Result := CabrilloReceivedNameQTH(aMy, aQso, aCtx);
+   Result := CabrilloReceivedNameQTHOrDX(aMy, aQso, aCtx);
 end;
 
 function TContestLocustQP.GetFlags: TContestFlags;

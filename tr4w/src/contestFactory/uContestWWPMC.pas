@@ -45,7 +45,7 @@ http://www.gnu.org/licenses/gpl-3.0.txt
   25 for a station that sent a QTH; with one, 10 for a QTH other than
   ours.
 
-  SET-UP: nothing -- no FoundContest or LogCfg arm named it. *)
+  SET-UP: the sent state only (DescribeSession) -- no FoundContest or LogCfg arm named it. *)
 unit uContestWWPMC;
 
 {$I tr4w.inc}
@@ -105,6 +105,9 @@ type
       (* THE NEW CONTEST DIALOG'S PROMPTS -- uNewContest's, moved here at
          M9a. See TContestBase.DescribeNewContestPrompts. *)
       procedure DescribeNewContestPrompts(aPrompts: TNewContestPrompts); override;
+      (* SET-UP -- see TContestBase.DescribeSession. *)
+      procedure DescribeSession(const aStation: TStationContext;
+                                aSession: TSessionDefaults); override;
    public
       (* THE DOMESTIC FILE -- see TContestBase.UsesDomesticFile (M11 S6). *)
       function UsesDomesticFile: boolean; override;
@@ -251,6 +254,14 @@ function TContestWWPMC.GetCabrilloReceivedExchange(const aMy: TMyStationExchange
                                                    const aCtx: TCabrilloQSOContext): string;
 begin
    Result := CabrilloReceivedRSTQTHOrZone(aMy, aQso, aCtx);
+end;
+
+procedure TContestWWPMC.DescribeSession(const aStation: TStationContext;
+                                        aSession: TSessionDefaults);
+begin
+   (* The everyday MY STATE is never one of these (issue 577): only what New
+      Contest was told is sent. *)
+   SendOnlyAStateStatedForThisContest(aStation, aSession);
 end;
 
 function TContestWWPMC.GetFlags: TContestFlags;

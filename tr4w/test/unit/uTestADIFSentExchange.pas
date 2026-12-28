@@ -571,7 +571,15 @@ begin
                      '4567 TOMASZ-THE-VERY-LONG-NAME ABCDEFGHIJKLMNOPQRSTUVWXYZ',
                      '7    TOM     TRC     ');
          end;
-      MINNQSOPARTY, NAQSOCW, NAQSOSSB, NAQSORTTY, LQP, CWOPS, SST:
+      (* A name, and a state, a province or DX (2015 rules; issue 390). *)
+      LQP:
+         begin
+         Result := Pick(aVariant, '  TOM        FL  ',
+                     '             DX  ',
+                     '  TOMASZ-THE-VERY-LONG-NAME ABCDEFGHIJKLMNOPQRSTUVWXYZ',
+                     '  TOM        TRC ');
+         end;
+      MINNQSOPARTY, NAQSOCW, NAQSOSSB, NAQSORTTY, CWOPS, SST:
          begin
          Result := Pick(aVariant, '  TOM        FL  ',
                      '                 ',

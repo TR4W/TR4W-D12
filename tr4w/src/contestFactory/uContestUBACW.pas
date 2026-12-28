@@ -358,6 +358,9 @@ end;
 procedure TContestUBACW.DescribeSession(const aStation: TStationContext;
                                         aSession: TSessionDefaults);
 begin
+   (* The everyday MY STATE is never one of these (issue 577): only what New
+      Contest was told is sent. *)
+   SendOnlyAStateStatedForThisContest(aStation, aSession);
    aSession.LiteralDomesticQTH := True;
    (* THE DOMESTIC FILE IS THE CLASS'S OWN ANSWER (UsesDomesticFile); the
       statement here went with the domestic kind, M11 S6 part 2. *)

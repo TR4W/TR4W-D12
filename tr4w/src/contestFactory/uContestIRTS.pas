@@ -356,6 +356,9 @@ end;
 procedure TContestIRTS.DescribeSession(const aStation: TStationContext;
                                        aSession: TSessionDefaults);
 begin
+   (* The everyday MY STATE is never one of these (issue 577): only what New
+      Contest was told is sent. *)
+   SendOnlyAStateStatedForThisContest(aStation, aSession);
    aSession.Band := Band80;
    aSession.DigitalModeEnable := False;
    aSession.InitialExchangeCursorAtStart := True;

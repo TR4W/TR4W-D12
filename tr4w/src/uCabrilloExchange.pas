@@ -143,6 +143,10 @@ function CabrilloSentRSTZoneNumber(const aMy: TMyStationExchange;
 function CabrilloSentNameState(const aMy: TMyStationExchange;
                                const aQso: ContestExchange;
                                const aCtx: TCabrilloQSOContext): string;
+(* The same, 'DX' for a station with no state or province. *)
+function CabrilloSentNameStateOrDX(const aMy: TMyStationExchange;
+                                   const aQso: ContestExchange;
+                                   const aCtx: TCabrilloQSOContext): string;
 
 (* Serial, name, state -- 'DX' when we have none: '%-4d %-7s %-8s'. *)
 function CabrilloSentQSONumberNameStateDX(const aMy: TMyStationExchange;
@@ -314,6 +318,10 @@ function CabrilloReceivedRSTQTH(const aMy: TMyStationExchange;
 function CabrilloReceivedNameQTH(const aMy: TMyStationExchange;
                                  const aQso: ContestExchange;
                                  const aCtx: TCabrilloQSOContext): string;
+(* The same, 'DX' for a station with no state or province. *)
+function CabrilloReceivedNameQTHOrDX(const aMy: TMyStationExchange;
+                                     const aQso: ContestExchange;
+                                     const aCtx: TCabrilloQSOContext): string;
 
 (* Serial, name, his-QTH -- 'DX' when the QSO has none: '%-4u %-5s %-4s'. *)
 function CabrilloReceivedQSONumberNameQTHDX(const aMy: TMyStationExchange;
@@ -647,6 +655,25 @@ begin
   if aQso.QTHString = '' then
      begin
      Result := 'DX';
+     end;
+end;
+
+function CabrilloSentNameStateOrDX(const aMy: TMyStationExchange;
+                                   const aQso: ContestExchange;
+                                   const aCtx: TCabrilloQSOContext): string;
+begin
+  Result := UnicodeFormat('  %-10s %-4s', [aMy.MyName, SentStateOrDX(aMy)]);
+end;
+
+function CabrilloReceivedNameQTHOrDX(const aMy: TMyStationExchange;
+                                     const aQso: ContestExchange;
+                                     const aCtx: TCabrilloQSOContext): string;
+begin
+  (* The chosen text is empty for a typed DX, which is no domestic QTH. *)
+  Result := CabrilloReceivedNameQTH(aMy, aQso, aCtx);
+  if Trim(aCtx.HisQTH) = '' then
+     begin
+     Result := UnicodeFormat('  %-10s %-4s', [string(aQso.Name), 'DX']);
      end;
 end;
 

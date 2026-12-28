@@ -211,17 +211,21 @@ end;
   (2026-11-28). *)
 procedure TContestUITests.Test_ThoseWithNoQTHToSendIgnoreTheEverydayState;
 const
-   ONLY_STATED: array[0..19] of ContestType = (
+   ONLY_STATED: array[0..30] of ContestType = (
       DARCXMAS, RSGB18, ARI_DX, CIS, HADX, HELVETIA, KINGOFSPAINCW, KINGOFSPAINSSB,
-      RDA, SPDX, UNDX, YUDX, OKDX, OKOMSSB, PACC, REFCW, REFSSB, UKRAINIAN, WAG, YODX);
+      RDA, SPDX, UNDX, YUDX, OKDX, OKOMSSB, PACC, REFCW, REFSSB, UKRAINIAN, WAG, YODX,
+      (* issue 577 *)
+      DARC10M, UBACW, UBASSB, GAGARINCUP, CQIR, IRTS, UKEI, BSCI, EUDX, IOTA, WWPMC);
 
-   function SentBy(aContest: ContestType; aStated: boolean): string;
+   function SentBy(aContest: ContestType; aStated: boolean; const aCountry: AnsiString = ''): string;
    var
       station: TStationContext;
       session: TSessionDefaults;
    begin
       station := Default(TStationContext);
       station.MyState := 'FL';
+      station.MyCountry := aCountry;
+      station.MyContinent := NorthAmerica;
       station.MyStateStatedForContest := aStated;
       session := TSessionDefaults.Create;
       try
@@ -255,8 +259,16 @@ begin
       end;
    (* THEIR W AND VE ENTRANTS SEND THEIR EVERYDAY STATE, and must keep it. *)
    CheckEquals('sends the stated value', SentBy(ARRL10, False), 'ARRL 10 keeps the station state');
-   CheckEquals('sends the stated value', SentBy(ARRL_RTTY_ROUNDUP, False),
+   CheckEquals('sends the stated value', SentBy(ARRL_RTTY_ROUNDUP, False, 'K'),
                'the RTTY Roundup too');
+   (* "W/VE stations ... with the exception of Alaska and Hawaii": a DX station
+      sends a serial (issue 577). *)
+   CheckEquals('sends ""', SentBy(ARRL_RTTY_ROUNDUP, False, 'KH6'), 'the Roundup from Hawaii: a serial');
+   CheckEquals('sends ""', SentBy(ARRL_RTTY_ROUNDUP, False, 'DL'), 'the Roundup from Germany: a serial');
+   (* LABRE: outside Brazil the continent, inside it the state. *)
+   CheckEquals('sends "NA"', SentBy(LABRE, False, 'K'), 'LABRE from the US: the continent');
+   CheckEquals('sends the stated value', SentBy(LABRE, True, 'K'), 'LABRE: a value entered for it stands');
+   CheckEquals('sends the stated value', SentBy(LABRE, False, 'PY'), 'LABRE from Brazil: the state');
 end;
 
 procedure TContestUITests.Test_ARRLDXAsksTheRowItsCallCallsFor;

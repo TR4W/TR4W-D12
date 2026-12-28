@@ -410,6 +410,14 @@ procedure TContestARRLRTTYRoundup.DescribeSession(const aStation: TStationContex
                                                   aSession: TSessionDefaults);
 begin
    aSession.AddDomesticCountries(DomesticCountriesKVE);
+   (* ANYONE ELSE SENDS A SERIAL (issue 577), Hawaii and Alaska included -- the
+      sponsor's words are at DescribeNewContestHome. Their everyday MY STATE was
+      sent in its place. *)
+   if (aStation.MyCountry <> 'K')  and
+      (aStation.MyCountry <> 'VE') then
+      begin
+      SendOnlyAStateStatedForThisContest(aStation, aSession);
+      end;
 end;
 
 (* THE NEW CONTEST DIALOG'S PROMPTS -- uNewContest's two

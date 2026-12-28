@@ -467,6 +467,18 @@ begin
      reading. As for every contest that states it, an operator's later
      LITERAL DOMESTIC QTH = FALSE now wins; the name arm overrode it. *)
    aSession.LiteralDomesticQTH := True;
+   (* "For stations outside Brazil: shall inform RS(T) followed by a 2-digit code
+      for the continent where the station is based" (issue 577). Every entity
+      that begins with PY is Brazil's. A value entered for this contest stands. *)
+   if (Copy(string(aStation.MyCountry), 1, 2) <> 'PY') and
+      (not aStation.MyStateStatedForContest)           then
+      begin
+      aSession.SentState := '';
+      if aStation.MyContinent <> UnknownContinent then
+         begin
+         aSession.SentState := ContinentTypeSA[aStation.MyContinent];
+         end;
+      end;
 end;
 
 (* THE NEW CONTEST DIALOG'S PROMPTS -- uNewContest's two

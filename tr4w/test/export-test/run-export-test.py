@@ -40,6 +40,7 @@ SETTINGS = os.path.join(REPO, 'tr4w', 'test', 'contest-matrix', 'settings', 'tr4
 WORK = os.path.join(REPO, 'build-out', 'export-test')
 DEFAULT_EXE = os.path.join(REPO, 'build-out', 'app-x86_64-win64', 'tr4w_fpc.exe')
 HANDOFF_HEADER = 'TR4W NEW CONTEST HAND-OFF 1'
+UTC_FIELD = '<UTC>'
 TIME_LIMIT_SECONDS = 120
 EXIT_ENTRY_REFUSED = 6          # VC.EXITCODE_ENTRY_REFUSED
 PROGRAM_LOG = os.path.join(TARGET, 'tr4w.log')
@@ -204,10 +205,14 @@ def check_lines(found, case):
    The lines themselves may come in either order.
    A field that is all digits on both sides is compared as a number: sponsors'
    samples write serial 1 where a logger writes 001.  A report stays exact in
-   effect (59 and 599 are different numbers)."""
+   effect (59 and 599 are different numbers).
+   A sent field '<UTC>' is the time we send (BARTG HF): it must be the time of
+   the QSO line itself."""
+   utc = found[0].split()[4] if found else ''
    wanted = []
    for line in expected_lines(case):
-      wanted.append([case['station']['MY CALL']] + line['sent'] +
+      wanted.append([case['station']['MY CALL']] +
+                    [utc if t == UTC_FIELD else t for t in line['sent']] +
                     [case['worked']] + line['received'])
    if sorted([same_form(t) for t in w] for w in wanted) == sorted(line_fields(l) for l in found):
       return []
@@ -247,7 +252,9 @@ def check_adif(folder, case):
       return ['ADIF: expected %d record(s), found %d (folder %s)'
               % (wanted_records, len(records), folder)]
    lines = expected_lines(case)
-   checks = [('STX_STRING', told.get('sent', lines[0]['sent']))]
+   utc = records[0].get('TIME_ON', '')[:4]
+   checks = [('STX_STRING', told.get('sent', [utc if t == UTC_FIELD else t
+                                              for t in lines[0]['sent']]))]
    if len(lines) == 1:
       checks.append(('SRX_STRING', told.get('received', lines[0]['received'])))
    problems = []

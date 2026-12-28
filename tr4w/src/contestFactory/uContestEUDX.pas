@@ -59,7 +59,7 @@ http://www.gnu.org/licenses/gpl-3.0.txt
   exchange matched in eudx.dom (the record's DomesticQTH), false when he sent
   none -- a zone, from a station outside the EU.
 
-  SET-UP: nothing; FoundContest's arm for it was empty.
+  SET-UP: the sent state only (DescribeSession); FoundContest's arm for it was empty.
 
   NOT A SIBLING OF THE IRTS CLASS, which scores by the same arm for
   another sponsor (uContestIRTS). Copies, each owned (design 1.4). *)
@@ -125,6 +125,9 @@ type
       (* THE NEW CONTEST DIALOG'S PROMPTS -- uNewContest's, moved here at
          M9a. See TContestBase.DescribeNewContestPrompts. *)
       procedure DescribeNewContestPrompts(aPrompts: TNewContestPrompts); override;
+      (* SET-UP -- see TContestBase.DescribeSession. *)
+      procedure DescribeSession(const aStation: TStationContext;
+                                aSession: TSessionDefaults); override;
    public
       (* DOES IT HAVE A DX MULTIPLIER AT THIS STATION? -- see
          TContestBase.HasDXMultiplier (M11 S4 part 2). *)
@@ -330,6 +333,14 @@ function TContestEUDX.GetCabrilloReceivedExchange(const aMy: TMyStationExchange;
                                                   const aCtx: TCabrilloQSOContext): string;
 begin
    Result := CabrilloReceivedRSTQTHOrZone(aMy, aQso, aCtx);
+end;
+
+procedure TContestEUDX.DescribeSession(const aStation: TStationContext;
+                                       aSession: TSessionDefaults);
+begin
+   (* The everyday MY STATE is never one of these (issue 577): only what New
+      Contest was told is sent. *)
+   SendOnlyAStateStatedForThisContest(aStation, aSession);
 end;
 
 function TContestEUDX.GetFlags: TContestFlags;

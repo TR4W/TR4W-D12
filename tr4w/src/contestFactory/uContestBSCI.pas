@@ -63,7 +63,7 @@ http://www.gnu.org/licenses/gpl-3.0.txt
   zone) 1 point; WA7BNM's text says nothing of HQ points, and this class has
   no HQ arm (an HQ in a Black Sea country is 10 here). Issue 225.
 
-  SET-UP: nothing -- no FoundContest or LogCfg arm named it. *)
+  SET-UP: the sent state only (DescribeSession) -- no FoundContest or LogCfg arm named it. *)
 unit uContestBSCI;
 
 {$I tr4w.inc}
@@ -116,6 +116,9 @@ type
       (* THE NEW CONTEST DIALOG'S PROMPTS -- uNewContest's, moved here at
          M9a. See TContestBase.DescribeNewContestPrompts. *)
       procedure DescribeNewContestPrompts(aPrompts: TNewContestPrompts); override;
+      (* SET-UP -- see TContestBase.DescribeSession. *)
+      procedure DescribeSession(const aStation: TStationContext;
+                                aSession: TSessionDefaults); override;
    public
       (* DOES IT HAVE A DX MULTIPLIER AT THIS STATION? -- see
          TContestBase.HasDXMultiplier (M11 S4 part 2). *)
@@ -290,6 +293,14 @@ function TContestBSCI.GetCabrilloReceivedExchange(const aMy: TMyStationExchange;
                                                   const aCtx: TCabrilloQSOContext): string;
 begin
    Result := CabrilloReceivedRSTQTHOrZone(aMy, aQso, aCtx);
+end;
+
+procedure TContestBSCI.DescribeSession(const aStation: TStationContext;
+                                       aSession: TSessionDefaults);
+begin
+   (* The everyday MY STATE is never one of these (issue 577): only what New
+      Contest was told is sent. *)
+   SendOnlyAStateStatedForThisContest(aStation, aSession);
 end;
 
 function TContestBSCI.GetFlags: TContestFlags;

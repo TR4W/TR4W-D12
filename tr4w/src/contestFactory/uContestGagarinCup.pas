@@ -375,6 +375,9 @@ end;
 procedure TContestGagarinCup.DescribeSession(const aStation: TStationContext;
                                              aSession: TSessionDefaults);
 begin
+   (* The everyday MY STATE is never one of these (issue 577): only what New
+      Contest was told is sent. *)
+   SendOnlyAStateStatedForThisContest(aStation, aSession);
    aSession.R150SMode := True;
    aSession.ContestName := 'Yuri Gagarin International DX Contest';
    aSession.QSOByMode := True;

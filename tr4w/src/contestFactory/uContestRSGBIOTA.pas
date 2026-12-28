@@ -114,6 +114,9 @@ type
       (* THE NEW CONTEST DIALOG'S PROMPTS -- uNewContest's, moved here at
          M9a. See TContestBase.DescribeNewContestPrompts. *)
       procedure DescribeNewContestPrompts(aPrompts: TNewContestPrompts); override;
+      (* SET-UP -- see TContestBase.DescribeSession. *)
+      procedure DescribeSession(const aStation: TStationContext;
+                                aSession: TSessionDefaults); override;
    public
       (* THE DOMESTIC QTH -- see TContestBase.DomesticMultiplierFromQTH
          (M11 S6). *)
@@ -299,6 +302,14 @@ function TContestRSGBIOTA.GetCabrilloSentExchange(const aMy: TMyStationExchange;
                                                   const aCtx: TCabrilloQSOContext): string;
 begin
    Result := CabrilloSentRSTQSONumberState(aMy, aQso, aCtx);
+end;
+
+procedure TContestRSGBIOTA.DescribeSession(const aStation: TStationContext;
+                                           aSession: TSessionDefaults);
+begin
+   (* The everyday MY STATE is never one of these (issue 577): only what New
+      Contest was told is sent. *)
+   SendOnlyAStateStatedForThisContest(aStation, aSession);
 end;
 
 function TContestRSGBIOTA.GetFlags: TContestFlags;
