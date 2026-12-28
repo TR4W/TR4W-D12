@@ -43,6 +43,8 @@ SCENARIOS = (
    "bench-fldigi-rx",
    # Issue 311: a volume filled to the last byte (bench_full_disk.py).
    "bench-full-disk",
+   # Issue 542: the same volume, full at a multi-op catch-up (bench_catchup_disk.py).
+   "bench-catchup-disk",
    "bench-search-regression", "bench-locked-regression",
    "bench-switch-regression",
    "bench-import-regression",

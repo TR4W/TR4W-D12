@@ -112,6 +112,10 @@ def run(root, run_name, phase):
       # Creates its own ARRL 10 log and reopens it (bench_arrl10.py).
       from bench_arrl10 import run as run_arrl10
       return run_arrl10(root, run_name, output, journal, phase)
+   if phase == "bench-catchup-disk":
+      # A server on 127.0.0.1 and the log on the virtual disk (bench_catchup_disk.py; issue 542).
+      from bench_catchup_disk import run as run_catchup_disk
+      return run_catchup_disk(root, run_name, output, journal, phase)
    if phase == "bench-full-disk":
       # On the virtual disk run_suite attached; launches itself (bench_full_disk.py).
       from bench_full_disk import run as run_full_disk

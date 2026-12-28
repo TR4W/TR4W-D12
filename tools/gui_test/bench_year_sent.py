@@ -32,6 +32,7 @@ BEFORE = (("W7SP", "599 85", "CW"), ("K6RB", "59 72", "SSB"))
 AFTER = ("N7XX", "599 91", "CW")
 BAND_MODE = re.compile(r"^\s*(160|80|60|40|30|20|17|15|12|10|6|2)\s*(CW|SSB|PH|DIGI|DIG|RY|RTTY|FM|AM|USB|LSB|DATA)\s*$")
 PHONE = {"SSB", "PH", "USB", "LSB", "FM", "AM"}
+DIGITAL = {"DIGI", "DIG", "RY", "RTTY", "DATA"}
 
 
 def database_of(root, run_name):
@@ -76,7 +77,7 @@ def select_band_mode(main, band, mode, journal):
       journal.perform("next band without a radio", lambda: main.type_keys("%b"))
       time.sleep(0.3)
    # Alt-M cycles the modes (CW, DIGI, SSB observed); read the display each time.
-   wanted = {"CW"} if mode == "CW" else PHONE
+   wanted = {"CW": {"CW"}, "DIGI": DIGITAL}.get(mode, PHONE)
    for _ in range(5):
       if band_mode(main)[1] in wanted:
          break

@@ -120,6 +120,9 @@ CASES = {
    # filled to the last byte (bench_full_disk.py, full_disk_volume.py). Makes
    # and removes that disk with diskpart on the guest, so opt-in.
    "full-disk": "bench-full-disk",
+   # Issue 542: a multi-op catch-up with that disk full (bench_catchup_disk.py). Copies
+   # tr4w/tr4wserver/tr4wserver.exe, as it was last built, to the guest.
+   "catchup-disk": "bench-catchup-disk",
    # New Contest's in-state county list (bench_county.py, a searchable
    # drop-down since issue 519), and a log worked from a picked county.
    "county": "bench-county-check",
@@ -279,7 +282,7 @@ K4_SETTINGS = "tr4w-k4.json"
 # of the default run.
 OPT_IN_CASES = {"wizard-download", "wizard-callbook", "wizard-keyer", "wizard-extras-secret",
    "enter-k4-cq", "enter-k4-sp", "enter-k4-escape", "enter-k4-autosend", "enter-k4-txon",
-   "backup-mult-slides", "full-disk",
+   "backup-mult-slides", "full-disk", "catchup-disk",
    "parks-list", "parks-create", "parks-state", "parks-nolist", "parks-prefill", "special-light", "special-dark", "special-leftover",
    "special-follow", "station-names", "county", "county-texas", "county-ky",
    # They need the guest's park list, as parks-* do.
@@ -367,6 +370,16 @@ def prepare(args, root, fixture_root, run_name, database=None, fresh_install=Fal
    if database:
       arguments += ["--database-template", database]
    run_python(args, r"C:\TR4W-Test\readiness\prepare_fixture.py", arguments)
+
+
+def stage_server(args, folder):
+   """tr4wserver and the netprobe client, for a case that runs both on the guest."""
+   repository = Path(__file__).resolve().parents[2]
+   parts = [repository / part for part in ("tr4w/tr4wserver/tr4wserver.exe", "tr4w/redist/x86_64-win64/sqlite3.dll",
+      "tools/netprobe/netprobe.py", "tr4w/test/wire/columns.json")]
+   remote(args.host, "New-Item -ItemType Directory " + ps_quote(folder) + " | Out-Null")
+   subprocess.run(["scp", "-o", "ConnectTimeout=60", *map(str, parts),
+      args.host + ":" + folder.replace("\\", "/") + "/"], check=True, timeout=120)
 
 
 def crash_in(folder):
@@ -482,7 +495,9 @@ def main():
             else:
                prepare(args, root, fixture_root, run_name, databases[0],
                   settings_name=SETTINGS_TEMPLATES.get(case, "tr4w.json"))
-            if case == "full-disk":
+            if case == "catchup-disk":
+               stage_server(args, root + "\\runs\\" + run_name + "\\server")
+            if case in ("full-disk", "catchup-disk"):
                try:
                   print(full_disk_volume.attach(args.host), flush=True)
                   result = run_case(args, root, run_name, case, output)

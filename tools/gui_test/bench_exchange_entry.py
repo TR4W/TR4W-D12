@@ -68,7 +68,8 @@ def judge(run, entry):
          folder = run.output / entry["name"]
          folder.mkdir()
          kind = "adif" if "adif" in entry else "cabrillo"
-         text, _ = run_export(run.app, run.main, run.root, run.run_name, folder, run.journal, kind, "file")
+         text, _ = run_export(run.app, run.main, run.root, run.run_name, folder, run.journal, kind, "file",
+            entry.get("location"))
          expect(text is not None, "No " + kind + " file")
          seen["file"] = [line for line in text.splitlines() if line.startswith(("QSO:", "<CALL"))]
          problems += record_problems(entry, records(text)[entry["worked"]]) if kind == "adif" else line_problems(entry, text)

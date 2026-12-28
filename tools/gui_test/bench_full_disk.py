@@ -110,7 +110,7 @@ class Case:
    def texts(self):
       return [t for t in (c.window_text().strip() for c in self.main.descendants() if c.is_visible()) if t]
 
-   def act(self, name, action, wait=1.5):
+   def act(self, name, action, wait=1.5, answers=("OK", "No", "Cancel", "Close")):
       """Do ACTION, then read and close every window it brings until WAIT quiet
       seconds have passed, and collect what the main window says meanwhile."""
       before = set(owned_windows(self.app.process))
@@ -155,7 +155,7 @@ class Case:
                # OK did not close it, and is another try at the export.
                row["answered"] = dismiss(self.app, handle, self.journal, ("Cancel",))
             else:
-               row["answered"] = dismiss(self.app, handle, self.journal)
+               row["answered"] = dismiss(self.app, handle, self.journal, answers)
             answered[handle] = time.monotonic()
             quiet = time.monotonic() + wait
          time.sleep(0.15)
@@ -515,6 +515,16 @@ class Case:
       expect(not any(row["crash"] for row in seen.values()), repr(seen))
       return seen
 
+   def result(self):
+      checks = self.facts["checks"]
+      failures = [name + ": " + str(row["saw"]) for name, row in checks.items() if row["status"] == "FAIL"]
+      incomplete = [name + ": " + str(row["saw"]) for name, row in checks.items() if row["status"] == "NOT TESTED"]
+      result = {"passed": not failures and not incomplete, "failures": failures, "pid": self.app.process,
+         "note": "facts.json has every check and every window's text"}
+      if incomplete:
+         result["incomplete"] = incomplete
+      return result
+
    def keep_evidence(self):
       """The volume goes when the case ends."""
       shutil.copytree(self.run, self.output / "volume", dirs_exist_ok=True,
@@ -584,13 +594,7 @@ def run(root, run_name, output, journal, phase):
             time.sleep(1)
       finally:
          case.keep_evidence()
-   checks = case.facts["checks"]
-   failures = [name + ": " + str(row["saw"]) for name, row in checks.items() if row["status"] == "FAIL"]
-   incomplete = [name + ": " + str(row["saw"]) for name, row in checks.items() if row["status"] == "NOT TESTED"]
    if not case.refused:
-      incomplete.append("the checks of a refused QSO")
-   result = {"passed": not failures and not incomplete, "failures": failures, "pid": case.app.process,
-      "note": "facts.json has every check and every window's text"}
-   if incomplete:
-      result["incomplete"] = incomplete
-   return result
+      case.facts["checks"]["refused-qso"] = {"status": "NOT TESTED", "saw": "the checks of a refused QSO"}
+      case.save()
+   return case.result()

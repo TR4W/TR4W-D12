@@ -194,6 +194,14 @@ def fill():
    return {"total": total, "free_before": before, "written": written, "free_after": free_bytes()}
 
 
+def give_back(count):
+   """COUNT bytes of a filled volume free again."""
+   volume_guard()
+   filler = Path(DRIVE + "\\" + FILLER)
+   os.truncate(filler, filler.stat().st_size - count)
+   return {"free_after": free_bytes()}
+
+
 def empty():
    volume_guard()
    Path(DRIVE + "\\" + FILLER).unlink()

@@ -86,7 +86,7 @@ def main():
        str(source / "bench_open_log.py"), str(source / "bench_party_exchange.py"), str(source / "bench_adif_dx.py"), str(source / "bench_park_owner.py"), str(source / "bench_dx_party.py"), str(source / "bench_initial_exchange.py"),
        str(source / "bench_log_parks.py"), str(source / "bench_bandmap_color.py"),
        str(source / "bench_pending.py"),
-       str(source / "bench_full_disk.py"), str(source / "full_disk_volume.py"),
+       str(source / "bench_full_disk.py"), str(source / "bench_catchup_disk.py"), str(source / "full_disk_volume.py"),
        str(source / "bench_setup_wizard.py"),
        # Capture-only modules (slide screenshots), not regression cases.
        str(source / "bench_wfd_slides.py"), str(source / "bench_upgrade_slides.py"),

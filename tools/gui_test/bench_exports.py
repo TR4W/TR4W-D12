@@ -6,6 +6,7 @@ import re
 from pathlib import Path
 from pywinauto.timings import wait_until
 
+from search_box import plain_edits
 from session import capture, describe_windows, answer_question
 from evidence import preserve_generated_file
 from fixture_data import log_state
@@ -153,13 +154,15 @@ def check(app, main, root, run_name, output, journal, phase, expected_records=No
    return {"passed": True, "note": "Export route inspected only; no content requirement accepted"}
 
 
-def run_export(app, main, root, run_name, output, journal, kind, prefix):
+def run_export(app, main, root, run_name, output, journal, kind, prefix, location=None):
    """Drive File > Export > ADIF or Cabrillo in the isolated fixture and keep the file.
 
    Returns (text, outcome). ADIF: the preserved file's text and None once its
    viewer is closed, or (None, top window) when no ADIF viewer appeared, for the
    caller to classify. Cabrillo: the text and whether the optional SuperCheck
-   upload question was seen and answered No. Assertions are the caller's; this
+   upload question was seen and answered No. LOCATION is typed into the summary window,
+   for a contest that does not export without one. Digital QSOs with no submode are
+   exported unchanged. Assertions are the caller's; this
    only performs the UI route and refuses a file the command did not rewrite."""
    export = main.menu().get_menu_path("File")[0].sub_menu().get_menu_path("Export")[0].sub_menu()
    entries = [item.text() for item in export.items()]
@@ -178,10 +181,20 @@ def run_export(app, main, root, run_name, output, journal, kind, prefix):
    top = app.top_window()
    if kind == "cabrillo" and top.window_text() == "Station information":
       capture(top, output / "cabrillo-summary.png")
+      if location:
+         # Below the drop-downs: certificate, operators, club, location, name...
+         boxes = plain_edits(top)
+         if len(boxes) != 12:
+            raise RuntimeError("Station information has %d plain boxes, not 12" % len(boxes))
+         journal.perform("type LOCATION " + location, lambda: boxes[3].set_edit_text(location))
       journal.perform("confirm local Cabrillo summary", lambda: top.child_window(title="OK").click_input())
       time.sleep(1)
       top = app.top_window()
       describe_windows(app, output)
+      if top.window_text() == "Digital QSOs with no submode":
+         journal.perform("export the digital QSOs unchanged", lambda: top.child_window(title="Export Unchanged").click_input())
+         time.sleep(1)
+         top = app.top_window()
    capture(top, output / "after-export-command.png")
    (output / "export-files.json").write_text(json.dumps([
       {"name": path.name, "bytes": path.stat().st_size} for path in (root / "runs" / run_name).rglob("*")
