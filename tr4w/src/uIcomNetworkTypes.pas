@@ -138,6 +138,7 @@ const
   // Login retry timing (for when radio has stale session and doesn't respond)
   ICOM_LOGIN_TIMEOUT       = 5000;   // 5 seconds between login retries
   ICOM_LOGIN_MAX_RETRIES   = 6;      // 6 retries = 30 seconds max
+  ICOM_LOGIN_CLOSE_WAIT    = 500;    // how long a disconnect waits for a login's answer
 
   // CI-V markers
   CIV_PREAMBLE             = $FE;

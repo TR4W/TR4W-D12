@@ -15673,13 +15673,17 @@ msgstr ""
 msgid "The search for radios could not be run: %s"
 msgstr ""
 
-#: uappstrings.sradiolinkbusy
+#: uappstrings.sradiolinknotready
 #, fuzzy
-msgid "Radio busy"
-msgstr "电台很忙"
+msgid "Radio not ready"
+msgstr "无线电未准备好"
 
-#: uappstrings.sradiolinkbusywhy
+#: uappstrings.sradiolinknotreadywhy
 #, fuzzy
-msgid "in use, or holding an old connection for up to 90 seconds. TR4W keeps trying."
-msgstr "使用中,或保持了90秒的旧连接。 TR4W一直在尝试。"
+msgid "the radio did not complete the connection. Another program may be using it, or an earlier connection may still be open. TR4W keeps trying."
+msgstr "无线电没有完成连接。 另一个程序可能正在使用,或者之前的连接可能仍然开放. TR4W一直在尝试。"
 
+#: uappstrings.sradiosatellitemode
+#, fuzzy
+msgid "satellite mode is on, so TR4W cannot read or set the frequency or mode."
+msgstr "卫星模式已经启动,因此TR4W无法读取或设定频率或模式."

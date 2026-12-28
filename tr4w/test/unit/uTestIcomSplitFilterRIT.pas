@@ -21,6 +21,7 @@ interface
 
 uses
    SysUtils, uTR4WTestFramework, uFactoryRadioBase, uRadioIcom7110, uRadioIcom7100,
+   uRadioIcom9700,
    LogRadio;
 
 type
@@ -31,6 +32,7 @@ type
       procedure Test_AModePushOutOfSplitIsVFOAs;
       procedure Test_SubReceiverNeverReachesTheVFOs;
       procedure Test_OnlyAFrameForTR4WIsAnAnswer;
+      procedure Test_SatelliteModeSetsNothing;
       procedure Test_VFOAIsSetOnMainByName;
       procedure Test_TheFilterChoiceGoesWithTheMode;
       procedure Test_EveryStoredFilterChoiceReachesTheRadio;
@@ -55,6 +57,7 @@ type
       procedure Push(const aBody: string);
       (* A frame from the radio to one address. *)
       procedure PushTo(aAddress: Byte; const aBody: string);
+      procedure PushFrom(aSource, aAddress: Byte; const aBody: string);
       function Answers: boolean;
    end;
 
@@ -64,6 +67,13 @@ type
       sent: string;
       procedure SendToRadio(s: string); overload; override;
       procedure Push(const aBody: string);
+   end;
+
+   TIcom9700Probe = class(TIcom9700Radio)
+   public
+      sent: string;
+      procedure SendToRadio(s: string); overload; override;
+      procedure Answer(const aBody: string);
    end;
 
 (* One Char per byte, by codepoint -- see uTestTenTecModeSet.CivBytes. *)
@@ -90,7 +100,22 @@ end;
 
 procedure TIcom7110Probe.PushTo(aAddress: Byte; const aBody: string);
 begin
-   ProcessMsg(CivBytes([$FE, $FE, aAddress, $BA]) + aBody + CivBytes([$FD]));
+   PushFrom($BA, aAddress, aBody);
+end;
+
+procedure TIcom7110Probe.PushFrom(aSource, aAddress: Byte; const aBody: string);
+begin
+   ProcessMsg(CivBytes([$FE, $FE, aAddress, aSource]) + aBody + CivBytes([$FD]));
+end;
+
+procedure TIcom9700Probe.SendToRadio(s: string);
+begin
+   sent := sent + s;
+end;
+
+procedure TIcom9700Probe.Answer(const aBody: string);
+begin
+   ProcessMsg(CivBytes([$FE, $FE, $E0, $A2]) + aBody + CivBytes([$FD]));
 end;
 
 function TIcom7110Probe.Answers: boolean;
@@ -377,6 +402,8 @@ begin
       CheckFalse(r.Answers, 'an echo of our own command');
       r.PushTo($E0, CivBytes([$27, $00, $00, $01, $01]));
       CheckFalse(r.Answers, 'a scope frame, whoever it is for');
+      r.PushFrom($94, $E0, CivBytes([$0F, $00]));
+      CheckFalse(r.Answers, 'another radio''s answer');
       r.PushTo($E0, CivBytes([$0F, $00]));
       CheckTrue(r.Answers, 'an answer to TR4W');
    finally
@@ -384,8 +411,41 @@ begin
    end;
 end;
 
+(* The radio refuses $25 and $26 in satellite mode, so nothing may be sent and,
+  above all, no frequency shown that the radio did not take. *)
+procedure TIcomSplitFilterRITTests.Test_SatelliteModeSetsNothing;
+var
+   r: TIcom9700Probe;
+begin
+   BeginTest('IC-9700: satellite mode sets no frequency or mode');
+   r := TIcom9700Probe.Create;
+   try
+      r.PollRadioState;
+      CheckTrue(Pos(CivBytes([$16, $5A, $FD]), r.sent) > 0, 'the poll asks for it');
+      r.SetFrequency(144200000, nrVFOA, rmUSB);
+      CheckEquals(144200000, r.vfo[nrVFOA].Frequency, 'off: set');
+
+      r.Answer(CivBytes([$16, $5A, $01]));
+      r.sent := '';
+      r.SetFrequency(144250000, nrVFOA, rmCW);
+      r.SetFrequency(144260000, nrVFOB, rmNone);
+      r.SetMode(rmCW, nrVFOA);
+      r.VFOBumpUp(nrVFOA);
+      CheckEquals('', r.sent, 'on: nothing is sent');
+      CheckEquals(144200000, r.vfo[nrVFOA].Frequency, 'and nothing is shown');
+
+      r.Answer(CivBytes([$16, $5A, $00]));
+      CheckTrue(Pos(CivBytes([$25, $00, $FD]), r.sent) > 0, 'off again: MAIN is read');
+      r.SetFrequency(144250000, nrVFOA, rmNone);
+      CheckEquals(144250000, r.vfo[nrVFOA].Frequency, 'and set');
+   finally
+      r.Free;
+   end;
+end;
+
 procedure TIcomSplitFilterRITTests.RunAllTests;
 begin
+   Test_SatelliteModeSetsNothing;
    Test_OnlyAFrameForTR4WIsAnAnswer;
    Test_SplitKeyDownLeavesVFOAsMode;
    Test_SplitKeyDownLeavesVFOAsFrequency;

@@ -132,6 +132,10 @@ type
     FToken: LongWord;               // Auth token from login response
     FAuthStartId: Word;             // From login response
     FTokRequest: Word;              // Random token request ID
+    (* Both under FSendLock. A login that is sent and not answered yet, and a
+      Disconnect that has begun: whichever comes second gives the token back. *)
+    FLoginPending: Boolean;
+    FClosing: Boolean;
 
     // Sockets
     FControlSocket: TIdUDPServer;    // Control/auth socket
@@ -268,6 +272,7 @@ type
       Socket: TIdUDPServer; TargetAddr: string; TargetPort: Word);
     procedure SendPing;
     procedure SendLoginPacket;
+    procedure AwaitLoginAnswer;
     procedure SendToken(aRequest: Byte);
     procedure SendTokenRenew;
     procedure SendStreamRequest;
@@ -792,6 +797,8 @@ begin
   FAuthSeq := ICOM_AUTH_SEQ_START;   // wfview: m_authSeq = 0x30
   FPingSendSeq := 0;                 // wfview: m_pingSendSeq = 0
   FToken := 0;
+  FLoginPending := False;
+  FClosing := False;
   FRemoteId := 0;
   FCivRemoteId := 0;
   FRadioName := '';
@@ -931,6 +938,7 @@ begin
   // Stop all timers first
   logger.Debug(LogPrefix + ' Disconnect: StopTimers');
   StopTimers;
+  AwaitLoginAnswer;
 
   // Send CI-V Close if stream was open
   if FCivStreamOpen and (FCivSocket <> nil) and (FCivRemoteId <> 0) then
@@ -957,11 +965,16 @@ begin
           and then ends whatever session is running. The reconnect left its own
           token behind, so it went on: four drops in four minutes, each 90 s
           after the previous session's last renewal (IC-7110, 2026-12-28). *)
-        if FToken <> 0 then
-           begin
-           SendToken(ICOM_TOKEN_REMOVE);
-           FToken := 0;
-           end;
+        FSendLock.Enter;
+        try
+           if FToken <> 0 then
+              begin
+              SendToken(ICOM_TOKEN_REMOVE);
+              FToken := 0;
+              end;
+        finally
+           FSendLock.Leave;
+        end;
         logger.Debug(LogPrefix + ' Disconnect: SendControlDisconnect');
         SendControlPacket(ICOM_PKT_DISCONNECT, FControlSocket,
            FRemoteId, FRadioAddress, FControlPort, FSendSeq);
@@ -991,6 +1004,33 @@ begin
   finally
      FLifecycleLock.Leave;
   end;
+end;
+
+(* A LOGIN THAT IS ON ITS WAY IS WAITED FOR, briefly: its answer carries the
+  token, and a token nobody gives back holds the radio for 90 s. The answer is
+  read on the listener thread, which gives the token back itself once FClosing
+  is set (HandleLoginResponse). A radio that answers later than this keeps its
+  session until it expires. *)
+procedure TIcomNetworkTransport.AwaitLoginAnswer;
+var
+  waited: Integer;
+  pending: Boolean;
+begin
+  waited := 0;
+  repeat
+     FSendLock.Enter;
+     try
+        FClosing := True;
+        pending := FLoginPending;
+     finally
+        FSendLock.Leave;
+     end;
+     if pending then
+        begin
+        Sleep(10);
+        Inc(waited, 10);
+        end;
+  until (not pending) or (waited >= ICOM_LOGIN_CLOSE_WAIT);
 end;
 
 procedure TIcomNetworkTransport.SendCivData(const CivFrame: string);
@@ -1564,6 +1604,7 @@ procedure TIcomNetworkTransport.HandleLoginResponse(
   const Data: array of Byte; DataLen: Integer);
 var
   Pkt: TLoginResponsePacket;
+  closing: Boolean;
 begin
   if DataLen < SizeOf(TLoginResponsePacket) then Exit;
   if FState <> icsWaitingForLogin then Exit;
@@ -1588,23 +1629,48 @@ begin
      begin
      logger.Error(LogPrefix + ' Authentication failed - check username/password');
      FAuthFailed := True;
+     FSendLock.Enter;
+     try
+        FLoginPending := False;
+     finally
+        FSendLock.Leave;
+     end;
      StopTimers;
      SetState(icsDisconnected);
      RequestTeardown('authentication rejected by the radio');
      Exit;
      end;
 
-  // Save token and auth start ID
-  FToken := Pkt.Token;
-  FAuthStartId := Pkt.AuthStartID;
-  logger.Info(LogPrefix + ' Login successful, token=$%.8x, authStartId=$%.4x',
-              [FToken, FAuthStartId]);
+  (* ONE HOLD for the token and what is done with it, so that Disconnect sees
+    either a login still pending or a token to give back, never neither. *)
+  FSendLock.Enter;
+  try
+     FLoginPending := False;
+     closing := FClosing;
+     FToken := Pkt.Token;
+     FAuthStartId := Pkt.AuthStartID;
+     logger.Info(LogPrefix + ' Login successful, token=$%.8x, authStartId=$%.4x',
+                 [FToken, FAuthStartId]);
+     if closing then
+        begin
+        SendToken(ICOM_TOKEN_REMOVE);
+        FToken := 0;
+        end
+     else
+        begin
+        SendToken(ICOM_TOKEN_ACK);
+        end;
+  finally
+     FSendLock.Leave;
+  end;
+  if closing then
+     begin
+     logger.Info(LogPrefix + ' The login was accepted while disconnecting: logged out');
+     Exit;
+     end;
 
   // Start token renewal timer (matches wfview line 706)
   StartTimer(ICOM_TIMER_TOKEN, ICOM_TOKEN_RENEWAL_INTERVAL);
-
-  // Send Token Acknowledgment
-  SendToken(ICOM_TOKEN_ACK);
   SetState(icsAuthenticated);
 end;
 
@@ -2038,6 +2104,11 @@ begin
     renewal (timer thread). *)
   FSendLock.Enter;
   try
+     if FClosing then
+        begin
+        Exit;   // Disconnect has begun: no login may follow it
+        end;
+     FLoginPending := True;
      Pkt.InnerSeq := SwapWord(FAuthSeq);
      Inc(FAuthSeq);
 

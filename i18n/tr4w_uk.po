@@ -15929,13 +15929,17 @@ msgstr ""
 msgid "The search for radios could not be run: %s"
 msgstr ""
 
-#: uappstrings.sradiolinkbusy
+#: uappstrings.sradiolinknotready
 #, fuzzy
-msgid "Radio busy"
-msgstr "Радіо зайняте"
+msgid "Radio not ready"
+msgstr "Радіо не готовий"
 
-#: uappstrings.sradiolinkbusywhy
+#: uappstrings.sradiolinknotreadywhy
 #, fuzzy
-msgid "in use, or holding an old connection for up to 90 seconds. TR4W keeps trying."
-msgstr "у використанні або утримуючи старе підключення до 90 секунд. TR4W продовжує намагатися."
+msgid "the radio did not complete the connection. Another program may be using it, or an earlier connection may still be open. TR4W keeps trying."
+msgstr "радіо не завершило з'єднання. Можливо, його використовує інша програма або попереднє з'єднання ще відкрите. TR4W продовжує спроби."
 
+#: uappstrings.sradiosatellitemode
+#, fuzzy
+msgid "satellite mode is on, so TR4W cannot read or set the frequency or mode."
+msgstr "супутниковий режим увімкнено, тому TR4W не може прочитати або встановити частоту чи режим."

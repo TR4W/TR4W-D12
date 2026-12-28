@@ -51,6 +51,7 @@ unit uTestIcomTeardown;
 interface
 
 uses
+   Classes,
    SysUtils,
    SyncObjs,
    IdUDPServer,
@@ -106,7 +107,8 @@ type
       procedure Test_OneCallerGoesOnAskingUntilAnswered;
       procedure Test_ARadioStillBeingAskedIsNotStuck;
       procedure Test_DisconnectLogsOutFirst;
-      procedure Test_ARefusedStreamIsReportedAsBusy;
+      procedure Test_ALoginAnsweredWhileClosingIsGivenBack;
+      procedure Test_ARefusedStreamIsReported;
    public
       procedure RunAllTests; override;
    end;
@@ -489,6 +491,72 @@ begin
    end;
 end;
 
+(* The radio's answer to the login, 100 ms after Disconnect was called. *)
+type
+   TLateLogin = class(TThread)
+   private
+      FRadio: TFakeIcomRadio;
+   protected
+      procedure Execute; override;
+   public
+      constructor Create(aRadio: TFakeIcomRadio);
+   end;
+
+constructor TLateLogin.Create(aRadio: TFakeIcomRadio);
+begin
+   FRadio := aRadio;
+   inherited Create(False);
+end;
+
+procedure TLateLogin.Execute;
+begin
+   Sleep(100);
+   FRadio.AcceptLogin;
+end;
+
+(* The login is sent, Disconnect begins, and only then does the radio accept.
+  The token must be given back, never acknowledged, and before the goodbye. *)
+procedure TIcomTeardownTests.Test_ALoginAnsweredWhileClosingIsGivenBack;
+var
+   radio:     TFakeIcomRadio;
+   transport: TIcomNetworkTransport;
+   late:      TLateLogin;
+   waited:    integer;
+begin
+   BeginTest('Test_ALoginAnsweredWhileClosingIsGivenBack');
+
+   transport := nil;
+   late := nil;
+   radio := TFakeIcomRadio.Create;
+   try
+      transport := TIcomNetworkTransport.Create;
+      transport.Connect('127.0.0.1', radio.Port, 'tr4wtest', 'tr4wtest');
+      Check(WaitForAYT(radio, 3000), 'the radio is called');
+      radio.ReplyIAmHere;
+      Check(WaitForState(transport, icsWaitingForReady, 3000), 'I Am Here is accepted');
+      radio.ReplyReady;
+      Check(WaitForState(transport, icsWaitingForLogin, 3000), 'the login is sent');
+
+      late := TLateLogin.Create(radio);
+      transport.Disconnect;
+      waited := 0;
+      while (Pos('D', radio.Goodbyes) = 0) and (waited < 3000) do
+         begin
+         Sleep(10);
+         Inc(waited, 10);
+         end;
+      CheckEquals('1D', radio.Goodbyes, 'give the token back, disconnect');
+   finally
+      if late <> nil then
+         begin
+         late.WaitFor;
+         end;
+      FreeAndNil(late);
+      FreeAndNil(transport);
+      FreeAndNil(radio);
+   end;
+end;
+
 (* The cheap half of the same lifetime: a transport that never connected owns a
   running timer thread and nothing else, and must still destruct.  This is what
   breaks first if the timer thread ever stops being joined before the sockets
@@ -582,15 +650,15 @@ begin
    end;
 end;
 
-(* A radio that takes the login and refuses the stream is "busy", not merely
-  gone: the operator is told, and it is asked again every 5 s at most. *)
-procedure TIcomTeardownTests.Test_ARefusedStreamIsReportedAsBusy;
+(* A radio that takes the login and refuses the stream is not merely gone: the
+  operator is told, and it is asked again every 5 s at most. *)
+procedure TIcomTeardownTests.Test_ARefusedStreamIsReported;
 var
    fake:      TFakeIcomRadio;
    ro:        TFactoryRadioBase;
    transport: TIcomNetworkTransport;
 begin
-   BeginTest('Test_ARefusedStreamIsReportedAsBusy');
+   BeginTest('Test_ARefusedStreamIsReported');
 
    ro := nil;
    fake := TFakeIcomRadio.Create;
@@ -615,8 +683,8 @@ begin
       Check(WaitForState(transport, icsDisconnected, 5000), 'the try is over');
       Check(ro.TakeLinkRefusal <> '', 'and it is a refusal');
       CheckEquals('', ro.TakeLinkRefusal, 'told once');
-      CheckEquals('Radio busy', ro.LinkRefusalCondition, 'the panel');
-      Check(Pos('90 seconds', ro.LinkRefusalNotice('')) > 0, 'the notice says how long');
+      CheckEquals('Radio not ready', ro.LinkRefusalCondition, 'the panel');
+      Check(Pos('may be using it', ro.LinkRefusalNotice('')) > 0, 'the notice names no certain cause');
       CheckEquals(5000, ro.LinkRefusalRetryMs, 'the longest wait between tries');
    finally
       if ro <> nil then
@@ -635,7 +703,8 @@ begin
    Test_ARadioStillBeingAskedIsNotStuck;
    Test_RadioDisconnectTearsTheTransportDown;
    Test_DisconnectLogsOutFirst;
-   Test_ARefusedStreamIsReportedAsBusy;
+   Test_ALoginAnsweredWhileClosingIsGivenBack;
+   Test_ARefusedStreamIsReported;
 end;
 
 initialization

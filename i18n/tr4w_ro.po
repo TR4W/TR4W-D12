@@ -16408,13 +16408,17 @@ msgstr ""
 msgid "The search for radios could not be run: %s"
 msgstr ""
 
-#: uappstrings.sradiolinkbusy
+#: uappstrings.sradiolinknotready
 #, fuzzy
-msgid "Radio busy"
-msgstr "Radio ocupat"
+msgid "Radio not ready"
+msgstr "Radioul nu e gata."
 
-#: uappstrings.sradiolinkbusywhy
+#: uappstrings.sradiolinknotreadywhy
 #, fuzzy
-msgid "in use, or holding an old connection for up to 90 seconds. TR4W keeps trying."
-msgstr "utilizate sau care dețin o conexiune veche timp de până la 90 de secunde. TR4W continuă să încerce."
+msgid "the radio did not complete the connection. Another program may be using it, or an earlier connection may still be open. TR4W keeps trying."
+msgstr "Radioul nu a terminat conexiunea. Un alt program poate fi folosit, sau o conexiune mai devreme poate fi încă deschisă. TR4W continuă să încerce."
 
+#: uappstrings.sradiosatellitemode
+#, fuzzy
+msgid "satellite mode is on, so TR4W cannot read or set the frequency or mode."
+msgstr "modul satelit este pornit, astfel încât TR4W nu poate citi sau seta frecvența sau modul."

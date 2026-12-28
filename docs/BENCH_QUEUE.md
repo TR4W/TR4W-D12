@@ -5,7 +5,8 @@
 - [x] **IC-7110, SUB selected**: it transmits on MAIN; VFO A and B stay MAIN's, a spot click tunes MAIN, and exchanging MAIN and SUB is followed. "those worked" -- NY4I, 2026-12-28.
 - [x] **IC-7110, TR4W closed and started again at once**: one session of over three minutes, no drop; Discover while connected left it up. Before, the radio ended the session every 70 to 80 s.
 - [x] **IC-7110 held by a killed program**: wfview ended with pskill, TR4W started at once. "Radio busy", one notice, connected on the second try 13 s later; one drop of 1.3 s when wfview's login ran out. Then 5 min 38 s with no drop and no red frequency. NY4I, 2026-12-28.
-- [ ] **The same on another network Icom**, and with the other program still running. EXPECT: "Radio busy", a try at most every 5 s, one notice in all.
+- [ ] **The same on another network Icom**, and with the other program still running. EXPECT: "Radio not ready" (it said "Radio busy" before), a try at most every 5 s, one notice in all.
+- [ ] **IC-9700, satellite mode on**: EXPECT one notice that TR4W cannot read or set the frequency, and a spot click that changes nothing; off again, both VFOs are read.
 - [ ] **IC-9700, SUB selected**: the same, and which band transmits. It is taken to be MAIN; not measured.
 - [ ] **Any other network Icom (IC-7610, IC-7760, IC-9700, IC-705)**: close TR4W, start it at once, leave it three minutes. EXPECT: no drop.
 

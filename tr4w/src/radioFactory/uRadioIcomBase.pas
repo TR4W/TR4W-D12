@@ -206,6 +206,10 @@ type
     function FreqToBCD(freq: LongInt): string;
     function BCDToFreq(bcd: string): LongInt;
     procedure ProcessCIVFrame(frame: string); virtual;
+    (* False while the radio refuses the commands that name a VFO. Nothing is
+      sent then and nothing shown: a frequency the radio did not take must not
+      reach the display or the log. *)
+    function VFOsAddressable: boolean; virtual;
     function GetIsConnected: boolean; override;
     (* SendToRadio(s) is overridden here -- network frames go to the UDP
       transport, serial ones to the base's port -- so this says which is open. *)
@@ -1249,7 +1253,12 @@ begin
      end;
 end;
 
-(* AN ANSWER IS A FRAME SENT TO TR4W'S OWN ADDRESS. Not a broadcast, and not a
+function TIcomRadio.VFOsAddressable: boolean;
+begin
+  Result := True;
+end;
+
+(* AN ANSWER IS A FRAME FROM THE RADIO TO TR4W'S OWN ADDRESS. Not a broadcast, and not a
   frame for another program: an IC-7110 whose last program was killed took
   TR4W's session, answered none of its commands for 62 s, and all the while sent
   30 scope frames a second to that program's address (2026-12-28). A scope frame
@@ -1259,6 +1268,7 @@ function TIcomRadio.IsAnswer(const aFrame: string): boolean;
 begin
   Result := (Length(aFrame) >= 6) and
             (Ord(aFrame[3]) = FControllerAddress) and
+            (Ord(aFrame[4]) = FRadioAddress) and
             (not ((Ord(aFrame[5]) = $27) and (Ord(aFrame[6]) = $00)));
 end;
 
@@ -1340,36 +1350,38 @@ end;
   90 s after the last login or renewal, and meanwhile takes a login and refuses
   the stream: 43 tries in 78 s on an IC-7110, 2026-12-28. Or it takes the stream
   too and answers nothing (NoteLinkStuck). Another program that has the radio
-  open looks the same from here. Both give the SAME reason, because the operator
-  is told once per reason and one wait can meet both. *)
+  open looks the same from here, and so may any other failure: the refusal is
+  the general error $FFFFFFFF, and the radio reports "busy: 0" just before it.
+  So the operator is told what happened, not why. Both give the SAME reason,
+  because the operator is told once per reason and one wait can meet both. *)
 const
-  ICOM_BUSY_REASON = 'the radio is in use or holds an earlier session';
+  ICOM_NOT_READY_REASON = 'the radio did not complete the connection';
 
 procedure TIcomRadio.OnNetworkStreamRefused(Sender: TObject);
 begin
-  NoteLinkRefusal(ICOM_BUSY_REASON);
+  NoteLinkRefusal(ICOM_NOT_READY_REASON);
 end;
 
 (* Only a session in which the radio never answered. One that worked and then
-  stopped is a different fault, and "busy" would be a guess. *)
+  stopped is a different fault. *)
 procedure TIcomRadio.NoteLinkStuck;
 begin
   if IsNetworkConnection and (FNetworkTransport <> nil) and
      (FNetworkTransport.State = icsConnected) and (not FHasAnswered) then
      begin
      logger.Warn('[%s] the session is open and the radio has answered nothing', [radioModel]);
-     NoteLinkRefusal(ICOM_BUSY_REASON);
+     NoteLinkRefusal(ICOM_NOT_READY_REASON);
      end;
 end;
 
 function TIcomRadio.LinkRefusalCondition: string;
 begin
-  Result := SRadioLinkBusy;
+  Result := SRadioLinkNotReady;
 end;
 
 function TIcomRadio.LinkRefusalNotice(const aReason: string): string;
 begin
-  Result := SRadioLinkBusyWhy;
+  Result := SRadioLinkNotReadyWhy;
 end;
 
 function TIcomRadio.LinkRefusalRetryMs: integer;
@@ -2709,6 +2721,11 @@ var
   bcdFreq: string;
 begin
   logger.Debug('[%s.SetFrequency] freq=%d VFO=%s TRadioMode=%d', [radioModel, freq, IfThen(vfo = nrVFOA, 'A', 'B'), Ord(mode)]);
+  if not VFOsAddressable then
+     begin
+     logger.Warn('[%s] not sent: the radio takes no VFO command now', [radioModel]);
+     Exit;
+     end;
   bcdFreq := FreqToBCD(freq);
   if (vfo = nrVFOB) and FSupportsExtendedVFOBCommands then
      begin
@@ -2769,6 +2786,11 @@ var
   vfoByte: string;
 begin
   logger.Debug('[%s.SetMode] Setting VFO %s to TRadioMode=%d', [radioModel, IfThen(vfo = nrVFOA, 'A', 'B'), Ord(mode)]);
+  if not VFOsAddressable then
+     begin
+     logger.Warn('[%s] not sent: the radio takes no VFO command now', [radioModel]);
+     Exit;
+     end;
 
   // Map TRadioMode to Icom mode numbers
   filterCmd := FFilterNumber;
@@ -2980,9 +3002,9 @@ var
    target: longint;
 begin
    (* CI-V has no step command: the step is a set, from where the VFO is. *)
-   if Self.vfo[aVFO].Frequency = 0 then
+   if (Self.vfo[aVFO].Frequency = 0) or (not VFOsAddressable) then
       begin
-      Exit;   // not read yet, so there is nothing to step from
+      Exit;   // not read yet, so there is nothing to step from; or not settable
       end;
    target := Self.vfo[aVFO].Frequency + aHz;
    if aVFO = nrVFOB then

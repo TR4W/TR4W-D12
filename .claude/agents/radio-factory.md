@@ -315,7 +315,10 @@ its last renewal, then ends the session running at that moment, so one reconnect
 caused a drop every 70 to 80 s: measured four times on the IC-7110, the fourth
 predicted. Renewals were answered `$00000000` throughout, so an accepted renewal
 does not mean the session is safe. A TR4W that is killed cannot log out: expect
-one drop within 90 s of the next start.
+one drop within 90 s of the next start. **A login still on its way counts too**:
+`Disconnect` waits up to 500 ms for its answer (`AwaitLoginAnswer`), and the
+listener gives the token straight back once `FClosing` is set. The token,
+`FLoginPending` and `FClosing` change only under `FSendLock`.
 
 **A HELD ICOM TAKES THE LOGIN AND REFUSES THE STREAM** (status packet, error
 `$FFFFFFFF`), for up to 90 s after its last program was killed and for as long
@@ -324,13 +327,14 @@ transport raises `OnStreamRefused` BEFORE the teardown and the driver calls
 `NoteLinkRefusal`. **Or it takes the stream too and ANSWERS NOTHING**: same day,
 62 s of silence to TR4W while 30 scope frames a second went to the killed
 program's address ($E1). So `IsOperational` also needs ONE answer since this
-Connect (`IsAnswer`: a frame to TR4W's own CI-V address, not scope data). One
+Connect (`IsAnswer`: a frame from the radio to TR4W's own CI-V address, not scope data). One
 only: asking for an answer every 3 s was tried the same day and turned the
 frequency red on a WiFi link that was up, where they came 3.3 to 4.5 s apart.
 After 8 s without, the polling thread calls the virtual `NoteLinkStuck` and
 drops the link; the Icom notes the same refusal if the session never had an
 answer. What a refusal is called and how often it is tried again are
-the RADIO's: the virtuals `LinkRefusalCondition` (panel), `LinkRefusalNotice`
+the RADIO's ("Radio not ready", naming no cause: `$FFFFFFFF` is a general error
+and the radio reports "busy: 0" just before it): the virtuals `LinkRefusalCondition` (panel), `LinkRefusalNotice`
 (notice) and `LinkRefusalRetryMs` (base 15 s, Icom 5 s). `uRadioPolling` words
 nothing itself.
 
@@ -734,7 +738,10 @@ library, define-many/activate-one).
   own A and B; `$25`/`$26` reach MAIN's pair only, and every command that names no receiver means the SELECTED one.
   Selecting SUB pushes its mode and frequency, which put FM on a 20 m CW frequency. The 7110 transmits on MAIN with
   SUB selected (NY4I, 2026-12-28), so SUB is ignored: a push only prompts the questions to MAIN, and VFO A is set
-  with `$25 00` / `$26 00`. The 9700's transmit side is not measured. On the 7610 and 7760 the code takes SUB AS
+  with `$25 00` / `$26 00`. The 9700's transmit side is not measured. In
+  its SATELLITE MODE `$25`/`$26` are refused (its guide), so the 9700 asks `$16 5A` with each poll and
+  `VFOsAddressable` is False while it is on: nothing is set or shown, one notice. What `$05`/`$06` tune then
+  has not been tried. On the 7610 and 7760 the code takes SUB AS
   VFO B; not checked against their guides.
 - **The filter is the operator's**: `ICOM FILTER BYTE` -> `tIcomFilterWidth` -> `AdoptFactoryObject` ->
   `ApplyFilterNumber` -> `FFilterNumber`, sent with every `$06` and `$26` mode set, in every mode. 0 is FIL1.

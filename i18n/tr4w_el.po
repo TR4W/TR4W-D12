@@ -16139,13 +16139,17 @@ msgstr ""
 msgid "The search for radios could not be run: %s"
 msgstr ""
 
-#: uappstrings.sradiolinkbusy
+#: uappstrings.sradiolinknotready
 #, fuzzy
-msgid "Radio busy"
-msgstr "Ο πομποδέκτης είναι απασχολημένος"
+msgid "Radio not ready"
+msgstr "Ο ασύρματος δεν είναι έτοιμος"
 
-#: uappstrings.sradiolinkbusywhy
+#: uappstrings.sradiolinknotreadywhy
 #, fuzzy
-msgid "in use, or holding an old connection for up to 90 seconds. TR4W keeps trying."
-msgstr "σε χρήση, ή κρατώντας μια παλιά σύνδεση για έως 90 δευτερόλεπτα. Το TR4W συνεχίζει να προσπαθεί."
+msgid "the radio did not complete the connection. Another program may be using it, or an earlier connection may still be open. TR4W keeps trying."
+msgstr "ο ασύρματος δεν ολοκλήρωσε τη σύνδεση. Ένα άλλο πρόγραμμα μπορεί να το χρησιμοποιεί, ή μια προηγούμενη σύνδεση μπορεί να είναι ακόμα ανοιχτή. Το TR4W συνεχίζει να προσπαθεί."
 
+#: uappstrings.sradiosatellitemode
+#, fuzzy
+msgid "satellite mode is on, so TR4W cannot read or set the frequency or mode."
+msgstr "λειτουργία δορυφόρου είναι σε λειτουργία, έτσι TR4W δεν μπορεί να διαβάσει ή να ρυθμίσει τη συχνότητα ή τη λειτουργία."
