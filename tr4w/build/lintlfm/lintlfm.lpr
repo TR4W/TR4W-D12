@@ -379,6 +379,20 @@ begin
             Continue;
             end;
 
+         (* PUBLISHED HERE, NOT IN LAZARUS 3.0, which Ubuntu 24.04 ships: built
+           with that, the form does not load. It reached a release run twice,
+           the second time in the main window (2026-12-28), and the releases
+           use 4.8 since. Set it with uFlowGrid.HideFocusRect. *)
+         if SameText(propName, 'FocusRectVisible') and
+            cls.InheritsFrom(TStringGrid) then
+            begin
+            WriteLn(Format('%s(%d): %s.FocusRectVisible does not load with ' +
+                           'Lazarus 3.0 -- use uFlowGrid.HideFocusRect',
+                           [ExtractFileName(aPath), i + 1, clsName]));
+            Inc(gBad);
+            Continue;
+            end;
+
          // A DEEPER SEGMENT THAT WILL NOT RESOLVE IS A MISS, NOT A FAILURE.
          // Not every sub-name in an .lfm is an RTTI property: DefineProperties
          // invents names the loader knows and RTTI does not, and TStrings is

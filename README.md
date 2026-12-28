@@ -33,9 +33,10 @@ We do this because we love programming, contesting and giving back to the ham co
 
 ## Building on Linux
 
-Verified on **Ubuntu 24.04** (Debian-derived) with FPC 3.2.2 and Lazarus 3.0.
-Debian works the same way -- check which Lazarus your release ships, since only
-3.0 has been tested.
+Verified on **Ubuntu 24.04** (Debian-derived) with FPC 3.2.2 and Lazarus 4.8, which
+is what the releases are built with. Ubuntu 24.04 itself ships Lazarus 3.0:
+`sh tr4w/build/setup-linux-lazarus.sh` puts 4.8 in `~/tr4w-toolchain` beside it, and
+the build finds it there.
 
 ### Dependencies
 

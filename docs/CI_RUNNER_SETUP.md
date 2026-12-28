@@ -113,7 +113,12 @@ RTL and LCL units (Windows TR4W is 64-bit only since 2026-11-12; the recipe here
 
 Plus **NSIS** (`makensis.exe`) for the installer step, and **git**.
 
-**Linux (`linux-ci`):** the AppImage builds HamLib from source (`tr4w/build/build-hamlib.sh`), which
+**Linux (`linux-ci`): Lazarus 4.8 from `sh tr4w/build/setup-linux-lazarus.sh`**, into
+`~/tr4w-toolchain/lazarus` (no root; needs the distribution's `fpc` 3.2.2 and `libgtk2.0-dev`). The
+Linux job pins it with `LAZARUS_DIR`. Ubuntu 24.04's own Lazarus is 3.0 and was used until
+2026-12-28; it is still installed there and is not used.
+
+**Also on `linux-ci`:** the AppImage builds HamLib from source (`tr4w/build/build-hamlib.sh`), which
 needs `gcc`, `make`, `curl`, `pkg-config` and **`libusb-1.0-0-dev`**. All were present on the runner
 on 2026-12-03. Its cache is `$RUNNER_TOOL_CACHE/tr4w-hamlib`.
 

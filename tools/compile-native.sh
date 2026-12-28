@@ -128,7 +128,8 @@ case "$(uname -s)" in
       FU=""
       LAZROOT="${LAZROOT:-/usr/lib/lazarus}"
       LCL=""
-      for d in "$LAZROOT"/*/lcl/units/$ARCH; do
+      # Last is setup-linux-lazarus.sh's, which the releases are built with.
+      for d in "$LAZROOT"/*/lcl/units/$ARCH "$HOME/tr4w-toolchain/lazarus/lcl/units/$ARCH"; do
          [ -d "$d" ] && LCL="$d"
       done
       LAZUTILS=$(dirname "$(dirname "$(dirname "$LCL")")")/components/lazutils/lib/$ARCH

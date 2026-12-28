@@ -236,6 +236,18 @@ object Form1: TForm
 end
 '@ },
 
+      # PUBLISHED BY OUR LAZARUS, NOT BY THE 3.0 THAT UBUNTU 24.04 SHIPS.
+      @{ Name = 'not_on_lazarus_3'; Expect = 1; Body = @'
+object Form1: TForm
+  object grdA: TStringGrid
+    FocusRectVisible = False
+  end
+  object grdB: TDrawGrid
+    FocusRectVisible = False
+  end
+end
+'@ },
+
       # NOT EVERY SUB-NAME IS RTTI.  TStrings publishes no `Strings`; the name
       # comes from DefineProperties and the loader knows it.  Reporting this
       # would be the false positive the checker refuses to make, so it must

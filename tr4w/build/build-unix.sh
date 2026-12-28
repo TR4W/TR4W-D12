@@ -76,7 +76,7 @@
 # LCL itself, and the LCL requires objfpc mode: Delphi mode packs sets to one
 # byte, which breaks Lazarus's own `Integer(AFont.Style)` in grids.pas.
 #
-# Nothing of the sort happens natively.  Lazarus 3.0 here ships COMPILED LCL
+# Nothing of the sort happens natively.  The Lazarus here has COMPILED LCL
 # units for x86_64-linux, so the LCL is consumed as .ppu and never recompiled --
 # exactly as on Windows, where the app build has always used -Mdelphi against
 # prebuilt Windows LCL units.  Mode is a property of the unit being compiled,
@@ -383,7 +383,9 @@ find_toolchain() {
       # rule compile-native.sh uses, and the reason /usr/lib/lazarus/default
       # (a symlink to one of them) is not special-cased: it would just be a
       # second name for a directory already in the list.
-      for d in /usr/lib/lazarus/*/ /usr/local/share/lazarus/ "$HOME/fpcupdeluxe/lazarus/"; do
+      # Last is setup-linux-lazarus.sh's, which is newer than Ubuntu's.
+      for d in /usr/lib/lazarus/*/ /usr/local/share/lazarus/ "$HOME/fpcupdeluxe/lazarus/" \
+               "$HOME/tr4w-toolchain/lazarus/"; do
          [ -d "$d" ] || continue
          looked "LCL: ${d}lcl/units/$ARCH"
          [ -d "${d}lcl/units/$ARCH" ] && LAZ=$(cd "$d" && pwd)

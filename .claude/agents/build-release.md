@@ -255,6 +255,10 @@ Windows x86_64 only (32-bit Windows is not supported, ever), Linux x86_64 (app +
 `.app` bundle). x86_64-win64 compiles, links, passes the unit tests, the corpus and the matrix, and starts —
 and **has not been run for a contest by anyone.** Compiling is not running.
 
+**Lazarus is 4.8 on every platform since 2026-12-28.** The Linux job used the 3.0 that Ubuntu 24.04
+ships until then, and a form property that only the newer one publishes stopped the main window
+from loading there. `setup-linux-lazarus.sh` installs it; `release.yml` pins it with `LAZARUS_DIR`.
+
 **We do not cross-compile to check**, and a Windows gate is a guess until a
 **native** compiler disagrees — `Lint-LinuxCompile` was retired for exactly that
 reason: it inherited case-insensitive unit lookup from its host, so

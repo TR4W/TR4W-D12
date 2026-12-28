@@ -1250,6 +1250,7 @@ uses
    uLogDatabase,       // SQLiteIsBusy -- TR4WEditableLogRefreshCount on a busy log
    uConfigValues,      // Config.ShowGridLines
    uMainGrids,         (* RefreshMainGridColors *)
+   uFlowGrid,          (* HideFocusRect *)
    uDrawingDark,       (* WatchDrawingDark *)
    uDrawnColors,       (* DrawnElement, RoleColor -- light or dark, issue 408 *)
    uSettingsModel,     // Settings.Font.Face -- the strip's face, ApplyStatusStripFont
@@ -3007,6 +3008,7 @@ begin
    sbStatus.OnDrawPanel := StatusBarDrawPanel;
 {$ENDIF}
    ApplyStatusStripFont(sbStatus, MainWindowLayoutWidth);
+   HideFocusRect(lstPossibleCall);
    pnlCurrentOperator.OnClick := CurrentOperatorClick;
    pnlCurrentOperator.Cursor := crHandPoint;
    SetElementHints;
