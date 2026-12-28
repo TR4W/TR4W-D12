@@ -2696,13 +2696,7 @@
          "59",
          "DL"
       ],
-      "adif": {
-         "received": [
-            "59"
-         ],
-         "why": "ADIF holds what was entered, and no location was (once: not 59 59)."
-      },
-      "source": "docs/ContestRules/QSOParties/Florida/FL-QSO-PARTY-Rules.txt: \"DX (including KP4, etc.) operators send DXCC prefix.\" The Cabrillo specification's columns are rst exch for each station. With no location logged the prefix follows from the call (NY4I, 2026-11-27)."
+      "source": "docs/ContestRules/QSOParties/Florida/FL-QSO-PARTY-Rules.txt: \"DX (including KP4, etc.) operators send DXCC prefix.\" The Cabrillo specification's columns are rst exch for each station. With no location logged the prefix follows from the call (NY4I, 2026-11-27). NY4I, 2026-12-23 (issue 481): where the sponsor asks a DX station for its prefix, DX or nothing typed stores the prefix of the call's country, in both files."
    },
    {
       "name": "FLORIDA-QP-WORKS-MARITIME-MOBILE",
@@ -3173,13 +3167,7 @@
          "599",
          "DL"
       ],
-      "adif": {
-         "received": [
-            "599"
-         ],
-         "why": "ADIF holds what was exchanged: a report only."
-      },
-      "source": "ranv.org rules: DX stations 'send signal report'; 'software will determine the DXCC country and list the official prefix'. Blind agent, sponsor material only, 2026-11-27 (its startup memory held a one-line note of NY4I's earlier DX ruling, which it reported and did not cite)."
+      "source": "ranv.org rules: DX stations 'send signal report'; 'software will determine the DXCC country and list the official prefix'. Blind agent, sponsor material only, 2026-11-27 (its startup memory held a one-line note of NY4I's earlier DX ruling, which it reported and did not cite). NY4I, 2026-12-23 (issue 481): where the sponsor asks a DX station for its prefix, DX or nothing typed stores the prefix of the call's country, in both files."
    },
    {
       "name": "NEW-ENGLAND-QP-IN-WORKS-DX",
@@ -3343,7 +3331,7 @@
       "source": "Rules: 'DX stations send DXCC entity prefix' (inferred from the on-air rule). Blind agent, sponsor material only, 2026-11-27 (its startup memory held a one-line note of NY4I's earlier DX ruling, which it reported and did not cite)."
    },
    {
-      "name": "ALABAMA-QP-REFUSES-DX",
+      "name": "ALABAMA-QP-DX-TYPED",
       "contest": "AL-QSO-PARTY",
       "station": {
          "MY CALL": "W1AW",
@@ -3356,11 +3344,18 @@
       "typed": "599 DX",
       "band": "20",
       "mode": "CW",
-      "refused": "A DX station sends its country prefix: DL",
-      "source": "A DX station sends its country prefix (sponsor rule); NY4I, 2026-11-27: refuse DX. Blind agent, sponsor material only, 2026-11-27 (its startup memory held a one-line note of NY4I's earlier DX ruling, which it reported and did not cite)."
+      "sent": [
+         "599",
+         "JEFF"
+      ],
+      "received": [
+         "599",
+         "DL"
+      ],
+      "source": "A DX station sends its country prefix (sponsor rule). NY4I, 2026-12-23 (issue 481): where the sponsor asks a DX station for its prefix, DX or nothing typed stores the prefix of the call's country, in both files."
    },
    {
-      "name": "FLORIDA-QP-REFUSES-DX",
+      "name": "FLORIDA-QP-DX-TYPED",
       "contest": "FLORIDA QSO PARTY",
       "station": {
          "MY CALL": "W1AW",
@@ -3373,8 +3368,15 @@
       "typed": "599 DX",
       "band": "20",
       "mode": "CW",
-      "refused": "A DX station sends its country prefix: DL",
-      "source": "A DX station sends its country prefix (sponsor rule); NY4I, 2026-11-27: refuse DX. Blind agent, sponsor material only, 2026-11-27 (its startup memory held a one-line note of NY4I's earlier DX ruling, which it reported and did not cite)."
+      "sent": [
+         "599",
+         "PIN"
+      ],
+      "received": [
+         "599",
+         "DL"
+      ],
+      "source": "A DX station sends its country prefix (sponsor rule). NY4I, 2026-12-23 (issue 481): where the sponsor asks a DX station for its prefix, DX or nothing typed stores the prefix of the call's country, in both files."
    },
    {
       "name": "IDAHO-QP-DX-ENTRANT-SENDS-PREFIX",
@@ -5547,7 +5549,7 @@
          "Zone": "5"
       },
       "worked": "UA3QZQ",
-      "typed": "599 MO12",
+      "typed": "599 VR01",
       "band": "20",
       "mode": "CW",
       "sent": [
@@ -5556,16 +5558,16 @@
       ],
       "received": [
          "599",
-         "MO12"
+         "VR01"
       ],
-      "source": "D7, which these contests came from (NY4I, 2026-11-28): VC.pas ContestsArray states AE: RSTDomesticQTHOrQSONumberExchange, and trdos/PostUnit.PAS's sent arm writes MY STATE when it has one, else the serial. New Contest asks the host station's MY STATE under 'I am in', so a station outside has none: its everyday state is not one. 'MO12' is a code from the contest's domestic file, a test value."
+      "source": "D7, which these contests came from (NY4I, 2026-11-28): VC.pas ContestsArray states AE: RSTDomesticQTHOrQSONumberExchange, and trdos/PostUnit.PAS's sent arm writes MY STATE when it has one, else the serial. New Contest asks the host station's MY STATE under 'I am in', so a station outside has none: its everyday state is not one. VR-01 is a district in the sponsor's list, docs/ContestRules/RDAC/rda_eng.txt."
    },
    {
       "name": "RDAC-INSIDE",
       "contest": "RDAC",
       "station": {
          "MY CALL": "UA3QZY",
-         "MY STATE": "MO12"
+         "MY STATE": "VR01"
       },
       "i_am_in": true,
       "station_settings": {
@@ -5582,13 +5584,13 @@
       "mode": "CW",
       "sent": [
          "599",
-         "MO12"
+         "VR01"
       ],
       "received": [
          "599",
          "005"
       ],
-      "source": "D7, which these contests came from (NY4I, 2026-11-28): VC.pas ContestsArray states AE: RSTDomesticQTHOrQSONumberExchange, and trdos/PostUnit.PAS's sent arm writes MY STATE when it has one, else the serial. New Contest asks the host station's MY STATE under 'I am in', so a station outside has none: its everyday state is not one. 'MO12' is a code from the contest's domestic file, a test value."
+      "source": "D7, which these contests came from (NY4I, 2026-11-28): VC.pas ContestsArray states AE: RSTDomesticQTHOrQSONumberExchange, and trdos/PostUnit.PAS's sent arm writes MY STATE when it has one, else the serial. New Contest asks the host station's MY STATE under 'I am in', so a station outside has none: its everyday state is not one. VR-01 is a district in the sponsor's list, docs/ContestRules/RDAC/rda_eng.txt."
    },
    {
       "name": "SP-DX-OUTSIDE",
@@ -6227,5 +6229,812 @@
          "005"
       ],
       "source": "D7, which these contests came from (NY4I, 2026-11-28): VC.pas ContestsArray states AE: RSTAndQSONumberOrDomesticQTHExchange, and trdos/PostUnit.PAS's sent arm writes MY STATE when it has one, else the serial. New Contest asks the host station's MY STATE under 'I am in', so a station outside has none: its everyday state is not one. 'BV' is a code from the contest's domestic file, a test value."
+   },
+   {
+      "name": "COLORADO-QP-OUT-OF-STATE",
+      "contest": "COLORADO QSO PARTY",
+      "station": {
+         "MY CALL": "NY4I",
+         "MY STATE": "FL"
+      },
+      "station_settings": {
+         "State": "FL",
+         "Section": "WCF",
+         "Grid": "EL88PA",
+         "Name": "TOM",
+         "ItuZone": 8,
+         "Zone": "5"
+      },
+      "worked": "K0ABC",
+      "typed": "599 DEN",
+      "band": "20",
+      "mode": "CW",
+      "sent": [
+         "599",
+         "FL"
+      ],
+      "received": [
+         "599",
+         "DEN"
+      ],
+      "source": "docs/ContestRules/QSOParties/Colorado/CO-QSO-PARTY-Rules.txt, Exchange: 'Colorado stations send RST plus the 3-character Colorado county abbreviation. Stations outside Colorado send RST plus their State, Canadian Province or Territory, or \"DX\" 2-character abbreviation.' CO-QSO-PARTY-Counties.txt: 'Denver DEN'. The sponsor shows no sample QSO line, so the column order is the general Cabrillo one (my call and exchange, then theirs)."
+   },
+   {
+      "name": "COLORADO-QP-IN-STATE",
+      "contest": "COLORADO QSO PARTY",
+      "station": {
+         "MY CALL": "K0ABC",
+         "MY STATE": "DEN"
+      },
+      "station_settings": {
+         "State": "CO"
+      },
+      "worked": "W1AW",
+      "typed": "599 CT",
+      "band": "20",
+      "mode": "CW",
+      "sent": [
+         "599",
+         "DEN"
+      ],
+      "received": [
+         "599",
+         "CT"
+      ],
+      "source": "docs/ContestRules/QSOParties/Colorado/CO-QSO-PARTY-Rules.txt, Exchange: 'Colorado stations send RST plus the 3-character Colorado county abbreviation. Stations outside Colorado send RST plus their State, Canadian Province or Territory, or \"DX\" 2-character abbreviation.' CO-QSO-PARTY-Counties.txt: 'Denver DEN'. The sponsor shows no sample QSO line, so the column order is the general Cabrillo one (my call and exchange, then theirs)."
+   },
+   {
+      "name": "COLORADO-QP-IN-WORKS-DX",
+      "contest": "COLORADO QSO PARTY",
+      "station": {
+         "MY CALL": "K0ABC",
+         "MY STATE": "DEN"
+      },
+      "station_settings": {
+         "State": "CO"
+      },
+      "worked": "DL1ABC",
+      "typed": "599 DX",
+      "band": "20",
+      "mode": "CW",
+      "sent": [
+         "599",
+         "DEN"
+      ],
+      "received": [
+         "599",
+         "DX"
+      ],
+      "source": "docs/ContestRules/QSOParties/Colorado/CO-QSO-PARTY-Rules.txt, Exchange: 'Colorado stations send RST plus the 3-character Colorado county abbreviation. Stations outside Colorado send RST plus their State, Canadian Province or Territory, or \"DX\" 2-character abbreviation.' CO-QSO-PARTY-Counties.txt: 'Denver DEN'. The sponsor shows no sample QSO line, so the column order is the general Cabrillo one (my call and exchange, then theirs)."
+   },
+   {
+      "name": "COLORADO-QP-DX-ENTRANT",
+      "contest": "COLORADO QSO PARTY",
+      "station": {
+         "MY CALL": "DL1ABC"
+      },
+      "station_settings": {
+         "State": "",
+         "Section": "",
+         "Grid": "JO31AA",
+         "Name": "HANS",
+         "ItuZone": 28,
+         "Zone": "14"
+      },
+      "worked": "K0ABC",
+      "typed": "599 DEN",
+      "band": "20",
+      "mode": "CW",
+      "sent": [
+         "599",
+         "DX"
+      ],
+      "received": [
+         "599",
+         "DEN"
+      ],
+      "source": "docs/ContestRules/QSOParties/Colorado/CO-QSO-PARTY-Rules.txt, Exchange: 'Colorado stations send RST plus the 3-character Colorado county abbreviation. Stations outside Colorado send RST plus their State, Canadian Province or Territory, or \"DX\" 2-character abbreviation.' CO-QSO-PARTY-Counties.txt: 'Denver DEN'. The sponsor shows no sample QSO line, so the column order is the general Cabrillo one (my call and exchange, then theirs)."
+   },
+   {
+      "name": "ARIZONA-QP-OUT-OF-STATE",
+      "contest": "ARIZONA QSO PARTY",
+      "station": {
+         "MY CALL": "NY4I",
+         "MY STATE": "FL"
+      },
+      "station_settings": {
+         "State": "FL",
+         "Section": "WCF",
+         "Grid": "EL88PA",
+         "Name": "TOM",
+         "ItuZone": 8,
+         "Zone": "5"
+      },
+      "worked": "K7ABC",
+      "typed": "599 MCP",
+      "band": "20",
+      "mode": "CW",
+      "sent": [
+         "599",
+         "FL"
+      ],
+      "received": [
+         "599",
+         "MCP"
+      ],
+      "source": "docs/ContestRules/QSOParties/Arizona/AZQP Rules  2502.pdf, EXCHANGE: 'Arizona stations: Send signal report RS(T) and 3-letter county abbreviation'; 'Stations outside of Arizona: Send signal report RS(T) and 2-letter state or Canadian province / territory.' MCP is in the rule's own list; that it is Maricopa comes from the order of the two lists in AZ-QSO-PARTY-Counties.txt. The sponsor shows no sample QSO line, so the column order is the general Cabrillo one (my call and exchange, then theirs)."
+   },
+   {
+      "name": "ARIZONA-QP-IN-STATE",
+      "contest": "ARIZONA QSO PARTY",
+      "station": {
+         "MY CALL": "K7ABC",
+         "MY STATE": "MCP"
+      },
+      "station_settings": {
+         "State": "AZ"
+      },
+      "worked": "W1AW",
+      "typed": "599 CT",
+      "band": "20",
+      "mode": "CW",
+      "sent": [
+         "599",
+         "MCP"
+      ],
+      "received": [
+         "599",
+         "CT"
+      ],
+      "source": "docs/ContestRules/QSOParties/Arizona/AZQP Rules  2502.pdf, EXCHANGE: 'Arizona stations: Send signal report RS(T) and 3-letter county abbreviation'; 'Stations outside of Arizona: Send signal report RS(T) and 2-letter state or Canadian province / territory.' MCP is in the rule's own list; that it is Maricopa comes from the order of the two lists in AZ-QSO-PARTY-Counties.txt. The sponsor shows no sample QSO line, so the column order is the general Cabrillo one (my call and exchange, then theirs)."
+   },
+   {
+      "name": "LOUISIANA-QP-OUT-OF-STATE",
+      "contest": "LA-QSO-PARTY",
+      "station": {
+         "MY CALL": "NY4I",
+         "MY STATE": "FL"
+      },
+      "station_settings": {
+         "State": "FL",
+         "Section": "WCF",
+         "Grid": "EL88PA",
+         "Name": "TOM",
+         "ItuZone": 8,
+         "Zone": "5"
+      },
+      "worked": "K5ABC",
+      "typed": "599 ORLE",
+      "band": "20",
+      "mode": "CW",
+      "sent": [
+         "599",
+         "FL"
+      ],
+      "received": [
+         "599",
+         "ORLE"
+      ],
+      "source": "docs/ContestRules/QSOParties/Louisiana/LA-QSO-PARTY-Rules.txt: 7.1 'Non-Louisiana stations send call, signal report and state/province/country'; 7.2 'Louisiana stations send call, signal report and parish abbreviation'. LA-QSO-PARTY-Parishes.txt: 'ORLE=Orleans'. The call has its own Cabrillo column. The sponsor shows no sample QSO line, so the column order is the general Cabrillo one (my call and exchange, then theirs)."
+   },
+   {
+      "name": "LOUISIANA-QP-IN-STATE",
+      "contest": "LA-QSO-PARTY",
+      "station": {
+         "MY CALL": "K5ABC",
+         "MY STATE": "ORLE"
+      },
+      "station_settings": {
+         "State": "LA"
+      },
+      "worked": "W1AW",
+      "typed": "599 CT",
+      "band": "20",
+      "mode": "CW",
+      "sent": [
+         "599",
+         "ORLE"
+      ],
+      "received": [
+         "599",
+         "CT"
+      ],
+      "source": "docs/ContestRules/QSOParties/Louisiana/LA-QSO-PARTY-Rules.txt: 7.1 'Non-Louisiana stations send call, signal report and state/province/country'; 7.2 'Louisiana stations send call, signal report and parish abbreviation'. LA-QSO-PARTY-Parishes.txt: 'ORLE=Orleans'. The call has its own Cabrillo column. The sponsor shows no sample QSO line, so the column order is the general Cabrillo one (my call and exchange, then theirs)."
+   },
+   {
+      "name": "NEW-ENGLAND-QP-OUT-OF-STATE",
+      "contest": "NEWEQP",
+      "station": {
+         "MY CALL": "NY4I"
+      },
+      "station_settings": {
+         "State": "FL",
+         "Section": "WCF",
+         "Grid": "EL88PA",
+         "Name": "TOM",
+         "ItuZone": 8,
+         "Zone": "5"
+      },
+      "worked": "K1ABC",
+      "typed": "599 MASUF",
+      "band": "20",
+      "mode": "CW",
+      "sent": [
+         "599",
+         "FL"
+      ],
+      "received": [
+         "599",
+         "MASUF"
+      ],
+      "source": "docs/ContestRules/QSOParties/New England/NEWE-2026-Rules.txt, Contest Exchange: 'Send signal report and state/province (DX stations send signal report and \"DX\"). New England stations send signal report, state and county.' FAQ.txt: 'a list of 5-character abbreviations ... send state first, then county - Suffolk MA becomes MASUF', so state and county are one field. The sponsor shows no sample QSO line, so the column order is the general Cabrillo one (my call and exchange, then theirs)."
+   },
+   {
+      "name": "NEW-ENGLAND-QP-IN-STATE",
+      "i_am_in": true,
+      "contest": "NEWEQP",
+      "station": {
+         "MY CALL": "K1ABC",
+         "MY STATE": "MASUF"
+      },
+      "station_settings": {
+         "State": "MA"
+      },
+      "worked": "K9ABC",
+      "typed": "599 IL",
+      "band": "20",
+      "mode": "CW",
+      "sent": [
+         "599",
+         "MASUF"
+      ],
+      "received": [
+         "599",
+         "IL"
+      ],
+      "source": "docs/ContestRules/QSOParties/New England/NEWE-2026-Rules.txt, Contest Exchange: 'Send signal report and state/province (DX stations send signal report and \"DX\"). New England stations send signal report, state and county.' FAQ.txt: 'a list of 5-character abbreviations ... send state first, then county - Suffolk MA becomes MASUF', so state and county are one field. The sponsor shows no sample QSO line, so the column order is the general Cabrillo one (my call and exchange, then theirs)."
+   },
+   {
+      "name": "NEW-ENGLAND-QP-DX-ENTRANT",
+      "contest": "NEWEQP",
+      "station": {
+         "MY CALL": "DL1ABC"
+      },
+      "station_settings": {
+         "State": "",
+         "Section": "",
+         "Grid": "JO31AA",
+         "Name": "HANS",
+         "ItuZone": 28,
+         "Zone": "14"
+      },
+      "worked": "K1ABC",
+      "typed": "599 MASUF",
+      "band": "20",
+      "mode": "CW",
+      "sent": [
+         "599",
+         "DX"
+      ],
+      "received": [
+         "599",
+         "MASUF"
+      ],
+      "source": "docs/ContestRules/QSOParties/New England/NEWE-2026-Rules.txt, Contest Exchange: 'Send signal report and state/province (DX stations send signal report and \"DX\"). New England stations send signal report, state and county.' FAQ.txt: 'a list of 5-character abbreviations ... send state first, then county - Suffolk MA becomes MASUF', so state and county are one field. The sponsor shows no sample QSO line, so the column order is the general Cabrillo one (my call and exchange, then theirs)."
+   },
+   {
+      "name": "NORTH-DAKOTA-QP-OUT-OF-STATE",
+      "contest": "ND-QSO-PARTY",
+      "station": {
+         "MY CALL": "NY4I",
+         "MY STATE": "FL"
+      },
+      "station_settings": {
+         "State": "FL",
+         "Section": "WCF",
+         "Grid": "EL88PA",
+         "Name": "TOM",
+         "ItuZone": 8,
+         "Zone": "5"
+      },
+      "worked": "W0ABC",
+      "typed": "599 BUR",
+      "band": "20",
+      "mode": "CW",
+      "sent": [
+         "599",
+         "FL"
+      ],
+      "received": [
+         "599",
+         "BUR"
+      ],
+      "source": "docs/ContestRules/QSOParties/NorthDakota/2026_nd_qsp_party_rules.md (and .pdf): 'ND stations give RST and County. U.S. and Canadian stations give RST and State, Province or Territories'; 'All operators are asked to use these abbreviations in the exchange'; 'Burleigh County-BUR'; 'Use Standard Two Letter State Abbreviations'. The sponsor shows no sample QSO line, so the column order is the general Cabrillo one (my call and exchange, then theirs)."
+   },
+   {
+      "name": "NORTH-DAKOTA-QP-IN-STATE",
+      "contest": "ND-QSO-PARTY",
+      "station": {
+         "MY CALL": "W0ABC",
+         "MY STATE": "BUR"
+      },
+      "station_settings": {
+         "State": "ND"
+      },
+      "worked": "W1AW",
+      "typed": "599 CT",
+      "band": "20",
+      "mode": "CW",
+      "sent": [
+         "599",
+         "BUR"
+      ],
+      "received": [
+         "599",
+         "CT"
+      ],
+      "source": "docs/ContestRules/QSOParties/NorthDakota/2026_nd_qsp_party_rules.md (and .pdf): 'ND stations give RST and County. U.S. and Canadian stations give RST and State, Province or Territories'; 'All operators are asked to use these abbreviations in the exchange'; 'Burleigh County-BUR'; 'Use Standard Two Letter State Abbreviations'. The sponsor shows no sample QSO line, so the column order is the general Cabrillo one (my call and exchange, then theirs)."
+   },
+   {
+      "name": "ONTARIO-QP-OUT-OF-STATE",
+      "contest": "ON-QSO-PARTY",
+      "station": {
+         "MY CALL": "NY4I",
+         "MY STATE": "FL"
+      },
+      "station_settings": {
+         "State": "FL",
+         "Section": "WCF",
+         "Grid": "EL88PA",
+         "Name": "TOM",
+         "ItuZone": 8,
+         "Zone": "5"
+      },
+      "worked": "VE3ABC",
+      "typed": "599 OTT",
+      "band": "20",
+      "mode": "CW",
+      "sent": [
+         "599",
+         "FL"
+      ],
+      "received": [
+         "599",
+         "OTT"
+      ],
+      "source": "docs/ContestRules/QSOParties/Ontario/ON-QSO-PARTY-Rules.txt, Exchange: 'Ontario stations send signal report and their county abbreviation as per the Ontario county multiplier list'; 'Non-Ontario stations send signal report and province, state, or DXCC country or abbreviation.' ON-QSO-PARTY-Setup.txt: 'requires the sent and received QTH, not a serial number'. ON-QSO-PARTY-Multipliers.txt: 'OTT ONE City of Ottawa'. The sponsor shows no sample QSO line, so the column order is the general Cabrillo one (my call and exchange, then theirs)."
+   },
+   {
+      "name": "ONTARIO-QP-IN-STATE",
+      "contest": "ON-QSO-PARTY",
+      "station": {
+         "MY CALL": "VE3ABC",
+         "MY STATE": "OTT"
+      },
+      "station_settings": {
+         "State": "ON"
+      },
+      "worked": "W1AW",
+      "typed": "599 CT",
+      "band": "20",
+      "mode": "CW",
+      "sent": [
+         "599",
+         "OTT"
+      ],
+      "received": [
+         "599",
+         "CT"
+      ],
+      "source": "docs/ContestRules/QSOParties/Ontario/ON-QSO-PARTY-Rules.txt, Exchange: 'Ontario stations send signal report and their county abbreviation as per the Ontario county multiplier list'; 'Non-Ontario stations send signal report and province, state, or DXCC country or abbreviation.' ON-QSO-PARTY-Setup.txt: 'requires the sent and received QTH, not a serial number'. ON-QSO-PARTY-Multipliers.txt: 'OTT ONE City of Ottawa'. The sponsor shows no sample QSO line, so the column order is the general Cabrillo one (my call and exchange, then theirs)."
+   },
+   {
+      "name": "SEVENTH-AREA-QP-OUT-OF-STATE",
+      "contest": "7QP",
+      "station": {
+         "MY CALL": "NY4I",
+         "MY STATE": "FL"
+      },
+      "station_settings": {
+         "State": "FL",
+         "Section": "WCF",
+         "Grid": "EL88PA",
+         "Name": "TOM",
+         "ItuZone": 8,
+         "Zone": "5"
+      },
+      "worked": "K7ABC",
+      "typed": "599 ORDES",
+      "band": "20",
+      "mode": "CW",
+      "sent": [
+         "599",
+         "FL"
+      ],
+      "received": [
+         "599",
+         "ORDES"
+      ],
+      "source": "docs/ContestRules/QSOParties/SeventhCallArea/7QP-Rules.txt, Exchange: '7th-area stations send signal report plus 5-letter state/county code (e.g., ORDES; see list)'; 'Non-7th-area stations send signal report plus state/province/\"DX\" two-letter codes.' 7QP-Counties.txt: OR, 'DES Deschutes'. The sponsor shows no sample QSO line, so the column order is the general Cabrillo one (my call and exchange, then theirs)."
+   },
+   {
+      "name": "SEVENTH-AREA-QP-IN-STATE",
+      "contest": "7QP",
+      "station": {
+         "MY CALL": "K7ABC",
+         "MY STATE": "ORDES"
+      },
+      "station_settings": {
+         "State": "OR"
+      },
+      "worked": "K9ABC",
+      "typed": "599 IL",
+      "band": "20",
+      "mode": "CW",
+      "sent": [
+         "599",
+         "ORDES"
+      ],
+      "received": [
+         "599",
+         "IL"
+      ],
+      "source": "docs/ContestRules/QSOParties/SeventhCallArea/7QP-Rules.txt, Exchange: '7th-area stations send signal report plus 5-letter state/county code (e.g., ORDES; see list)'; 'Non-7th-area stations send signal report plus state/province/\"DX\" two-letter codes.' 7QP-Counties.txt: OR, 'DES Deschutes'. The sponsor shows no sample QSO line, so the column order is the general Cabrillo one (my call and exchange, then theirs)."
+   },
+   {
+      "name": "SEVENTH-AREA-QP-DX-ENTRANT",
+      "contest": "7QP",
+      "station": {
+         "MY CALL": "DL1ABC"
+      },
+      "station_settings": {
+         "State": "",
+         "Section": "",
+         "Grid": "JO31AA",
+         "Name": "HANS",
+         "ItuZone": 28,
+         "Zone": "14"
+      },
+      "worked": "K7ABC",
+      "typed": "599 ORDES",
+      "band": "20",
+      "mode": "CW",
+      "sent": [
+         "599",
+         "DX"
+      ],
+      "received": [
+         "599",
+         "ORDES"
+      ],
+      "source": "docs/ContestRules/QSOParties/SeventhCallArea/7QP-Rules.txt, Exchange: '7th-area stations send signal report plus 5-letter state/county code (e.g., ORDES; see list)'; 'Non-7th-area stations send signal report plus state/province/\"DX\" two-letter codes.' 7QP-Counties.txt: OR, 'DES Deschutes'. The sponsor shows no sample QSO line, so the column order is the general Cabrillo one (my call and exchange, then theirs)."
+   },
+   {
+      "name": "SOUTH-DAKOTA-QP-OUT-OF-STATE",
+      "contest": "SD-QSO-PARTY",
+      "station": {
+         "MY CALL": "NY4I",
+         "MY STATE": "FL"
+      },
+      "station_settings": {
+         "State": "FL",
+         "Section": "WCF",
+         "Grid": "EL88PA",
+         "Name": "TOM",
+         "ItuZone": 8,
+         "Zone": "5"
+      },
+      "worked": "W0ABC",
+      "typed": "599 PENN",
+      "band": "20",
+      "mode": "CW",
+      "sent": [
+         "599",
+         "FL"
+      ],
+      "received": [
+         "599",
+         "PENN"
+      ],
+      "source": "docs/ContestRules/QSOParties/SouthDakota/SD-QSO-PARTY-Rules.txt, EXCHANGE: 'Stations outside South Dakota send signal report and state, province or DXCC country. South Dakota stations send signal report and county.' Counties: 'PENN Pennington,SD'. That the county is written as this code is inferred from that list. The sponsor shows no sample QSO line, so the column order is the general Cabrillo one (my call and exchange, then theirs)."
+   },
+   {
+      "name": "SOUTH-DAKOTA-QP-IN-STATE",
+      "contest": "SD-QSO-PARTY",
+      "station": {
+         "MY CALL": "W0ABC",
+         "MY STATE": "PENN"
+      },
+      "station_settings": {
+         "State": "SD"
+      },
+      "worked": "W1AW",
+      "typed": "599 CT",
+      "band": "20",
+      "mode": "CW",
+      "sent": [
+         "599",
+         "PENN"
+      ],
+      "received": [
+         "599",
+         "CT"
+      ],
+      "source": "docs/ContestRules/QSOParties/SouthDakota/SD-QSO-PARTY-Rules.txt, EXCHANGE: 'Stations outside South Dakota send signal report and state, province or DXCC country. South Dakota stations send signal report and county.' Counties: 'PENN Pennington,SD'. That the county is written as this code is inferred from that list. The sponsor shows no sample QSO line, so the column order is the general Cabrillo one (my call and exchange, then theirs)."
+   },
+   {
+      "name": "TENNESSEE-QP-OUT-OF-STATE",
+      "contest": "TENNESSEE QSO PARTY",
+      "station": {
+         "MY CALL": "NY4I",
+         "MY STATE": "FL"
+      },
+      "station_settings": {
+         "State": "FL",
+         "Section": "WCF",
+         "Grid": "EL88PA",
+         "Name": "TOM",
+         "ItuZone": 8,
+         "Zone": "5"
+      },
+      "worked": "K4ABC",
+      "typed": "599 DAVI",
+      "band": "20",
+      "mode": "CW",
+      "sent": [
+         "599",
+         "FL"
+      ],
+      "received": [
+         "599",
+         "DAVI"
+      ],
+      "source": "docs/ContestRules/QSOParties/Tennessee/TN-QSO-PARTY-Rules.txt, EXCHANGE: 'RS(T) and Tennessee County, U.S. state, Canadian province/territory, or DXCC entity.' 'List of Tennessee Counties and Abbreviations': 'Davidson DAVI'. That the county is written as this code is inferred from that list. The sponsor shows no sample QSO line, so the column order is the general Cabrillo one (my call and exchange, then theirs)."
+   },
+   {
+      "name": "TENNESSEE-QP-IN-STATE",
+      "contest": "TENNESSEE QSO PARTY",
+      "station": {
+         "MY CALL": "K4ABC",
+         "MY STATE": "DAVI"
+      },
+      "station_settings": {
+         "State": "TN"
+      },
+      "worked": "W1AW",
+      "typed": "599 CT",
+      "band": "20",
+      "mode": "CW",
+      "sent": [
+         "599",
+         "DAVI"
+      ],
+      "received": [
+         "599",
+         "CT"
+      ],
+      "source": "docs/ContestRules/QSOParties/Tennessee/TN-QSO-PARTY-Rules.txt, EXCHANGE: 'RS(T) and Tennessee County, U.S. state, Canadian province/territory, or DXCC entity.' 'List of Tennessee Counties and Abbreviations': 'Davidson DAVI'. That the county is written as this code is inferred from that list. The sponsor shows no sample QSO line, so the column order is the general Cabrillo one (my call and exchange, then theirs)."
+   },
+   {
+      "name": "TEXAS-QP-OUT-OF-STATE",
+      "contest": "TEXAS QSO PARTY",
+      "station": {
+         "MY CALL": "NY4I",
+         "MY STATE": "FL"
+      },
+      "station_settings": {
+         "State": "FL",
+         "Section": "WCF",
+         "Grid": "EL88PA",
+         "Name": "TOM",
+         "ItuZone": 8,
+         "Zone": "5"
+      },
+      "worked": "K5ABC",
+      "typed": "599 HARR",
+      "band": "20",
+      "mode": "CW",
+      "sent": [
+         "599",
+         "FL"
+      ],
+      "received": [
+         "599",
+         "HARR"
+      ],
+      "source": "docs/ContestRules/QSOParties/Texas/TX-QSO-PARTY-Rules.txt, Exchange: 'Stations outside Texas use RS/T and State, Country, Canadian Province, or maritime region'; 'Texas stations use RS/T and Texas County using the TQP standard abbreviations'. HARR is the sponsor's own example, 'SSB: NM5G 59 HARR, 59 MGMY'; its county list is not on file. The sponsor shows no sample QSO line, so the column order is the general Cabrillo one (my call and exchange, then theirs)."
+   },
+   {
+      "name": "TEXAS-QP-IN-STATE",
+      "contest": "TEXAS QSO PARTY",
+      "station": {
+         "MY CALL": "K5ABC",
+         "MY STATE": "HARR"
+      },
+      "station_settings": {
+         "State": "TX"
+      },
+      "worked": "W1AW",
+      "typed": "599 CT",
+      "band": "20",
+      "mode": "CW",
+      "sent": [
+         "599",
+         "HARR"
+      ],
+      "received": [
+         "599",
+         "CT"
+      ],
+      "source": "docs/ContestRules/QSOParties/Texas/TX-QSO-PARTY-Rules.txt, Exchange: 'Stations outside Texas use RS/T and State, Country, Canadian Province, or maritime region'; 'Texas stations use RS/T and Texas County using the TQP standard abbreviations'. HARR is the sponsor's own example, 'SSB: NM5G 59 HARR, 59 MGMY'; its county list is not on file. The sponsor shows no sample QSO line, so the column order is the general Cabrillo one (my call and exchange, then theirs)."
+   },
+   {
+      "name": "VERMONT-QP-OUT-OF-STATE",
+      "contest": "VT-QSO-PARTY",
+      "station": {
+         "MY CALL": "NY4I",
+         "MY STATE": "FL"
+      },
+      "station_settings": {
+         "State": "FL",
+         "Section": "WCF",
+         "Grid": "EL88PA",
+         "Name": "TOM",
+         "ItuZone": 8,
+         "Zone": "5"
+      },
+      "worked": "K1ABC",
+      "typed": "599 CHI",
+      "band": "20",
+      "mode": "CW",
+      "sent": [
+         "599",
+         "FL"
+      ],
+      "received": [
+         "599",
+         "CHI"
+      ],
+      "source": "docs/ContestRules/QSOParties/Vermont/vtqso.md: 6(A) 'Vermont stations send signal report and Vermont county'; 6(B) 'W/VE stations (including Alaska and Hawaii) send signal report and state or province'; 7(B)(c) county codes 'ADD, BEN, CAL, CHI, ...'; 10(C) logs hold 'calls, sent exchange (signal report and state/county/province/DXCC prefix) and received exchange (signal report and state/county/province/DXCC prefix)'. The sponsor shows no sample QSO line, so the column order is the general Cabrillo one (my call and exchange, then theirs)."
+   },
+   {
+      "name": "VERMONT-QP-IN-STATE",
+      "contest": "VT-QSO-PARTY",
+      "station": {
+         "MY CALL": "K1ABC",
+         "MY STATE": "CHI"
+      },
+      "station_settings": {
+         "State": "VT"
+      },
+      "worked": "K9ABC",
+      "typed": "599 IL",
+      "band": "20",
+      "mode": "CW",
+      "sent": [
+         "599",
+         "CHI"
+      ],
+      "received": [
+         "599",
+         "IL"
+      ],
+      "source": "docs/ContestRules/QSOParties/Vermont/vtqso.md: 6(A) 'Vermont stations send signal report and Vermont county'; 6(B) 'W/VE stations (including Alaska and Hawaii) send signal report and state or province'; 7(B)(c) county codes 'ADD, BEN, CAL, CHI, ...'; 10(C) logs hold 'calls, sent exchange (signal report and state/county/province/DXCC prefix) and received exchange (signal report and state/county/province/DXCC prefix)'. The sponsor shows no sample QSO line, so the column order is the general Cabrillo one (my call and exchange, then theirs)."
+   },
+   {
+      "name": "VERMONT-QP-DX-ENTRANT",
+      "contest": "VT-QSO-PARTY",
+      "station": {
+         "MY CALL": "DL1ABC"
+      },
+      "station_settings": {
+         "State": "",
+         "Section": "",
+         "Grid": "JO31AA",
+         "Name": "HANS",
+         "ItuZone": 28,
+         "Zone": "14"
+      },
+      "worked": "K1ABC",
+      "typed": "599 CHI",
+      "band": "20",
+      "mode": "CW",
+      "sent": [
+         "599",
+         "DL"
+      ],
+      "received": [
+         "599",
+         "CHI"
+      ],
+      "source": "docs/ContestRules/QSOParties/Vermont/vtqso.md: 6(A) 'Vermont stations send signal report and Vermont county'; 6(B) 'W/VE stations (including Alaska and Hawaii) send signal report and state or province'; 7(B)(c) county codes 'ADD, BEN, CAL, CHI, ...'; 10(C) logs hold 'calls, sent exchange (signal report and state/county/province/DXCC prefix) and received exchange (signal report and state/county/province/DXCC prefix)'. 6(C) 'DX stations (including U.S. Territories) send signal report. Properly configured contest software will determine the DXCC country and list the official prefix.' So a report only on the air, and the prefix in the log's sent exchange; DL is the test's prefix for Germany. The sponsor shows no sample QSO line, so the column order is the general Cabrillo one (my call and exchange, then theirs).",
+      "adif": {
+         "sent": [
+            "599"
+         ],
+         "why": "ADIF holds what was exchanged, a report only (rule 6(C)), as in the existing case VERMONT-QP-IN-WORKS-DX. The sponsor states no ADIF content for CW contacts."
+      }
+   },
+   {
+      "name": "WEST-VIRGINIA-QP-OUT-OF-STATE",
+      "contest": "WV-QSO-PARTY",
+      "station": {
+         "MY CALL": "NY4I",
+         "MY STATE": "FL"
+      },
+      "station_settings": {
+         "State": "FL",
+         "Section": "WCF",
+         "Grid": "EL88PA",
+         "Name": "TOM",
+         "ItuZone": 8,
+         "Zone": "5"
+      },
+      "worked": "K8ABC",
+      "typed": "599 KAN",
+      "band": "20",
+      "mode": "CW",
+      "sent": [
+         "599",
+         "FL"
+      ],
+      "received": [
+         "599",
+         "KAN"
+      ],
+      "source": "docs/ContestRules/QSOParties/WestVirginia/WV-QSO-PARTY-Rules.txt (and 2026rules.pdf), Exchange: 'WV stations send RST and county. All others send RST and State/Province/or DXCC country. Find WV county list with abbreviations at' the sponsor's site. Counties.pdf: 'Kanawha KAN'. The sponsor shows no sample QSO line, so the column order is the general Cabrillo one (my call and exchange, then theirs)."
+   },
+   {
+      "name": "WEST-VIRGINIA-QP-IN-STATE",
+      "contest": "WV-QSO-PARTY",
+      "station": {
+         "MY CALL": "K8ABC",
+         "MY STATE": "KAN"
+      },
+      "station_settings": {
+         "State": "WV"
+      },
+      "worked": "W1AW",
+      "typed": "599 CT",
+      "band": "20",
+      "mode": "CW",
+      "sent": [
+         "599",
+         "KAN"
+      ],
+      "received": [
+         "599",
+         "CT"
+      ],
+      "source": "docs/ContestRules/QSOParties/WestVirginia/WV-QSO-PARTY-Rules.txt (and 2026rules.pdf), Exchange: 'WV stations send RST and county. All others send RST and State/Province/or DXCC country. Find WV county list with abbreviations at' the sponsor's site. Counties.pdf: 'Kanawha KAN'. The sponsor shows no sample QSO line, so the column order is the general Cabrillo one (my call and exchange, then theirs)."
+   },
+   {
+      "name": "CQMM",
+      "contest": "CQMM",
+      "station": {
+         "MY CALL": "NY4I",
+         "MY STATE": "NA"
+      },
+      "station_settings": {
+         "State": "FL",
+         "Section": "WCF",
+         "Grid": "EL88PA",
+         "Name": "TOM",
+         "ItuZone": 8,
+         "Zone": "5"
+      },
+      "worked": "PY1XZZ",
+      "typed": "599 SAM",
+      "band": "20",
+      "mode": "CW",
+      "sent": [
+         "599",
+         "NA"
+      ],
+      "received": [
+         "599",
+         "SAM"
+      ],
+      "source": "docs/ContestRules/CQMM/cqmmdx_cabrillo_log_format.pdf, the sponsor's sample line: \"QSO: 14000 CW 2011-04-17 1622 ZZ1M 599 SAM KU2M 599 NA 0\"; cqmmdx_rules_en.docx.md 8: \"RST + Continent ( eg, 599 EU, 599 SA, 599 AF )\"."
    }
 ]
