@@ -361,6 +361,12 @@ begin
       end;
    (* And what the new exchange implies: the state a park is in. *)
    RecompleteReceivedContact(ContestIdentity(aQso.ceContest), before, aQso);
+   (* A state taken out of the exchange is no state cleared by hand: the park
+     then gives it, as for a contact just logged ('FL' made 'US-1880'). *)
+   if (before.DomesticQTH <> '') and (aQso.DomesticQTH = '') then
+      begin
+      CompleteReceivedContact(ContestIdentity(aQso.ceContest), aQso);
+      end;
    aQso.ExchString := ShortString(aNewText);
    Result := True;
 end;

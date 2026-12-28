@@ -73,6 +73,7 @@ type
       procedure Test_OnlyPOTAOffersTheParkTools;
       procedure Test_OnlyPOTAEditsTheWorkedState;
       procedure Test_TheParksSettleTheState;
+      procedure Test_ACorrectedExchangeGivesTheStateANewContactGets;
       procedure Test_AnEditedStateTakesTheQTHThatRepeatedIt;
       procedure Test_LooksLikeAState;
       procedure Test_LooksLikeGridSquare;
@@ -99,6 +100,10 @@ uses
    uQsoMyFacts,
    Classes,
    uTestContestObjects,
+   LogStuff,             (* ExchangeErrorMessage *)
+   PostUnit,             (* Contest *)
+   uEditedExchange,
+   uTestEngineEntry,     (* SetUpSession, Enter, RestoreSession *)
    (* IdentitiesToWalk, IsLegacyContest, HandleOf, ContestWho -- the two
       every-contest invariants walk the registry (issue #135). *)
    uTestRegisteredContests;
@@ -1074,6 +1079,44 @@ begin
    CheckEquals('', string(q.DomesticQTH), 'no other contest reads a park');
 end;
 
+(* NY4I, 2026-12-28: 'FL' corrected to 'US-1880' lost the state that a new
+   contact with that park gets. *)
+procedure TContestPOTATests.Test_ACorrectedExchangeGivesTheStateANewContactGets;
+
+   procedure Check(const aOldText, aNewText, aState: string);
+   var
+      corrected: ContestExchange;
+      logged: ContestExchange;
+      refusal: string;
+      entered: boolean;
+   begin
+      entered := Enter('K6RB', aOldText, corrected);
+      CheckTrue(entered, aOldText + ' is entered: ' + ExchangeErrorMessage);
+      corrected.ceContest := Contest;
+      CheckTrue(ApplyEditedExchange(corrected, aOldText, aNewText, refusal), 'read: ' + refusal);
+      entered := Enter('K6RB', aNewText, logged);
+      CheckTrue(entered, aNewText + ' is entered: ' + ExchangeErrorMessage);
+      CheckEquals(aState, string(logged.DomesticQTH), aNewText + ', a new contact');
+      CheckEquals(aState, string(corrected.DomesticQTH), aOldText + ' corrected to ' + aNewText);
+   end;
+
+const
+   COUNTRIES: array[0..1] of string = ('K', 'VE');
+begin
+   BeginTest('Test_ACorrectedExchangeGivesTheStateANewContactGets');
+   LoadParkFixture;
+   SetUpSession(POTA, COUNTRIES, '');
+   try
+      Check('FL', 'US-0663', 'GA');
+      Check('US-0663 FL', 'US-0663', 'GA');
+      Check('US-0663', 'US-0700', 'FL');
+      Check('FL', 'US-4562', '');
+      Check('US-0663', 'FL', 'FL');
+   finally
+      RestoreSession;
+   end;
+end;
+
 procedure TContestPOTATests.Test_OnlyPOTAEditsTheWorkedState;
 var
    identities: TContestIdentityList;
@@ -1173,6 +1216,7 @@ begin
    Test_OnlyPOTAOffersTheParkTools;
    Test_OnlyPOTAEditsTheWorkedState;
    Test_TheParksSettleTheState;
+   Test_ACorrectedExchangeGivesTheStateANewContactGets;
    Test_AnEditedStateTakesTheQTHThatRepeatedIt;
    Test_LooksLikeAState;
    Test_LooksLikeGridSquare;
