@@ -371,6 +371,18 @@ begin
    CheckEquals('x' + LineEnding + StringOfChar('y', 80),
                FormatHelpHint('x ' + StringOfChar('y', 80)),
                'a word longer than the width gets its own line, unbroken');
+
+   (* A TEXT TOO LONG FOR A TOOLTIP ENDS AT A SENTENCE, THEN SAYS F1 (issue 568).
+     The second sentence ends inside the limit and the third does not; 3.5 is
+     no end. *)
+   CheckEquals('First 3.5 sentence. Second one.' + LineEnding + 'F1!',
+               FormatHelpHint('First 3.5 sentence. Second one. The third goes over it.', 'F1!', 0, 40),
+               'whole sentences, then the word about F1');
+   CheckEquals('One long sentence that does not end ...' + LineEnding + 'F1!',
+               FormatHelpHint('One long sentence that does not end inside the limit.', 'F1!', 0, 40),
+               'no sentence ends in time: a whole word, dots, and F1');
+   CheckEquals('Short and whole.', FormatHelpHint('Short and whole.', 'F1!', 0, 40),
+               'a text that fits says nothing about F1');
 end;
 
 procedure TCommandHelpTests.TestEveryRegisteredSettingHasHelp;
