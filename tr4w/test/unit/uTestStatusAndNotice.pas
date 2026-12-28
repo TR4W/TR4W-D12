@@ -98,6 +98,7 @@ type
       procedure Test_APolledTransmitBelongsToItsRadio;
       procedure Test_TheBoxesSayWhatTheyAre;
       procedure Test_ARadioSpeedChangeIsDrawnOnTheMainThread;
+      procedure Test_ARadioThatCannotSayItsFrequencyLogsNoOldOne;
       procedure Test_TheCodeSpeedCellIsGreyInDigital;
       procedure Test_ANoticeFromAWorkerThreadIsHandedOverWhole;
       procedure Test_TheCWThreadLeavesTheAutoCQRepeatToTheMainThread;
@@ -170,6 +171,12 @@ type
       procedure SetCWSpeed(speed: integer); override;
    end;
 
+   (* The same, and its VFOs cannot be read: an IC-9700 in satellite mode. *)
+   TNoFrequencyRadio = class(TSpeedReportingRadio)
+   public
+      function VFOsAddressable: boolean; override;
+   end;
+
    (* Puts one notice up from a worker thread, then exits. *)
    TNoticeWriterThread = class(TThread)
    private
@@ -196,6 +203,11 @@ end;
 function TSpeedReportingRadio.GetISConnected: boolean;
 begin
    Result := True;
+end;
+
+function TNoFrequencyRadio.VFOsAddressable: boolean;
+begin
+   Result := False;
 end;
 
 procedure TSpeedReportingRadio.SetCWSpeed(speed: integer);
@@ -3668,6 +3680,50 @@ begin
    end;
 end;
 
+(* A CONTACT IS LOGGED WITH LastDisplayedFreq, which a report of 0 used to
+  leave at the last frequency read. *)
+procedure TStatusAndNoticeTests.Test_ARadioThatCannotSayItsFrequencyLogsNoOldOne;
+var
+   savedActive: RadioPtr;
+   savedMode: ModeType;
+   started: QWord;
+   handler: TProcessMsgRef;
+begin
+   BeginTest('Test_ARadioThatCannotSayItsFrequencyLogsNoOldOne');
+   EnsureMainForm;
+   savedActive := ActiveRadioPtr;
+   savedMode := ActiveMode;
+   try
+      gSpeedRig.RadioName := 'SPEEDRIG';
+      gSpeedRig.tRadioPanelSlot := 0;
+      gSpeedRig.CWSpeedSync := False;
+      gSpeedRig.PollingStopRequested := False;
+      gSpeedRig.LastDisplayedFreq := 144200000;
+      handler := HandleRadioMessage;
+      gSpeedRig.tFactoryObject := TNoFrequencyRadio.CreateProbe(handler, 20);
+      ActiveRadioPtr := @gSpeedRig;
+      gSpeedRig.StartPollingThread;
+
+      started := GetTickCount64;
+      repeat
+         Drain;
+         Sleep(1);
+      until (gSpeedRig.LastDisplayedFreq = 0) or (GetTickCount64 - started >= 3000);
+      gSpeedRig.ShutDownRadioInterface;
+      Drain;
+      CheckEquals(0, gSpeedRig.LastDisplayedFreq, 'nothing old is left to log');
+   finally
+      if gSpeedRig.tFactoryObject <> nil then
+         begin
+         gSpeedRig.ShutDownRadioInterface;
+         end;
+      gSpeedRig.LastDisplayedFreq := 0;
+      ActiveRadioPtr := savedActive;
+      ActiveMode := savedMode;
+      Drain;
+   end;
+end;
+
 (* THE CODE SPEED CELL IS GREY WHERE IT MEANS NOTHING (NY4I, 2026-12-14).
 
   In Digital nothing writes the cell, so the last CW speed stayed and looked
@@ -4109,6 +4165,7 @@ begin
    Test_APolledTransmitBelongsToItsRadio;
    Test_TheBoxesSayWhatTheyAre;
    Test_ARadioSpeedChangeIsDrawnOnTheMainThread;
+   Test_ARadioThatCannotSayItsFrequencyLogsNoOldOne;
    Test_TheCodeSpeedCellIsGreyInDigital;
    Test_ANoticeFromAWorkerThreadIsHandedOverWhole;
    Test_TheCWThreadLeavesTheAutoCQRepeatToTheMainThread;

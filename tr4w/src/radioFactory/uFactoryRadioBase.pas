@@ -1518,6 +1518,12 @@ Type TFactoryRadioBase = class(TObject)
 
    public
 
+      (* False while the radio refuses the commands that name a VFO, or has not
+        said yet whether it does. Nothing is asked or set then, the VFOs read
+        as unknown (0, no band, no mode), and the poller clears the frequency a
+        contact would be logged with. *)
+      function VFOsAddressable: boolean; Virtual;
+
       // Polling interface - radios override to send appropriate query commands
       procedure QueryVFOAFrequency; Virtual;     // Query VFO A frequency
       procedure QueryVFOBFrequency; Virtual;     // Query VFO B frequency
@@ -1864,6 +1870,11 @@ end;
 procedure TFactoryRadioBase.QueryVFOBMode;
 begin
   // Default: do nothing - Icom overrides with $26 $01
+end;
+
+function TFactoryRadioBase.VFOsAddressable: boolean;
+begin
+   Result := True;
 end;
 
 procedure TFactoryRadioBase.QueryActiveVFO;

@@ -739,9 +739,12 @@ library, define-many/activate-one).
   Selecting SUB pushes its mode and frequency, which put FM on a 20 m CW frequency. The 7110 transmits on MAIN with
   SUB selected (NY4I, 2026-12-28), so SUB is ignored: a push only prompts the questions to MAIN, and VFO A is set
   with `$25 00` / `$26 00`. The 9700's transmit side is not measured. In
-  its SATELLITE MODE `$25`/`$26` are refused (its guide), so the 9700 asks `$16 5A` with each poll and
-  `VFOsAddressable` is False while it is on: nothing is set or shown, one notice. What `$05`/`$06` tune then
-  has not been tried. On the 7610 and 7760 the code takes SUB AS
+  its SATELLITE MODE `$25`/`$26` are refused (its guide), so the 9700 asks `$16 5A` first on a link and
+  with each poll, and `VFOsAddressable` is False until the answer is OFF: the `Query*` and `Set*` routines send
+  nothing, both VFOs read as unknown, and `uRadioPolling` clears `LastDisplayedFreq`, which is what a contact is
+  LOGGED with and which a report of 0 leaves alone. Band and mode in the main window stay the last ones. A mode of
+  `NoMode` means "cannot say", so the CW-by-CAT end and flush tests take it like CW. What `$05`/`$06` tune then has
+  not been tried. On the 7610 and 7760 the code takes SUB AS
   VFO B; not checked against their guides.
 - **The filter is the operator's**: `ICOM FILTER BYTE` -> `tIcomFilterWidth` -> `AdoptFactoryObject` ->
   `ApplyFilterNumber` -> `FFilterNumber`, sent with every `$06` and `$26` mode set, in every mode. 0 is FIL1.

@@ -940,6 +940,14 @@ begin
             SetRadioAlertState(not ro.IsOperational);
 
             UpdateStatus(rig);
+            (* THE FREQUENCY A CONTACT IS LOGGED WITH. ProcessFilteredStatus
+              leaves it alone when the radio reports 0, so a radio that cannot
+              say where it is (an IC-9700 in satellite mode) would have its last
+              frequency logged. 0 is logged as the band's own default. *)
+            if not ro.VFOsAddressable then
+               begin
+               rig^.LastDisplayedFreq := 0;
+               end;
             finally
             EndStatusPublish(rig);
             end;
@@ -1284,7 +1292,8 @@ procedure ProcessFilteredStatus(rig: RadioPtr);
 var
    dif: integer;
 begin
-   if rig.CurrentStatus.Mode = CW then
+   (* NoMode is a radio that cannot say, not one that is not in CW. *)
+   if rig.CurrentStatus.Mode in [CW, NoMode] then
       if IsCWByCATActive(rig) then
          begin
          // Latch that the radio really is transmitting.  Without this, the
@@ -1499,6 +1508,16 @@ begin
 
 end;
 
+(* No frequency shows as nothing: "0.000" reads as one. *)
+function FrequencyText(aHz: integer): string;
+begin
+   Result := '';
+   if aHz <> 0 then
+      begin
+      Result := string(FreqToPChar(aHz));
+      end;
+end;
+
 procedure DisplayCurrentStatus(rig: RadioPtr);
 var
    (* THE PANEL SLOT, and it is an ordinary integer -- TRadioRecord declares
@@ -1539,11 +1558,11 @@ begin
       if h <> 0 then
          begin
          PostPanelText(h, 102,
-            string(FreqToPChar(rig.CurrentStatus.VFO[VFOA].Frequency)));
+            FrequencyText(rig.CurrentStatus.VFO[VFOA].Frequency));
          end;
       // HANDED OVER, NOT WRITTEN.  This runs on the polling thread and the
       // frequency row is an LCL control; see uPanelUpdate.puElement.
-      PostElementText(rig^.FreqElement, string(FreqToPChar(rig.CurrentStatus.Freq)));
+      PostElementText(rig^.FreqElement, FrequencyText(rig.CurrentStatus.Freq));
       end
    else
       begin
@@ -1577,7 +1596,7 @@ begin
       if h <> 0 then
          begin
          PostPanelText(h, 104,
-            string(FreqToPChar(rig.CurrentStatus.VFO[VFOB].Frequency)));
+            FrequencyText(rig.CurrentStatus.VFO[VFOB].Frequency));
          end;
       //Windows.SetWindowTextA(rig^.FreqWindowHandle, FreqToPChar(rig.CurrentStatus.Freq));
       end

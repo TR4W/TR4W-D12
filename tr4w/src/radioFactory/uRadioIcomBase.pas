@@ -206,10 +206,6 @@ type
     function FreqToBCD(freq: LongInt): string;
     function BCDToFreq(bcd: string): LongInt;
     procedure ProcessCIVFrame(frame: string); virtual;
-    (* False while the radio refuses the commands that name a VFO. Nothing is
-      sent then and nothing shown: a frequency the radio did not take must not
-      reach the display or the log. *)
-    function VFOsAddressable: boolean; virtual;
     function GetIsConnected: boolean; override;
     (* SendToRadio(s) is overridden here -- network frames go to the UDP
       transport, serial ones to the base's port -- so this says which is open. *)
@@ -1253,11 +1249,6 @@ begin
      end;
 end;
 
-function TIcomRadio.VFOsAddressable: boolean;
-begin
-  Result := True;
-end;
-
 (* AN ANSWER IS A FRAME FROM THE RADIO TO TR4W'S OWN ADDRESS. Not a broadcast, and not a
   frame for another program: an IC-7110 whose last program was killed took
   TR4W's session, answered none of its commands for 62 s, and all the while sent
@@ -1815,7 +1806,7 @@ begin
                  logger.Warn('[%s] $25 query timed out — clearing pending flag', [radioModel]);
                  FVFOQueryPending := False;
                  end;
-              if not FVFOQueryPending then
+              if VFOsAddressable and (not FVFOQueryPending) then
                  begin
                  logger.Debug('[%s] $00 freq push (%d Hz) → querying $25/$26 for both VFOs', [radioModel, freq]);
                  FVFOQueryPending := True;
@@ -1836,7 +1827,7 @@ begin
                  end
               else
                  begin
-                 logger.Debug('[%s] $00 freq push (%d Hz) skipped — query already in flight', [radioModel, freq]);
+                 logger.Debug('[%s] $00 freq push (%d Hz) skipped — query in flight, or no VFO can be asked', [radioModel, freq]);
                  end;
               end
            else
@@ -2528,6 +2519,10 @@ end;
 // Polling interface
 procedure TIcomRadio.QueryVFOAFrequency;
 begin
+  if not VFOsAddressable then
+     begin
+     Exit;
+     end;
   // Prefer $25 $00 (VFO-addressed read) over $03 (active-VFO read).
   // $03 is relative to whichever VFO is selected: when VFO B is active
   // it returns VFO B's frequency and would overwrite the nrVFOA slot.
@@ -2545,6 +2540,10 @@ end;
 
 procedure TIcomRadio.QueryVFOBFrequency;
 begin
+  if not VFOsAddressable then
+     begin
+     Exit;
+     end;
   // $25 $01 returns VFO B frequency directly in its response
   SendToRadio(BuildCIVCommand($25, CIV_SUBCMD_VFO_B));
 end;
@@ -2569,6 +2568,10 @@ end;
 
 procedure TIcomRadio.QueryVFOAMode;
 begin
+  if not VFOsAddressable then
+     begin
+     Exit;
+     end;
   // $26 $00 — reads VFO A mode when VFO B is active (symmetric to $26 $01 for VFO B).
   // Only meaningful on extended-command radios; response handled in $26 handler by subCmd $00.
   if FSupportsExtendedVFOBCommands then
@@ -2579,6 +2582,10 @@ end;
 
 procedure TIcomRadio.QueryVFOBMode;
 begin
+  if not VFOsAddressable then
+     begin
+     Exit;
+     end;
   // $26 $01 returns VFO B mode. Extended radios use sub-command $01, standard Icoms use plain $26.
   if FSupportsExtendedVFOBCommands then
      begin
@@ -2602,6 +2609,10 @@ end;
 
 procedure TIcomRadio.QueryMode;
 begin
+  if not VFOsAddressable then
+     begin
+     Exit;
+     end;
   SendToRadio(BuildCIVCommand($04, ''));  // Read operating mode
 end;
 

@@ -466,7 +466,8 @@ begin
    // device I/O on behalf of a keyer that is not sending.  The buffer is still
    // cleared unconditionally; only the ABORT is conditional, because an abort
    // is only meaningful against CW that is actually going out.
-   if ActiveRadioPtr.CurrentStatus.Mode = CW then
+   // NoMode too: a radio that cannot say its mode may still be sending.
+   if ActiveRadioPtr.CurrentStatus.Mode in [CW, NoMode] then
       begin
       if IsCWByCATActive(ActiveRadioPtr) then
          begin
@@ -478,7 +479,7 @@ begin
             end;
          end;
       end;
-   if InactiveRadioPtr.CurrentStatus.Mode = CW then
+   if InactiveRadioPtr.CurrentStatus.Mode in [CW, NoMode] then
       begin
       if IsCWByCATActive(InactiveRadioPtr) then
          begin

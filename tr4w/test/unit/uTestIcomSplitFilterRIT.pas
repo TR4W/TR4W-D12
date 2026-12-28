@@ -21,7 +21,7 @@ interface
 
 uses
    SysUtils, uTR4WTestFramework, uFactoryRadioBase, uRadioIcom7110, uRadioIcom7100,
-   uRadioIcom9700,
+   uRadioIcom9700, uRadioBand,
    LogRadio;
 
 type
@@ -33,6 +33,7 @@ type
       procedure Test_SubReceiverNeverReachesTheVFOs;
       procedure Test_OnlyAFrameForTR4WIsAnAnswer;
       procedure Test_SatelliteModeSetsNothing;
+      procedure Test_FirstFrameSaysSatelliteModeIsOn;
       procedure Test_VFOAIsSetOnMainByName;
       procedure Test_TheFilterChoiceGoesWithTheMode;
       procedure Test_EveryStoredFilterChoiceReachesTheRadio;
@@ -411,33 +412,83 @@ begin
    end;
 end;
 
-(* The radio refuses $25 and $26 in satellite mode, so nothing may be sent and,
-  above all, no frequency shown that the radio did not take. *)
+(* The radio refuses $25 and $26 in satellite mode, and TR4W does not know the
+  mode until the radio says. Until it says OFF nothing is asked, set or shown. *)
 procedure TIcomSplitFilterRITTests.Test_SatelliteModeSetsNothing;
 var
    r: TIcom9700Probe;
-begin
-   BeginTest('IC-9700: satellite mode sets no frequency or mode');
-   r := TIcom9700Probe.Create;
-   try
-      r.PollRadioState;
-      CheckTrue(Pos(CivBytes([$16, $5A, $FD]), r.sent) > 0, 'the poll asks for it');
-      r.SetFrequency(144200000, nrVFOA, rmUSB);
-      CheckEquals(144200000, r.vfo[nrVFOA].Frequency, 'off: set');
 
-      r.Answer(CivBytes([$16, $5A, $01]));
+   procedure CheckNothingGoes(const aWhen: string);
+   begin
       r.sent := '';
       r.SetFrequency(144250000, nrVFOA, rmCW);
       r.SetFrequency(144260000, nrVFOB, rmNone);
       r.SetMode(rmCW, nrVFOA);
       r.VFOBumpUp(nrVFOA);
-      CheckEquals('', r.sent, 'on: nothing is sent');
-      CheckEquals(144200000, r.vfo[nrVFOA].Frequency, 'and nothing is shown');
+      r.QueryVFOAFrequency;
+      r.QueryVFOBFrequency;
+      r.QueryVFOAMode;
+      r.QueryVFOBMode;
+      r.QueryMode;
+      r.Answer(CivBytes([$00, $00, $00, $25, $44, $01]));   (* dial moved *)
+      r.Answer(CivBytes([$01, $01, $01]));                  (* mode changed *)
+      r.Answer(CivBytes([$04, $01, $01]));
+      CheckEquals(0, Pos(CivBytes([$E0, $25]), r.sent), aWhen + ': no $25');
+      CheckEquals(0, Pos(CivBytes([$E0, $26]), r.sent), aWhen + ': no $26');
+      CheckEquals(0, Pos(CivBytes([$E0, $05]), r.sent), aWhen + ': no $05');
+      CheckEquals(0, Pos(CivBytes([$E0, $06]), r.sent), aWhen + ': no $06');
+      CheckEquals(0, r.vfo[nrVFOA].Frequency, aWhen + ': A unknown');
+      CheckEquals(0, r.vfo[nrVFOB].Frequency, aWhen + ': B unknown');
+      CheckTrue(r.vfo[nrVFOA].Band = rbNone, aWhen + ': no band');
+      CheckTrue(r.vfo[nrVFOA].Mode = rmNone, aWhen + ': no mode');
+   end;
 
+begin
+   BeginTest('IC-9700: no VFO is asked, set or shown until satellite mode is known to be off');
+   r := TIcom9700Probe.Create;
+   try
+      r.QueryActiveVFO;
+      CheckEquals(CivBytes([$FE, $FE, $A2, $E0, $16, $5A, $FD]), r.sent, 'the first question');
+      CheckNothingGoes('not known yet');
+
+      (* Connected with it on already. *)
+      r.Answer(CivBytes([$16, $5A, $01]));
+      CheckNothingGoes('on');
+
+      r.sent := '';
       r.Answer(CivBytes([$16, $5A, $00]));
-      CheckTrue(Pos(CivBytes([$25, $00, $FD]), r.sent) > 0, 'off again: MAIN is read');
-      r.SetFrequency(144250000, nrVFOA, rmNone);
-      CheckEquals(144250000, r.vfo[nrVFOA].Frequency, 'and set');
+      CheckTrue(Pos(CivBytes([$25, $00, $FD]), r.sent) > 0, 'off: A''s frequency is asked');
+      CheckTrue(Pos(CivBytes([$26, $00, $FD]), r.sent) > 0, 'and its mode');
+      CheckTrue(Pos(CivBytes([$25, $01, $FD]), r.sent) > 0, 'B''s frequency');
+      CheckTrue(Pos(CivBytes([$26, $01, $FD]), r.sent) > 0, 'and its mode');
+      r.Answer(CivBytes([$25, $00, $00, $00, $20, $44, $01]));
+      r.Answer(CivBytes([$26, $00, $01, $00, $01]));
+      CheckEquals(144200000, r.vfo[nrVFOA].Frequency, 'read');
+      r.SetFrequency(144210000, nrVFOA, rmNone);
+      CheckEquals(144210000, r.vfo[nrVFOA].Frequency, 'and set');
+
+      r.sent := '';
+      r.PollRadioState;
+      CheckTrue(Pos(CivBytes([$16, $5A, $FD]), r.sent) > 0, 'each poll asks again');
+      r.Answer(CivBytes([$16, $5A, $01]));
+      CheckNothingGoes('turned on while connected');
+   finally
+      r.Free;
+   end;
+end;
+
+(* The radio's first frame starts four VFO queries, and that frame may be the
+  very answer that says satellite mode is on. *)
+procedure TIcomSplitFilterRITTests.Test_FirstFrameSaysSatelliteModeIsOn;
+var
+   r: TIcom9700Probe;
+begin
+   BeginTest('IC-9700: the first frame says satellite mode is on');
+   r := TIcom9700Probe.Create;
+   try
+      r.Answer(CivBytes([$16, $5A, $01]));
+      CheckEquals(0, Pos(CivBytes([$E0, $25]), r.sent), 'no $25');
+      CheckEquals(0, Pos(CivBytes([$E0, $26]), r.sent), 'no $26');
    finally
       r.Free;
    end;
@@ -446,6 +497,7 @@ end;
 procedure TIcomSplitFilterRITTests.RunAllTests;
 begin
    Test_SatelliteModeSetsNothing;
+   Test_FirstFrameSaysSatelliteModeIsOn;
    Test_OnlyAFrameForTR4WIsAnAnswer;
    Test_SplitKeyDownLeavesVFOAsMode;
    Test_SplitKeyDownLeavesVFOAsFrequency;

@@ -45,8 +45,9 @@ http://www.gnu.org/licenses/gpl-3.0.txt
     of which VFO is currently active, without relying on knowing the active VFO.
   - $25/$26 return FA (NG) when the radio is in satellite mode, and what $05 and
     $06 tune there has not been tried on a radio. So the driver asks for the
-    satellite setting ($16 $5A) with each poll, and while it is on TR4W sets no
-    frequency or mode and says so once.
+    satellite setting ($16 $5A) first of all and with each poll. Until the radio
+    says it is OFF, TR4W asks for and sets no frequency or mode and shows none.
+    ON is said to the operator once.
 
   Usage:
     radio := TIcom9700Radio.Create;
@@ -59,15 +60,21 @@ uses
   uRadioIcomBase, uRadioIcomModern, uFactoryRadioBase, VC, uRadioRegistry;
 
 type
+  (* smUnknown is the FIRST, so a new object starts there. *)
+  TSatelliteMode = (smUnknown, smOff, smOn);
+
   TIcom9700Radio = class(TIcomModernRadio)
   private
-    FSatelliteMode: boolean;
-    procedure NoteSatelliteMode(aOn: boolean);
+    FSatelliteMode: TSatelliteMode;
+    procedure NoteSatelliteMode(aMode: TSatelliteMode);
+    procedure QuerySatelliteMode;
   protected
     procedure ProcessCIVFrame(frame: string); override;
-    function VFOsAddressable: boolean; override;
+    procedure ResetPerLinkState; override;
   public
     constructor Create; reintroduce;
+    function Connect: integer; override;
+    function VFOsAddressable: boolean; override;
     procedure PollRadioState; override;
     procedure QueryActiveVFO; override;
     // IC-9700 has no XIT — manual lists only $21 $00 (RIT offset) and $21 $01 (RIT on/off)
@@ -81,7 +88,7 @@ type
 implementation
 
 uses
-  Log4D, uIcomNetworkDiscovery, uAppStrings, LogWind;   // LogWind: QuickDisplayError
+  Log4D, uIcomNetworkDiscovery, uRadioBand, uAppStrings, LogWind;   // LogWind: QuickDisplayError
 
 var
   logger: TLogLogger;
@@ -144,12 +151,35 @@ begin
   // IC-9700 has no queryable VFO A/B selection command:
   //   Plain $07 returns FB (not supported)
   //   $07 $D2 only reports Main/Sub band selection, not VFO A/B
-  // No-op — rely on transceive pushes ($07 $00/$01) if the radio sends them on VFO toggle.
+  // Rely on transceive pushes ($07 $00/$01) if the radio sends them on VFO toggle.
+  // This is the first question on every new link, and the satellite setting is
+  // what every other VFO question waits for.
+  QuerySatelliteMode;
+end;
+
+procedure TIcom9700Radio.QuerySatelliteMode;
+begin
+  SendToRadio(BuildCIVCommand($16, #$5A));
+end;
+
+(* A new link knows nothing. BOTH, because the network Connect does not come
+  through ResetPerLinkState and a reopened serial port does not come through
+  Connect. *)
+function TIcom9700Radio.Connect: integer;
+begin
+  NoteSatelliteMode(smUnknown);
+  Result := inherited Connect;
+end;
+
+procedure TIcom9700Radio.ResetPerLinkState;
+begin
+  inherited ResetPerLinkState;
+  NoteSatelliteMode(smUnknown);
 end;
 
 function TIcom9700Radio.VFOsAddressable: boolean;
 begin
-  Result := not FSatelliteMode;
+  Result := FSatelliteMode = smOff;
 end;
 
 procedure TIcom9700Radio.ProcessCIVFrame(frame: string);
@@ -159,35 +189,60 @@ begin
   if (Length(frame) = 8) and (Ord(frame[4]) = RadioAddress) and
      (Ord(frame[5]) = $16) and (Ord(frame[6]) = $5A)        then
      begin
-     NoteSatelliteMode(Ord(frame[7]) = $01);
+     if Ord(frame[7]) = $00 then
+        begin
+        NoteSatelliteMode(smOff);
+        end
+     else
+        begin
+        NoteSatelliteMode(smOn);
+        end;
      end;
 end;
 
-procedure TIcom9700Radio.NoteSatelliteMode(aOn: boolean);
+procedure TIcom9700Radio.NoteSatelliteMode(aMode: TSatelliteMode);
+var
+  v: TVFO;
+  changed: boolean;
 begin
-  if aOn = FSatelliteMode then
+  changed := aMode <> FSatelliteMode;
+  FSatelliteMode := aMode;
+  if changed then
      begin
+     logger.Info('[%s] satellite mode: %d (0 unknown, 1 off, 2 on)', [radioModel, Ord(aMode)]);
+     end;
+
+  if aMode = smOff then
+     begin
+     if changed then
+        begin
+        QueryVFOAFrequency;
+        QueryVFOAMode;
+        QueryVFOBFrequency;
+        QueryVFOBMode;
+        end;
      Exit;
      end;
-  FSatelliteMode := aOn;
-  logger.Info('[%s] satellite mode: %d', [radioModel, Ord(aOn)]);
-  if aOn then
+
+  // What was read before says nothing about where the radio is now. With EVERY
+  // answer, not only the first: a tune on another thread may have passed the
+  // check just before the change and stored its frequency just after it.
+  for v := nrVFOA to nrVFOB do
+     begin
+     Self.vfo[v].Frequency := 0;
+     Self.vfo[v].Band := rbNone;
+     Self.vfo[v].Mode := rmNone;
+     Self.vfo[v].dataMode := rmNone;
+     end;
+  if changed and (aMode = smOn) then
      begin
      QuickDisplayError(radioModel + ': ' + SRadioSatelliteMode);
-     end
-  else
-     begin
-     // The VFOs may have moved, and nothing read them meanwhile.
-     QueryVFOAFrequency;
-     QueryVFOAMode;
-     QueryVFOBFrequency;
-     QueryVFOBMode;
      end;
 end;
 
 procedure TIcom9700Radio.PollRadioState;
 begin
-  SendToRadio(BuildCIVCommand($16, #$5A));   // satellite mode: see VFOsAddressable
+  QuerySatelliteMode;   // see VFOsAddressable
   // IC-9700 freq/mode are not polled — $00 and $04 transceive pushes act as
   // triggers that request $25/$26 queries for both VFOs on demand.
   // Only states that the radio never pushes need periodic polling here.
