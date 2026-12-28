@@ -3,6 +3,7 @@
 ## Added 2026-12-28 -- ENTER AND ESC IN THE ALT-D WINDOW ON LINUX (issue 583; lcl-ui)
 
 - [ ] **Linux, two radio mode.** Alt-D from the keyboard and from a function key, type a call, Enter. EXPECT: the window closes and the box under the score shows the call and "Space bar for" the other radio's band. Esc closes it and that box is empty. Neither key sends CW.
+- [ ] **The same with Alt-D on a function key and a call of five characters or more** (issue 584). EXPECT: the window opens once; Space then swaps radios and puts the call in the call window. Every other function key message goes out as before, F1 to F12 with Ctrl and Alt.
 
 ## Added 2026-12-28 -- A LARGE RESTOCK NO LONGER STOPS THE KEYBOARD (issue 381; multi-op-network)
 

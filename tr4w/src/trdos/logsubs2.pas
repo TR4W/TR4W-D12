@@ -608,6 +608,12 @@ begin
      if not Tune then
         begin
         ShowAltD;
+        if DupeInfoCall = '' then
+           begin
+           (* Closed with no call: the box must not go on offering Space for
+             the call before it, which is gone. *)
+           ClearAltD;
+           end;
         end;
      end;    
   { Put the band map on the band/mode of the inactive radio }

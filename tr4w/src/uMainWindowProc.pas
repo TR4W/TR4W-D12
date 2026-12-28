@@ -424,13 +424,14 @@ begin
       Exit;
       end;
 
+   (* TAKEN, NOT PASSED ON. gtk2 offers a key to the window and then to the
+     field, and the LCL recognizes the second offer only among the last ten key
+     events. A message that opens a window ({ALT-D}) lets the operator type more
+     than that, and the key ran again when the window closed: a second, empty
+     Alt-D window, which threw away the call (issue 584). *)
    if Key in [VK_F1..VK_F12] then
       begin
       ProcessFuntionKeys(Key);
-      end;
-
-   if Key = VK_F4 then
-      begin
       Key := 0;
       Exit;
       end;

@@ -541,6 +541,11 @@ it. Pinned by `uTestStatusAndNotice`'s `Test_ARadioSpeedChangeIsDrawnOnTheMainTh
 - **An OnKeyPress filter must let #13 and #27 through** when the form has a Default or Cancel
   button (issue 583). gtk2 stops the whole key when the character is discarded, so the button is
   never pressed; Windows hides it, because key-down and key-up are separate messages there.
+- **A key handler that can open a modal window must take the key (`Key := 0`).** On gtk2 the same key is offered to the
+  window and then to the field; the LCL knows the second offer only among the last ten key
+  events (`gtk2proc.inc`, `RememberKeyEventWasHandledByLCL`), and typing in the modal window
+  pushes it out, so the key runs again when the window closes (issue 584). A key that is taken
+  stops there. Do not queue function keys instead: characters typed after one would overtake it.
 - **gtk2 lays a window out after `OnShow`**: a control placed there from another one's
   `ClientToScreen` stood 2 px off (a grid's border not yet counted). Place it again from
   `QueueAsyncCall`, and `RemoveAsyncCalls` in the destroy (`uContestValuesForm`).

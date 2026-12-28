@@ -117,6 +117,9 @@ begin
       end
    else
       begin
+      (* Here too, and not only through OnChange: a box that is already empty
+        does not change, and a call from a spot would be left in place. *)
+      tClearDupeInfoCall;
       edtCall.Text := '';
       end;
 
