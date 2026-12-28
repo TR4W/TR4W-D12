@@ -12,19 +12,12 @@
 # caller compares against / copies.  ${OS} is Windows_NT only there (Git Bash
 # sets it); real bash/zsh on Linux and macOS never define it.
 #
-# LINUX and macOS (2026-12-18, issue 489): build-unix.sh's own `--app` stage
-# writes build-out/app-$CPU-$OS/tr4w the same way (same ARCH spelling as
-# build-unix.sh's detect_cpu()), so this is that path.  ONLY THE CORPUS
-# (export-d12-corpus.sh) has been ported to actually RUN on Unix with this --
-# it does not copy this binary into tr4w/target, because macOS's DataDir has
-# no beside-the-binary fallback (uAppPaths.pas: BundleResources is always
-# Contents/Resources of the .app the executable sits inside) and a bare copy
-# here could never find cty.dat.  It runs the real, fully-staged
-# build-out/dist/tr4w-<version>-<arch>/TR4W.app (or, on Linux, the flat
-# sibling of that) instead, and uses TR4W_APP_EXE_REL only for the same
-# staleness check Windows does.  The ADIF round trip and the contest matrix
-# still assume the copy-into-tr4w/target pattern and have NOT been ported --
-# they do not run on Unix today.
+# LINUX and macOS (issue 489): build-unix.sh's app stage writes
+# build-out/app-$CPU-$OS/tr4w, so that is TR4W_APP_EXE_REL. THE CORPUS AND THE
+# ROUND TRIP DO NOT RUN THAT FILE there: macOS finds its data only inside the
+# .app bundle (uAppPaths.pas), so they run the packaged binary that
+# tr4w_staged_exe names, and use TR4W_APP_EXE_REL only to refuse a stale one.
+# The contest matrix still copies into tr4w/target and runs on Windows only.
 if [ "${OS:-}" = "Windows_NT" ]; then
    TR4W_APP_EXE_REL="build-out/app-x86_64-win64/tr4w_fpc.exe"
 else
@@ -43,3 +36,44 @@ else
    TR4W_APP_EXE_REL="build-out/app-$_tr4w_appexe_cpu-$_tr4w_appexe_os/tr4w"
    unset _tr4w_appexe_cpu _tr4w_appexe_os
 fi
+
+# tr4w_staged_exe <repository root>   (Linux and macOS)
+# The binary build-unix.sh's package stage made, named from Version.pas as
+# read_version() there does. It fails rather than guessing: a glob could pick a
+# leftover build. TR4W_EXE (a full path) overrides it.
+tr4w_staged_exe(){
+   if [ -n "${TR4W_EXE:-}" ]; then
+      printf '%s\n' "$TR4W_EXE"
+      return 0
+   fi
+   local version dist
+   version=$(tr -d '\r' < "$1/tr4w/src/Version.pas" |
+             sed -n "s/.*TR4W_CURRENTVERSION_NUMBER[ 	]*=[ 	]*'\([^']*\)'.*/\1/p" |
+             head -1)
+   if [ -z "$version" ]; then
+      echo "ERROR: could not parse TR4W_CURRENTVERSION_NUMBER from $1/tr4w/src/Version.pas" >&2
+      return 1
+   fi
+   # build-out/app-<cpu>-<os>/tr4w -> <cpu>-<os>
+   dist="${TR4W_APP_EXE_REL#build-out/app-}"
+   dist="build-out/dist/tr4w-$version-${dist%/tr4w}"
+   case "$dist" in
+      *-darwin) printf '%s\n' "$1/$dist/TR4W.app/Contents/MacOS/tr4w" ;;
+      *-linux)  printf '%s\n' "$1/$dist/tr4w" ;;
+      *)        echo "ERROR: unsupported host $(uname -s)" >&2; return 1 ;;
+   esac
+}
+
+# tr4w_refuse_if_stale <script name> <built binary> <binary to be run>
+# A run against the previous build reports PASS for code that never ran.
+tr4w_refuse_if_stale(){
+   if [ -f "$2" ] && [ -f "$3" ] && [ "$2" -nt "$3" ]; then
+      echo "$1: REFUSING TO RUN -- $3 is older than $2." >&2
+      echo "        It would measure the previous build and report PASS" >&2
+      echo "        for code that never ran.  Copy it into place first:" >&2
+      echo "          cp $2 $3" >&2
+      echo "        (Windows: FullBuild.ps1 puts it there; elsewhere: build-unix.sh --package.)" >&2
+      return 1
+   fi
+   return 0
+}

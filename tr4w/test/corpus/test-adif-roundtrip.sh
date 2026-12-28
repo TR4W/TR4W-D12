@@ -61,8 +61,19 @@ REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
 TARGET="$REPO_ROOT/tr4w/target"
 CORPUS="$REPO_ROOT/tr4w/test/corpus"
 . "$(dirname "${BASH_SOURCE[0]}")/../app-exe.sh"
-EXE_SRC="$REPO_ROOT/$TR4W_APP_EXE_REL"
-EXE="roundtrip-run.exe"
+# Windows runs a copy of the built binary in tr4w/target; Linux and macOS run
+# the packaged binary where it is (app-exe.sh says why).
+if [ "${OS:-}" = "Windows_NT" ]; then
+   EXE_SRC="$REPO_ROOT/$TR4W_APP_EXE_REL"
+   RUN_DIR="$TARGET"
+   EXE="roundtrip-run.exe"
+   RUN_EXE="./$EXE"
+else
+   EXE_SRC="$(tr4w_staged_exe "$REPO_ROOT")" || exit 1
+   RUN_DIR="$(dirname "$EXE_SRC")"
+   EXE=""              # no copy, so there is nothing to remove
+   RUN_EXE="$EXE_SRC"
+fi
 WORK="rtriptest"
 ONLY="${1:-}"
 
@@ -74,21 +85,33 @@ if [ ! -f "$EXE_SRC" ]; then
    echo "test-adif-roundtrip: no app at $EXE_SRC -- build first" >&2
    exit 1
 fi
+if [ "${OS:-}" != "Windows_NT" ]; then
+   tr4w_refuse_if_stale "test-adif-roundtrip" "$REPO_ROOT/$TR4W_APP_EXE_REL" "$EXE_SRC" || exit 1
+fi
 if [ ! -f "$SETTINGS" ]; then
    echo "test-adif-roundtrip: no settings fixture at $SETTINGS" >&2
    exit 1
 fi
 
-cd "$TARGET" || exit 1
+cd "$RUN_DIR" || exit 1
 . "$CORPUS/corpus-lib.sh"
 if ! tr4w_refuse_if_running "test-adif-roundtrip"; then
    exit 1
 fi
 corpus_fixture_guard_start
-cp "$EXE_SRC" "$EXE" || exit 1
-corpus_use_work_folder
+# WORK is the private log name; WORK_ABS is the same file for the app.
+if [ "${OS:-}" = "Windows_NT" ]; then
+   cp "$EXE_SRC" "$EXE" || exit 1
+   corpus_use_work_folder
+   WORK_ABS="$TARGET/$WORK"
+else
+   # Not corpus_use_work_folder: its ../../ is relative to tr4w/target.
+   mkdir -p "$REPO_ROOT/build-out/headless-work" || exit 1
+   WORK="$REPO_ROOT/build-out/headless-work/$WORK"
+   WORK_ABS="$WORK"
+fi
 corpus_cleanup_on_exit
-SETTINGS_WIN="$(cygpath -d "$SETTINGS")"
+SETTINGS_WIN="$(corpus_native_path "$SETTINGS")"
 
 # Everything from the first ADIF record onward.  <EOH> ends the header, and a
 # reference with no header at all still works: nothing matches, nothing is cut.
@@ -188,13 +211,13 @@ roundtrip_one() {
    # removing what this script put in tr4w/target.
    if ! tr4w_refuse_if_running "test-adif-roundtrip"; then
       echo "test-adif-roundtrip: STOPPED before $name -- the run is incomplete." >&2
-      rm -f "$WORK".* "$WORK-my.adi" "$EXE"
+      rm -f "$WORK".* "$WORK-my.adi" ${EXE:+"$EXE"}
       exit 1
    fi
 
    cp "$d/log.cfg" "$WORK.CFG" || return
 
-   MSYS_NO_PATHCONV=1 timeout 60 "./$EXE" "$WORK.CFG" /IMPORT "$(cygpath -d "$input")" \
+   MSYS_NO_PATHCONV=1 corpus_run_with_timeout 60 "$RUN_EXE" "$WORK.CFG" /IMPORT "$(corpus_native_path "$input")" \
       --unattended --settings "$SETTINGS_WIN" >/dev/null 2>&1
    rc=$?
    if [ "$rc" -ne 0 ]; then
@@ -202,7 +225,7 @@ roundtrip_one() {
       fail=$((fail+1)); return
    fi
 
-   MSYS_NO_PATHCONV=1 timeout 60 "./$EXE" "$WORK.CFG" /EXPORT \
+   MSYS_NO_PATHCONV=1 corpus_run_with_timeout 60 "$RUN_EXE" "$WORK.CFG" /EXPORT \
       --unattended --settings "$SETTINGS_WIN" >/dev/null 2>&1
    rc=$?
    if [ "$rc" -ne 0 ]; then
@@ -329,7 +352,7 @@ if [ -z "$ONLY" ] || [ "$ONLY" = "$MY_SET" ]; then
          printf "  FAIL  %-28s the MY_ input was not built\n" "MY_ tags ($MY_SET)"
          fail=$((fail+1))
       else
-         roundtrip_one "MY_ tags ($MY_SET)" "$CORPUS/$MY_SET/" "$TARGET/$WORK-my.adi"
+         roundtrip_one "MY_ tags ($MY_SET)" "$CORPUS/$MY_SET/" "$WORK_ABS-my.adi"
       fi
    else
       printf "  FAIL  %-28s no ref.adi to build the MY_ case from\n" "$MY_SET"
@@ -363,12 +386,12 @@ if [ -z "$ONLY" ] || [ "$ONLY" = "$COUNTY_SET" ]; then
    # The set's contest alone: the difference pinned for its own reference is not ours.
    COUNTY_DIR="$(mktemp -d)"
    cp "$CORPUS/$COUNTY_SET/log.cfg" "$COUNTY_DIR/log.cfg"
-   roundtrip_one "county lines ($COUNTY_SET)" "$COUNTY_DIR/" "$TARGET/$WORK-county.adi"
+   roundtrip_one "county lines ($COUNTY_SET)" "$COUNTY_DIR/" "$WORK_ABS-county.adi"
    rm -f "$COUNTY_DIR/log.cfg"
    rmdir "$COUNTY_DIR"
 fi
 
-rm -f "$WORK".* "$WORK-my.adi" "$WORK-county.adi" "$EXE"
+rm -f "$WORK".* "$WORK-my.adi" "$WORK-county.adi" ${EXE:+"$EXE"}
 
 echo
 echo "=== $pass passed, $fail failed, $known known-divergence, $skip skipped ==="
@@ -377,8 +400,12 @@ corpus_fixture_guard_check || exit 1
 
 # THE ADIF EACH TRIP EXPORTED, AGAINST AN INDEPENDENT VALIDATOR (2026-10-23).
 # A full run only: a single-set run has not exported the others.
+adif_rc=0
 if [ -z "$ONLY" ]; then
    echo
-   bash "$REPO_ROOT/tr4w/test/adif-validate/validate-adif-outputs.sh" roundtrip || fail=$((fail+1))
+   bash "$REPO_ROOT/tr4w/test/adif-validate/validate-adif-outputs.sh" roundtrip
+   adif_rc=$?
 fi
 [ "$fail" -eq 0 ] || exit 1
+# 3 is "adifmt not installed": nonzero, and told apart from a failure.
+exit "$adif_rc"

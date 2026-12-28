@@ -5,7 +5,8 @@
 #
 #   sh tr4w/build/build-unix.sh               every stage
 #   sh tr4w/build/build-unix.sh --app         one stage (--tests --server
-#                                             --package --appimage)
+#                                             --package --appimage
+#                                             --corpus --roundtrip)
 #   sh tr4w/build/build-unix.sh --list        what the stages are, and stop
 #
 # build-linux.sh and build-mac.sh are one-line wrappers around this file. There
@@ -2446,6 +2447,69 @@ stage_symbols() {
 }
 
 # ---------------------------------------------------------------------------
+# STAGES 12 and 13 -- the golden corpus, and the ADIF round trip (issue 489).
+#
+# THE SAME SCRIPTS THE WINDOWS JOB RUNS, against the binary stage_package made.
+# They run LAST, so that whatever a run writes beside that binary cannot reach
+# an archive.
+#
+# adifmt decides ADIF validity and is not installed on the builders. Without it
+# a script exits 3, and the verdict is a row of its own, SKIP: never a pass.
+# TR4W_FETCH_ADIFMT=1 is the switch: it downloads the pinned adifmt into
+# build-out (fetch-adifmt.sh). A failed download then fails the stage.
+# ---------------------------------------------------------------------------
+# run_adif_stage <stage> <log name> <script, from the repository root>
+run_adif_stage() {
+   _stage=$1; _log="$OUTROOT/$2.log"; _script=$3
+
+   if [ ! -f "$APP_EXE" ]; then
+      say "  NOT ATTEMPTED: there is no application binary at $APP_EXE."
+      record SKIP "$_stage" 'no application binary'
+      return 1
+   fi
+   if ! XPRE=$(headless_prefix); then
+      say '  NOT RUN: the program links the LCL, so it needs a display or xvfb-run.'
+      record SKIP "$_stage" 'no display and no xvfb-run -- not a result'
+      return 1
+   fi
+
+   if [ "${TR4W_FETCH_ADIFMT:-}" = 1 ]; then
+      if ! ADIFMT_BIN=$(sh "$BUILD_DIR/fetch-adifmt.sh" "$OUTROOT/adifmt"); then
+         ADIFMT_BIN="$OUTROOT/adifmt/fetch-failed"
+      fi
+      export ADIFMT_BIN
+   fi
+
+   # Unquoted on purpose: see stage_tests.
+   # shellcheck disable=SC2086
+   ( cd "$REPO" && $XPRE bash "$_script" ) > "$_log" 2>&1
+   _rc=$?
+   cat "$_log"
+
+   _tally=$(grep -E '^=== [0-9]+ passed' "$_log" | tail -1 | sed 's/^=== //; s/ ===$//')
+   case "$_rc" in
+      0|3) record PASS "$_stage" "${_tally:-ran clean}" ;;
+      *)   record FAIL "$_stage" "exit $_rc; ${_tally:-no tally}; see $_log" ;;
+   esac
+   if grep -q '^=== ADIF validation: PASSED' "$_log"; then
+      record PASS "adifmt ($_stage)" 'every error expected, every expected error seen'
+   elif grep -q '^=== ADIF validation: NOT RUN' "$_log"; then
+      record SKIP "adifmt ($_stage)" 'not run: adifmt is not installed'
+   fi
+   [ "$_rc" -eq 0 ]
+}
+
+stage_corpus() {
+   phase 'Golden corpus'
+   run_adif_stage 'corpus' corpus-run tr4w/test/corpus/export-d12-corpus.sh
+}
+
+stage_roundtrip() {
+   phase 'ADIF round trip'
+   run_adif_stage 'roundtrip' roundtrip-run tr4w/test/corpus/test-adif-roundtrip.sh
+}
+
+# ---------------------------------------------------------------------------
 # What is NOT run, said explicitly.  A gate that is absent must never be
 # mistaken for a gate that passed -- that is the same rule -SkipServer follows
 # on Windows, where skipping is loud and marks the build unshippable.
@@ -2482,12 +2546,14 @@ case "${1:-}" in
    --symbols)   WANT=symbols ;;
    --dsym)      WANT=dsym ;;
    --pkg)       WANT=pkg ;;
+   --corpus)    WANT=corpus ;;
+   --roundtrip) WANT=roundtrip ;;
    --list)
-      say 'stages: app  tests  server  package  appimage (linux x86_64 only)  pkg (darwin only)  dsym (darwin only)  symbols'
+      say 'stages: app  tests  server  package  appimage (linux x86_64 only)  pkg (darwin only)  dsym (darwin only)  symbols  corpus  roundtrip'
       exit 0
       ;;
    *)
-      say "usage: $0 [--all|--app|--tests|--server|--package|--appimage|--pkg|--dsym|--symbols|--list]" >&2
+      say "usage: $0 [--all|--app|--tests|--server|--package|--appimage|--pkg|--dsym|--symbols|--corpus|--roundtrip|--list]" >&2
       exit 2
       ;;
 esac
@@ -2538,6 +2604,8 @@ case "$WANT" in
       stage_pkg
       stage_dsym
       stage_symbols
+      stage_corpus
+      stage_roundtrip
       ;;
    app)      stage_app ;;
    tests)    stage_tests ;;
@@ -2547,6 +2615,8 @@ case "$WANT" in
    pkg)      stage_pkg ;;
    dsym)     stage_dsym ;;
    symbols)  stage_symbols ;;
+   corpus)    stage_corpus ;;
+   roundtrip) stage_roundtrip ;;
 esac
 
 report_gates_not_run

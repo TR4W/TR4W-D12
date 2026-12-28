@@ -33,9 +33,13 @@
 # ERROR IS ALSO A CHECK OF THE CHECK: if adifmt stops rejecting a value that is
 # known to be wrong, the run fails.
 #
+# EXIT CODES: 0 passed, 1 failed, 3 NOT RUN -- adifmt is not installed, and
+# everything that does not need it passed. 3 is not a pass: every caller keeps
+# it nonzero, and only build-unix.sh reports it as a skip (issue 489).
+#
 # IT FAILS CLOSED. A check that passes because it checked nothing is worse than
 # no check (CLAUDE.md, "guards must not fail open"). Each of these exits 1 with
-# a message: no adifmt, a requested source with zero files, adifmt ending in a
+# a message: an adifmt that does not run, a requested source with zero files, adifmt ending in a
 # way that is not a validation result, no python or no K1MU validator, or the
 # K1MU validator crashing.
 set -u
@@ -133,8 +137,7 @@ fi
 # ---- run it.
 files=0; comp_total=0; cons_total=0; bad_files=""; crashed=""
 : > "$WORK/cons-kinds.txt"
-declare -A src_files src_comp
-src_files=(); src_comp=()
+seen_sources=" "
 
 while read -r src f; do
    files=$((files+1))
@@ -157,8 +160,7 @@ while read -r src f; do
    c=${c:-0}; k=${k:-0}
    comp_total=$((comp_total + c))
    cons_total=$((cons_total + k))
-   src_files[$src]=$(( ${src_files[$src]:-0} + 1 ))
-   src_comp[$src]=$(( ${src_comp[$src]:-0} + c ))
+   seen_sources="$seen_sources$src "
    # The findings as pin lines: "<file>|<count>|<message>", line numbers gone.
    grep 'Compliance error' "$comp" | tr -d '\r' | sed 's/^ADIF Compliance error on line [0-9]*: //' \
       | sort | uniq -c \
@@ -192,73 +194,83 @@ elif [ -x "$HOME/go/bin/adifmt.exe" ]; then
 elif [ -x "$HOME/go/bin/adifmt" ]; then
    ADIFMT="$HOME/go/bin/adifmt"
 fi
-[ -n "$ADIFMT" ] && "$ADIFMT" version >/dev/null 2>&1 \
-   || die "adifmt does not run here, and it decides this check (go install github.com/flwyd/adif-multitool/adifmt@latest, or set ADIFMT_BIN)"
+have_adifmt=1
+if [ -z "$ADIFMT" ]; then
+   have_adifmt=0
+elif ! "$ADIFMT" version >/dev/null 2>&1; then
+   die "adifmt does not run here, and it decides this check ($ADIFMT)"
+fi
 
-: > "$WORK/adifmt-findings.txt"
 broken=""
-while read -r src f; do
-   if [ "$src" = "corpus" ]; then
-      name="$(basename "$(dirname "$f")")"
-   else
-      name="$(basename "$f")"
-   fi
-   "$ADIFMT" validate "$(native "$f")" >/dev/null 2>"$WORK/adifmt-one.txt"
-   rc=$?
-   tr -d '\r' < "$WORK/adifmt-one.txt" > "$WORK/adifmt-one.lf"
-   errs=$(grep -c '^ERROR on ' "$WORK/adifmt-one.lf")
-   # A non-zero exit must be adifmt's own "got N errors" for the N lines read.
-   # Anything else -- a file it could not parse, a changed message -- is not a
-   # result, and must not pass as "no errors".
-   if [ "$rc" -ne 0 ] && ! grep -q "validate got $errs errors" "$WORK/adifmt-one.lf"; then
-      broken="$broken $name(rc=$rc)"
-      tail -5 "$WORK/adifmt-one.lf" | sed 's/^/           /' >&2
-   fi
-   if [ "$rc" -eq 0 ] && [ "$errs" -ne 0 ]; then
-      broken="$broken $name(errors-with-exit-0)"
-   fi
-   grep -E '^(WARNING|ERROR) on ' "$WORK/adifmt-one.lf" \
-      | sed -E "s/^(WARNING|ERROR) on .* record ([0-9]+): /\1|$src|$name|\2|/" \
-      >> "$WORK/adifmt-findings.txt"
-done < "$LIST"
-
-n_err=$(grep -c '^ERROR|' "$WORK/adifmt-findings.txt")
-n_warn=$(grep -c '^WARNING|' "$WORK/adifmt-findings.txt")
-echo
-echo "adifmt $("$ADIFMT" version 2>&1 | head -1) (DECIDES): $files file(s), $n_err error(s), $n_warn warning(s)"
-awk -F'|' '{ printf "    %-7s %s record %s: %s\n", $1, $3, $4, $5 }' "$WORK/adifmt-findings.txt" | head -30
-
 unexpected=0; missing=0
-echo
-for s in corpus roundtrip matrix; do
-   [ -n "${src_files[$s]:-}" ] || continue
-   awk -F'|' -v s="$s" '$1 == "ERROR" && $2 == s { print $3 "|" $5 }' "$WORK/adifmt-findings.txt" \
-      | sort | uniq -c \
-      | awk '{ c = $1; $1 = ""; sub(/^ /, ""); i = index($0, "|"); print substr($0, 1, i - 1) "|" c "|" substr($0, i + 1) }' \
-      > "$WORK/adifmt-actual-$s.txt"
-   expected="$HERE/expected-adifmt-$s.txt"
-   : > "$WORK/adifmt-expected-$s.txt"
-   if [ -f "$expected" ]; then
-      grep -v '^[[:space:]]*#' "$expected" | tr -d '\r' | grep -v '^[[:space:]]*$' > "$WORK/adifmt-expected-$s.txt"
-   fi
-   grep -Fxv -f "$WORK/adifmt-expected-$s.txt" "$WORK/adifmt-actual-$s.txt" > "$WORK/adifmt-unexpected-$s.txt"
-   grep -Fxv -f "$WORK/adifmt-actual-$s.txt" "$WORK/adifmt-expected-$s.txt" > "$WORK/adifmt-missing-$s.txt"
-   u=$(wc -l < "$WORK/adifmt-unexpected-$s.txt")
-   m=$(wc -l < "$WORK/adifmt-missing-$s.txt")
-   e=$(wc -l < "$WORK/adifmt-expected-$s.txt")
-   unexpected=$((unexpected + u))
-   missing=$((missing + m))
-   printf '  %-10s expected error line(s): %d listed, %d seen, %d MISSING; %d UNEXPECTED\n' \
-      "$s" "$e" "$((e - m))" "$m" "$u"
-   if [ "$u" -gt 0 ]; then
-      echo "    UNEXPECTED (name|count|message):"
-      head -40 "$WORK/adifmt-unexpected-$s.txt" | sed 's/^/      /'
-   fi
-   if [ "$m" -gt 0 ]; then
-      echo "    MISSING -- expected, and adifmt did not report it:"
-      sed 's/^/      /' "$WORK/adifmt-missing-$s.txt"
-   fi
-done
+if [ "$have_adifmt" -eq 1 ]; then
+   : > "$WORK/adifmt-findings.txt"
+   while read -r src f; do
+      if [ "$src" = "corpus" ]; then
+         name="$(basename "$(dirname "$f")")"
+      else
+         name="$(basename "$f")"
+      fi
+      "$ADIFMT" validate "$(native "$f")" >/dev/null 2>"$WORK/adifmt-one.txt"
+      rc=$?
+      tr -d '\r' < "$WORK/adifmt-one.txt" > "$WORK/adifmt-one.lf"
+      errs=$(grep -c '^ERROR on ' "$WORK/adifmt-one.lf")
+      # A non-zero exit must be adifmt's own "got N errors" for the N lines read.
+      # Anything else -- a file it could not parse, a changed message -- is not a
+      # result, and must not pass as "no errors".
+      if [ "$rc" -ne 0 ] && ! grep -q "validate got $errs errors" "$WORK/adifmt-one.lf"; then
+         broken="$broken $name(rc=$rc)"
+         tail -5 "$WORK/adifmt-one.lf" | sed 's/^/           /' >&2
+      fi
+      if [ "$rc" -eq 0 ] && [ "$errs" -ne 0 ]; then
+         broken="$broken $name(errors-with-exit-0)"
+      fi
+      grep -E '^(WARNING|ERROR) on ' "$WORK/adifmt-one.lf" \
+         | sed -E "s/^(WARNING|ERROR) on .* record ([0-9]+): /\1|$src|$name|\2|/" \
+         >> "$WORK/adifmt-findings.txt"
+   done < "$LIST"
+
+   n_err=$(grep -c '^ERROR|' "$WORK/adifmt-findings.txt")
+   n_warn=$(grep -c '^WARNING|' "$WORK/adifmt-findings.txt")
+   echo
+   echo "adifmt $("$ADIFMT" version 2>&1 | head -1) (DECIDES): $files file(s), $n_err error(s), $n_warn warning(s)"
+   awk -F'|' '{ printf "    %-7s %s record %s: %s\n", $1, $3, $4, $5 }' "$WORK/adifmt-findings.txt" | head -30
+
+   echo
+   for s in corpus roundtrip matrix; do
+      case "$seen_sources" in *" $s "*) ;; *) continue ;; esac
+      awk -F'|' -v s="$s" '$1 == "ERROR" && $2 == s { print $3 "|" $5 }' "$WORK/adifmt-findings.txt" \
+         | sort | uniq -c \
+         | awk '{ c = $1; $1 = ""; sub(/^ /, ""); i = index($0, "|"); print substr($0, 1, i - 1) "|" c "|" substr($0, i + 1) }' \
+         > "$WORK/adifmt-actual-$s.txt"
+      expected="$HERE/expected-adifmt-$s.txt"
+      : > "$WORK/adifmt-expected-$s.txt"
+      if [ -f "$expected" ]; then
+         grep -v '^[[:space:]]*#' "$expected" | tr -d '\r' | grep -v '^[[:space:]]*$' > "$WORK/adifmt-expected-$s.txt"
+      fi
+      grep -Fxv -f "$WORK/adifmt-expected-$s.txt" "$WORK/adifmt-actual-$s.txt" > "$WORK/adifmt-unexpected-$s.txt"
+      grep -Fxv -f "$WORK/adifmt-actual-$s.txt" "$WORK/adifmt-expected-$s.txt" > "$WORK/adifmt-missing-$s.txt"
+      u=$(wc -l < "$WORK/adifmt-unexpected-$s.txt")
+      m=$(wc -l < "$WORK/adifmt-missing-$s.txt")
+      e=$(wc -l < "$WORK/adifmt-expected-$s.txt")
+      unexpected=$((unexpected + u))
+      missing=$((missing + m))
+      printf '  %-10s expected error line(s): %d listed, %d seen, %d MISSING; %d UNEXPECTED\n' \
+         "$s" "$e" "$((e - m))" "$m" "$u"
+      if [ "$u" -gt 0 ]; then
+         echo "    UNEXPECTED (name|count|message):"
+         head -40 "$WORK/adifmt-unexpected-$s.txt" | sed 's/^/      /'
+      fi
+      if [ "$m" -gt 0 ]; then
+         echo "    MISSING -- expected, and adifmt did not report it:"
+         sed 's/^/      /' "$WORK/adifmt-missing-$s.txt"
+      fi
+   done
+else
+   echo
+   echo "adifmt (DECIDES): not run: adifmt is not installed"
+   echo
+fi
 
 # ---- THE EXPORT MUST CATCH ITS OWN BAD ADIF (NY4I, 2026-12-01: "we should never
 # export non-compliant ADIF ... export APP_TR4W_NONCOMPLIANT_MY_STATE:3>343 so the
@@ -273,7 +285,7 @@ done
 #      is caught into the field, and a record that stops being caught fails.
 nc_unexpected=0; nc_missing=0
 for s in corpus roundtrip matrix; do
-   [ -n "${src_files[$s]:-}" ] || continue
+   case "$seen_sources" in *" $s "*) ;; *) continue ;; esac
    : > "$WORK/nc-actual-$s.txt"
    while read -r src f; do
       [ "$src" = "$s" ] || continue
@@ -313,16 +325,19 @@ done
 # now keeps out of the file. A synthetic record, written here, with the exact
 # shape the corpus once produced (STATE ON beside DXCC 291). If adifmt accepted
 # it, "adifmt found no errors" above would prove nothing.
-SYNTH="$WORK/synthetic-bad.adi"
-printf '<ADIF_VER:5>3.1.6 <EOH>\n<CALL:5>WE3WI <QSO_DATE:8>20250126 <TIME_ON:6>164152 <BAND:3>20m <MODE:3>SSB <DXCC:3>291 <STATE:2>ON <EOR>\n' > "$SYNTH"
-"$ADIFMT" validate "$(native "$SYNTH")" >/dev/null 2>"$WORK/adifmt-synth.txt"
-synth_rc=$?
-if [ "$synth_rc" -eq 0 ] || ! grep -q 'STATE value "ON" is not valid for DXCC="291"' "$WORK/adifmt-synth.txt"; then
-   echo "  SELF-CHECK FAILED: adifmt did not reject a synthetic STATE ON for DXCC 291 (exit $synth_rc)"
-   synth_failed=1
-else
-   echo "  self-check: adifmt rejects a synthetic STATE ON for DXCC 291, as it must"
-   synth_failed=0
+synth_failed=0
+if [ "$have_adifmt" -eq 1 ]; then
+   SYNTH="$WORK/synthetic-bad.adi"
+   printf '<ADIF_VER:5>3.1.6 <EOH>\n<CALL:5>WE3WI <QSO_DATE:8>20250126 <TIME_ON:6>164152 <BAND:3>20m <MODE:3>SSB <DXCC:3>291 <STATE:2>ON <EOR>\n' > "$SYNTH"
+   "$ADIFMT" validate "$(native "$SYNTH")" >/dev/null 2>"$WORK/adifmt-synth.txt"
+   synth_rc=$?
+   if [ "$synth_rc" -eq 0 ] || ! grep -q 'STATE value "ON" is not valid for DXCC="291"' "$WORK/adifmt-synth.txt"; then
+      echo "  SELF-CHECK FAILED: adifmt did not reject a synthetic STATE ON for DXCC 291 (exit $synth_rc)"
+      synth_failed=1
+   else
+      echo "  self-check: adifmt rejects a synthetic STATE ON for DXCC 291, as it must"
+      synth_failed=0
+   fi
 fi
 
 echo
@@ -349,6 +364,10 @@ fi
 if [ "$nc_unexpected" -ne 0 ] || [ "$nc_missing" -ne 0 ]; then
    echo "=== ADIF validation: FAILED -- APP_TR4W_NONCOMPLIANT_*: $nc_unexpected unexpected, $nc_missing pinned one(s) missing ==="
    exit 1
+fi
+if [ "$have_adifmt" -eq 0 ]; then
+   echo "=== ADIF validation: NOT RUN -- adifmt is not installed; $files file(s) got the second opinion and the noncompliant pins only ==="
+   exit 3
 fi
 echo "=== ADIF validation: PASSED -- adifmt checked $files file(s): every error is expected, every expected error appeared, every noncompliant value was caught ==="
 exit 0

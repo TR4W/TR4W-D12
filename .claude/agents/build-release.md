@@ -49,6 +49,14 @@ sh tr4w/build/build-unix.sh      # Linux, Raspberry Pi and macOS; build-linux.sh
   The platforms differ in exactly four places.
 - `build-unix.sh` does **not** stop at the first failing stage, unlike
   `FullBuild.ps1` — its summary is a ranked worklist.
+- **The golden corpus and the ADIF round trip DO run on Unix** (issue 489): stages
+  `--corpus` and `--roundtrip`, last in `all`, on the PACKAGED binary. The Linux, Pi and
+  macOS jobs judge them with `build/check-corpus-stages.sh`, after the uploads. Without
+  adifmt the validator exits 3 and the row `adifmt (...)` is SKIP, a warning, never a
+  pass. `TR4W_FETCH_ADIFMT=1` (repo variable; NY4I has not approved it) downloads the
+  pinned adifmt (`build/fetch-adifmt.sh`) and then requires it.
+- **macOS has bash 3.2** and no `timeout` on every Mac: no `declare -A` in a test script;
+  use `corpus_run_with_timeout`.
 - **The lints and the Edit-QSO round-trip are PowerShell and do not run on Unix.**
   Report them as **not-run**, never as passed.
 
@@ -325,7 +333,8 @@ the `<record>.adi` files written beside its records, which the compare does not 
 the vendored `tools/adifvalidator/` (see its `VENDORED.md`). It needs python on PATH and fails
 closed without it, without the validator, with no files, or on a validator crash -- a runner that
 runs those scripts must have python. Any `Compliance error` fails the run; `Consistency error`
-findings are reported and counted only.
+findings are reported and counted only. adifmt not installed is exit 3 (NOT RUN), still
+nonzero, so Windows stays fail-closed.
 
 ## The runners are disposable
 

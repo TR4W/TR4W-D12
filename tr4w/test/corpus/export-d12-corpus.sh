@@ -40,86 +40,29 @@ if ! tr4w_refuse_if_running "corpus"; then
 fi
 
 # ---------------------------------------------------------------------------
-# WHICH BINARY, AND WHERE IT RUNS FROM -- Windows unchanged; Darwin/Linux
-# added 2026-12-18 (issue 489).  ${OS:-} is Windows_NT only on Windows (Git
-# Bash sets it); real bash/zsh on Linux and macOS never define it, hence the
-# default under `set -u`.
+# WHICH BINARY, AND WHERE IT RUNS FROM.  Windows: tr4w/target.  Linux and
+# macOS: the packaged binary (app-exe.sh says why).  ${OS:-} is Windows_NT only
+# under Git Bash.
 # ---------------------------------------------------------------------------
+. "$(dirname "${BASH_SOURCE[0]}")/../app-exe.sh"
 if [ "${OS:-}" = "Windows_NT" ]; then
    EXE_NAME="${TR4W_EXE:-tr4w.exe}"
    EXE="tr4w/target/$EXE_NAME"
    RUN_DIR="tr4w/target"
 else
-   # macOS's DataDir is strictly the .app bundle's own Contents/Resources --
-   # no beside-the-binary fallback (uAppPaths.pas: GDarwinProgramDir /
-   # BundleResources).  There is no tr4w/target equivalent on Unix, so the
-   # only runnable artifact that can find cty.dat etc. on its own is
-   # build-unix.sh's --package output: build-out/dist/tr4w-<version>-<arch>/
-   # TR4W.app on macOS, the flat sibling of that (binary beside its data, no
-   # bundle) on Linux.  Both are named from Version.pas the same way
-   # build-unix.sh's read_version() names them -- failing closed, never from
-   # a glob that could silently pick a stale leftover build.
-   #
-   # TR4W_EXE overrides it with a full path to the binary to run, extending
-   # the same knob Windows already has (there "a file name inside
-   # tr4w/target", here any path).
-   #
-   # LINUX HAS NOT BEEN RUN THIS WAY (issue 489 is a macOS run so far) -- this
-   # arm is written from the same construct as the macOS one, not verified.
-   if [ -n "${TR4W_EXE:-}" ]; then
-      EXE="$TR4W_EXE"
-   else
-      _repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
-      _version_pas="$_repo_root/tr4w/src/Version.pas"
-      [ -f "$_version_pas" ] || { echo "ERROR: no $_version_pas"; exit 1; }
-      TR4W_VERSION=$(tr -d '\r' < "$_version_pas" |
-                     sed -n "s/.*TR4W_CURRENTVERSION_NUMBER[ 	]*=[ 	]*'\([^']*\)'.*/\1/p" |
-                     head -1)
-      if [ -z "$TR4W_VERSION" ]; then
-         echo "ERROR: could not parse TR4W_CURRENTVERSION_NUMBER from $_version_pas"
-         exit 1
-      fi
-      case "$(uname -m)" in
-         x86_64|amd64)  _tr4w_cpu=x86_64 ;;
-         aarch64|arm64) _tr4w_cpu=aarch64 ;;
-         *)             _tr4w_cpu="$(uname -m)" ;;
-      esac
-      case "$(uname -s)" in
-         Darwin) EXE="build-out/dist/tr4w-$TR4W_VERSION-$_tr4w_cpu-darwin/TR4W.app/Contents/MacOS/tr4w" ;;
-         Linux)  EXE="build-out/dist/tr4w-$TR4W_VERSION-$_tr4w_cpu-linux/tr4w" ;;
-         *)      echo "ERROR: unsupported host $(uname -s)" >&2; exit 1 ;;
-      esac
-      unset _repo_root _version_pas _tr4w_cpu
-   fi
+   EXE="$(tr4w_staged_exe "$PWD")" || exit 1
    EXE_NAME="$(basename "$EXE")"
    RUN_DIR="$(dirname "$EXE")"
 fi
 
 # THE BINARY MUST NOT BE OLDER THAN THE ONE JUST BUILT.
 #
-# This runs tr4w/target/tr4w.exe, which is where FullBuild.ps1 puts the app.
-# Build-App.ps1 -- the fast iteration path -- writes build-out/ instead and does
-# NOT touch target/.  So "edit, Build-App, run the corpus" silently measures the
-# PREVIOUS binary, and the corpus reports PASS for code that was never run.
-#
-# That is not hypothetical: it happened for a whole session on 2026-09-02.  Every
-# green corpus result was against a build 14 hours old, and the run that finally
-# used the new binary turned 22/0/4 into 24/0/2 -- two divergences had already
-# been fixed and the corpus could not see it.  A regression would have hidden
-# exactly as well.
-#
-# Refusing is the only safe answer: a warning in a 30-line pass list is a
-# warning nobody reads.
-. "$(dirname "${BASH_SOURCE[0]}")/../app-exe.sh"
-BUILD_OUT="$TR4W_APP_EXE_REL"
-if [ -f "$BUILD_OUT" ] && [ -f "$EXE" ] && [ "$BUILD_OUT" -nt "$EXE" ]; then
-   echo "corpus: REFUSING TO RUN -- $EXE is older than $BUILD_OUT." >&2
-   echo "        The corpus would measure the previous build and report PASS" >&2
-   echo "        for code that never ran.  Copy it into place first:" >&2
-   echo "          cp $BUILD_OUT $EXE" >&2
-   echo "        (or run FullBuild.ps1, which puts it there itself)." >&2
-   exit 1
-fi
+# FullBuild.ps1 puts the app in tr4w/target; Build-App.ps1 writes build-out/ and
+# does NOT touch target/.  So "edit, Build-App, run the corpus" silently measures
+# the PREVIOUS binary.  It happened for a whole session on 2026-09-02: every
+# green result was against a build 14 hours old.  A warning in a 30-line pass
+# list is a warning nobody reads, so it refuses.
+tr4w_refuse_if_stale "corpus" "$TR4W_APP_EXE_REL" "$EXE" || exit 1
 ONLY="${1:-}"
 # Sets whose load pops an interactive dialog would BLOCK batch -- skip them.
 #
@@ -203,47 +146,10 @@ last_app_warning(){
    tail -400 "$log" 2>/dev/null       | grep -iE 'warn|error|fatal'       | tail -1       | sed 's/^[0-9]\{2\} [A-Za-z]\{3\} [0-9]\{4\} [0-9:.]* *//'
 }
 
-# /c/foo/bar -> C:\foo\bar  (the app needs a native Windows path)
-# DOS 8.3 short path -- NO spaces, so Git-Bash->exe arg passing can't split
-# the contest dir name.  Off Windows there is no such conversion and no such
-# hazard: the path is handed to the binary exactly as built (2026-12-18,
-# issue 489) -- the same cygpath-or-identity idiom validate-adif-outputs.sh's
-# native() already uses.
-towin(){
-   if command -v cygpath >/dev/null 2>&1; then
-      cygpath -d "$1"
-   else
-      printf '%s\n' "$1"
-   fi
-}
-
-# A per-set time bound so a stray load dialog can't hang the whole run.  GNU
-# timeout ships on Linux and in Git Bash's own coreutils on Windows; macOS's
-# BSD base ships neither -- Homebrew's coreutils provides `gtimeout`
-# (2026-12-18, issue 489).  Neither found: warn once and run unbounded rather
-# than refusing the whole corpus over a missing safety net.
-TIMEOUT_BIN=""
-if command -v timeout >/dev/null 2>&1; then
-   TIMEOUT_BIN="timeout"
-elif command -v gtimeout >/dev/null 2>&1; then
-   TIMEOUT_BIN="gtimeout"
-else
-   echo "corpus: WARNING -- no timeout/gtimeout on PATH; running with NO per-set time bound." >&2
-   echo "        (macOS: brew install coreutils)" >&2
-fi
-run_with_timeout(){
-   local secs="$1"; shift
-   if [ -n "$TIMEOUT_BIN" ]; then
-      "$TIMEOUT_BIN" "$secs" "$@"
-   else
-      "$@"
-   fi
-}
-
-# AFTER towin IS DEFINED, and after the guard has proved the fixture is there:
+# After the guard has proved the fixture is there:
 # cygpath -d needs the file to exist. The export runs from tr4w/target, so the
 # path handed to the app is absolute.
-SETTINGS_WIN="$(towin "$(pwd)/$SETTINGS")"
+SETTINGS_WIN="$(corpus_native_path "$(pwd)/$SETTINGS")"
 
 
 # Fail-loud prep: clear prior candidates so a set whose export aborts/produces
@@ -257,7 +163,7 @@ rm -f "$here"/*/cand.adi "$here"/*/cand.cbr 2>/dev/null
 # to be decoded before it can be acted on is one that gets ignored.
 exit_reason() {
    case "$1" in
-      124)        echo "timed out (45 s) -- a dialog, or a hang" ;;
+      124|142)    echo "timed out (45 s) -- a dialog, or a hang" ;;
       3)          echo "refused: another TR4W instance holds the mutex" ;;
       4)          echo "refused: no usable contest file was passed" ;;
       3221225477) echo "CRASHED: access violation (0xC0000005)" ;;
@@ -309,7 +215,7 @@ for m in "$here"/*/manifest.json; do
       echo "corpus: STOPPED before exporting $slug -- the run is incomplete." >&2
       exit 1
    fi
-   ( cd "$RUN_DIR" && MSYS_NO_PATHCONV=1 run_with_timeout 45 "./$EXE_NAME" "$(towin "$log")" /EXPORT --unattended --settings "$SETTINGS_WIN" >/dev/null 2>&1 )
+   ( cd "$RUN_DIR" && MSYS_NO_PATHCONV=1 corpus_run_with_timeout 45 "./$EXE_NAME" "$(corpus_native_path "$log")" /EXPORT --unattended --settings "$SETTINGS_WIN" >/dev/null 2>&1 )
    rc=$?
 
    # THE EXIT CODE IS EVIDENCE AND IT WAS BEING THROWN AWAY.
@@ -381,7 +287,12 @@ fi
 # smoke test has not exported the others.
 if [ -z "$ONLY" ]; then
    echo
-   bash tr4w/test/adif-validate/validate-adif-outputs.sh corpus || sweep_rc=1
+   bash tr4w/test/adif-validate/validate-adif-outputs.sh corpus
+   adif_rc=$?
+   # 3 is "adifmt not installed": it stays nonzero, and never hides a failure.
+   if [ "$adif_rc" -ne 0 ] && [ "$sweep_rc" -eq 0 ]; then
+      sweep_rc=$adif_rc
+   fi
 fi
 
 exit $sweep_rc

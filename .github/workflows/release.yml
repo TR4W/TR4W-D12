@@ -151,6 +151,11 @@ env:
   # when it cannot, which is more useful than a wrong hardcoded default.
   FPC_HOME:    ${{ vars.FPC_HOME    || '' }}
   LAZARUS_DIR: ${{ vars.LAZARUS_DIR || '' }}
+  # THE ADIFMT SWITCH for the Linux, Pi and macOS jobs (issue 489). Off: the
+  # corpus and round trip run, and adifmt is reported "not run". 1: build-unix.sh
+  # downloads the pinned adifmt into the job's workspace and the gate requires
+  # its verdict. The Windows job builds its own and does not read this.
+  TR4W_FETCH_ADIFMT: ${{ vars.TR4W_FETCH_ADIFMT || '' }}
   NSIS_BIN:    ${{ vars.NSIS_BIN    || 'C:\Program Files (x86)\NSIS' }}
   # VirusTotal: max malicious detections before blocking the release.
   # TR4W's NSIS installer + bundled inpout32.dll consistently trips ~7 engines
@@ -748,6 +753,11 @@ jobs:
             exit 1
           fi
 
+      - name: Gate -- the golden corpus and ADIF round trip must have passed
+        if: ${{ !cancelled() }}
+        shell: bash
+        run: sh tr4w/build/check-corpus-stages.sh "$RUNNER_TEMP/linux-stage-results.tsv"
+
   # RASPBERRY PI (aarch64 Linux). The same script as build-linux on a Pi 5
   # running 64-bit Pi OS, with its own label so the x86_64 job can never land
   # here.  Optional on the same terms as the other Unix jobs: it never withholds
@@ -830,6 +840,11 @@ jobs:
             echo "::error::the Raspberry Pi unit tests did not pass (stage row: ${status:-none})."
             exit 1
           fi
+
+      - name: Gate -- the golden corpus and ADIF round trip must have passed
+        if: ${{ !cancelled() }}
+        shell: bash
+        run: sh tr4w/build/check-corpus-stages.sh "$RUNNER_TEMP/pi-stage-results.tsv"
 
   # ONE macOS JOB, RUN ONCE FOR EACH PROCESSOR.  Two separate builds, not a
   # universal binary (NY4I, 2026-11-29).  The Intel runner's label is
@@ -1333,6 +1348,11 @@ jobs:
             echo "::error::the macOS unit tests did not pass (stage row: ${status:-none}). See the 'Build, sign and notarize' step."
             exit 1
           fi
+
+      - name: Gate -- the golden corpus and ADIF round trip must have passed
+        if: ${{ !cancelled() }}
+        shell: bash
+        run: sh tr4w/build/check-corpus-stages.sh "$RUNNER_TEMP/mac-stage-results.tsv"
 
       - name: The installer package must have been produced
         if: ${{ !cancelled() }}

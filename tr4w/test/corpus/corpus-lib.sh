@@ -65,6 +65,35 @@ for _corpus_py_cand in python python3; do
 done
 unset _corpus_py_cand
 
+# corpus_native_path <existing path>
+# The path as the app wants it. Windows: the DOS 8.3 short path, which has no
+# spaces, so Git Bash cannot split a contest folder name. Elsewhere: as it is.
+corpus_native_path(){
+   if command -v cygpath >/dev/null 2>&1; then
+      cygpath -d "$1"
+   else
+      printf '%s\n' "$1"
+   fi
+}
+
+# corpus_run_with_timeout <seconds> <command...>
+# A stray dialog must not hang a run. macOS has no timeout; its perl has alarm
+# (the command dies of SIGALRM, exit 142). "exit 127" because perl would
+# otherwise exit 0 when the command cannot be started.
+corpus_run_with_timeout(){
+   local secs="$1"; shift
+   if command -v timeout >/dev/null 2>&1; then
+      timeout "$secs" "$@"
+   elif command -v gtimeout >/dev/null 2>&1; then
+      gtimeout "$secs" "$@"
+   elif command -v perl >/dev/null 2>&1; then
+      perl -e 'alarm shift; exec @ARGV; exit 127' "$secs" "$@"
+   else
+      echo "corpus: WARNING -- no timeout, gtimeout or perl; running with no time bound." >&2
+      "$@"
+   fi
+}
+
 # corpus_manifest_get <manifest.json> <dotted.key>
 corpus_manifest_get(){
    "${CORPUS_PY:?corpus-lib.sh: no working python on PATH (tried python, python3)}" -c 'import json,sys
@@ -238,15 +267,7 @@ corpus_cleanup_on_exit(){
 corpus_settings_win(){
    local f
    f="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/settings/tr4w.json"
-   # Windows needs the DOS short path (see towin() in export-d12-corpus.sh);
-   # off Windows there is no such thing and the path is used as-is
-   # (2026-12-18, issue 489) -- the same cygpath-or-identity idiom
-   # validate-adif-outputs.sh's native() already uses.
-   if command -v cygpath >/dev/null 2>&1; then
-      cygpath -d "$f"
-   else
-      printf '%s\n' "$f"
-   fi
+   corpus_native_path "$f"
 }
 
 # corpus_fixture_guard_start / corpus_fixture_guard_check
