@@ -585,6 +585,22 @@ begin
    t.SRX_String := '59 8';
    Interpret(IARU, t, x);
    CheckEquals('', string(x.QTHString), 'IARU: a zone is not');
+
+   (* The exchange as copied decides; the tag only where there is none. *)
+   x := NewExch(IARU);
+   t := NoTemps;
+   t.SRX_String := '59 28';
+   t.APP_HQ := 'ARRL';
+   Interpret(IARU, t, x);
+   CheckEquals('', string(x.QTHString), 'IARU: a received zone wins over the HQ tag');
+   CheckEquals('', string(x.DomesticQTH), 'IARU: so the station is no HQ');
+
+   x := NewExch(IARU);
+   t := NoTemps;
+   t.SRX_String := '59';
+   t.APP_HQ := 'ARRL';
+   Interpret(IARU, t, x);
+   CheckEquals('ARRL', string(x.DomesticQTH), 'IARU: a report alone is no exchange, the tag is asked');
 end;
 
 (* WAG AND THE RSGB IOTA WRITE A TAG THE GENERIC IMPORT DOES NOT KNOW, and read

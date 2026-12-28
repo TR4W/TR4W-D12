@@ -939,11 +939,12 @@ msgctxt "TC_HELP_POSSIBLE_CALL_LEFT_KEY"
 msgid "Values: Any character."
 msgstr "hodnota: libovolný znak. Příkaz nastavuje klávesu, po jejímž stisknutí se posune výběr v nabídce POSSIBLE CALLS vlevo."
 
+# mt-seed: skip
 #. Config command: POSSIBLE CALL MODE   (default: NAMES)
 #, fuzzy
 msgctxt "TC_HELP_POSSIBLE_CALL_MODE"
 msgid "Values: ALL, NAMES or LOG ONLY. Chooses which similar calls from the TRMASTER.DTA file are offered after Enter. ALL offers every similar call. NAMES offers only the calls that have a name in the file. LOG ONLY does not use the TRMASTER.DTA file at all: no similar calls are offered after Enter, and Super Check Partial shows no calls from the file."
-msgstr "hodnota: NAMES nebo ALL nebo LOG ONLY. Příkaz nastavuje způsob vyhledávání možných značek podle různých kritérií, které jsou nastaveny filtrem databáze TRMASTER.DTA. Je-li volba nastavena na NAMES, vyhledává program TR4W možné značky podle jmen s nimi asociovaných ve starších verzích programu TRLOG. Při volbě ALL nejsou filtry aktivní a při volbě LOG ONLY je prohledáván pouze seznam QSO daného závodu."
+msgstr ""
 
 #. Config command: POSSIBLE CALL RIGHT KEY   (default: .)
 #, fuzzy

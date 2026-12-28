@@ -937,11 +937,12 @@ msgctxt "TC_HELP_POSSIBLE_CALL_LEFT_KEY"
 msgid "Values: Any character."
 msgstr "Натискання цієї призначеної клавіші переміщуватиме курсор вліво по рядку зі списком позивних у нижній частині екрана."
 
+# mt-seed: skip
 #. Config command: POSSIBLE CALL MODE   (default: NAMES)
 #, fuzzy
 msgctxt "TC_HELP_POSSIBLE_CALL_MODE"
 msgid "Values: ALL, NAMES or LOG ONLY. Chooses which similar calls from the TRMASTER.DTA file are offered after Enter. ALL offers every similar call. NAMES offers only the calls that have a name in the file. LOG ONLY does not use the TRMASTER.DTA file at all: no similar calls are offered after Enter, and Super Check Partial shows no calls from the file."
-msgstr "Можливі позивні, отримані з файлу TRMASTER.DTA, можуть бути відфільтровані за наявності імен, пов'язаних з ними. Коли встановлено значення NAMES, робота програми ідентична старішим версіям TR4W, які використовували базу даних імен для можливих позивних."
+msgstr ""
 
 #. Config command: POSSIBLE CALL RIGHT KEY   (default: .)
 #, fuzzy

@@ -948,11 +948,12 @@ msgctxt "TC_HELP_POSSIBLE_CALL_LEFT_KEY"
 msgid "Values: Any character."
 msgstr "Wert: Beliebiges Zeichen."
 
+# mt-seed: skip
 #. Config command: POSSIBLE CALL MODE   (default: NAMES)
 #, fuzzy
 msgctxt "TC_HELP_POSSIBLE_CALL_MODE"
 msgid "Values: ALL, NAMES or LOG ONLY. Chooses which similar calls from the TRMASTER.DTA file are offered after Enter. ALL offers every similar call. NAMES offers only the calls that have a name in the file. LOG ONLY does not use the TRMASTER.DTA file at all: no similar calls are offered after Enter, and Super Check Partial shows no calls from the file."
-msgstr "Wert: NAMES oder ALL. Moegliche Calls aus der TRMASTER.DTA koennen entweder alle genommen werden oder nur Calls denen auch der Name zugeordnet ist. Wird NAMES gesetzt, ist das Verfahren genau so wie in aelteren TR4W Versionen, wo die Namensdatei verwendet wurde."
+msgstr ""
 
 # mt-seed: skip
 #. Config command: POSSIBLE CALL RIGHT KEY   (default: .)

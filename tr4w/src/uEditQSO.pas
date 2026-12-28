@@ -64,6 +64,11 @@ function  LoadQSOIntoEditForm: boolean;
 procedure CallsignChangedInEditForm;
 procedure AfterEditQSOClosed;
 function SaveQSOToEditableLog: boolean;
+(* THE SAVE WITHOUT THE WINDOWS THAT SHOW THE LOG: the exchange read, the boxes
+  read and judged, the row written and the change announced. False, and nothing
+  written, when any of it is refused. SaveQSOToEditableLog calls it and then
+  rescores and redraws, which needs the main window. *)
+function WriteQSOFromEditForm: boolean;
 (* THE EXCHANGE BOX WAS LEFT (issue 580): what the operator corrected in it is
   read by the contest and shown in the boxes it fills. False when the contest
   refused it: the contact and the other boxes stand as they were, and the
@@ -794,7 +799,7 @@ begin
      end;
 end;
 
-(* THE SAVE ITSELF, on EditableQSORXData. SaveQSOToEditableLog below puts the
+(* THE SAVE ITSELF, on EditableQSORXData. WriteQSOFromEditForm below puts the
   record back when this answers False. *)
 function SaveEditedQSO: boolean;
 var
@@ -827,16 +832,6 @@ begin
      close without asking again). *)
   if EditRefusedByReadOnlyLog then
      begin
-     Result := False;
-     Exit;
-     end;
-
-  (* THE EXCHANGE FIRST: Save can be reached with the box still holding the
-    focus, and the boxes read below must show what it gives. *)
-  if not ExchangeTakenFromForm then
-     begin
-     showwarning(ExchangeRefusal);
-     EditQSOFocusReceivedExchange;
      Result := False;
      Exit;
      end;
@@ -1351,6 +1346,40 @@ begin
 
   (* THE SERVER HEARS OF THE EDIT ONLY ONCE IT IS IN THE LOG (issue 349). *)
   SendRecordToServer(NET_WIRE_EDIT_ID, EditableQSORXData);
+ end;
+
+function WriteQSOFromEditForm: boolean;
+var
+  before: ContestExchange;
+begin
+  (* THE EXCHANGE FIRST: Save can be reached with the box still holding the
+    focus, and the save reads the boxes it fills. BEFORE the copy below: once
+    taken, the boxes and ExchangeShown agree with it, so a save refused for
+    another reason must not take it back from the record. *)
+  if not ExchangeTakenFromForm then
+     begin
+     showwarning(ExchangeRefusal);
+     EditQSOFocusReceivedExchange;
+     Result := False;
+     Exit;
+     end;
+
+  before := EditableQSORXData;
+  Result := SaveEditedQSO;
+  if not Result then
+     begin
+     (* A REFUSED SAVE CHANGES NOTHING. What was typed is still in the boxes. *)
+     EditableQSORXData := before;
+     end;
+end;
+
+function SaveQSOToEditableLog: boolean;
+begin
+  Result := WriteQSOFromEditForm;
+  if not Result then
+     begin
+     Exit;
+     end;
 
   (* THE LOG EDIT WINDOW REFRESHES ITSELF NOW.
 
@@ -1370,19 +1399,6 @@ begin
      end;
   UpdateAllStationsList;
   So2R_Swap := False;
- end;
-
-function SaveQSOToEditableLog: boolean;
-var
-  before: ContestExchange;
-begin
-  before := EditableQSORXData;
-  Result := SaveEditedQSO;
-  if not Result then
-     begin
-     (* A REFUSED SAVE CHANGES NOTHING. What was typed is still in the boxes. *)
-     EditableQSORXData := before;
-     end;
 end;
 
 procedure AnnounceStationCorrection(const aRowIds, aRecordIndexes: array of Int64;

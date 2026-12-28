@@ -8538,11 +8538,9 @@ begin
      LoggedExchangeIsRead := True;
      LoggedExchangeMode := aQso.Mode;
      LoggedExchangeBand := aQso.Band;
-     DefaultRST := 599;
-     if aQso.Mode in [Phone, FM] then
-        begin
-        DefaultRST := 59;
-        end;
+     (* A parser writes the default for a report the text does not hold. 0 is
+       no report, so the caller can tell the two apart. *)
+     DefaultRST := 0;
      try
         Result := ReadExchangeText(ExchangeContest, aText, True, aQso, aRefusal);
      finally

@@ -23,8 +23,12 @@ unit uEditedExchange;
   The contest's own parser reads the text (LOGSTUFF.ReadLoggedExchange); this
   unit has no parsing rules. It decides which values of the contact follow:
   the old text and the new one are each read onto a blank record, and only what
-  the two readings tell differently is changed. So a name the operator once
-  corrected by hand survives a correction of the serial number. *)
+  the two readings tell differently is changed.
+
+  THE NEWEST CORRECTION WINS (NY4I, 2026-12-27). A new value typed in the
+  exchange replaces the contact's, even one corrected by hand. A word taken out
+  of the exchange clears only the value it gave: one corrected by hand since is
+  no longer that value, and stays. *)
 
 interface
 
@@ -205,11 +209,13 @@ begin
    Result.tSysTime := aQso.tSysTime;
    Result.ceContest := aQso.ceContest;
    Result.NumberSent := aQso.NumberSent;
-   Result.RSTSent := aQso.RSTSent;
+   Result.RSTReceived := 0;
+   Result.RSTSent := 0;
 end;
 
 (* aText as the contest reads it for this contact; the blank contact when it
-  cannot be read. *)
+  cannot be read. A report the text does not hold is 0: the parser says which
+  words are reports ('559/549', '5NN,US-0663'), not a search of the text. *)
 function ReadingOf(const aQso: ContestExchange; const aText: string;
                    out aReading: ContestExchange; out aPlaces: integer;
                    out aRefusal: string): boolean;
@@ -219,15 +225,16 @@ begin
    if not Result then
       begin
       aReading := BlankContactLike(aQso);
-      end
-   else if aReading.RSTReceived = 0 then
+      end;
+end;
+
+(* The report of a contact whose exchange has none, as ParametersOkay leaves it. *)
+function UsualReport(const aMode: ModeType): integer;
+begin
+   Result := 599;
+   if aMode in [Phone, FM] then
       begin
-      (* As ParametersOkay leaves a contact whose exchange has no report. *)
-      aReading.RSTReceived := 599;
-      if aQso.Mode in [Phone, FM] then
-         begin
-         aReading.RSTReceived := 59;
-         end;
+      Result := 59;
       end;
 end;
 
@@ -235,13 +242,6 @@ function ExchangeCanBeEdited(const aQso: ContestExchange): boolean;
 begin
    Result := (aQso.ceContest = Contest) and
              (ContestClassFor(aQso.ceContest) <> nil);
-end;
-
-(* Is the report among the words of the text? A parser fills in 599 for an
-  exchange with none, and that is not something the operator copied. *)
-function TextHoldsReport(const aText: string; const aReport: integer): boolean;
-begin
-   Result := Pos(' ' + IntToStr(aReport) + ' ', ' ' + aText + ' ') > 0;
 end;
 
 function ExchangeTextFor(const aQso: ContestExchange): string;
@@ -304,12 +304,8 @@ begin
          Include(Result, field);
          end;
       end;
-   (* The report we sent is ours, and is on the record before it is read. *)
+   (* The report we sent is ours: its box can always be corrected. *)
    Exclude(Result, xfReportSent);
-   if not TextHoldsReport(aText, aQso.RSTReceived) then
-      begin
-      Exclude(Result, xfReport);
-      end;
 end;
 
 function ApplyEditedExchange(var aQso: ContestExchange;
@@ -323,6 +319,8 @@ var
    newPlaces: integer;
    ignored: string;
    field: TExchangeField;
+   oldText: string;
+   newText: string;
 begin
    Result := False;
    if not ReadingOf(aQso, aNewText, newReading, newPlaces, aRefusal) then
@@ -339,9 +337,21 @@ begin
    before := aQso;
    for field := Low(TExchangeField) to High(TExchangeField) do
       begin
-      if FieldText(oldReading, field) <> FieldText(newReading, field) then
+      oldText := FieldText(oldReading, field);
+      newText := FieldText(newReading, field);
+      if (newText <> oldText)                                 and
+         ((newText <> '')                                     or
+          UnicodeSameText(FieldText(aQso, field), oldText))  then
          begin
          CopyField(newReading, field, aQso);
+         if (field = xfReport) and (newText = '') then
+            begin
+            aQso.RSTReceived := UsualReport(aQso.Mode);
+            end;
+         if (field = xfReportSent) and (newText = '') then
+            begin
+            aQso.RSTSent := UsualReport(aQso.Mode);
+            end;
          end;
       end;
    (* An ADIF import holds a lone state in the QTH as well. *)

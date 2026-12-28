@@ -436,16 +436,19 @@ end;
    in both domestic fields (issue 567): the points and the multiplier know one
    by its DomesticQTH, so with the QTH alone W1AW scored as an ordinary contact
    and earned no HQ multiplier. A word that holds a letter is one ('ARRL',
-   'R1'); digits alone are a zone. APP_TR4W_HQ or APP_N1MM_HQ is asked when the
-   received exchange names none. *)
+   'R1'); digits alone are a zone. APP_TR4W_HQ or APP_N1MM_HQ is asked only
+   when the file has no received exchange: one that names a zone is what was
+   copied, and a tag that disagrees with it does not make the station an HQ. *)
 procedure TContestIARU.ApplyADIFImport(const aTemps: TADIFRecordTemps;
                                        const aSession: TADIFImportSession;
                                        var aExch: ContestExchange);
 var
+   received: string;
    society: string;
 begin
-   society := SocietyIn(ExchangeFromSRXString(aTemps.SRX_String, aExch.RSTReceived));
-   if society = '' then
+   received := ExchangeFromSRXString(aTemps.SRX_String, aExch.RSTReceived);
+   society := SocietyIn(received);
+   if received = '' then
       begin
       society := SocietyIn(aTemps.APP_HQ);
       end;

@@ -110,6 +110,9 @@ type
       procedure TestALockedLogDegradesWithoutRaising;
       procedure TestALockedLogAtOpenOffersReadOnly;
       procedure TestALockedLogAtOpenHeadlessStandsDown;
+      (* ISSUE 580: Edit QSO's own form and save, on an imported log. *)
+      procedure TestEditQSOKeepsAnExchangeWhoseSaveWasRefused;
+      procedure TestEditQSOSavesAnUntouchedImportUnchanged;
       (* A FULL DISK (2026-11-18, NY4I's D: drive): the log goes READ-ONLY
         and stays readable; a DAMAGED log still stands the store down. *)
       procedure TestAFullDiskLeavesTheLogReadable;
@@ -186,7 +189,11 @@ uses
    LogStuff,        (* Sheet -- DupeAndMultSheet.SaveRestartFile *)
    LOGWAE,          (* NumberAvailableQTCsForThisCall, QTCsToBeSendArray -- a QTC book *)
    uQTCS,           (* QTCWasSend, MarkQTCBookSent -- the book's mark *)
-   PostUnit;   (* ExportToADIF -- the export a deleted QSO must not reach *)
+   PostUnit,   (* ExportToADIF -- the export a deleted QSO must not reach *)
+   uEditQSO,         (* LoadQSOIntoEditForm, WriteQSOFromEditForm *)
+   uEditQSOForm,     (* EditQSOForm *)
+   uEditedExchange,  (* ExchangeFieldsThatDiffer *)
+   uTestEngineEntry; (* SetUpSession, RestoreSession. LAST. *)
 
 const
    (* 101 records, a DX zone contest -- the repository round-trip's log. *)
@@ -1813,6 +1820,109 @@ begin
       LogStoreBusyTimeoutMs := 0;
       LogStoreForgetFailureForTests;
       binary.Free;
+      Restore;
+   end;
+end;
+
+(* Edit QSO on row aIndex, filled but not shown. *)
+procedure OpenEditQSOOn(const aIndex: integer);
+begin
+   EditQSOForm.FillBandAndModeLists;
+   IndexOfItemInLogForEdit := aIndex;
+end;
+
+(* A SAVE REFUSED AFTER THE EXCHANGE WAS READ, THEN TRIED AGAIN. The boxes held
+  the correction and the contact did not, and the second save did not read the
+  exchange again because the box had not changed. *)
+procedure TLogStoreTests.TestEditQSOKeepsAnExchangeWhoseSaveWasRefused;
+const
+   ROW = 3;
+var
+   stored: ContestExchange;
+   holder: TObject;
+   zoneBefore: integer;
+   corrected: string;
+begin
+   BeginTest('Edit QSO: an exchange corrected in a refused save is saved by the next one');
+
+   LogStoreBusyTimeoutMs := 20;
+   PrepareMigration(FIXTURE_SET);
+   SetUpSession(CQWWSSB, [], '');
+   holder := nil;
+   try
+      CheckTrue(LogStoreEnsureOpen, 'the first open migrates the log');
+      CheckTrue(LogSourceReadAtIndex(ROW, stored), 'the row is read');
+      zoneBefore := stored.Zone;
+      corrected := '59 14';
+      if zoneBefore = 14 then
+         begin
+         corrected := '59 15';
+         end;
+      LogStoreClose;
+
+      holder := HoldWriteLock;
+      GLockedAsks := 0;
+      LogStoreLockedQuestion := @AnswerRetryThenReadOnly;
+      LogStoreFailureNotice := @CountNotice;
+      tSilentExport := False;
+      CheckTrue(LogStoreEnsureOpen, 'the locked log opens read-only');
+
+      OpenEditQSOOn(ROW);
+      CheckTrue(LoadQSOIntoEditForm, 'the contact is shown');
+      EditQSOForm.edtReceivedExchange.Text := corrected;
+      CheckFalse(WriteQSOFromEditForm, 'a read-only log refuses the save');
+      CheckEquals(Copy(corrected, 4, 2), string(EditQSOForm.edtZone.Text), 'the zone box follows the exchange');
+
+      LogStoreClose;
+      ReleaseWriteLock(holder);
+      LogStoreForgetFailureForTests;
+      CheckTrue(LogStoreEnsureOpen, 'the log can be written again');
+      CheckTrue(WriteQSOFromEditForm, 'the same Save again');
+      CheckTrue(LogSourceReadAtIndex(ROW, stored), 'the row is read back');
+      CheckEquals(corrected, string(stored.ExchString), 'the corrected text is stored');
+      CheckEquals(Copy(corrected, 4, 2), IntToStr(stored.Zone), 'and the zone it gives');
+   finally
+      tSilentExport := True;
+      LogStoreLockedQuestion := nil;
+      LogStoreFailureNotice := nil;
+      ReleaseWriteLock(holder);
+      LogStoreBusyTimeoutMs := 0;
+      LogStoreForgetFailureForTests;
+      RestoreSession;
+      Restore;
+   end;
+end;
+
+procedure TLogStoreTests.TestEditQSOSavesAnUntouchedImportUnchanged;
+const
+   ROW = 3;
+var
+   before: ContestExchange;
+   after: ContestExchange;
+begin
+   BeginTest('Edit QSO: an imported contact saved untouched is the contact it was');
+
+   PrepareMigration(FIXTURE_SET);
+   SetUpSession(CQWWSSB, [], '');
+   try
+      CheckTrue(LogStoreEnsureOpen, 'the first open migrates the log');
+      CheckTrue(LogSourceReadAtIndex(ROW, before), 'the row is read');
+
+      OpenEditQSOOn(ROW);
+      CheckTrue(LoadQSOIntoEditForm, 'the contact is shown');
+      CheckTrue(WriteQSOFromEditForm, 'and saved');
+
+      CheckTrue(LogSourceReadAtIndex(ROW, after), 'the row is read back');
+      CheckTrue(ExchangeFieldsThatDiffer(before, after) = [], 'every received value');
+      CheckEquals(string(before.ExchString), string(after.ExchString), 'the exchange text');
+      CheckEquals(string(before.Callsign), string(after.Callsign), 'the call');
+      CheckEquals(string(before.DomMultQTH), string(after.DomMultQTH), 'the multiplier');
+      CheckEquals(Ord(before.Band), Ord(after.Band), 'the band');
+      CheckEquals(Ord(before.ExtMode), Ord(after.ExtMode), 'the mode');
+      CheckEquals(before.Frequency, after.Frequency, 'the frequency');
+      CheckEquals(before.NumberSent, after.NumberSent, 'the number sent');
+   finally
+      RestoreSession;
       Restore;
    end;
 end;
@@ -3834,6 +3944,8 @@ begin
    TestALockedLogDegradesWithoutRaising;
    TestALockedLogAtOpenOffersReadOnly;
    TestALockedLogAtOpenHeadlessStandsDown;
+   TestEditQSOKeepsAnExchangeWhoseSaveWasRefused;
+   TestEditQSOSavesAnUntouchedImportUnchanged;
    TestAFullDiskLeavesTheLogReadable;
    TestADamagedLogStillStandsTheStoreDown;
    TestAFreedDiskRecoversWithoutARestart;

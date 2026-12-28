@@ -385,6 +385,9 @@ const
      (Id: 170; Name: 'chkXQSO'),
      (Id: 180; Name: 'dtpDateTime'));
 
+(* THE ONE EDIT QSO FORM, made when it is first asked for. *)
+function EditQSOForm: TfrmEditQSO;
+
 // ----------------------------------------------------------------------------
 // THE ACCESSOR SHIM.  These stand in for GetDialogItemText / GetDlgItemInt /
 // SendDlgItemMessage(BM_GETCHECK) so the save and load paths keep speaking in
@@ -551,6 +554,15 @@ uses
 
 var
   frmEditQSO: TfrmEditQSO = nil;
+
+function EditQSOForm: TfrmEditQSO;
+begin
+   if frmEditQSO = nil then
+      begin
+      frmEditQSO := TfrmEditQSO.Create(Application);
+      end;
+   Result := frmEditQSO;
+end;
 
 // ---------------------------------------------------------------- resolution
 // Looked up by name through FindComponent rather than a second hand-written
@@ -2196,14 +2208,9 @@ var
 begin
    Result := 0;
 
-   if frmEditQSO = nil then
-      begin
-      frmEditQSO := TfrmEditQSO.Create(Application);
-      end;
-
    // The truncation this exists to catch only happens once the control has a
    // handle, so realise the form and every child WITHOUT showing it.
-   frmEditQSO.HandleNeeded;
+   EditQSOForm.HandleNeeded;
 
    for i := Low(EDITQSO_FIELDS) to High(EDITQSO_FIELDS) do
       begin
@@ -2333,15 +2340,10 @@ begin
    // escapes into the main loop is a bare RTE with no class, and it takes the
    // contest log down with it.
    try
-      if frmEditQSO = nil then
-         begin
-         frmEditQSO := TfrmEditQSO.Create(Application);
-         end;
-
       // Every caller is still a raw Win32 window -- the main window, Log Edit
       // or Log Search -- and Screen.DisableForms walks LCL forms only, so
       // without this the parent stays clickable underneath a modal.
-      ShowModalOverWin32Parent(frmEditQSO);
+      ShowModalOverWin32Parent(EditQSOForm);
    except
       on E: Exception do
          begin

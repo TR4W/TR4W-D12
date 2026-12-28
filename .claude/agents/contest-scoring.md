@@ -1443,7 +1443,14 @@ SQLite) · `multi-op-network` (dupes and mults cross the network).
 Edit QSO shows the exchange as copied and corrects the contact FROM it. `LOGSTUFF.ReadLoggedExchange` runs the
 same reading as typed entry (`ReadExchangeText`), with the contact's own band and mode, and moves nothing of the
 entry in progress. `uEditedExchange` has no parsing rules: it reads the old text and the new one onto blank
-records and changes only what the two readings tell differently, so a value corrected by hand survives.
+records and changes only what the two readings tell differently.
+
+- **The newest correction wins (NY4I, 2026-12-27).** A new value typed in the exchange replaces the contact's,
+  even one corrected by hand. A word taken out clears only the value it gave; one corrected by hand since stays.
+- A report the text does not hold reads as 0 (`ReadLoggedExchange` sets `DefaultRST` to 0), so the parser says
+  what was copied. Do not search the text for it: `559/549` and `579,US-0663` are reports too.
+- `WriteQSOFromEditForm` is the save without the redraw; it takes the exchange before the copy that a refused
+  save puts back. `uTestLogStore` drives it on a real log.
 
 - Refused text changes nothing; the reason is shown and Save says it. So does a text that names more places than
   the old one (a county line is several contacts).
