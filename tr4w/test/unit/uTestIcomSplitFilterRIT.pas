@@ -529,7 +529,10 @@ begin
       r.QueryRITState;
       r.sent := '';
       r.Answer(CivBytes([$FA]));
-      CheckEquals('', r.sent, 'another command refused asks nothing');
+      CheckEquals(CivBytes([$FE, $FE, $A2, $E0, $16, $5A, $FD]), r.sent, 'a late refusal is asked about too');
+      r.sent := '';
+      r.Answer(CivBytes([$FA]));
+      CheckEquals('', r.sent, 'the question itself refused asks nothing: no loop');
    finally
       r.Free;
    end;

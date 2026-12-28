@@ -206,9 +206,11 @@ type
     function FreqToBCD(freq: LongInt): string;
     function BCDToFreq(bcd: string): LongInt;
     procedure ProcessCIVFrame(frame: string); virtual;
-    (* The radio refused $25 or $26, the commands that name a VFO. For a radio
-      that does so in one of its states (IC-9700) to ask about that state. *)
-    procedure VFOCommandRefused; virtual;
+    (* The radio refused something other than $16. For a radio that refuses $25
+      and $26 in one of its states (IC-9700) to ask about that state. NOT ONLY
+      AFTER $25/$26: an NG names no command, and over a slow network it comes
+      after later ones were sent. $16 is that question itself. *)
+    procedure CommandRefused; virtual;
     function GetIsConnected: boolean; override;
     (* SendToRadio(s) is overridden here -- network frames go to the UDP
       transport, serial ones to the base's port -- so this says which is open. *)
@@ -2491,11 +2493,6 @@ begin
                         [radioModel, FLastSentCommand, FLastSentSubCommand]);
            end;
 
-        if FLastSentCommand in [$25, $26] then
-           begin
-           VFOCommandRefused;
-           end;
-
         // A radio that refuses $1E has no band-segment interrogation.  Say so
         // ONCE, at INFO, and stop asking -- both the count and any segments
         // still queued.  This is the capability test: it needs no per-model
@@ -2520,11 +2517,17 @@ begin
            logger.Info('[%s] No band-segment interrogation: this radio rejects $1E. ' +
                        'TX coverage cannot be read from it.', [radioModel]);
            end;
+
+        (* LAST: it may queue a query, and the last command sent is then that. *)
+        if FLastSentCommand <> $16 then
+           begin
+           CommandRefused;
+           end;
       end;
   end;
 end;
 
-procedure TIcomRadio.VFOCommandRefused;
+procedure TIcomRadio.CommandRefused;
 begin
 end;
 

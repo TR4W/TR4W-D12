@@ -367,6 +367,23 @@ begin
    QuickDisplay(string(rig^.RadioName) + ': ' + ro.LinkRefusalNotice(aReason));
 end;
 
+(* A radio that cannot be asked for its mode has none: GetTRModeAndExtendedMode-
+  FromNetworkMode leaves the LAST one where a driver says rmNone, and the
+  extended mode of a contact is taken from here -- a phone contact made after
+  CW would be exported as CW. *)
+procedure ForgetReportedModes(var aStatus: RadioStatusRecord);
+var
+   v: ActiveVFOStatusType;
+begin
+   aStatus.Mode := NoMode;
+   aStatus.ExtendedMode := eNoMode;
+   for v := VFOA to VFOB do
+      begin
+      aStatus.VFO[v].Mode := NoMode;
+      aStatus.VFO[v].ExtendedMode := eNoMode;
+      end;
+end;
+
 procedure pFactoryRadio(rig: RadioPtr); // Network classes (K4 network, Flex 6000 series network, etc)
 var
    ro: TFactoryRadioBase;
@@ -904,6 +921,11 @@ begin
             rig.CurrentStatus.VFO[VFOB].RITFreq := ro.RITOffset[nrVFOB];
             rig.CurrentStatus.VFO[VFOB].Band := GetTR4WBandFromNetworkBand(ro.band[nrVFOB]);
 
+            if not ro.VFOsAddressable then
+               begin
+               ForgetReportedModes(rig^.CurrentStatus);
+               end;
+
             // Sync CW speed from radio ? program (active radio only, when CWSpeedSync enabled)
             // Only the active radio should update CodeSpeed � in SO2R, the inactive radio
             // may have a different speed and would otherwise fight the active radio.
@@ -943,7 +965,7 @@ begin
             (* THE FREQUENCY A CONTACT IS LOGGED WITH. ProcessFilteredStatus
               leaves it alone when the radio reports 0, so a radio that cannot
               say where it is (an IC-9700 in satellite mode) would have its last
-              frequency logged. 0 is logged as the band's own default. *)
+              frequency logged. 0 is stored: no frequency. *)
             if not ro.VFOsAddressable then
                begin
                rig^.LastDisplayedFreq := 0;
@@ -995,8 +1017,7 @@ begin
             rig.PreviousStatus.Freq := 0;
             rig.PreviousStatus.VFO[VFOA].Frequency := 0;
             rig.PreviousStatus.VFO[VFOB].Frequency := 0;
-            // Blank the frequency display immediately. FreqToPChar(0) shows "0.000"
-            // which is as misleading as the stale value, so write '' directly.
+            // Blank the frequency display immediately.
             PostElementText(rig^.FreqElement, '');
             if rig^.tRadioPanelSlot <> 0 then
                begin
@@ -1449,6 +1470,15 @@ begin
    else
       begin // Inactive Radio Processing
 
+      (* It cannot say where it is (an IC-9700 in satellite mode): its band and
+        mode memory keep what the operator last had there. A swap makes them
+        the active ones, and NoBand would be logged. *)
+      if rig.FilteredStatus.Freq = 0 then
+         begin
+         rig.LastDisplayedFreq := 0;
+         Exit;
+         end;
+
       if Settings.Operating.TuneAltDEnable then
          begin
          (* TuneDupeCheck writes the call window and takes the focus -- the
@@ -1508,16 +1538,6 @@ begin
 
 end;
 
-(* No frequency shows as nothing: "0.000" reads as one. *)
-function FrequencyText(aHz: integer): string;
-begin
-   Result := '';
-   if aHz <> 0 then
-      begin
-      Result := string(FreqToPChar(aHz));
-      end;
-end;
-
 procedure DisplayCurrentStatus(rig: RadioPtr);
 var
    (* THE PANEL SLOT, and it is an ordinary integer -- TRadioRecord declares
@@ -1553,10 +1573,10 @@ begin
      is an LCL control; see uPanelUpdate.puElement. *)
    if h <> 0 then
       begin
-      PostPanelText(h, 102, FrequencyText(rig.CurrentStatus.VFO[VFOA].Frequency));
-      PostPanelText(h, 104, FrequencyText(rig.CurrentStatus.VFO[VFOB].Frequency));
+      PostPanelText(h, 102, FreqToPChar(rig.CurrentStatus.VFO[VFOA].Frequency));
+      PostPanelText(h, 104, FreqToPChar(rig.CurrentStatus.VFO[VFOB].Frequency));
       end;
-   PostElementText(rig^.FreqElement, FrequencyText(rig.CurrentStatus.Freq));
+   PostElementText(rig^.FreqElement, FreqToPChar(rig.CurrentStatus.Freq));
    //tSetWindowRedraw(h,true);
    //UpdateWindow(h);
    (* THE RADIO THAT REPORTED IT. This wrote to the ACTIVE radio whichever one
@@ -1797,7 +1817,11 @@ begin
       end
    else //n4af 04.30.3
       begin
-      if ActiveRadioPtr.CurrentStatus.Mode = CW then
+      (* NoMode too, as in ProcessFilteredStatus, and like there only for a
+        message being sent: the operator may be on phone. *)
+      if (ActiveRadioPtr.CurrentStatus.Mode = CW)        or
+         ((ActiveRadioPtr.CurrentStatus.Mode = NoMode) and
+          ActiveRadioPtr.CWByCAT_Sending)                then
          // Only believe PTT-OFF means "done" once the radio has actually been
          // SEEN transmitting this message.  The keyer abort TR4W sends ahead
          // of every interrupting message is 'KY <abort>;RX;' -- the RX drops

@@ -102,6 +102,7 @@ type
       procedure Test_ARadioThatCannotSayItsFrequencyLogsNoOldOne;
       procedure Test_AFrequencyThatIsGoneLeavesTheScreen;
       procedure Test_AContactInSatelliteModeIsLoggedAsTheOperatorSetIt;
+      procedure Test_AnInactiveRadioThatCannotSayKeepsItsBand;
       procedure Test_TheCodeSpeedCellIsGreyInDigital;
       procedure Test_ANoticeFromAWorkerThreadIsHandedOverWhole;
       procedure Test_TheCWThreadLeavesTheAutoCQRepeatToTheMainThread;
@@ -192,12 +193,14 @@ type
    private
       FAnswers: TStringList;
       FAnswering: boolean;
+      FLock: TRTLCriticalSection;   (* the keys send on the main thread *)
       function AnswerTo(const aFrame: string): string;
    protected
       function GetIsConnected: boolean; override;
       function GetIsOperational: boolean; override;
    public
       Satellite: boolean;
+      Sets: integer;                (* frames that set a frequency or mode *)
       constructor CreateProbe;
       destructor Destroy; override;
       procedure SendToRadio(s: string); overload; override;
@@ -240,6 +243,7 @@ constructor TAnswering9700.CreateProbe;
 begin
    inherited Create;
    pollingInterval := 50;
+   InitCriticalSection(FLock);
    FAnswers := TStringList.Create;
 end;
 
@@ -247,6 +251,7 @@ destructor TAnswering9700.Destroy;
 begin
    inherited Destroy;
    FreeAndNil(FAnswers);
+   DoneCriticalSection(FLock);
 end;
 
 function TAnswering9700.GetIsConnected: boolean;
@@ -299,23 +304,34 @@ begin
       begin
       Exit;
       end;
-   body := AnswerTo(s);
-   if body <> '' then
-      begin
-      FAnswers.Add(body);
-      end;
-   if FAnswering then
-      begin
-      Exit;
-      end;
-   FAnswering := True;
-   while FAnswers.Count > 0 do
-      begin
-      body := FAnswers[0];
-      FAnswers.Delete(0);
-      ProcessMsg(Char($FE) + Char($FE) + Char($E0) + Char($A2) + body + Char($FD));
-      end;
-   FAnswering := False;
+   EnterCriticalSection(FLock);
+   try
+      if (Length(s) > 5) and
+         ((Ord(s[5]) in [$05, $06]) or
+          ((Ord(s[5]) in [$25, $26]) and (Length(s) > 7))) then
+         begin
+         Inc(Sets);
+         end;
+      body := AnswerTo(s);
+      if body <> '' then
+         begin
+         FAnswers.Add(body);
+         end;
+      if FAnswering then
+         begin
+         Exit;
+         end;
+      FAnswering := True;
+      while FAnswers.Count > 0 do
+         begin
+         body := FAnswers[0];
+         FAnswers.Delete(0);
+         ProcessMsg(Char($FE) + Char($FE) + Char($E0) + Char($A2) + body + Char($FD));
+         end;
+      FAnswering := False;
+   finally
+      LeaveCriticalSection(FLock);
+   end;
 end;
 
 procedure TSpeedReportingRadio.SetCWSpeed(speed: integer);
@@ -3894,6 +3910,10 @@ var
    savedBand: BandType;
    savedMode: ModeType;
    savedBands, savedModes, savedVhf: boolean;
+   savedRadio: RadioType;
+   savedFactory: TFactoryRadioBase;
+   savedElement: TMainWindowElement;
+   setsBefore: integer;
    bandSet: BandType;
    modeSet: ModeType;
    rx, stored: ContestExchange;
@@ -3931,6 +3951,9 @@ begin
    savedBands := Settings.Contest.MultipleBands;
    savedModes := Settings.Contest.MultipleModes;
    savedVhf := Settings.Bands.VhfEnabled;
+   savedRadio := ActiveRadio;
+   savedFactory := Radio1.tFactoryObject;
+   savedElement := gSpeedRig.FreqElement;
    SetUpSession(POTA, ['K', 'VE'], '');
    StartScratchLog;
    try
@@ -3944,7 +3967,8 @@ begin
 
       gSpeedRig.RadioName := '9700RIG';
       gSpeedRig.tRadioPanelSlot := 0;
-      gSpeedRig.CWSpeedSync := True;
+      gSpeedRig.CWSpeedSync := False;
+      gSpeedRig.FreqElement := mweRadioTwoFreq;
       gSpeedRig.PollingStopRequested := False;
       gSpeedRig.LastDisplayedFreq := 0;
       gSpeedRig.BandMemory := NoBand;
@@ -3952,6 +3976,9 @@ begin
       radio := TAnswering9700.CreateProbe;
       gSpeedRig.tFactoryObject := radio;
       ActiveRadioPtr := @gSpeedRig;
+      (* The keys tune ActiveRadio by its number: the same driver. *)
+      ActiveRadio := RadioOne;
+      Radio1.tFactoryObject := radio;
       gSpeedRig.StartPollingThread;
 
       CheckTrue(WaitForFrequency(144200000), 'satellite mode off: the frequency is read');
@@ -3966,8 +3993,10 @@ begin
 
       (* The operator's own keys. The radio takes no command and must not take
         the band or the mode back. *)
+      setsBefore := radio.Sets;
       BandDownOrUp(DirectionUp);
       ToggleModes;
+      CheckEquals(setsBefore, radio.Sets, 'neither key sets anything on the radio');
       bandSet := ActiveBand;
       modeSet := ActiveMode;
       CheckTrue(bandSet <> Band2, 'the band key changes the band');
@@ -3987,6 +4016,7 @@ begin
       CheckEquals(0, stored.Frequency, 'no frequency, and not the old one');
       CheckTrue(stored.Band = bandSet, 'the band the operator set');
       CheckTrue(stored.Mode = modeSet, 'the mode the operator set');
+      CheckTrue(stored.ExtMode <> eCW, 'and not the old mode in the exported one');
 
       (* What the keys above may have shown is not the notice under test. *)
       radio.Satellite := False;
@@ -4002,13 +4032,24 @@ begin
       CheckEquals('', string(MainElement(mweQuickCommand).Caption), 'and the notice is gone');
       CheckTrue(ActiveBand = Band2, 'and the band');
       CheckTrue(ActiveMode = CW, 'and the mode');
+
+      setsBefore := radio.Sets;
+      BandDownOrUp(DirectionUp);
+      CheckTrue(radio.Sets > setsBefore, 'off: the band key tunes the radio, so the count above is real');
    finally
+      Radio1.tFactoryObject := savedFactory;
+      ActiveRadio := savedRadio;
       if gSpeedRig.tFactoryObject <> nil then
          begin
          gSpeedRig.ShutDownRadioInterface;
          end;
       Drain;
       gSpeedRig.LastDisplayedFreq := 0;
+      gSpeedRig.FreqElement := savedElement;
+      ClearRadioStatus(@gSpeedRig);
+      gSpeedRig.BandMemory := NoBand;
+      gSpeedRig.ModeMemory := NoMode;
+      SetElementText(mweRadioTwoFreq, '');
       ActiveRadioPtr := savedActive;
       StopScratchLog;
       RestoreSession;
@@ -4017,6 +4058,45 @@ begin
       Settings.Bands.VhfEnabled := savedVhf;
       ActiveBand := savedBand;
       ActiveMode := savedMode;
+      Drain;
+   end;
+end;
+
+(* A SWAP MAKES THE INACTIVE RADIO'S BAND MEMORY THE ACTIVE BAND, so a radio that
+  stops saying where it is must not write "no band" there. *)
+procedure TStatusAndNoticeTests.Test_AnInactiveRadioThatCannotSayKeepsItsBand;
+var
+   savedActive, savedInactive: RadioPtr;
+begin
+   BeginTest('Test_AnInactiveRadioThatCannotSayKeepsItsBand');
+   EnsureMainForm;
+   savedActive := ActiveRadioPtr;
+   savedInactive := InActiveRadioPtr;
+   try
+      ActiveRadioPtr := @Radio1;
+      InActiveRadioPtr := @gSpeedRig;
+      ClearRadioStatus(@gSpeedRig);
+      gSpeedRig.BandMemory := Band432;
+      gSpeedRig.ModeMemory := Phone;
+      ProcessFilteredStatus(@gSpeedRig);
+      Drain;
+      CheckTrue(gSpeedRig.BandMemory = Band432, 'no frequency: the band is kept');
+      CheckTrue(gSpeedRig.ModeMemory = Phone, 'and the mode');
+
+      gSpeedRig.FilteredStatus.Freq := 144200000;
+      gSpeedRig.FilteredStatus.Band := Band2;
+      gSpeedRig.FilteredStatus.Mode := CW;
+      ProcessFilteredStatus(@gSpeedRig);
+      Drain;
+      CheckTrue(gSpeedRig.BandMemory = Band2, 'a frequency again: its band is taken');
+      CheckTrue(gSpeedRig.ModeMemory = CW, 'and its mode');
+   finally
+      ActiveRadioPtr := savedActive;
+      InActiveRadioPtr := savedInactive;
+      ClearRadioStatus(@gSpeedRig);
+      gSpeedRig.BandMemory := NoBand;
+      gSpeedRig.ModeMemory := NoMode;
+      gSpeedRig.LastDisplayedFreq := 0;
       Drain;
    end;
 end;
@@ -4466,6 +4546,7 @@ begin
    Test_ARadioThatCannotSayItsFrequencyLogsNoOldOne;
    Test_AFrequencyThatIsGoneLeavesTheScreen;
    Test_AContactInSatelliteModeIsLoggedAsTheOperatorSetIt;
+   Test_AnInactiveRadioThatCannotSayKeepsItsBand;
    Test_TheCodeSpeedCellIsGreyInDigital;
    Test_ANoticeFromAWorkerThreadIsHandedOverWhole;
    Test_TheCWThreadLeavesTheAutoCQRepeatToTheMainThread;

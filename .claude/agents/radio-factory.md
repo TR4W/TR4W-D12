@@ -741,8 +741,9 @@ library, define-many/activate-one).
   with `$25 00` / `$26 00`. The 9700's transmit side is not measured. In
   its SATELLITE MODE `$25`/`$26` are refused (its guide), so the 9700 asks `$16 5A` first on a link and
   with each poll, and `VFOsAddressable` is False until the answer is OFF: the `Query*` and `Set*` routines send
-  nothing, both VFOs read as unknown, and `uRadioPolling` clears `LastDisplayedFreq`, which is what a contact is
-  LOGGED with and which a report of 0 leaves alone. A refused `$25`/`$26` asks `$16 5A` at once (`VFOCommandRefused`), which beat the poll by 0.8 s on a 9700.
+  nothing, both VFOs read as unknown, `uRadioPolling.ForgetReportedModes` drops the last mode (a contact's EXTENDED
+  mode comes from the radio status), an inactive radio keeps its band and mode memory, and `uRadioPolling` clears `LastDisplayedFreq`, which is what a contact is
+  LOGGED with and which a report of 0 leaves alone. A refused `$25`/`$26` asks `$16 5A` at once (`CommandRefused`, after any refusal but its own), which beat the poll by 0.8 s on a 9700.
   Band and mode in the main window stay the last ones until the operator changes them, which the poller leaves alone. A mode of
   `NoMode` means "cannot say", so the CW-by-CAT end and flush tests take it like CW. What `$05`/`$06` tune then has
   not been tried. On the 7610 and 7760 the code takes SUB AS

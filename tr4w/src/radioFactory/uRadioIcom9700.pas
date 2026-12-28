@@ -47,7 +47,7 @@ http://www.gnu.org/licenses/gpl-3.0.txt
     $06 tune there has not been tried on a radio. So the driver asks for the
     satellite setting ($16 $5A) first of all and with each poll. Until the radio
     says it is OFF, TR4W asks for and sets no frequency or mode and shows none.
-    ON is said to the operator once.
+    ON is said to the operator once per connection.
 
   Usage:
     radio := TIcom9700Radio.Create;
@@ -70,10 +70,11 @@ type
     procedure QuerySatelliteMode;
   protected
     procedure ProcessCIVFrame(frame: string); override;
-    procedure VFOCommandRefused; override;
+    procedure CommandRefused; override;
     procedure ResetPerLinkState; override;
   public
     constructor Create; reintroduce;
+    destructor Destroy; override;
     function Connect: integer; override;
     function VFOsAddressable: boolean; override;
     procedure PollRadioState; override;
@@ -162,7 +163,7 @@ end;
   refuses the questions that follow, 0.8 s before the next poll (NY4I,
   2026-12-28). Asked, not assumed: the answer "off" changes nothing, so a
   command refused for another reason cannot start a loop. *)
-procedure TIcom9700Radio.VFOCommandRefused;
+procedure TIcom9700Radio.CommandRefused;
 begin
   QuerySatelliteMode;
 end;
@@ -179,6 +180,16 @@ function TIcom9700Radio.Connect: integer;
 begin
   NoteSatelliteMode(smUnknown);
   Result := inherited Connect;
+end;
+
+destructor TIcom9700Radio.Destroy;
+begin
+  // A radio taken out of the profile leaves no notice behind.
+  if FSatelliteMode = smOn then
+     begin
+     QuickDisplayWithdraw(radioModel + ': ' + SRadioSatelliteMode);
+     end;
+  inherited Destroy;
 end;
 
 procedure TIcom9700Radio.ResetPerLinkState;

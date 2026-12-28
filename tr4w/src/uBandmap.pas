@@ -272,6 +272,19 @@ begin
       end;
 end;
 
+(* NO FREQUENCY because there is no radio. A connected one that cannot say where
+  it is (an IC-9700 in satellite mode) is there, and must not turn the two radio
+  settings off for the session. IsOperational too: a network radio that is
+  switched off counts as connected while TR4W keeps trying. *)
+function RadioIsAbsent(aRadio: RadioPtr): boolean;
+begin
+   Result := (aRadio^.FilteredStatus.Freq = 0) and
+             ((aRadio^.tFactoryObject = nil)             or
+              (not aRadio^.tFactoryObject.IsConnected)   or
+              (not aRadio^.tFactoryObject.IsOperational) or
+              aRadio^.tFactoryObject.VFOsAddressable);
+end;
+
 function TuneRadioToSpot(Spot: TSpotRecord; Radio: RadioType;
                          aChoice: TSpotTuneRadio): boolean;
 var
@@ -325,7 +338,7 @@ begin
     keeps what the operator chose, not "off because radio 2 was switched off"
     or the last spot's radio. Once per property; cheap after the first. *)
   Settings.KeepStationValue('QSY INACTIVE RADIO', True);
-  if ((radio1.filteredstatus.freq = 0) or (radio2.filteredstatus.freq = 0)) then
+  if RadioIsAbsent(@Radio1) or RadioIsAbsent(@Radio2) then
      begin
      Settings.KeepStationValue('BAND MAP SO2R DISPLAY', True);
      Settings.KeepStationValue('IN BAND LOCKOUT', True);
