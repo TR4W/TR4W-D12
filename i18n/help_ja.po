@@ -2741,8 +2741,8 @@ msgstr "ラジオはネットワーク上で発見しました。 IPアドレス
 
 #. Config command: RADIO EDITOR FREQUENCY OFFSET
 msgctxt "TC_HELP_RADIO_EDITOR_FREQUENCY_OFFSET"
-msgid "For a transverter: the offset in Hz added to every frequency the radio reports and subtracted from every frequency TR4W tells it to tune, so TR4W shows and logs the frequency on the air. Empty or 0 means no transverter. Note: at present a value above 65535 or below 0 is refused when the radio is set up (the log says NOT applied), so a typical VHF or UHF transverter offset does not take effect yet."
-msgstr "トランスバーター: Hz のオフセットは、すべての周波数にラジオレポートを追加し、すべての周波数 TR4W から引き下げられたので、TR4W は、空気の周波数を表示し、ログします。 空か 0 はトランスバーターを意味しません。 注意: ラジオが設定されると、65535 以上または 0 未満の値を提示すると拒否されます(ログは適用されません)。そのため、典型的な VHF または UHF トランスバーターオフセットは、まだ効果はありません。"
+msgid "For a transverter: the offset in Hz added to every frequency the radio reports and subtracted from every frequency TR4W tells it to tune, so TR4W shows and logs the frequency on the air. Empty or 0 means no transverter."
+msgstr "トランスバーター: Hz のオフセットは、すべての周波数にラジオレポートを追加し、すべての周波数 TR4W から引き下げられたので、TR4W は、空気の周波数を表示し、ログします。 空か 0 はトランスバーターを意味しません。"
 
 #. Config command: RADIO EDITOR FT1000MP CW REVERSE
 msgctxt "TC_HELP_RADIO_EDITOR_FT1000MP_CW_REVERSE"

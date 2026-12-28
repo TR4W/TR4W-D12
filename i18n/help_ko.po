@@ -2741,8 +2741,8 @@ msgstr "라디오는 네트워크에서 발견. IP 주소 상자에 IP 주소를
 
 #. Config command: RADIO EDITOR FREQUENCY OFFSET
 msgctxt "TC_HELP_RADIO_EDITOR_FREQUENCY_OFFSET"
-msgid "For a transverter: the offset in Hz added to every frequency the radio reports and subtracted from every frequency TR4W tells it to tune, so TR4W shows and logs the frequency on the air. Empty or 0 means no transverter. Note: at present a value above 65535 or below 0 is refused when the radio is set up (the log says NOT applied), so a typical VHF or UHF transverter offset does not take effect yet."
-msgstr "transverter의 경우 : 모든 주파수에 추가 된 Hz의 오프셋은 라디오 보고서와 각 주파수에서 추적을 말한다 TR4W는 그것을 조정, 그래서 TR4W 쇼와 공기에 주파수를 로그. 빈 또는 0은 transverter를 의미하지 않습니다. 참고 : 현재 65535 이상 또는 0 미만의 값은 라디오가 설정되면 거부됩니다 (그 로그는 적용되지 않음), 그래서 전형적인 VHF 또는 UHF 변환기 오프셋은 아직 영향을 미치지 않습니다."
+msgid "For a transverter: the offset in Hz added to every frequency the radio reports and subtracted from every frequency TR4W tells it to tune, so TR4W shows and logs the frequency on the air. Empty or 0 means no transverter."
+msgstr "transverter의 경우 : 모든 주파수에 추가 된 Hz의 오프셋은 라디오 보고서와 각 주파수에서 추적을 말한다 TR4W는 그것을 조정, 그래서 TR4W 쇼와 공기에 주파수를 로그. 빈 또는 0은 transverter를 의미하지 않습니다."
 
 #. Config command: RADIO EDITOR FT1000MP CW REVERSE
 msgctxt "TC_HELP_RADIO_EDITOR_FT1000MP_CW_REVERSE"

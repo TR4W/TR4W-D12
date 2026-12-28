@@ -2550,8 +2550,8 @@ msgstr "У мережі з’явілись радіостанції. Вибир
 
 #. Config command: RADIO EDITOR FREQUENCY OFFSET
 msgctxt "TC_HELP_RADIO_EDITOR_FREQUENCY_OFFSET"
-msgid "For a transverter: the offset in Hz added to every frequency the radio reports and subtracted from every frequency TR4W tells it to tune, so TR4W shows and logs the frequency on the air. Empty or 0 means no transverter. Note: at present a value above 65535 or below 0 is refused when the radio is set up (the log says NOT applied), so a typical VHF or UHF transverter offset does not take effect yet."
-msgstr "Для перетворювача: зміщення в Гц додається до кожної частоти радіозвіти і віднімається від кожної частоти TR4W говорить її налаштовувати, тому TR4W показує і записує частоту на повітрі. Empty або 0 не перевертає. Примітка: в даний час значення вище 65535 або нижче 0 відмовлено, коли радіо встановлено (лог говорить НЕ застосувати), тому типовий VHF або UHF трансверторний зсув ще не приймає ефект."
+msgid "For a transverter: the offset in Hz added to every frequency the radio reports and subtracted from every frequency TR4W tells it to tune, so TR4W shows and logs the frequency on the air. Empty or 0 means no transverter."
+msgstr "Для перетворювача: зміщення в Гц додається до кожної частоти радіозвіти і віднімається від кожної частоти TR4W говорить її налаштовувати, тому TR4W показує і записує частоту на повітрі. Empty або 0 не перевертає."
 
 #. Config command: RADIO EDITOR FT1000MP CW REVERSE
 msgctxt "TC_HELP_RADIO_EDITOR_FT1000MP_CW_REVERSE"

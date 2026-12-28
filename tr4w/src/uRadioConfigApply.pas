@@ -2193,7 +2193,14 @@ begin
       end
    else if UnicodeSameText(aSuffix, 'FREQUENCY ADDER') then
       begin
-      if IntInRange(0, MAXWORD, n) then rig^.FrequencyAdder := n else Result := False;
+      if IntInRange(-TRANSVERTER_OFFSET_MAX, TRANSVERTER_OFFSET_MAX, n) then
+         begin
+         rig^.FrequencyAdder := n;
+         end
+      else
+         begin
+         Result := False;
+         end;
       end
    else if UnicodeSameText(aSuffix, 'ICOM DATA MODE ID') then
       begin

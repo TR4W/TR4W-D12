@@ -2741,8 +2741,8 @@ msgstr "Radiot löysivät verkon. Valitsemalla yhden kopion IP-osoitteesta IP-os
 
 #. Config command: RADIO EDITOR FREQUENCY OFFSET
 msgctxt "TC_HELP_RADIO_EDITOR_FREQUENCY_OFFSET"
-msgid "For a transverter: the offset in Hz added to every frequency the radio reports and subtracted from every frequency TR4W tells it to tune, so TR4W shows and logs the frequency on the air. Empty or 0 means no transverter. Note: at present a value above 65535 or below 0 is refused when the radio is set up (the log says NOT applied), so a typical VHF or UHF transverter offset does not take effect yet."
-msgstr "Transvertteri: taajuuspoikkeama, joka lisätään jokaiseen taajuuteen, radioraportit ja vähennettynä jokaisesta taajuudesta TR4W käskee sen virittää, joten TR4W näyttää ja kirjaa taajuuden ilmaan. Tyhjä tai nolla tarkoittaa, ettei siirrintä. Huomaa: Tällä hetkellä yli 65535 tai alle 0:n arvo evätään radion käyttöönoton yhteydessä (lokin mukaan EI sovelleta), joten tyypillinen VHF- tai UHF-transvertterioffsetti ei vielä tule voimaan."
+msgid "For a transverter: the offset in Hz added to every frequency the radio reports and subtracted from every frequency TR4W tells it to tune, so TR4W shows and logs the frequency on the air. Empty or 0 means no transverter."
+msgstr "Transvertteri: taajuuspoikkeama, joka lisätään jokaiseen taajuuteen, radioraportit ja vähennettynä jokaisesta taajuudesta TR4W käskee sen virittää, joten TR4W näyttää ja kirjaa taajuuden ilmaan. Tyhjä tai nolla tarkoittaa, ettei siirrintä."
 
 #. Config command: RADIO EDITOR FT1000MP CW REVERSE
 msgctxt "TC_HELP_RADIO_EDITOR_FT1000MP_CW_REVERSE"

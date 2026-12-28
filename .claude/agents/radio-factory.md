@@ -748,6 +748,10 @@ library, define-many/activate-one).
   `NoMode` means "cannot say", so the CW-by-CAT end and flush tests take it like CW. What `$05`/`$06` tune then has
   not been tried. On the 7610 and 7760 the code takes SUB AS
   VFO B; not checked against their guides.
+- **THE TRANSVERTER OFFSET IS ADDED IN ONE PLACE AND TAKEN OFF IN ONE PLACE** (issue 345): a driver's `vfo[]` and
+  `OwnFrequency` are the RADIO's frequency, `frequency[]`, `band[]` and `CoversFrequency` are ON THE AIR, and
+  `RadioObject.SetRadioFreq` subtracts it. A driver that asks whether its own frequency is covered calls
+  `CoversOwnFrequency`. The editor, the profile and the import ask `TransverterOffsetInRange`.
 - **The filter is the operator's**: `ICOM FILTER BYTE` -> `tIcomFilterWidth` -> `AdoptFactoryObject` ->
   `ApplyFilterNumber` -> `FFilterNumber`, sent with every `$06` and `$26` mode set, in every mode. 0 is FIL1.
 - **The name clash that hid it.** A global integer in `logradio` had the same name as uCFG's list of legal

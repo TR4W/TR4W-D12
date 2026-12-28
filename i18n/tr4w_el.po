@@ -16153,3 +16153,18 @@ msgstr "ο πομποδέκτης δεν συνδέθηκε. Ίσως τον χ�
 #, fuzzy
 msgid "satellite mode is on, so TR4W cannot read the radio. Set the band and mode yourself."
 msgstr "η δορυφορική λειτουργία είναι ενεργή, οπότε το TR4W δεν μπορεί να διαβάσει τον πομποδέκτη. Ορίστε μόνοι σας την μπάντα και το mode."
+
+#: uappstrings.sexchangenewenglandcountyneeded
+#, fuzzy
+msgid "%s is only a state: a New England station also sends its county, such as MAMID"
+msgstr "%s είναι μόνο πολιτεία: ένας σταθμός της Νέας Αγγλίας στέλνει και την κομητεία του, όπως MAMID"
+
+#: uappstrings.sradiobelowtransverter
+#, fuzzy
+msgid "%s kHz cannot be reached with its transverter offset."
+msgstr "Η συχνότητα %s kHz δεν είναι προσβάσιμη με τη ρυθμισμένη μετατόπιση του transverter."
+
+#: uappstrings.sradioeditbadfreqoffset
+#, fuzzy
+msgid "The transverter offset must be a whole number of Hz from %d to %d, with no separators. Leave it empty for no transverter."
+msgstr "Η μετατόπιση του transverter πρέπει να είναι ακέραιος αριθμός Hz από %d έως %d, χωρίς διαχωριστικά. Αφήστε το κενό αν δεν υπάρχει transverter."

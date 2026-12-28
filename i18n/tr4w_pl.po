@@ -19754,3 +19754,18 @@ msgstr "radio się nie połączyło. Być może używa go inny program lub stare
 #, fuzzy
 msgid "satellite mode is on, so TR4W cannot read the radio. Set the band and mode yourself."
 msgstr "tryb satelitarny jest włączony, więc TR4W nie może odczytać radia. Ustaw pasmo i emisję ręcznie."
+
+#: uappstrings.sexchangenewenglandcountyneeded
+#, fuzzy
+msgid "%s is only a state: a New England station also sends its county, such as MAMID"
+msgstr "%s to tylko stan: stacja z Nowej Anglii nadaje też swoje hrabstwo, na przykład MAMID"
+
+#: uappstrings.sradiobelowtransverter
+#, fuzzy
+msgid "%s kHz cannot be reached with its transverter offset."
+msgstr "Częstotliwości %s kHz nie można osiągnąć z ustawionym przesunięciem transwertera."
+
+#: uappstrings.sradioeditbadfreqoffset
+#, fuzzy
+msgid "The transverter offset must be a whole number of Hz from %d to %d, with no separators. Leave it empty for no transverter."
+msgstr "Przesunięcie transwertera musi być liczbą całkowitą w Hz od %d do %d, bez separatorów. Pozostaw puste, jeśli nie ma transwertera."

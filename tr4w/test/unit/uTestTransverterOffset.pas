@@ -31,11 +31,20 @@ type
       procedure Test_BandFollowsTheOffset;
       procedure Test_ZeroFrequencyIsNotOffset;
       procedure Test_RoundTripThroughTheRadio;
+      procedure Test_EveryOffsetTheEditorTakesIsApplied;
+      procedure Test_TheRadioIsToldItsOwnFrequency;
+      procedure Test_CoverageAndBandAreAskedThroughTheOffset;
    public
       procedure RunAllTests; override;
    end;
 
 implementation
+
+uses
+   Classes, Forms,
+   LogRadio,
+   uRadioConfigApply, uRadioConfigStore, uRadioEditForm,
+   uAppStrings;
 
 type
    { The driver-facing VFO state is PROTECTED, which is right -- nothing outside
@@ -163,6 +172,157 @@ begin
    end;
 end;
 
+(* ISSUE 345: the editor saved 116000000 and the profile refused it, so a real
+  transverter did nothing. Both ask TransverterOffsetInRange now. The form is
+  the real one, streamed and never shown; the slot is Radio1, put back. *)
+procedure TTransverterOffsetTests.Test_EveryOffsetTheEditorTakesIsApplied;
+const
+   ACCEPTED: array[0..6] of string = ('116000000', '-116000000', '65536', '-1',
+                                      '0', '2000000000', '-2000000000');
+   REFUSED: array[0..5] of string = ('2000000001', '-2000000001', '99999999999',
+                                     '116,000,000', '116.5', 'abc');
+var
+   def: TRadioDefinition;
+   form: TRadioEditForm;
+   host: TForm;
+   err: string;
+   s: string;
+   saved: longint;
+begin
+   BeginTest('Test_EveryOffsetTheEditorTakesIsApplied');
+   saved := Radio1.FrequencyAdder;
+   def := TRadioDefinition.Create;
+   form := nil;
+   host := nil;
+   try
+      def.Name := 'test radio';
+      def.RegistryId := 'K3';
+      def.ControlPort := 'COM3';
+      def.BaudRate := 38400;
+      if Application <> nil then
+         begin
+         Application.Initialize;
+         end;
+      host := TForm.CreateNew(nil);
+      form := TRadioEditForm.Create(nil);
+      form.EditRadioIn(def, host);
+
+      for s in ACCEPTED do
+         begin
+         form.edtFreqOffset.Text := AnsiString(s);
+         CheckTrue(form.SaveToRadio(err), s + ': the editor takes it: ' + err);
+         CheckEquals(StrToInt(s), def.FrequencyAdder, s + ': the definition');
+         Radio1.FrequencyAdder := 7;
+         CheckTrue(ApplyJSONOwnedRadioKey(1, 'FREQUENCY ADDER', s, False), s + ': applied');
+         CheckEquals(StrToInt(s), Radio1.FrequencyAdder, s + ': the slot');
+         end;
+
+      def.FrequencyAdder := 5;
+      for s in REFUSED do
+         begin
+         form.edtFreqOffset.Text := AnsiString(s);
+         CheckFalse(form.SaveToRadio(err), s + ': the editor refuses it');
+         CheckTrue(Pos('2000000000', err) > 0, s + ': and names the range');
+         CheckEquals(5, def.FrequencyAdder, s + ': the saved offset is kept');
+         Radio1.FrequencyAdder := 7;
+         CheckFalse(ApplyJSONOwnedRadioKey(1, 'FREQUENCY ADDER', s, False), s + ': not applied');
+         CheckEquals(7, Radio1.FrequencyAdder, s + ': the slot is kept');
+         end;
+
+      form.edtFreqOffset.Text := '';
+      CheckTrue(form.SaveToRadio(err), 'empty is no transverter');
+      CheckEquals(0, def.FrequencyAdder, 'and is stored as 0');
+   finally
+      Radio1.FrequencyAdder := saved;
+      form.Free;
+      host.Free;
+      def.Free;
+   end;
+end;
+
+type
+   (* What the radio is told. *)
+   TToldRadio = class(TRadioAccess)
+   public
+      told: LongInt;
+      calls: integer;
+      procedure SetFrequency(freq: longint; vfo: TVFO; mode: TRadioMode); override;
+   end;
+
+procedure TToldRadio.SetFrequency(freq: longint; vfo: TVFO; mode: TRadioMode);
+begin
+   told := freq;
+   Inc(calls);
+end;
+
+procedure TTransverterOffsetTests.Test_TheRadioIsToldItsOwnFrequency;
+var
+   r: TToldRadio;
+   savedFactory: TFactoryRadioBase;
+   savedCommanded: integer;
+begin
+   BeginTest('Test_TheRadioIsToldItsOwnFrequency');
+   savedFactory := Radio1.tFactoryObject;
+   savedCommanded := Radio1.tCommandedQSYFreq;
+   r := TToldRadio.Create(nil);
+   try
+      Radio1.tFactoryObject := r;
+      r.FrequencyOffset := OFFSET_10M_TO_2M;
+      Radio1.SetRadioFreq(REALLY_ON, CW, 'A');
+      CheckEquals(RADIO_READS, r.told, '144.2 on the air is 28.2 on the radio');
+
+      (* A 20 m spot: the radio cannot be there, and a negative frequency must
+         not be sent. Nothing is recorded as commanded either. *)
+      r.calls := 0;
+      Radio1.SetRadioFreq(14025000, CW, 'A');
+      CheckEquals(0, r.calls, '14.025 is refused, not sent as a negative number');
+      CheckEquals(REALLY_ON, Radio1.tCommandedQSYFreq, 'and is not the commanded frequency');
+      CheckTrue(Radio1.RefusesFrequency(14025000), 'a caller can ask first');
+      CheckFalse(Radio1.RefusesFrequency(REALLY_ON), '2 m is not refused');
+      CheckFalse(Radio1.RefusesFrequency(0), 'no frequency is no refusal');
+
+      r.FrequencyOffset := -OFFSET_10M_TO_2M;
+      Radio1.SetRadioFreq(RADIO_READS, CW, 'A');
+      CheckEquals(REALLY_ON, r.told, 'a negative offset: the radio is above the band');
+   finally
+      Radio1.tFactoryObject := savedFactory;
+      Radio1.tCommandedQSYFreq := savedCommanded;
+      r.Free;
+   end;
+end;
+
+procedure TTransverterOffsetTests.Test_CoverageAndBandAreAskedThroughTheOffset;
+var
+   r: TFactoryRadioBase;
+begin
+   BeginTest('Test_CoverageAndBandAreAskedThroughTheOffset');
+   r := MakeRadio;
+   try
+      TRadioAccess(r).ClearCoverage;
+      TRadioAccess(r).AddCoverageRange(28000000, 29700000);
+      CheckTrue(r.CoversFrequency(RADIO_READS), 'no offset: 28.2 is covered');
+      CheckFalse(r.CoversFrequency(REALLY_ON), 'no offset: 144.2 is not');
+
+      r.FrequencyOffset := OFFSET_10M_TO_2M;
+      CheckTrue(r.CoversFrequency(REALLY_ON), 'through the transverter 144.2 is covered');
+      CheckFalse(r.CoversFrequency(RADIO_READS), 'and 28.2 cannot be reached');
+
+      TRadioAccess(r).ClearCoverage;
+      CheckFalse(r.CoversFrequency(RADIO_READS), 'the same with no coverage stated');
+
+      TRadioAccess(r).vfo[nrVFOB].frequency := 0;
+      CheckTrue(r.band[nrVFOB] = rbNone, 'an unknown frequency has no band, not 160 m');
+      r.FrequencyOffset := -OFFSET_10M_TO_2M;
+      TRadioAccess(r).vfo[nrVFOB].frequency := RADIO_READS;
+      CheckEquals(0, r.frequency[nrVFOB], 'a sum below zero is unknown');
+      r.FrequencyOffset := TRANSVERTER_OFFSET_MAX;
+      TRadioAccess(r).vfo[nrVFOB].frequency := 440000000;
+      CheckEquals(0, r.frequency[nrVFOB], 'a sum too large for a LongInt is unknown');
+   finally
+      r.Free;
+   end;
+end;
+
 procedure TTransverterOffsetTests.RunAllTests;
 begin
    Test_NoOffsetChangesNothing;
@@ -170,6 +330,9 @@ begin
    Test_BandFollowsTheOffset;
    Test_ZeroFrequencyIsNotOffset;
    Test_RoundTripThroughTheRadio;
+   Test_EveryOffsetTheEditorTakesIsApplied;
+   Test_TheRadioIsToldItsOwnFrequency;
+   Test_CoverageAndBandAreAskedThroughTheOffset;
 end;
 
 end.

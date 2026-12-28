@@ -682,6 +682,7 @@ Type TFactoryRadioBase = class(TObject)
       // as it does today.
       // Filling it is the DRIVER's business (protected); asking is everyone's,
       // so the two queries are published below.
+      function  CoversOwnFrequency(hz: LongInt): boolean;
       procedure ClearCoverage;
       procedure AddCoverageRange(lowHz, highHz: LongInt);
 
@@ -1389,12 +1390,14 @@ Type TFactoryRadioBase = class(TObject)
       // bench session on the Flex.  Asserted for every registered radio by
       // test/unit/uTestFlexRegistry.pas.
       // See the coverage block above: empty means no opinion, and this answers
-      // True for everything.
+      // True for everything.  hz is the frequency on the air: through a
+      // transverter, the one the radio itself is on is what must be covered.
       function  CoversFrequency(hz: LongInt): boolean;
       function  CoverageRangeCount: integer;
       (* The next band UP or DOWN that this radio can actually work.
         The sequence is the TRadioBand enum and the filter is CoversFrequency,
-        so no radio names a band anywhere: see uRadioBand's stepping block. *)
+        so no radio names a band anywhere: see uRadioBand's stepping block.
+        THE RADIO'S OWN BANDS, for its driver: no transverter offset. *)
       function  NextSupportedBand(fromBand: TRadioBand; up: boolean): TRadioBand;
 
       function BaseConstructorRan: Boolean;
@@ -1499,6 +1502,10 @@ Type TFactoryRadioBase = class(TObject)
         factory replaced the legacy pollers -- so it has been stored, persisted,
         synced to multi-op peers and editable, while doing nothing. }
       property FrequencyOffset: integer read FFrequencyOffset write FFrequencyOffset;
+      (* THE RADIO'S OWN FREQUENCY for one on the air: the offset taken off
+        again. 0 when the radio cannot be there -- 14 MHz with a 116 MHz
+        offset -- which must never be sent. *)
+      function OwnFrequency(const aOnAirHz: LongInt): LongInt;
       property frequency[whichVFO: TVFO]: integer read GetFrequency;
       property mode[whichVFO: TVFO]: TRadioMode read GetMode;
       property dataMode[whichVFO: TVFO]: TRadioMode read GetDataMode;
@@ -3612,6 +3619,19 @@ begin
    (* Nothing: see the declaration. *)
 end;
 
+(* A frequency moved by an offset, 0 ("not known") when the sum is none. *)
+function AddHz(const aHz, aOffset: LongInt): LongInt;
+var
+   sum: Int64;
+begin
+   sum := Int64(aHz) + aOffset;
+   if (sum <= 0) or (sum > High(LongInt)) then
+      begin
+      sum := 0;
+      end;
+   Result := LongInt(sum);
+end;
+
 function TFactoryRadioBase.GetFrequency(whichVFO: TVFO) : integer;
 begin
    Result := Self.vfo[whichVFO].frequency;
@@ -3627,7 +3647,16 @@ begin
    // unknown into a confident 116 MHz and put a band on it.
    if (Result <> 0) and (FFrequencyOffset <> 0) then
       begin
-      Inc(Result, FFrequencyOffset);
+      Result := AddHz(Result, FFrequencyOffset);
+      end;
+end;
+
+function TFactoryRadioBase.OwnFrequency(const aOnAirHz: LongInt): LongInt;
+begin
+   Result := aOnAirHz;
+   if (Result <> 0) and (FFrequencyOffset <> 0) then
+      begin
+      Result := AddHz(Result, -FFrequencyOffset);
       end;
 end;
 
@@ -3685,11 +3714,19 @@ begin
    (* Bound to a local of the method-pointer type first: passing the method
      straight into the call is the shape that reads as a CALL in some dialects,
      and this must be the pointer. *)
-   covers := Self.CoversFrequency;
+   covers := Self.CoversOwnFrequency;
    Result := NextSupportedRadioBand(fromBand, up, covers);
 end;
 
 function TFactoryRadioBase.CoversFrequency(hz: LongInt): boolean;
+var
+   own: LongInt;
+begin
+   own := OwnFrequency(hz);
+   Result := (own <> 0) and CoversOwnFrequency(own);
+end;
+
+function TFactoryRadioBase.CoversOwnFrequency(hz: LongInt): boolean;
 var
    i: integer;
 begin
@@ -3726,7 +3763,14 @@ begin
    // returned untouched, so no existing radio changes behaviour.
    if FFrequencyOffset <> 0 then
       begin
-      Result := FreqToRadioBand(GetFrequency(whichVFO));
+      if GetFrequency(whichVFO) = 0 then
+         begin
+         Result := rbNone;      (* FreqToRadioBand(0) is 160 m *)
+         end
+      else
+         begin
+         Result := FreqToRadioBand(GetFrequency(whichVFO));
+         end;
       end
    else
       begin

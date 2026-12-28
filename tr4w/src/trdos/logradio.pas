@@ -450,6 +450,10 @@ type
      // procedure SendIcomClearRITCommand;
       function HasCapability(cap: TRadioCapability): boolean;
       procedure SetRadioCWSpeed(speed: longint);
+      (* THE TRANSVERTER CANNOT GO THERE, and the notice says so. SetRadioFreq
+        asks it; a caller that does more than tune asks it FIRST, so that a
+        refused tune changes nothing else. *)
+      function RefusesFrequency(Freq: longint): boolean;
       procedure SetRadioFreq(Freq: longint; Mode: ModeType; VFO: char); overload;
       procedure SetRadioFreq(Freq: longint; Mode: ModeType; VFO: char; extendedMode: ExtendedModeType); overload;
       // Hand a newly built factory radio everything it needs to own about
@@ -2699,10 +2703,22 @@ begin
       end;
 end;
 
+function RadioObject.RefusesFrequency(Freq: longint): boolean;
+begin
+   Result := (Freq > 0) and (Self.tFactoryObject <> nil) and
+             (Self.tFactoryObject.OwnFrequency(Freq) = 0);
+   if Result then
+      begin
+      QuickDisplayError(string(Self.RadioName) + ': ' +
+                        UnicodeFormat(SRadioBelowTransverter, [Trim(FreqToPChar(Freq))]));
+      end;
+end;
+
 procedure RadioObject.SetRadioFreq(Freq: longint; Mode: ModeType; VFO: char);
 
 var
    tNetMode: TRadioMode;
+   ownFreq: longint;
 
 begin
    logger.debug('[SetRadioFreq] set frequency to %u',[freq]);
@@ -2710,6 +2726,16 @@ begin
    if Freq <= 0 then
       begin
       logger.debug('[SetRadioFreq] freq <= 0 (no band memory or default for this band/mode) -- skipping tune');
+      Exit;
+      end;
+
+   (* THE OTHER HALF OF THE TRANSVERTER OFFSET. freq is the frequency on the
+     air -- 144.200 from a band map click -- and the radio behind the
+     transverter is told 28.200; GetFrequency adds the offset on the way back.
+     A frequency below the offset (a 20 m spot) is refused here, before
+     anything is recorded: it would be sent as a negative number. *)
+   if RefusesFrequency(Freq) then
+      begin
       Exit;
       end;
 
@@ -2733,29 +2759,19 @@ begin
       tNetMode := AdjustSSBModeForFreq(ModeTypeToNetMode(mode), freq);
       tNetMode := AdjustCWForReverse(tNetMode, Self.FT1000MPCWReverse);
 
-      // THE OTHER HALF OF THE TRANSVERTER OFFSET, and it must be subtracted.
-      //
-      // freq here is the frequency TR4W means -- 144.200 from a band map click on
-      // a 2m spot. The radio is a 28 MHz rig behind a transverter and has never
-      // heard of 144, so it is sent 28.200. GetFrequency adds the offset on the
-      // way back, which closes the loop: click 144.200, radio tunes 28.200,
-      // TR4W reads 28.200 and reports 144.200.
-      //
-      // Mode is decided BEFORE this, from the frequency TR4W means, which is the
-      // right way round: SSB above/below 10 MHz is a property of the real band,
-      // not of the transverter's IF.
-      if Self.FrequencyAdder <> 0 then
-         begin
-         freq := freq - Self.FrequencyAdder;
-         end;
+      // The sideband was decided from the frequency on the air, not the
+      // radio's own: it is a property of the real band, not of the
+      // transverter's IF.
+
+      ownFreq := Self.tFactoryObject.OwnFrequency(Freq);
 
       if VFO = 'B' then
          begin
-         Self.tFactoryObject.SetFrequency(freq, nrVFOB, tNetMode);
+         Self.tFactoryObject.SetFrequency(ownFreq, nrVFOB, tNetMode);
          end
       else
          begin
-         Self.tFactoryObject.SetFrequency(freq, nrVFOA, tNetMode);
+         Self.tFactoryObject.SetFrequency(ownFreq, nrVFOA, tNetMode);
          end;
       end;
 end;

@@ -2741,8 +2741,8 @@ msgstr "Τα radioδιόφωνα που βρέθηκαν στο δίκτυο. Ε
 
 #. Config command: RADIO EDITOR FREQUENCY OFFSET
 msgctxt "TC_HELP_RADIO_EDITOR_FREQUENCY_OFFSET"
-msgid "For a transverter: the offset in Hz added to every frequency the radio reports and subtracted from every frequency TR4W tells it to tune, so TR4W shows and logs the frequency on the air. Empty or 0 means no transverter. Note: at present a value above 65535 or below 0 is refused when the radio is set up (the log says NOT applied), so a typical VHF or UHF transverter offset does not take effect yet."
-msgstr "Για έναν transverter: το όφσετ σε Hz πρόσθεσε σε κάθε συχνότητα τις ραδιοφωνικές αναφορές και αφαιρέθηκε από κάθε συχνότητα TR4W του λέει να συντονιστεί, έτσι TR4W δείχνει και καταγράφει τη συχνότητα στον αέρα. Κενό ή 0 σημαίνει όχι μετατροπέας. Σημείωση: προς το παρόν, η τιμή πάνω από 65535 ή κάτω από 0 απορρίπτεται όταν έχει τοποθετηθεί ο ασύρματος (το log λέει ΔΕΝ εφαρμόζεται), οπότε ένα τυπικό VHF ή UHF transverter όφσετ δεν παράγει αποτελέσματα ακόμα."
+msgid "For a transverter: the offset in Hz added to every frequency the radio reports and subtracted from every frequency TR4W tells it to tune, so TR4W shows and logs the frequency on the air. Empty or 0 means no transverter."
+msgstr "Για έναν transverter: το όφσετ σε Hz πρόσθεσε σε κάθε συχνότητα τις ραδιοφωνικές αναφορές και αφαιρέθηκε από κάθε συχνότητα TR4W του λέει να συντονιστεί, έτσι TR4W δείχνει και καταγράφει τη συχνότητα στον αέρα. Κενό ή 0 σημαίνει όχι μετατροπέας."
 
 #. Config command: RADIO EDITOR FT1000MP CW REVERSE
 msgctxt "TC_HELP_RADIO_EDITOR_FT1000MP_CW_REVERSE"

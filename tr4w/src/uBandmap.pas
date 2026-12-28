@@ -95,8 +95,8 @@ type
 function TuneRadioToSpot(Spot: TSpotRecord; Radio: RadioType;
                          aChoice: TSpotTuneRadio = strBySettings): boolean;
 
-(* TuneRadioToSpot, and aRefused says the in-band lockout turned the tune
-  away (it has already shown its notice, and nothing was tuned). The one
+(* TuneRadioToSpot, and aRefused says the in-band lockout or the radio's
+  transverter turned the tune away (the notice is up, and nothing was tuned). The one
   caller that follows the tune with work of its own needs to know. *)
 function TuneToSpot(Spot: TSpotRecord; Radio: RadioType;
                     aChoice: TSpotTuneRadio; out aRefused: boolean): boolean;
@@ -306,6 +306,7 @@ var
   forInactive: boolean;
   heldCheckIsInactive: boolean;
   tunedRadio: integer;
+  tuned: RadioPtr;
 const
   MAX_QZB_OFFSET = 30;
 begin
@@ -404,6 +405,18 @@ begin
         tunedRadio := 2;
         end;
      QuickDisplay(InBandLockoutText(tunedRadio, EntryBand));
+     aRefused := True;
+     exit;
+     end;
+
+  (* Before anything is changed: split, the exchange, the band memory. *)
+  tuned := @Radio1;
+  if Radio = RadioTwo then
+     begin
+     tuned := @Radio2;
+     end;
+  if tuned^.RefusesFrequency(Spot.FFrequency) then
+     begin
      aRefused := True;
      exit;
      end;

@@ -271,7 +271,6 @@ type
       procedure SetSerialFrame(const aFormat: string);
       function SerialFrame: string;
       procedure LoadFromRadio;
-      function SaveToRadio(out aError: string): boolean;
       function SaveTo(const aTarget: TRadioDefinition; out aError: string): boolean;
       (* The close question's Save: AcceptEdits, remembered for HandleClose. *)
       function SaveForClose: boolean;
@@ -309,6 +308,9 @@ type
         its Save and Cancel buttons are not used.  The host takes the result
         with AcceptEdits when its own Next is pressed.  The panel goes back to
         nothing on its own: it is this form's component and dies with it. *)
+      (* The form's values into the radio it edits; False and the reason when
+        one of them cannot be stored. *)
+      function SaveToRadio(out aError: string): boolean;
       procedure EditRadioIn(const aRadio: TRadioDefinition;
                             const aHost: TWinControl);
       (* VALIDATE AND WRITE the controls into the radio given to
@@ -371,6 +373,7 @@ uses
    uSettingsBinding,       // ApplyCommandHelpHint -- the one tooltip rule
    uSettingsCaptions,      // RS_OPERATING_CTRLJ_FREQUENCYPOLLRATE -- its label
    uAppStrings,            // SRadioEditBadPollRate, SRadioEditUseHamLibHint
+   utils_text,             // ValChecked
    uHamLibDirect,          // HamLibVersionText -- the tooltip's version
    uPasswordReveal   (* AttachPasswordReveal *);
 
@@ -1203,6 +1206,7 @@ function TRadioEditForm.SaveTo(const aTarget: TRadioDefinition; out aError: stri
 var
    civ: integer;
    pollRate: integer;
+   offset, code: integer;
 begin
    aError := '';
    Result := False;
@@ -1276,6 +1280,20 @@ begin
       Exit;
       end;
    FRadio.FrequencyPollRate := pollRate;
+   (* Refused, not taken as 0: '116,000,000' saved as "no transverter" would log
+     every contact on the radio's own band. ValChecked, because TryStrToInt
+     takes a number too large for an integer on Win64. *)
+   offset := 0;
+   if Trim(edtFreqOffset.Text) <> '' then
+      begin
+      ValChecked(Trim(edtFreqOffset.Text), offset, code);
+      if (code <> 0) or (not TransverterOffsetInRange(offset)) then
+         begin
+         aError := UnicodeFormat(SRadioEditBadFreqOffset,
+                          [-TRANSVERTER_OFFSET_MAX, TRANSVERTER_OFFSET_MAX]);
+         Exit;
+         end;
+      end;
    FRadio.HamLibID        := StrToIntDef(Trim(edtHamLibID.Text), 0);
    FRadio.StartupCommand  := Trim(edtStartup.Text);
    FRadio.IcomFilterByte    := StrToIntDef(Trim(edtFilterByte.Text), 0);
@@ -1288,9 +1306,7 @@ begin
       begin
       FRadio.AutoInfoLevel := StrToIntDef(Trim(edtAutoInfo.Text), AUTOINFO_RADIO_DEFAULT);
       end;
-   // Blank or unparseable means no transverter. StrToIntDef with 0 is right
-   // here -- 0 IS the "no offset" value, so a typo cannot invent one.
-   FRadio.FrequencyAdder    := StrToIntDef(Trim(edtFreqOffset.Text), 0);
+   FRadio.FrequencyAdder    := offset;
    FRadio.WideCWFilter      := chkWideCW.Checked;
    FRadio.FT1000MPCWReverse := chkFT1000MPReverse.Checked;
    FRadio.UseHamLib       := chkUseHamLib.Checked;

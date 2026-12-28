@@ -16379,3 +16379,18 @@ msgstr "rádio se nepřipojilo. Možná ho používá jiný program nebo staré 
 #, fuzzy
 msgid "satellite mode is on, so TR4W cannot read the radio. Set the band and mode yourself."
 msgstr "satelitní režim je zapnutý, takže TR4W nemůže číst rádio. Nastavte pásmo a druh provozu sami."
+
+#: uappstrings.sexchangenewenglandcountyneeded
+#, fuzzy
+msgid "%s is only a state: a New England station also sends its county, such as MAMID"
+msgstr "%s je jen stát: stanice z Nové Anglie posílá i svůj okres, například MAMID"
+
+#: uappstrings.sradiobelowtransverter
+#, fuzzy
+msgid "%s kHz cannot be reached with its transverter offset."
+msgstr "Frekvence %s kHz není s nastaveným posunem transvertoru dosažitelná."
+
+#: uappstrings.sradioeditbadfreqoffset
+#, fuzzy
+msgid "The transverter offset must be a whole number of Hz from %d to %d, with no separators. Leave it empty for no transverter."
+msgstr "Posun transvertoru musí být celé číslo v Hz od %d do %d, bez oddělovačů. Bez transvertoru nechte pole prázdné."

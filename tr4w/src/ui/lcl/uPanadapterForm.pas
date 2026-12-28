@@ -271,6 +271,10 @@ type
       function FormatMHz(AHz: Int64): string;
       function RenderFrame: TSpectrumFrame;
       function FreqAtPixel(AX: Integer): Int64;
+      (* What the transverter adds. The scope, the markers and a click are in
+        the radio's own frequencies; the labels, the readout and the spots are
+        on the air. *)
+      function OnAirOffset: Int64;
       procedure PlotLayout(out ASpecH, AAxisTop, AWfTop, AWfH: Integer);
       function FormatAxis(AHz, AStepHz: Int64): string;
       procedure DrawAxis(ACanvas: TCanvas; AWidth, AAxisTop: Integer);
@@ -1945,7 +1949,7 @@ end;
 procedure TfrmPanadapter.DrawAxis(ACanvas: TCanvas; AWidth, AAxisTop: Integer);
 var
    frame: TSpectrumFrame;
-   startHz, endHz, step, f: Int64;
+   startHz, endHz, step, f, offset: Int64;
    slots: Integer;
    x, labelX, tw: Integer;
    caption: string;
@@ -1958,8 +1962,9 @@ begin
       Exit;
       end;
 
-   startHz := SpectrumStartHz(frame);
-   endHz := SpectrumEndHz(frame);
+   offset := OnAirOffset;
+   startHz := SpectrumStartHz(frame) + offset;
+   endHz := SpectrumEndHz(frame) + offset;
 
    // As many labels as fit, never fewer than two.
    slots := AWidth div AXIS_LABEL_PX;
@@ -2010,7 +2015,7 @@ begin
 
    while f <= endHz do
       begin
-      x := SpectrumHzToPixel(frame, f, AWidth);
+      x := SpectrumHzToPixel(frame, f - offset, AWidth);
 
       { THE GRID LINE FIRST, then the tick.  It runs UP through the trace from
         the scale, so a peak can be read against a frequency without counting
@@ -2078,7 +2083,8 @@ begin
       Exit;
       end;
 
-   Result := FRadio.frequency[AVfo];
+   (* The scope is in the radio's own frequencies, below its transverter. *)
+   Result := FRadio.OwnFrequency(FRadio.frequency[AVfo]);
 
    if Result <= 0 then
       begin
@@ -2196,7 +2202,8 @@ begin
       Exit;
       end;
 
-   spots := PanadapterSpots(SpectrumStartHz(frame), SpectrumEndHz(frame));
+   spots := PanadapterSpots(SpectrumStartHz(frame) + OnAirOffset,
+                            SpectrumEndHz(frame) + OnAirOffset);
 
    if Length(spots) = 0 then
       begin
@@ -2212,7 +2219,7 @@ begin
 
    for i := 0 to High(spots) do
       begin
-      x := PixelForFreq(spots[i].FreqHz, AWidth);
+      x := PixelForFreq(spots[i].FreqHz - OnAirOffset, AWidth);
 
       if (x < 0) or (x >= AWidth) then
          begin
@@ -2287,6 +2294,15 @@ end;
    so this is the frequency of the data under the cursor -- the bin under
    the pixel's centre, always one the column draws
    (uSpectrumTypes.SpectrumClickBin; issue 155). *)
+function TfrmPanadapter.OnAirOffset: Int64;
+begin
+   Result := 0;
+   if FRadio <> nil then
+      begin
+      Result := FRadio.FrequencyOffset;
+      end;
+end;
+
 function TfrmPanadapter.FreqAtPixel(AX: Integer): Int64;
 var
    frame: TSpectrumFrame;
@@ -2480,7 +2496,7 @@ begin
       cv.Pen.Color := CURSOR_COLOR;
       cv.Line(FCursorX, 0, FCursorX, wfTop + wfH);
 
-      readout := FormatMHz(FreqAtPixel(FCursorX)) + '    ' +
+      readout := FormatMHz(FreqAtPixel(FCursorX) + OnAirOffset) + '    ' +
                  Format('%.0f dB', [PeakForPixel(FCursorX, w)]);
 
       cv.Font.Color := clWhite;

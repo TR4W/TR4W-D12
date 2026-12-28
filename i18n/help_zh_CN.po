@@ -2741,8 +2741,8 @@ msgstr "网络上发现的收音机 选择一个复制其IP地址入IP地址框.
 
 #. Config command: RADIO EDITOR FREQUENCY OFFSET
 msgctxt "TC_HELP_RADIO_EDITOR_FREQUENCY_OFFSET"
-msgid "For a transverter: the offset in Hz added to every frequency the radio reports and subtracted from every frequency TR4W tells it to tune, so TR4W shows and logs the frequency on the air. Empty or 0 means no transverter. Note: at present a value above 65535 or below 0 is refused when the radio is set up (the log says NOT applied), so a typical VHF or UHF transverter offset does not take effect yet."
-msgstr "对于一个倒转器:Hz中的偏移将无线电报告加到每个频率上,再从每个频率TR4W中减出,告诉它去调谐,所以TR4W显示并记录了广播中的频率. 空或0表示没有倒转. 注:目前无线电安装时,超过65535或低于0的数值被拒绝(日志称没有应用),所以典型的甚高频或超高频倒置器相抵消尚未生效."
+msgid "For a transverter: the offset in Hz added to every frequency the radio reports and subtracted from every frequency TR4W tells it to tune, so TR4W shows and logs the frequency on the air. Empty or 0 means no transverter."
+msgstr "对于一个倒转器:Hz中的偏移将无线电报告加到每个频率上,再从每个频率TR4W中减出,告诉它去调谐,所以TR4W显示并记录了广播中的频率. 空或0表示没有倒转."
 
 #. Config command: RADIO EDITOR FT1000MP CW REVERSE
 msgctxt "TC_HELP_RADIO_EDITOR_FT1000MP_CW_REVERSE"

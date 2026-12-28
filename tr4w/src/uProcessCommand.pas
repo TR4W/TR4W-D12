@@ -995,6 +995,12 @@ begin
   if R2REC.Freq = 0 then Exit;
   if R1REC.Freq = 0 then Exit;
 
+  (* Both or neither. *)
+  if Radio1.RefusesFrequency(R1REC.Freq) or Radio2.RefusesFrequency(R2REC.Freq) then
+     begin
+     Exit;
+     end;
+
   Radio1.SetRadioFreq(R1REC.Freq, R1REC.Mode, 'A'{VFPLETTERARRAY[Radio1.FilteredStatus.VFOStatus]});
   Radio2.SetRadioFreq(R2REC.Freq, R2REC.Mode, 'A'{VFPLETTERARRAY[Radio2.FilteredStatus.VFOStatus]});
 

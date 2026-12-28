@@ -16493,3 +16493,18 @@ msgstr "трансивер не подключился. Возможно, его
 #, fuzzy
 msgid "satellite mode is on, so TR4W cannot read the radio. Set the band and mode yourself."
 msgstr "включён спутниковый режим, поэтому TR4W не может опрашивать трансивер. Установите диапазон и вид модуляции вручную."
+
+#: uappstrings.sexchangenewenglandcountyneeded
+#, fuzzy
+msgid "%s is only a state: a New England station also sends its county, such as MAMID"
+msgstr "%s — это только штат: станция Новой Англии передаёт и свой округ, например MAMID"
+
+#: uappstrings.sradiobelowtransverter
+#, fuzzy
+msgid "%s kHz cannot be reached with its transverter offset."
+msgstr "Частота %s кГц недостижима с заданным смещением трансвертера."
+
+#: uappstrings.sradioeditbadfreqoffset
+#, fuzzy
+msgid "The transverter offset must be a whole number of Hz from %d to %d, with no separators. Leave it empty for no transverter."
+msgstr "Смещение трансвертера должно быть целым числом в Гц от %d до %d, без разделителей. Если трансвертера нет, оставьте поле пустым."

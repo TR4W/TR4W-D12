@@ -1039,6 +1039,10 @@ resourcestring
      from any other call. The first %s is the code, the second its call. *)
    SExchangeCosmonautCodeFromOtherCall = 'Code %s is the cosmonaut station %s only: another call cannot send it!!';
 
+   (* THE NEW ENGLAND QSO PARTY, IN NEW ENGLAND (issue 540): "must copy the
+     county for New England stations worked". %s is the state typed. *)
+   SExchangeNewEnglandCountyNeeded = '%s is only a state: a New England station also sends its county, such as MAMID';
+
    (* A QSO PARTY'S OUT-OF-STATE STATION WORKING ANOTHER OUT-OF-STATE ONE.
      NY4I, 2026-10-02: "It's not valid for a fl station to work an Idaho or
      VE station in the NC QSO party", "we should refuse to log it and show an
@@ -2534,6 +2538,8 @@ resourcestring
    (* The radio editor refusing a FREQUENCY POLL RATE (issue 235 step 3).
      The two %d are the bounds, 10 and 1000. *)
    SRadioEditBadPollRate     = 'The frequency poll rate must be a whole number of milliseconds from %d to %d.';
+   (* The two %d are the largest negative and positive offset. *)
+   SRadioEditBadFreqOffset   = 'The transverter offset must be a whole number of Hz from %d to %d, with no separators. Leave it empty for no transverter.';
 
    (* The tooltip of the radio editor's "Drive through HamLib" box. The %s
      is the HamLib library's own version string (e.g. 4.7.2), or
@@ -3531,6 +3537,8 @@ resourcestring
      panel holds about 110 characters, the radio's name included. *)
    SRadioLinkNotReady          = 'Radio not ready';
    SRadioLinkNotReadyWhy       = 'the radio did not connect. Another program or an old connection may be using it. Still trying.';
+   (* After the radio's name and ': '. The %s is a frequency, e.g. 14025.00. *)
+   SRadioBelowTransverter      = '%s kHz cannot be reached with its transverter offset.';
    (* An IC-9700 in satellite mode; the radio's name and ": " go in front. *)
    SRadioSatelliteMode         = 'satellite mode is on, so TR4W cannot read the radio. Set the band and mode yourself.';
 

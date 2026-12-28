@@ -4176,6 +4176,12 @@ begin
   logger.debug('[TuneOnFreq] After GetBandMap: TempBand=%d, TempMode=%d', [Ord(TempBand), Ord(TempMode)]);
   if TempBand <> NoBand then
      begin
+     if ActiveRadioPtr^.RefusesFrequency(longint(TempFreq)) then
+        begin
+        (* It was a frequency; the text stays, to be corrected. *)
+        Result := True;
+        Exit;
+        end;
      SetRadioFreq(ActiveRadio, TempFreq, TempMode, TempVFO);
      tCleareCallWindow; // 4.139.2
      Result := True;

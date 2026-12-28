@@ -15687,3 +15687,18 @@ msgstr "电台未能连接。可能有其他程序或旧连接正在使用它。
 #, fuzzy
 msgid "satellite mode is on, so TR4W cannot read the radio. Set the band and mode yourself."
 msgstr "卫星模式已开启，因此 TR4W 无法读取电台。请自行设置波段和模式。"
+
+#: uappstrings.sexchangenewenglandcountyneeded
+#, fuzzy
+msgid "%s is only a state: a New England station also sends its county, such as MAMID"
+msgstr "%s 只是州:新英格兰电台还要发送其县,例如 MAMID"
+
+#: uappstrings.sradiobelowtransverter
+#, fuzzy
+msgid "%s kHz cannot be reached with its transverter offset."
+msgstr "按设定的变频器偏移量无法到达 %s kHz。"
+
+#: uappstrings.sradioeditbadfreqoffset
+#, fuzzy
+msgid "The transverter offset must be a whole number of Hz from %d to %d, with no separators. Leave it empty for no transverter."
+msgstr "变频器偏移量必须是 %d 到 %d 之间的整数 (Hz),不带分隔符。没有变频器时请留空。"

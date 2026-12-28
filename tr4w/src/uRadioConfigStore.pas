@@ -115,6 +115,10 @@ const
    (* The command name an old tr4w.ini, contest .cfg or legacy bucket uses. *)
    FREQUENCY_POLL_RATE_COMMAND = 'FREQUENCY POLL RATE';
 
+   (* THE TRANSVERTER OFFSET, in Hz, either sign (issue 345). A frequency is a
+     LongInt here, so an offset past this could not give a usable one. *)
+   TRANSVERTER_OFFSET_MAX = 2000000000;
+
 type
    // How TR4W reaches the radio.  This is a property of the DEFINITION, not of
    // the model: a K4 can be driven over serial or over the network, and the
@@ -1143,6 +1147,10 @@ function RotatorTcpEndpointIsValid(const aHost: string; const aTCPPort: integer)
   file does not block a save of something else. *)
 function LiveRotatorEndpointKey(const aStore: TRadioConfigStore): string;
 
+(* THE ONE RANGE for a transverter offset: the radio editor and
+  uRadioConfigApply both ask here, so what one saves the other applies. *)
+function TransverterOffsetInRange(const aOffset: integer): boolean;
+
 (* True when aRate is a legal frequency poll rate. *)
 function FrequencyPollRateInRange(const aRate: integer): boolean;
 
@@ -1276,6 +1284,12 @@ begin
       begin
       Result := rtSerial;
       end;
+end;
+
+function TransverterOffsetInRange(const aOffset: integer): boolean;
+begin
+   Result := (aOffset >= -TRANSVERTER_OFFSET_MAX) and
+             (aOffset <= TRANSVERTER_OFFSET_MAX);
 end;
 
 function FrequencyPollRateInRange(const aRate: integer): boolean;

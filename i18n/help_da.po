@@ -2741,8 +2741,8 @@ msgstr "Radios Discover fundet på netværket. At vælge en kopi af sin IP-adres
 
 #. Config command: RADIO EDITOR FREQUENCY OFFSET
 msgctxt "TC_HELP_RADIO_EDITOR_FREQUENCY_OFFSET"
-msgid "For a transverter: the offset in Hz added to every frequency the radio reports and subtracted from every frequency TR4W tells it to tune, so TR4W shows and logs the frequency on the air. Empty or 0 means no transverter. Note: at present a value above 65535 or below 0 is refused when the radio is set up (the log says NOT applied), so a typical VHF or UHF transverter offset does not take effect yet."
-msgstr "For en transverter: den forskydning i Hz tilføjet til hver frekvens radio rapporter og trukket fra hver frekvens TR4W fortæller det til at tune, så TR4W viser og logger frekvensen på luften. Tomt eller 0 betyder ingen transverter. Bemærk: på nuværende tidspunkt afvises en værdi over 65535 eller under 0, når radioen er sat op (loggen siger IKKE anvendt), så en typisk VHF eller UHF transverter forskydning ikke får virkning endnu."
+msgid "For a transverter: the offset in Hz added to every frequency the radio reports and subtracted from every frequency TR4W tells it to tune, so TR4W shows and logs the frequency on the air. Empty or 0 means no transverter."
+msgstr "For en transverter: den forskydning i Hz tilføjet til hver frekvens radio rapporter og trukket fra hver frekvens TR4W fortæller det til at tune, så TR4W viser og logger frekvensen på luften. Tomt eller 0 betyder ingen transverter."
 
 #. Config command: RADIO EDITOR FT1000MP CW REVERSE
 msgctxt "TC_HELP_RADIO_EDITOR_FT1000MP_CW_REVERSE"
