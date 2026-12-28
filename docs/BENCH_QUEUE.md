@@ -1,5 +1,9 @@
 # Bench queue — what is waiting for a real run
 
+## Added 2026-12-28 -- ENTER AND ESC IN THE ALT-D WINDOW ON LINUX (issue 583; lcl-ui)
+
+- [ ] **Linux, two radio mode.** Alt-D from the keyboard and from a function key, type a call, Enter. EXPECT: the window closes and the box under the score shows the call and "Space bar for" the other radio's band. Esc closes it and that box is empty. Neither key sends CW.
+
 ## Added 2026-12-28 -- A LARGE RESTOCK NO LONGER STOPS THE KEYBOARD (issue 381; multi-op-network)
 
 - [ ] **Two machines, a log of a few thousand QSOs, a server with no log** (move SERVERLOG.tr4wsrv aside), then connect and accept the send. EXPECT: you can type and log while it goes; one notice with the whole count when the last row has gone; the server holds every QSO once.

@@ -538,6 +538,9 @@ it. Pinned by `uTestStatusAndNotice`'s `Test_ARadioSpeedChangeIsDrawnOnTheMainTh
   by name. Do not replace `InterfaceBase.PromptDialogFunction`: gtk2 and Cocoa never look
   at it, and the Linux suite waited for ever. It overrides the widget set's own
   `PromptUser`, `PromptUserAtXY` and `AskUser`.
+- **An OnKeyPress filter must let #13 and #27 through** when the form has a Default or Cancel
+  button (issue 583). gtk2 stops the whole key when the character is discarded, so the button is
+  never pressed; Windows hides it, because key-down and key-up are separate messages there.
 - **gtk2 lays a window out after `OnShow`**: a control placed there from another one's
   `ClientToScreen` stood 2 px off (a grid's border not yet counted). Place it again from
   `QueueAsyncCall`, and `RemoveAsyncCalls` in the destroy (`uContestValuesForm`).

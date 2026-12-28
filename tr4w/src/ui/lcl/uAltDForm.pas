@@ -156,6 +156,13 @@ procedure TfrmAltD.edtCallKeyPress(Sender: TObject; var Key: AnsiChar);
 var
    vk: wParam;
 begin
+   (* ENTER AND ESC ARE OK AND CANCEL (issue 583). Discarding the character is
+     harmless on Windows; on gtk2 it stops the whole key, and neither button is
+     pressed. *)
+   if Key in [#13, #27] then
+      begin
+      Exit;
+      end;
    vk := Ord(Key);
    if KeyboardCallsignChar(vk, False) = False then
       begin
