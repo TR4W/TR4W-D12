@@ -67,6 +67,7 @@ type
       procedure Test_ASecondNoticeRestartsTheWipe;
       procedure Test_TheWipeClearsTheCaption;
       procedure Test_AnEmptyNoticeClearsAndDisarms;
+      procedure Test_ANoticeThatIsNoLongerTrueIsWithdrawn;
       procedure Test_AStatusArmsNoTimer;
       procedure Test_ClearingOneOwnerLeavesTheOthersAlone;
       procedure Test_AStatusWrittenOffTheMainThreadLands;
@@ -665,6 +666,28 @@ begin
 
    CheckEquals('', string(MainElement(mweQuickCommand).Caption), 'cleared');
    CheckFalse(QuickCommandNoticeArmed, 'and the wipe is disarmed, not armed');
+end;
+
+procedure TStatusAndNoticeTests.Test_ANoticeThatIsNoLongerTrueIsWithdrawn;
+begin
+   BeginTest('Test_ANoticeThatIsNoLongerTrueIsWithdrawn');
+   EnsureMainForm;
+
+   ShowQuickCommandNotice('satellite mode is on');
+   WithdrawQuickCommandNotice('satellite mode is on');
+   Drain;
+   CheckEquals('', string(MainElement(mweQuickCommand).Caption), 'cleared');
+   CheckFalse(QuickCommandNoticeArmed, 'and the wipe is disarmed');
+
+   ShowQuickCommandNotice('satellite mode is on');
+   ShowQuickCommandNotice('142 QSOs imported');
+   WithdrawQuickCommandNotice('satellite mode is on');
+   Drain;
+   CheckEquals('142 QSOs imported', string(MainElement(mweQuickCommand).Caption),
+               'a newer notice stays');
+   CheckTrue(QuickCommandNoticeArmed, 'with its wipe');
+
+   ShowQuickCommandNotice('');
 end;
 
 procedure TStatusAndNoticeTests.Test_AStatusArmsNoTimer;
@@ -3938,6 +3961,8 @@ begin
       radio.Satellite := True;
       CheckTrue(WaitForFrequency(0), 'on: the frequency is gone');
       LetItPoll;
+      CheckTrue(Pos('satellite', string(MainElement(mweQuickCommand).Caption)) > 0,
+                'and the notice is up');
 
       (* The operator's own keys. The radio takes no command and must not take
         the band or the mode back. *)
@@ -3963,8 +3988,18 @@ begin
       CheckTrue(stored.Band = bandSet, 'the band the operator set');
       CheckTrue(stored.Mode = modeSet, 'the mode the operator set');
 
+      (* What the keys above may have shown is not the notice under test. *)
       radio.Satellite := False;
       CheckTrue(WaitForFrequency(144200000), 'off: the frequency is back');
+      radio.Satellite := True;
+      CheckTrue(WaitForFrequency(0), 'on again');
+      LetItPoll;
+      CheckTrue(Pos('satellite', string(MainElement(mweQuickCommand).Caption)) > 0,
+                'the notice is up again');
+      radio.Satellite := False;
+      CheckTrue(WaitForFrequency(144200000), 'off again');
+      LetItPoll;
+      CheckEquals('', string(MainElement(mweQuickCommand).Caption), 'and the notice is gone');
       CheckTrue(ActiveBand = Band2, 'and the band');
       CheckTrue(ActiveMode = CW, 'and the mode');
    finally
@@ -4396,6 +4431,7 @@ begin
    Test_ASecondNoticeRestartsTheWipe;
    Test_TheWipeClearsTheCaption;
    Test_AnEmptyNoticeClearsAndDisarms;
+   Test_ANoticeThatIsNoLongerTrueIsWithdrawn;
    Test_AStatusArmsNoTimer;
    Test_ClearingOneOwnerLeavesTheOthersAlone;
    Test_AStatusWrittenOffTheMainThreadLands;

@@ -852,6 +852,8 @@ procedure ClearQuickDisplayText;
 procedure QuickDisplay(Prompt: string);
 
 procedure QuickDisplayError(Prompt: string);
+(* Prompt is no longer true: cleared if it is still the notice showing. *)
+procedure QuickDisplayWithdraw(const Prompt: string);
 
 function QuickEditInteger(Prompt: string; MaxInputLength: integer): LONGINT;
 function QuickEditFreq(Prompt: string; MaxInputLength: integer): LONGINT;
@@ -1846,6 +1848,11 @@ procedure QuickDisplayError(Prompt: string);
 begin
   QuickDisplay(Prompt);
   DoABeep(Warning);
+end;
+
+procedure QuickDisplayWithdraw(const Prompt: string);
+begin
+  WithdrawQuickCommandNotice(Prompt);
 end;
 
 function QuickEditResponse(Prompt: string; MaxInputLength: Byte): ShortString;

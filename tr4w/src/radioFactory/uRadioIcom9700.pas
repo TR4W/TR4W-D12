@@ -214,8 +214,14 @@ procedure TIcom9700Radio.NoteSatelliteMode(aMode: TSatelliteMode);
 var
   v: TVFO;
   changed: boolean;
+  notice: string;
 begin
   changed := aMode <> FSatelliteMode;
+  notice := radioModel + ': ' + SRadioSatelliteMode;
+  if changed and (FSatelliteMode = smOn) then
+     begin
+     QuickDisplayWithdraw(notice);
+     end;
   FSatelliteMode := aMode;
   if changed then
      begin
@@ -246,7 +252,7 @@ begin
      end;
   if changed and (aMode = smOn) then
      begin
-     QuickDisplayError(radioModel + ': ' + SRadioSatelliteMode);
+     QuickDisplayError(notice);
      end;
 end;
 

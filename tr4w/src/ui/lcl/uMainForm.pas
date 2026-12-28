@@ -1016,6 +1016,10 @@ procedure ApplyStatusStripFont(const aBar: TStatusBar; const aStripWidth: intege
   there is nothing to wipe.  That is what QuickDisplay('') has always meant. *)
 procedure ShowQuickCommandNotice(const aText: string);
 
+(* THE NOTICE aText IS NO LONGER TRUE: clear it if it is still the one showing.
+  Any newer notice stays. Any thread. *)
+procedure WithdrawQuickCommandNotice(const aText: string);
+
 (* Is the wipe armed?  For the tests, which pin that a notice arms it and a
   status does not. *)
 function  QuickCommandNoticeArmed: boolean;
@@ -3222,18 +3226,26 @@ type
       FLock: TRTLCriticalSection;
       FText: string;
       FQueued: boolean;
+      FWithdrawn: array of string;
    public
       constructor Create;
       destructor Destroy; override;
       (* True when the caller must queue Show; False when one is already
         queued and will pick this text up. *)
       function Hold(const aText: string): boolean;
+      (* Under FLock, both. *)
+      procedure DropWithdrawal(const aText: string);
+      function IsWithdrawn(const aText: string): boolean;
       procedure Forget;
       procedure Show(Data: PtrInt);
+      procedure HoldWithdrawal(const aText: string);
+      procedure Withdraw(Data: PtrInt);
    end;
 
 var
    GNoticeArmer: TNoticeArmer = nil;
+   (* The notice on screen, '' for none. Main thread only. *)
+   GNoticeShown: string = '';
 
 constructor TNoticeArmer.Create;
 begin
@@ -3249,11 +3261,69 @@ begin
    inherited Destroy;
 end;
 
+procedure TNoticeArmer.DropWithdrawal(const aText: string);
+var
+   i: integer;
+begin
+   for i := 0 to High(FWithdrawn) do
+      begin
+      if FWithdrawn[i] = aText then
+         begin
+         FWithdrawn[i] := '';
+         end;
+      end;
+end;
+
+function TNoticeArmer.IsWithdrawn(const aText: string): boolean;
+var
+   i: integer;
+begin
+   Result := False;
+   for i := 0 to High(FWithdrawn) do
+      begin
+      if (aText <> '') and (FWithdrawn[i] = aText) then
+         begin
+         Result := True;
+         end;
+      end;
+end;
+
+procedure TNoticeArmer.HoldWithdrawal(const aText: string);
+begin
+   EnterCriticalSection(FLock);
+   try
+      SetLength(FWithdrawn, Length(FWithdrawn) + 1);
+      FWithdrawn[High(FWithdrawn)] := aText;
+   finally
+      LeaveCriticalSection(FLock);
+   end;
+end;
+
+(* Queued AFTER the Show of the notice it takes back, and the queue keeps its
+  order, so a notice withdrawn before it was drawn is cleared too. *)
+procedure TNoticeArmer.Withdraw(Data: PtrInt);
+var
+   shownIsWithdrawn: boolean;
+begin
+   EnterCriticalSection(FLock);
+   try
+      shownIsWithdrawn := IsWithdrawn(GNoticeShown);
+      SetLength(FWithdrawn, 0);
+   finally
+      LeaveCriticalSection(FLock);
+   end;
+   if shownIsWithdrawn then
+      begin
+      ShowQuickCommandNotice('');
+      end;
+end;
+
 function TNoticeArmer.Hold(const aText: string): boolean;
 begin
    EnterCriticalSection(FLock);
    try
       FText := aText;
+      DropWithdrawal(aText);   (* true again *)
       Result := not FQueued;
       FQueued := True;
    finally
@@ -3329,13 +3399,38 @@ begin
       Exit;
       end;
 
+   GNoticeShown := aText;
    SetElementText(mweQuickCommand, aText);
    ArmQuickCommandNotice(aText <> '');
+end;
+
+procedure WithdrawQuickCommandNotice(const aText: string);
+begin
+   if (GNoticeArmer = nil) or (Application = nil) or Application.Terminated then
+      begin
+      Exit;
+      end;
+   GNoticeArmer.HoldWithdrawal(aText);
+   if OnMainThread then
+      begin
+      GNoticeArmer.Withdraw(0);
+      Exit;
+      end;
+   try
+      Application.QueueAsyncCall(GNoticeArmer.Withdraw, 0);
+   except
+      (* The queue raises once it is shut down: an ordinary exit. *)
+      on E: TObject do
+         begin
+         LogCaughtException('WithdrawQuickCommandNotice', E);
+         end;
+   end;
 end;
 
 procedure TTR4WMainForm.QuickCommandNoticeExpired(Sender: TObject);
 begin
    tmrQuickCommandNotice.Enabled := False;      (* one shot *)
+   GNoticeShown := '';
    SetElementText(mweQuickCommand, '');
 end;
 
