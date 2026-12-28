@@ -1,0 +1,166 @@
+﻿TESLA Memorial HF CW Contest
+
+Contest rules 2026
+
+March 14/15, 2026
+
+Savez radio-amatera Srbije (Amateur Radio Union of Serbia) - SRS is pleased to invite you to participate in the 13th "TESLA Memorial HF CW Contest".
+
+I. Objective:
+
+For amateurs World wide to contact as many amateurs as possible during the contest period.
+
+II. Contest Period:
+
+Starts: 18:00 UTC Saturday March 14
+
+Ends: 05:59 UTC Sunday March 15
+
+III. Bands:
+
+3.5 MHz (80m) and 7MHz (40m) bands may be used.
+
+IV. Mode:
+
+Only CW.
+
+V. Entry Categories:
+
+1. Multi op.  - single TX  (80m+40m)
+
+2. SO HP (80m+40m)
+
+3. SO LP (80m+40m)
+
+4. SO QRP (80m+40m)
+
+5. SOSB HP 80m
+
+6. SOSB LP 80m
+
+7. SOSB QRP 80m
+
+8. SOSB HP 40m
+
+9. SOSB LP 40m
+
+10. SOSB QRP 40m
+
+It is possible to work on both bands, and apply log for one of SOSB categories with the mandatory of sending the complete log.
+
+One contestant can submit his log for only one category.
+
+VI. Exchange:
+
+RST + QSO NR + QTH LOC
+
+QSO NR: Starting from 001 and increases by 1 for each subsequent QSO regardless of the band.
+
+QTH LOC: first four characters of WW QTH locator (e.g. KN04, JO32, FN12 etc. )
+
+Exchange example: 599 023 KN03
+
+VII. Points :
+
+Points are calculated based on the distance between the centers of the middle of QTH grids:
+
+UP to   600 km = 10 points
+
+601 - 1200 km = 13 points
+
+1201 - 1800 km = 16 points
+
+1801 - 2400 km = 20 points
+
+2401 - 3600 km = 24 points
+
+3600 - 4800 km = 28 points
+
+4801 - 6000 km = 32 points
+
+6001 - 7200 km = 36 points
+
+7201 - 8400 km = 40 points
+
+above  8401 km = 45 points
+
+Total score: Sum of points.
+
+QSO is acknowledged if it is correctly received and transmitted: CALL, RST, NR, QTH LOC
+
+UNIQUE CALLs are not recognized, unless the organizer has a log of participant which would have been declared as UNIQUE CALL.
+
+Time difference between entrant's log and other station's log must not exceed 3 min.
+
+Penal points do not exist.
+
+VIII. General:
+
+All operation will be within the limits of the station national license.
+
+Only one transmitted signal is permitted at any time.
+
+Remote operation is permitted if the physical location of all transmitters, receivers, and antennas are at station location.
+
+Remote receivers outside the station location are not permitted.
+
+Stations using a call sign with a prefix that is not assigned by the ITU will be place in check logs.
+
+We recommend to make a call in the contest using "TM" (CQ TM...) to avoid confusion using only the CQ test...
+
+High power - Total output power must not exceed 1500 watts.
+
+Low power  - Total output power must not exceed 100 watts.
+
+QRP             - Total output power must not exceed    5 watts.
+
+IX. Ranking:
+
+Participants will be ranked:
+
+- World ranking by categories
+
+- Continental ranking by categories
+
+- National ranking by categories
+
+X: Awards:
+The plaque is awarded to the first WW place in the categories:
+
+1. Multi op. - Single TX (80m + 40m)
+
+2. SO HP (80m + 40m)
+
+3. SO LP (80m + 40m)
+
+4. SO QRP (80m + 40m)
+
+First WW place is awarded to participants from Europe if they have more than 250 recognized QSOs for MO and SO HP (80m+40m), 200 QSOs for SO LP (80m+40m) and 150 QSOs for SO QRP (80m+40m).
+
+First WW place is awarded to participants from out of Europe if they have more than 150 recognized QSOs for MO and SO HP (80m+40m), 120 QSOs for SO LP (80m+40m) and 80 QSOs for SO QRP (80m+40m).
+
+The organizer leaves the opportunity to award plaques and other placements if there will be sponsors.
+
+XI.Certificates:
+
+All participants will receive electronic certificates in PDF format.
+
+XII. Deadline for sending a log:
+
+19.03.2026. until 23.59 UTC.
+
+Logs in Cabrillo format are provided via WEB Log service at https://www.radiosport.yu1srs.org.rs/HFTeslaMemorial/index.php/log-submitting-service
+
+Please do not use national alphabet. Use "US English ASCII code" to make the received data as accurate as possible.
+
+In case of problems, the logs in Cabrillo format can be alternatively delivered via email address tesla(at)yu1srs.org.rs within the deadline for sending the log. Paper logs are not accepted.
+
+In both cases, the participant will receive an automatic confirmation of the received log on the e-mail address.
+
+On the basis of the final results, the participant will receive via e-mail address UBN files for QSO's which are not recognized if there are any.
+
+XIII. Statement:
+
+By submitting a log, the participant confirms that he understand the rules of the contest and has respected them. He also agrees that his log may be publicly published on the contest WEB page.
+
+For any questions, participants can contact organizer via the email address tesla(at)yu1srs.org.rs

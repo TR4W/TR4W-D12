@@ -1,0 +1,202 @@
+Source: https://uksmg.org/contest/edi-file-format.php
+Fetched: 2026-11-15 (converted from HTML to text; no wording changed)
+
+UKSMG IARU R1 EDI File Format for the UKSMG Summer Es Contest
+UKSMG UKSMG IARU R1 EDI File Format
+The IARU R1 EDI standard file format will be accepted as a valid contest log
+submission. The following template should be applied.
+[REG1TEST;1] File identifier;file version
+TName=Contest name
+TDate=Beginning;ending date of contest
+PCall=Callsign used
+PWWLo=WWL used
+PExch=Exchange used (Your Membership Number if a member)
+PAdr1=Address line 1 from where the contest took place
+PAdr2=Address line 2 from where the contest took place
+PSect=Section in which station participates
+PBand=Band used during the contest
+PClub=Club station where points can be accumulated
+RName=Name of responsible operator
+RCall=Callsign of responsible operator
+RAdr1=Address line 1 of responsible operator
+RAdr2=AnytownAddress line 2 of responsible operator
+RPoCo=Postal code of responsible operator
+RCity=City of responsible operator
+RCoun=Country of responsible operator
+RPhon=Phone number of responsible operator
+RHBBS=Home BBS of responsible operator
+MOpe1=Multi operator line 1
+MOpe2=Multi operator line 2
+STXEq=TX equipment
+SPowe=TX power [W]
+SRXEq=RX equipment
+SAnte=Antenna
+SAntH=Antenna height above ground level [m];height above sea level [m]
+CQSOs=Claimed number of valid QSOs;Band multiplier
+CQSOP=Claimed number of QSO-points
+CWWLs=Claimed number of WWLs;Bonus per each new WWL;WWL multiplier
+CWWLB=Claimed number of WWL bonus points
+CExcs=Claimed number of Exchanges;Bonus per each new Exchange;Exchange multiplier
+CExcB=Claimed number of Exchange bonus points
+CDXCs=Claimed number of DXCCs;Bonus per each new DXCC;DXCC multiplier
+CDXCB=Claimed number DXCC bonus
+CToSc=Claimed total score
+CODXC=Call;WWL;distance Best DX contact
+[Remarks] Remarks identifier
+Remarks lines
+[QSORecords;Number of QSO records following] QSO records identifier;
+number of QSO records following:
+Date;Time;Call;Mode code;Sent-RST;Sent QSO number;Received-RST;Received QSO number;
+Received exchange;Received-WWL;QSO-Points;New-Exchange-(N);New-WWL-(N);New-DXCC-(N);
+Duplicate-QSO-(D)
+IARU R1 EDI Log Example (UKSMG Member):
+[REG1TEST;1]
+TName=UKSMG Summer Es Contest
+TDate=20130601;20130601
+PCall=YOURCALL PWWLo=JO65FR PExch=1520 PAdr1=1 High Street
+PAdr2=
+PSect=SINGLE-OP
+PBand=50 MHz
+PClub=GX3SIX
+RName=Fred Bloggs RCall=YOURCALL RAdr1=1 High Street
+RAdr2=Anytown
+RPoCo=AA1 1ZZ
+RCity=Somewhere
+RCoun=ENGLAND
+RPhon=(+44) 1123456789
+RHBBS=nil
+MOpe1=
+MOpe2=
+STXEq=TS120+Transverter+BF981 1,5 dB NF SPowe=50
+SRXEq=TS120+Transverter+BF981 1,5 dB NF SAnte=5 elements Tonna SAntH=14;41
+CQSOs=24;1
+CQSOP=24
+CWWLs=19;0;1
+CWWLB=0
+CExcs=4;1;1
+CExcB=4
+CDXCs=8;0;1
+CDXCB=0
+CToSc=4256
+CODXC=OY9JD;IP62OA;1302
+[Remarks]
+Nice with the Aurora, made it possible to work more than usual
+in a 24 h contest. Nice to hear Jon (OY9JD) again, but, many
+stations calling so no time for chat.
+Besides the Aurora there was only little activity, as usual, in Scandanivia.
+[QSORecords;6]
+130601;1430;OZ3SDL;1;59;001;59;002;2468;JO65;1;N;N;N;
+130601;1445;DL5BBF;1;54;002;59;012;0;JO42;1;;N;N;
+130601;1600;ERROR;;;003;;;;;0;;;;
+130602;0905;G5TR;1;53;004;53;006;4353;IO93;1;N;N;N;
+130602;1013;DL0WU;1;55;005;53;045;0;JO31;1;;N;;
+130602;1150;OZ3SDL;1;59;001;59;033;2468;JO65;0;N;N;N;D
+IARU R1 EDI Log Example (Non UKSMG Member):
+[REG1TEST;1]
+TName=UKSMG Summer Es Contest
+TDate=20130601;20130601
+PCall=YOURCALL PWWLo=JO65FR PExch= PAdr1=1 High Street
+PAdr2=
+PSect=SINGLE-OP
+PBand=50 MHz
+PClub=GX3SIX
+RName=Fred Bloggs RCall=YOURCALL RAdr1=1 High Street
+RAdr2=Anytown
+RPoCo=AA1 1ZZ
+RCity=Somewhere
+RCoun=ENGLAND
+RPhon=(+44) 1123456789
+RHBBS=nil
+MOpe1=
+MOpe2=
+STXEq=TS120+Transverter+BF981 1,5 dB NF SPowe=50
+SRXEq=TS120+Transverter+BF981 1,5 dB NF SAnte=5 elements Tonna SAntH=14;41
+CQSOs=24;1
+CQSOP=24
+CWWLs=19;0;1
+CWWLB=0
+CExcs=4;1;1
+CExcB=4
+CDXCs=8;0;1
+CDXCB=0
+CToSc=4256
+CODXC=OY9JD;IP62OA;1302
+[Remarks]
+Nice with the Aurora, made it possible to work more than usual
+in a 24 h contest. Nice to hear Jon (OY9JD) again, but, many
+stations calling so no time for chat.
+Besides the Aurora there was only little activity, as usual, in Scandanivia.
+[QSORecords;6]
+130601;1430;OZ3SDL;1;59;001;59;002;2468;JO65;1;N;N;N;
+130601;1445;DL5BBF;1;54;002;59;012;0;JO42;1;;N;N;
+130601;1600;ERROR;;;003;;;;;0;;;;
+130602;0905;G5TR;1;53;004;53;006;4353;IO93;1;N;N;N;
+130602;1013;DL0WU;1;55;005;53;045;0;JO31;1;;N;;
+130602;1150;OZ3SDL;1;59;001;59;033;2468;JO65;0;N;N;N;D
+Notes:
+All times are UTC.
+UKSMG Member must include their membership numbers as part of the
+exchange.
+A valid exchange for a UKSMG Member is RST+STX+GRID+Membership Number.
+The sent GRID+Membership part of the exchange should be entered in the file
+header in the PExch field by the logging software, please check that the values in
+this field are correct before submitting your log e.g.
+PExch=JO65FR 1520
+UKSMG Membership numbers are a maximum of 4 digits long, in the range 1 - 9999.
+A null entry should have a zero "0" value. e.g. a membership number of 20 should be
+entered as 0020. This field should not be left blank in either the sent or recieved
+exchange.
+NOTE : There is no need for non members to send "0" as
+their membership number over the air, but "0" must be recorded in the UKSMG
+IARU R1 EDI file. Some logging programs like N1MM will do this automatically
+for you.
+Modes codes (1-9) must be one of the following:
+Code
+TX
+RX
+1
+SSB
+SSB
+2
+CW
+CW
+3
+SSB
+CW
+4
+CW
+SSB
+5
+AM
+AM
+6
+FM
+FM
+7
+RTTY
+RTTY
+8
+SSTV
+SSTV
+9
+ATV
+ATV
+Mode Code 0 is not allowed.
+Sent and received serial numbers (STX & SRX) are 3 digits long with
+preceded with zero's (0) e.g. 001.
+With the excpetion of duplicate entries, all incomplete or othwise invalid
+QSO's should be included to keep the Serial Numbers sent in sequence. The callsign
+field should contain the text "ERROR" the sent serial number field should contain
+the serial number allocated by your logging program the QSO points should equal 0
+all other fields should be blank.
+Duplicate entries should be included to keep the Serial Numbers sent in
+sequence. The last QSO field "Duplicate-QSO" which in normal circumstances is left
+blank should contain the single "D" character. If your loggin program doesn't enter
+a "D" for "DUPES" in the "Duplicate-QSO" please add this manually using a text
+editor see QSO #6 in the above examples.
+Soapbox Entries. Enter any comments in the [Remarks], if your software doesn't
+create a SOAPBOX entry, add a new line before the [QSORecords] identifier starting
+with [Remarks] and enter your comments here.
+The PBand field must contain the text "50 MHz".
+Your EDI log file should be named and submitted as
+YOURCALL.edi.
