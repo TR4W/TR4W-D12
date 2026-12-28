@@ -66,8 +66,8 @@ http://www.gnu.org/licenses/gpl-3.0.txt
 
   DX LOGGED (NY4I, 2026-11-27) -- a DX station sends its prefix, so "DX" is
     not an exchange it can send. In live entry, a DX call's location must be
-    its CTY.DAT country prefix ('DL', not 'DX', 'DJ' or a typo) without the
-    CTY file's '/x' tail ('E5'), OR any location the session's table knows (a
+    a country prefix, stored without the CTY file's '/x' tail ('E5'; DX or
+    nothing typed stores the call's, issue 481), OR any location the session's table knows (a
     KP4 call in Georgia); the exchange is filled with the prefix when nothing
     else filled it. A report with no location is still taken. NOT CHECKED: a
     maritime mobile (its ITU region is taken as typed), an unknown country.

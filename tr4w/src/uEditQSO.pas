@@ -938,9 +938,12 @@ begin
     and saving another edit must not refuse that contact. The key follows it,
     or Domestic would still show the old state (SetMultFlags fills the key
     only when it is blank). *)
-  TempString := UnicodeUpperCase(EditQSOReadWorkedState(string(EditableQSORXData.DomesticQTH)));
-  if TempString <> string(EditableQSORXData.DomesticQTH) then
+  TempString := Trim(EditQSOReadWorkedState(string(EditableQSORXData.DomesticQTH)));
+  (* Changed, whatever its case: a section is stored as arrlsect.dom spells it,
+    NTx, and is no two-letter state. *)
+  if not UnicodeSameText(TempString, Trim(string(EditableQSORXData.DomesticQTH))) then
      begin
+     TempString := UnicodeUpperCase(TempString);
      if (TempString <> '') and (not LooksLikeAState(TempString)) then
         begin
         showwarning(SEditQSOImproperWorkedState);
