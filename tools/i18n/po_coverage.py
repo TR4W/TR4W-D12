@@ -126,6 +126,9 @@ def main():
    print('  Add them -- additive, never pas2po (docs/I18N_TOOLS.md):')
    print('    C:\\Lazarus\\tools\\updatepofiles.exe <dir>\\<unit>.rsj <EMPTY scratch>.pot')
    print('    python tools/i18n/po_merge.py --pot <scratch>.pot --apply --add-only')
+   print('  Then draft them with LibreTranslate, and read the drafts:')
+   for name in sorted(gaps):
+      print('    pwsh -File tools\\i18n\\seed_all.ps1 -Catalog tr4w -Only %s' % name)
    return 1
 
 

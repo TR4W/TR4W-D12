@@ -258,7 +258,12 @@ New-Item -ItemType File <scratch>\uappstrings.pot -Force     # it refuses a miss
 C:\Lazarus\tools\updatepofiles.exe build-out\app-x86_64-win64\uAppStrings.rsj <scratch>\uappstrings.pot
 python tools\i18n\po_merge.py --pot <scratch>\uappstrings.pot --add-only          # dry run first
 python tools\i18n\po_merge.py --pot <scratch>\uappstrings.pot --apply --add-only
+pwsh -File tools\i18n\seed_all.ps1 -Catalog tr4w -Only uappstrings.<name>          # one run per new phrase
 ```
+
+**The last line is part of adding a phrase** (NY4I, 2026-12-28): it drafts the
+phrase in the 19 languages LibreTranslate has. Read the drafts, correct one that
+says something else, and leave them fuzzy.
 
 **Use `--add-only` for this.** A plain `--apply` also deletes obsolete (`#~`)
 entries, third-party strings and empty not-language entries, and seeds a new
