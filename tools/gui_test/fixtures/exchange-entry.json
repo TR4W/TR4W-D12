@@ -1,0 +1,38 @@
+{
+  "about": [
+    "What bench_exchange_entry.py types into the entry window and checks in the log.",
+    "case: a case of tr4w/test/export-test/cases.json by its name. The station, the text typed and what must come of it are there, each with its sponsor source, and are not repeated here.",
+    "contest: the caption New Contest lists. values: its boxes from the top. in_state: area and county instead of values.",
+    "columns: column of the qso table, and which of the case's 'received' words it holds.",
+    "An entry with no case of that file carries the same fields itself, its source among them.",
+    "refused: a word that the message in the main window must hold, and nothing may be logged."
+  ],
+  "cases": [
+    {"case": "ARRL-FD", "contest": "ARRL Field Day", "values": ["1D", "WCF"],
+     "columns": {"rcvd_class": 0, "rcvd_qth": 1}},
+    {"case": "FLORIDA-QP", "contest": "Florida QSO Party", "in_state": ["FL", "PIN"],
+     "columns": {"rst_received": 0, "domestic_qth": 1}},
+    {"case": "FLORIDA-QP-OUT", "contest": "Florida QSO Party", "values": ["CT"],
+     "columns": {"rst_received": 0, "domestic_qth": 1}},
+    {"name": "FLORIDA-QP-REFUSES-A-TYPO", "contest": "Florida QSO Party", "in_state": ["FL", "PIN"],
+     "station": {"MY CALL": "W1AW"}, "station_settings": {"State": "FL"},
+     "worked": "DL1XZZ", "typed": "599 XYZZY", "band": "20", "mode": "CW", "refused": "DL",
+     "source": "docs/ContestRules/QSOParties/Florida/FL-QSO-PARTY-Rules.txt: 'DX (including KP4, etc.) operators send DXCC prefix.' XYZZY is none; Germany's is DL"},
+    {"name": "ARRL-FD-REFUSES-A-TYPO", "contest": "ARRL Field Day", "values": ["1D", "WCF"],
+     "station": {"MY CALL": "NY4I"}, "station_settings": {"State": "FL", "Section": "WCF"},
+     "worked": "W5XZZ", "typed": "3A QQQ", "band": "20", "mode": "CW", "refused": "QQQ",
+     "source": "docs/ContestRules/ARRL/2026-Field-Day-Rules.pdf rule 5: class and ARRL or RAC section. QQQ is no section"},
+    {"case": "CQ-WW-SSB", "contest": "CQ Worldwide DX Contest, SSB",
+     "columns": {"rst_received": 0, "rcvd_zone": 1}},
+    {"case": "ARRL-SS-CW", "contest": "ARRL Sweepstakes Contest, CW", "values": ["U", "80", "WCF"],
+     "columns": {"serial_received": 0, "rcvd_precedence": 1, "rcvd_check": 2, "rcvd_qth": 3}},
+    {"case": "CQ-WPX-CW", "contest": "CQ WW WPX Contest, CW",
+     "columns": {"rst_received": 0, "serial_received": 1}},
+    {"name": "POTA-HUNTER", "contest": "POTA", "pota": true,
+     "station": {"MY CALL": "W1AW"}, "station_settings": {"State": "FL", "Grid": "EL88PA"},
+     "worked": "N0XZZ", "typed": "599 US-0008", "band": "20", "mode": "CW",
+     "received": ["599", "US-0008"], "columns": {"rst_received": 0},
+     "adif": {"SIG": "POTA", "SIG_INFO": "US-0008"},
+     "source": "Parks on the Air, docs.pota.app, 'ADIF for POTA Technical Reference' (modified Jul 8 2026, read 2026-12-28): SIG: 'Specify POTA'; SIG_INFO: 'The park reference number of the other activator's park'; its sample has SIG POTA and SIG_INFO US-0008. POTA takes ADIF, not Cabrillo"}
+  ]
+}

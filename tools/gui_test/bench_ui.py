@@ -32,6 +32,18 @@ def run(root, run_name, phase):
       # Creates its own ARRL 10 log (bench_editqso475.py; issue 475).
       from bench_editqso475 import run as run_editqso475
       return run_editqso475(root, run_name, output, journal, phase)
+   if phase == "bench-editqso571":
+      # Creates its own Field Day and POTA logs (bench_editqso571.py; issue 580).
+      from bench_editqso571 import run as run_editqso571
+      return run_editqso571(root, run_name, output, journal, phase)
+   if phase == "bench-help-f1":
+      # F1 in the settings windows, with the WinKeyer emulator (bench_help_f1.py; issue 568).
+      from bench_help_f1 import run as run_help_f1
+      return run_help_f1(root, run_name, output, journal, phase)
+   if phase == "bench-exchange-entry":
+      # Creates a log for each contest of its data file (bench_exchange_entry.py; issue 474).
+      from bench_exchange_entry import run as run_exchange_entry
+      return run_exchange_entry(root, run_name, output, journal, phase)
    if phase.startswith("bench-parks-"):
       # Issue 398, the park list; launches itself (bench_parks398.py).
       from bench_parks398 import run as run_parks

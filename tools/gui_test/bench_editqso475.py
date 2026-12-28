@@ -30,7 +30,7 @@ from pathlib import Path
 from session import capture, close_normally, launch, describe_windows, click_dialog_button
 from fixture_data import contacts
 from bench_enter import prepare_settings
-from qso_entry import log_without_cw
+from qso_entry import MAIN_LEFT, log_without_cw, main_edits
 import bench_arrl10
 from contest_logs import logs_in
 
@@ -100,30 +100,10 @@ def cancel_button(editor):
 
 
 def main_fields(editor, call):
-   """The main field group's LEFT column by geometry: the Edits sharing the
-   callsign box's parent and left edge, top to bottom. The designed rows
-   (uEditQSOForm TFieldGrid 'fields') end ... Number Sent, Number Rcvd,
-   Operator, so the last is Operator and the one above it Number Rcvd; RST
-   received is the Edit on Number Rcvd's row in the other column."""
-   edits = editor_edits(editor)
-   calls = [control for control in edits if control.window_text().strip().upper() == call]
-   if len(calls) < 1:
-      raise RuntimeError("No Edit holds the callsign " + call + ": " + repr(dump_edits(editor)))
-   # The topmost one is the main Callsign box (the our-station group is below).
-   callbox = sorted(calls, key=lambda control: control.rectangle().top)[0]
-   parent = callbox.parent().handle
-   left = callbox.rectangle().left
-   column = sorted([control for control in edits if control.parent().handle == parent
-      and abs(control.rectangle().left - left) <= 4], key=lambda control: control.rectangle().top)
-   if len(column) < 4:
-      raise RuntimeError("Main left column too short: " + repr([c.window_text() for c in column]))
-   number_rcvd, operator = column[-2], column[-1]
-   same_row = [control for control in edits if control.parent().handle == parent
-      and control.handle != number_rcvd.handle
-      and abs(control.rectangle().top - number_rcvd.rectangle().top) <= 4]
-   return {"callsign": callbox, "number_rcvd": number_rcvd, "operator": operator,
-      "rst_received": same_row[0] if len(same_row) == 1 else None,
-      "column_texts": [control.window_text() for control in column]}
+   """The boxes this case reads, by geometry (qso_entry.main_edits)."""
+   boxes = main_edits(editor, call)
+   return {"callsign": boxes["call"], "number_rcvd": boxes["number_received"], "operator": boxes["operator"],
+      "rst_received": boxes["rst_received"], "column_texts": [boxes[name].window_text() for name in MAIN_LEFT]}
 
 
 def open_row(app, main, y, journal):

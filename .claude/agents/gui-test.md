@@ -170,6 +170,17 @@ DLLs and `cacert.pem` beside it too, and give `--exe` an absolute path.** The gu
 again as it is, so what was missing the first time stays missing. **Type a control contact** next to an imported one, on a band
 that the contest uses: it shows at once whether the import or the contest is at fault.
 
+2026-12-27, `edit-qso-571`: **a new log asks country-files.com at start** unless the case seeds `Country.UpdateCheckOnStartup`
+False; the settings template does not turn it off. **`Adding (...) to CW Buffer` is logged before the CW switch is looked at**:
+Ctrl+Enter writes it too and sends nothing.
+
+2026-12-28, `edit-qso-571` (now issue 580), `help-f1`, `exchange-entry`: **the text boxes of Edit QSO have names in one place**,
+`qso_entry.main_edits`; a script that finds one by its place goes there. **What the emulator got to KEY** is
+`Emulator(output, tell=True).keyed()`; its byte count also holds commands. **To correct an exchange, use a section of three letters
+too** (WPA): a two-letter one passes for a state, and hid a contact that Edit QSO could not save. **An edited contact is judged by the
+whole record before and after**, not by the tags one thinks of. **Do not put `timeout` around `run_suite.py`**: the worker on the guest
+goes on, and its scheduled task stays registered; the case has its own limit.
+
 ## Reporting
 
 Hand back: which cases ran, exe SHA256, exit codes, per case pass/fail with the assertion that failed,

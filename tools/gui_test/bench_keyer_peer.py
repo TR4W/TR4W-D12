@@ -15,6 +15,7 @@ switch sends TR4W to 127.0.0.1. Nothing is keyed. A real adapter that is pulled 
 stays a test with hardware.
 """
 
+import ast
 import json
 from pathlib import Path
 import subprocess
@@ -48,8 +49,10 @@ def seed(data):
 
 
 class Emulator:
-   def __init__(self, output):
+   def __init__(self, output, tell=False):
+      """TELL: emulator-N.txt says in words what came in, the text to key among it."""
       self.output, self.process, self.starts = output, None, 0
+      self.extra = ["-v"] if tell else []
 
    def start(self):
       self.starts += 1
@@ -57,7 +60,7 @@ class Emulator:
       python = Path(sys.executable).with_name("python.exe")   # this script runs in pythonw
       self.said = (self.output / ("emulator-%d.txt" % self.starts)).open("w", encoding="utf-8")
       self.process = subprocess.Popen(
-         [str(python), str(Path(__file__).with_name("wk3_peer.py")), "--port", str(PORT), "--record", str(self.record)],
+         [str(python), str(Path(__file__).with_name("wk3_peer.py")), "--port", str(PORT), "--record", str(self.record), *self.extra],
          stdout=self.said, stderr=subprocess.STDOUT, creationflags=subprocess.CREATE_NO_WINDOW)
 
    def stop(self):
@@ -66,6 +69,11 @@ class Emulator:
          self.process.wait(timeout=10)
          self.process = None
          self.said.close()
+
+   def keyed(self):
+      """The characters TR4W gave the keyer to send, with TELL."""
+      lines = (self.output / ("emulator-%d.txt" % self.starts)).read_text(encoding="utf-8").splitlines()
+      return "".join(ast.literal_eval(line.split("TR4W:  text ", 1)[1]) for line in lines if "TR4W:  text " in line)
 
    def received(self):
       lines = self.record.read_text(encoding="utf-8").splitlines()

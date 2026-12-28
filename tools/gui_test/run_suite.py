@@ -100,6 +100,14 @@ CASES = {
    # with none after one with a number, and a save keeps it none (ARRL 10,
    # bench_editqso475.py). Starts with no contest log.
    "edit-qso-475": "bench-editqso475",
+   # Issue 580: a contact corrected in the Exchange Received box of Edit QSO, and
+   # both whole exports after it (Field Day and POTA, bench_editqso571.py).
+   "edit-qso-571": "bench-editqso571",
+   # Issue 568: F1 held in every settings window keys nothing (bench_help_f1.py).
+   "help-f1": "bench-help-f1",
+   # Issue 474: exchanges typed as the sponsor states them, from a data file
+   # (bench_exchange_entry.py, fixtures/exchange-entry.json).
+   "exchange-entry": "bench-exchange-entry",
    # Issue 398: a POTA activator's park list in New Contest (bench_parks398.py).
    # Needs C:\\TR4W-Test\\readiness\\pota_parks.csv on the guest, so opt-in.
    "parks-list": "bench-parks-list",
@@ -237,7 +245,7 @@ INSTALL_DATA_CASES = {"wizard-switch", "wizard-preserve", "wizard-partial", "ins
 # offer and install check, so these start with no argument.
 NO_DATABASE_CASES = {"wizard-switch", "wizard-preserve", "wizard-partial", "release-ui", "allja",
    "mcdok-a", "mcdok-b", "mcdok-c", "mcdok-d", "mcdok-pcc-a", "mcdok-pcc-c", "mcd-prefill",
-   "arrl10-a", "arrl10-b", "arrl10-c", "arrl10-d", "backup-mult-slides", "edit-qso-475",
+   "arrl10-a", "arrl10-b", "arrl10-c", "arrl10-d", "backup-mult-slides", "edit-qso-475", "edit-qso-571", "exchange-entry",
    "parks-list", "parks-create", "parks-state", "parks-nolist", "parks-prefill",
    "county", "county-texas", "county-ky",
    "save-zones-cwopen", "save-zones-cqww", "save-qtc", "ss-refused",

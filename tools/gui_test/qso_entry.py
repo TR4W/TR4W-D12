@@ -34,6 +34,36 @@ def open_contact_editor(app, main, journal):
    return editor
 
 
+# The text boxes of Edit QSO's main group, top to bottom (uEditQSOForm, fields.AddRow).
+# Band and mode are drop-downs and the date a picker, so they are not among them.
+MAIN_LEFT = ("call", "exchange", "frequency", "computer", "points", "operator", "number_sent", "number_received")
+MAIN_RIGHT = ("dx", "domestic", "prefix", "zone", "name", "qth", "state", "section", "rst_sent", "rst_received")
+
+
+def main_edits(editor, call):
+   """{name: Edit} of the main group, by its two columns; the callsign box is the
+   topmost one that holds CALL. Another shape is an error, never a guess."""
+   edits = [control for control in editor.descendants(class_name="Edit") if control.is_visible()]
+   calls = [control for control in edits if control.window_text().strip().upper() == call]
+   if not calls:
+      raise RuntimeError("No box holds " + call + ": " + repr([control.window_text() for control in edits]))
+   box = min(calls, key=lambda control: control.rectangle().top)
+   parent, left = box.parent().handle, box.rectangle().left
+   group = [control for control in edits if control.parent().handle == parent]
+   edge = max(control.rectangle().left for control in group)
+   found = {}
+   for names, place in ((MAIN_LEFT, left), (MAIN_RIGHT, edge)):
+      column = sorted([control for control in group if abs(control.rectangle().left - place) <= 4],
+         key=lambda control: control.rectangle().top)
+      if len(column) != len(names):
+         raise RuntimeError("A column of Edit QSO has " + str(len(column)) + " boxes, not " + str(len(names)) + ": "
+            + repr([control.window_text() for control in column]))
+      found.update(zip(names, column))
+   if found["exchange"].rectangle().right < found["name"].rectangle().right - 4:
+      raise RuntimeError("The wide box under the callsign is not there")
+   return found
+
+
 # uEditQSOForm's grpMyStation rows, as TfrmEditQSO's layout places them
 # (mine.AddRow): schema 3's two rows, schema 9's two, schema 14's power class
 # on a fifth with the member number (edtMyMemberNo, 88544caf3, 2026-12-11)
