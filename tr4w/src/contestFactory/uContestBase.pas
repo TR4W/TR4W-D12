@@ -3222,11 +3222,21 @@ type
          SelfSpotMinimumMinutes. See uSelfSpotRule for what the answers gate. *)
       function AllowsSelfSpotting: boolean; virtual;
 
-      (* AND IN THIS ENTRY CATEGORY? For a contest whose rule names the
-         categories (the two RAC contests). THE BASE ANSWERS AllowsSelfSpotting:
-         a rule that names no category is the same for all of them. *)
+      (* AND FOR THIS ENTRY? For a contest whose rule names who may: the two RAC
+         contests by category, New York and Mississippi by the station category,
+         Florida by the call. aStationCategory is CATEGORY-STATION as the log
+         has it. A rule about the station itself reads Station, so ask the OPEN
+         contest (uContestFactory.ActiveContest), never the registry's identity
+         object, whose Station is blank. THE BASE ANSWERS AllowsSelfSpotting: a
+         rule that names nobody is the same for all. *)
       function AllowsSelfSpottingIn(aAssisted: tCategoryAssisted;
-                                    aOperator: tCategoryOperator): boolean; virtual;
+                                    aOperator: tCategoryOperator;
+                                    const aStationCategory: string): boolean; virtual;
+
+      (* WHAT THE OPERATOR IS TOLD when AllowsSelfSpottingIn refuses an entry of
+         a contest that allows it to others. Every contest that overrides that
+         states this too; the base has nothing to say. *)
+      function SelfSpotCategoryRefusal: string; virtual;
 
       (* THE LEAST NUMBER OF MINUTES BETWEEN TWO SELF-SPOTS that this contest's
          stated rule allows; the operator's interval setting is never applied
@@ -5774,8 +5784,14 @@ function ContestUsesDomesticFile(aContest: TContestBase): boolean;
 function ContestAllowsSelfSpotting(aContest: TContestBase): boolean;
 function ContestAllowsSelfSpottingIn(aContest: TContestBase;
                                      aAssisted: tCategoryAssisted;
-                                     aOperator: tCategoryOperator): boolean;
+                                     aOperator: tCategoryOperator;
+                                     const aStationCategory: string): boolean;
+function ContestSelfSpotCategoryRefusal(aContest: TContestBase): string;
 function ContestSelfSpotMinimumMinutes(aContest: TContestBase): integer;
+
+(* IS aStationCategory (CATEGORY-STATION) A MOBILE OR A PORTABLE ENTRY? The
+   New York and Mississippi QSO parties' self-spotting rules. *)
+function IsMobileOrPortableEntry(const aStationCategory: string): boolean;
 
 (* DOES aContest HAVE A DOMESTIC MULTIPLIER AT ITS STATION? -- see
    TContestBase.HasDomesticMultiplier. nil answers False: the classless
@@ -7653,7 +7669,8 @@ end;
 
 function ContestAllowsSelfSpottingIn(aContest: TContestBase;
                                      aAssisted: tCategoryAssisted;
-                                     aOperator: tCategoryOperator): boolean;
+                                     aOperator: tCategoryOperator;
+                                     const aStationCategory: string): boolean;
 begin
    if aContest = nil then
       begin
@@ -7661,8 +7678,26 @@ begin
       end
    else
       begin
-      Result := aContest.AllowsSelfSpottingIn(aAssisted, aOperator);
+      Result := aContest.AllowsSelfSpottingIn(aAssisted, aOperator, aStationCategory);
       end;
+end;
+
+function ContestSelfSpotCategoryRefusal(aContest: TContestBase): string;
+begin
+   if aContest = nil then
+      begin
+      Result := '';
+      end
+   else
+      begin
+      Result := aContest.SelfSpotCategoryRefusal;
+      end;
+end;
+
+function IsMobileOrPortableEntry(const aStationCategory: string): boolean;
+begin
+   Result := UnicodeSameText(Trim(aStationCategory), 'MOBILE') or
+             UnicodeSameText(Trim(aStationCategory), 'PORTABLE');
 end;
 
 function ContestSelfSpotMinimumMinutes(aContest: TContestBase): integer;
@@ -9336,9 +9371,15 @@ begin
 end;
 
 function TContestBase.AllowsSelfSpottingIn(aAssisted: tCategoryAssisted;
-                                           aOperator: tCategoryOperator): boolean;
+                                           aOperator: tCategoryOperator;
+                                           const aStationCategory: string): boolean;
 begin
    Result := AllowsSelfSpotting;
+end;
+
+function TContestBase.SelfSpotCategoryRefusal: string;
+begin
+   Result := '';
 end;
 
 function TContestBase.SelfSpotMinimumMinutes: integer;

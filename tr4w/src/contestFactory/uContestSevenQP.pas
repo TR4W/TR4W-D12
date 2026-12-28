@@ -108,6 +108,9 @@ type
    public
       (* LOG COLUMNS AND CATEGORY-MODE -- see TContestBase. *)
       function LogColumns: TLogColumnSet; override;
+      (* SELF-SPOTTING -- see TContestBase.AllowsSelfSpotting. *)
+      function AllowsSelfSpotting: boolean; override;
+      function SelfSpotMinimumMinutes: integer; override;
       (* EDIT QSO'S CONTEST SPECIFIC BOXES -- see TContestBase.ContestSpecificValues. *)
       function ContestSpecificValues: TContestSpecificValues; override;
       function DefaultCategoryMode: tCategoryMode; override;
@@ -670,6 +673,20 @@ function TContestSevenQP.DescribeNewContestHostArea(out aArea: TNewContestHostAr
 begin
    Result := inherited DescribeNewContestHostArea(aArea);
    aArea.HostStates := Trim(SEVENQP_COUNTY_STATES);
+end;
+
+(* "Self-spotting is allowed." (7QP-Rules.txt) *)
+function TContestSevenQP.AllowsSelfSpotting: boolean;
+begin
+   Result := True;
+end;
+
+(* TEN MINUTES IS NOT THE SPONSOR'S NUMBER: the rules state no interval. It is
+   the community minimum NY4I gave for issue 188, as Sweepstakes states it
+   (TContestARRLSSBase.SelfSpotMinimumMinutes). *)
+function TContestSevenQP.SelfSpotMinimumMinutes: integer;
+begin
+   Result := 10;
 end;
 
 (* THE LOG GRID'S COLUMNS -- see TContestBase.LogColumns:

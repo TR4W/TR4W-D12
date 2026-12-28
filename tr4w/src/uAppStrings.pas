@@ -3272,6 +3272,9 @@ resourcestring
    SSelfSpotSent              = 'Self-spot sent: %0:s on %1:s.';
    SSelfSpotNotAllowed        = 'Self-spot refused: this contest''s rules do not allow spotting yourself. Nothing sent.';
    SSelfSpotNotInCategory     = 'Self-spot refused: this contest allows it only for assisted and multi-operator entries, and this log''s category is neither. Nothing sent.';
+   SSelfSpotMobileOnly        = 'Self-spot refused: this contest allows it only for mobile and portable entries, and this log''s station category is neither. Nothing sent.';
+   SSelfSpotMobileInStateOnly = 'Self-spot refused: this contest allows it only for mobile and portable stations in %s. Nothing sent.';
+   SSelfSpotOneByOneOnly      = 'Self-spot refused: this contest allows it only for its special 1x1 calls. Nothing sent.';
    SSelfSpotSearchAndPounce   = 'Self-spot refused: not in Search & Pounce mode. Nothing sent.';
    SSelfSpotNoCall            = 'Self-spot refused: there is no station call set. Nothing sent.';
    SSelfSpotNoFrequency       = 'Self-spot refused: the radio has not reported a frequency. Nothing sent.';

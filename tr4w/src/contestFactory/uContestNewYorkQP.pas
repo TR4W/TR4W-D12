@@ -230,6 +230,14 @@ type
       (* THE LOG GRID'S COLUMNS -- see TContestBase.LogColumns
          (2026-12-15). *)
       function LogColumns: TLogColumnSet; override;
+      (* SELF-SPOTTING, for some entries only -- see
+         TContestBase.AllowsSelfSpottingIn. *)
+      function AllowsSelfSpotting: boolean; override;
+      function AllowsSelfSpottingIn(aAssisted: tCategoryAssisted;
+                                    aOperator: tCategoryOperator;
+                                    const aStationCategory: string): boolean; override;
+      function SelfSpotCategoryRefusal: string; override;
+      function SelfSpotMinimumMinutes: integer; override;
       (* EDIT QSO'S CONTEST SPECIFIC BOXES -- see TContestBase.ContestSpecificValues. *)
       function ContestSpecificValues: TContestSpecificValues; override;
       (* THE NEW CONTEST DIALOG'S CATEGORY-MODE -- see
@@ -242,6 +250,7 @@ implementation
 uses
    uExchangeFields,
    uCabrilloExchange,
+   uAppStrings,      (* SSelfSpotMobileOnly *)
    uContestRegistry;
 
 function TContestNewYorkQP.CountsAsMultiplier(const aQso: ContestExchange;
@@ -493,6 +502,34 @@ end;
 function TContestNewYorkQP.CallHistorySiteName: string;
 begin
    Result := 'QSOP_NY';
+end;
+
+(* "Self-spotting is not permitted. Exception: Stations in the Mobile and
+   Portable entry classes may use self-spotting."
+   (NY-QSO-PARTY-Rules-2026-v1.1.md) *)
+function TContestNewYorkQP.AllowsSelfSpotting: boolean;
+begin
+   Result := True;
+end;
+
+(* The entry class is the log's CATEGORY-STATION; one not set is neither. *)
+function TContestNewYorkQP.AllowsSelfSpottingIn(aAssisted: tCategoryAssisted;
+   aOperator: tCategoryOperator; const aStationCategory: string): boolean;
+begin
+   Result := IsMobileOrPortableEntry(aStationCategory);
+end;
+
+function TContestNewYorkQP.SelfSpotCategoryRefusal: string;
+begin
+   Result := SSelfSpotMobileOnly;
+end;
+
+(* TEN MINUTES IS NOT THE SPONSOR'S NUMBER: the rules state no interval. It is
+   the community minimum NY4I gave for issue 188, as Sweepstakes states it
+   (TContestARRLSSBase.SelfSpotMinimumMinutes). *)
+function TContestNewYorkQP.SelfSpotMinimumMinutes: integer;
+begin
+   Result := 10;
 end;
 
 (* THE LOG GRID'S COLUMNS -- NY4I, 2026-12-15: every contest states them; the

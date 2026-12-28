@@ -16167,3 +16167,18 @@ msgstr ""
 #, fuzzy
 msgid "Every digital QSO has a submode"
 msgstr ""
+
+#: uappstrings.sselfspotmobileinstateonly
+#, fuzzy
+msgid "Self-spot refused: this contest allows it only for mobile and portable stations in %s. Nothing sent."
+msgstr ""
+
+#: uappstrings.sselfspotmobileonly
+#, fuzzy
+msgid "Self-spot refused: this contest allows it only for mobile and portable entries, and this log's station category is neither. Nothing sent."
+msgstr ""
+
+#: uappstrings.sselfspotonebyoneonly
+#, fuzzy
+msgid "Self-spot refused: this contest allows it only for its special 1x1 calls. Nothing sent."
+msgstr ""

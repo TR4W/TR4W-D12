@@ -142,6 +142,14 @@ type
       (* The log grid's columns and the New Contest dialog's
          CATEGORY-MODE -- stated by the contest (NY4I, 2026-12-15). *)
       function LogColumns: TLogColumnSet; override;
+      (* SELF-SPOTTING, for some entries only -- see
+         TContestBase.AllowsSelfSpottingIn. *)
+      function AllowsSelfSpotting: boolean; override;
+      function AllowsSelfSpottingIn(aAssisted: tCategoryAssisted;
+                                    aOperator: tCategoryOperator;
+                                    const aStationCategory: string): boolean; override;
+      function SelfSpotCategoryRefusal: string; override;
+      function SelfSpotMinimumMinutes: integer; override;
       (* EDIT QSO'S CONTEST SPECIFIC BOXES -- see TContestBase.ContestSpecificValues. *)
       function ContestSpecificValues: TContestSpecificValues; override;
       function DefaultCategoryMode: tCategoryMode; override;
@@ -275,6 +283,7 @@ uses
    SysUtils,
    (* DXCCKeyExceptUSACanadaHawaiiAlaska, DXCCCountryMode -- issue #136. *)
    uDXMultiplierKey,
+   uAppStrings,      (* SSelfSpotOneByOneOnly *)
    uContestRegistry;
 
 function FloridaPowerMultiplier(aPower: tCategoryPower): longint;
@@ -571,6 +580,33 @@ end;
 function TContestFloridaQP.CallHistorySiteName: string;
 begin
    Result := 'QSOP_FL';
+end;
+
+(* "No self-spotting or asking to be spotted (except by the special 1x1
+   stations)." (FL-QSO-PARTY-Rules.txt) *)
+function TContestFloridaQP.AllowsSelfSpotting: boolean;
+begin
+   Result := True;
+end;
+
+(* The CALL says it, as it does for the score -- see CombineWithMultipliers. *)
+function TContestFloridaQP.AllowsSelfSpottingIn(aAssisted: tCategoryAssisted;
+   aOperator: tCategoryOperator; const aStationCategory: string): boolean;
+begin
+   Result := FloridaIsOneByOneCall(UpperCase(Station.MyCall));
+end;
+
+function TContestFloridaQP.SelfSpotCategoryRefusal: string;
+begin
+   Result := SSelfSpotOneByOneOnly;
+end;
+
+(* TEN MINUTES IS NOT THE SPONSOR'S NUMBER: the rules state no interval. It is
+   the community minimum NY4I gave for issue 188, as Sweepstakes states it
+   (TContestARRLSSBase.SelfSpotMinimumMinutes). *)
+function TContestFloridaQP.SelfSpotMinimumMinutes: integer;
+begin
+   Result := 10;
 end;
 
 (* THE LOG GRID'S COLUMNS -- see TContestBase.LogColumns (NY4I,

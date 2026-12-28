@@ -14342,3 +14342,18 @@ msgstr "Digitala QSOs utan underläge"
 #, fuzzy
 msgid "Every digital QSO has a submode"
 msgstr "Varje digital QSO har ett underläge"
+
+#: uappstrings.sselfspotmobileinstateonly
+#, fuzzy
+msgid "Self-spot refused: this contest allows it only for mobile and portable stations in %s. Nothing sent."
+msgstr "Self-spot nekades: denna tävling tillåter det bara för mobila och portabla stationer i %s. Inget skickat."
+
+#: uappstrings.sselfspotmobileonly
+#, fuzzy
+msgid "Self-spot refused: this contest allows it only for mobile and portable entries, and this log's station category is neither. Nothing sent."
+msgstr "Self-spot nekades: denna tävling tillåter det bara för mobila och portabla deltagare, och den här loggens stationskategori är ingetdera. Inget skickat."
+
+#: uappstrings.sselfspotonebyoneonly
+#, fuzzy
+msgid "Self-spot refused: this contest allows it only for its special 1x1 calls. Nothing sent."
+msgstr "Self-spot nekades: denna tävling tillåter det bara för sina särskilda 1x1-anropssignaler. Inget skickat."

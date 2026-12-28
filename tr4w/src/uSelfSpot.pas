@@ -45,7 +45,9 @@ uses
    VC,
    PostUnit,            (* Contest *)
    uContestBase,        (* ContestAllowsSelfSpotting, ContestSelfSpotMinimumMinutes *)
-   uContestRegistry,    (* ContestIdentity, ContestId *)
+   uContestRegistry,    (* ContestId *)
+   uContestFactory,     (* ActiveContest *)
+   uCbrSum,             (* StationCategoryInForce *)
    uSettingsModel,      (* Settings *)
    uSpotAge,            (* UTCNow *)
    uAppStrings,
@@ -74,7 +76,7 @@ begin
          end;
       ssvCategoryDoesNotAllow:
          begin
-         Result := SSelfSpotNotInCategory;
+         Result := ContestSelfSpotCategoryRefusal(ActiveContest(Contest));
          end;
       ssvSearchAndPounce:
          begin
@@ -126,14 +128,17 @@ var
    rules: TContestBase;
    minimum: integer;
 begin
-   rules   := ContestIdentity(Contest);
+   (* THE OPEN CONTEST, not its registry identity: Mississippi and Florida
+      answer from the station (AllowsSelfSpottingIn). *)
+   rules   := ActiveContest(Contest);
    minimum := ContestSelfSpotMinimumMinutes(rules);
    aMinutes := SelfSpotEffectiveMinutes(Settings.Cluster.SelfSpotInterval, minimum);
    Result := SelfSpotVerdictFor(aTrigger,
                                 ContestAllowsSelfSpotting(rules),
                                 ContestAllowsSelfSpottingIn(rules,
                                    Settings.Contest.CategoryAssisted,
-                                   Settings.Contest.CategoryOperator),
+                                   Settings.Contest.CategoryOperator,
+                                   StationCategoryInForce),
                                 minimum,
                                 Settings.Cluster.SelfSpotInterval,
                                 OpMode = SearchAndPounceOpMode,

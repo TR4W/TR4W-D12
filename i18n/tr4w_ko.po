@@ -16933,3 +16933,18 @@ msgstr "하위 모드가 없는 디지털 QSO"
 #, fuzzy
 msgid "Every digital QSO has a submode"
 msgstr "모든 디지털 QSO에는 하위 모드가 있습니다."
+
+#: uappstrings.sselfspotmobileinstateonly
+#, fuzzy
+msgid "Self-spot refused: this contest allows it only for mobile and portable stations in %s. Nothing sent."
+msgstr "셀프 스폿 거부: 이 콘테스트는 %s의 모바일 및 포터블 무선국에만 허용합니다. 아무것도 전송되지 않았습니다."
+
+#: uappstrings.sselfspotmobileonly
+#, fuzzy
+msgid "Self-spot refused: this contest allows it only for mobile and portable entries, and this log's station category is neither. Nothing sent."
+msgstr "셀프 스폿 거부: 이 콘테스트는 모바일 및 포터블 참가에만 허용하며, 이 로그의 무선국 카테고리는 둘 다 아닙니다. 아무것도 전송되지 않았습니다."
+
+#: uappstrings.sselfspotonebyoneonly
+#, fuzzy
+msgid "Self-spot refused: this contest allows it only for its special 1x1 calls. Nothing sent."
+msgstr "셀프 스폿 거부: 이 콘테스트는 특별 1x1 호출부호에만 허용합니다. 아무것도 전송되지 않았습니다."

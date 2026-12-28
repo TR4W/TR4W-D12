@@ -16228,3 +16228,18 @@ msgstr "Digitaaliset QSO:t ilman alitilaa"
 #, fuzzy
 msgid "Every digital QSO has a submode"
 msgstr "Jokaisella digitaalisella QSO:lla on alitila"
+
+#: uappstrings.sselfspotmobileinstateonly
+#, fuzzy
+msgid "Self-spot refused: this contest allows it only for mobile and portable stations in %s. Nothing sent."
+msgstr "Self-spot hylätty: tämä kilpailu sallii sen vain mobiili- ja portable-asemille alueella %s. Mitään ei lähetetty."
+
+#: uappstrings.sselfspotmobileonly
+#, fuzzy
+msgid "Self-spot refused: this contest allows it only for mobile and portable entries, and this log's station category is neither. Nothing sent."
+msgstr "Self-spot hylätty: tämä kilpailu sallii sen vain mobiili- ja portable-osallistujille, eikä tämän lokin asemaluokka ole kumpikaan. Mitään ei lähetetty."
+
+#: uappstrings.sselfspotonebyoneonly
+#, fuzzy
+msgid "Self-spot refused: this contest allows it only for its special 1x1 calls. Nothing sent."
+msgstr "Self-spot hylätty: tämä kilpailu sallii sen vain erityisille 1x1-kutsuilleen. Mitään ei lähetetty."

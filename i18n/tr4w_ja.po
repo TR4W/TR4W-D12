@@ -16992,3 +16992,18 @@ msgstr "サブモードなしのデジタルQSO"
 #, fuzzy
 msgid "Every digital QSO has a submode"
 msgstr "あらゆるデジタルQSOにサブモードがあります"
+
+#: uappstrings.sselfspotmobileinstateonly
+#, fuzzy
+msgid "Self-spot refused: this contest allows it only for mobile and portable stations in %s. Nothing sent."
+msgstr "セルフスポットを拒否しました: このコンテストで許可されるのは %s のモバイル局とポータブル局のみです。何も送信されませんでした。"
+
+#: uappstrings.sselfspotmobileonly
+#, fuzzy
+msgid "Self-spot refused: this contest allows it only for mobile and portable entries, and this log's station category is neither. Nothing sent."
+msgstr "セルフスポットを拒否しました: このコンテストで許可されるのは移動局(モバイル)と移動運用局(ポータブル)の参加のみで、このログの局カテゴリーはどちらでもありません。何も送信されませんでした。"
+
+#: uappstrings.sselfspotonebyoneonly
+#, fuzzy
+msgid "Self-spot refused: this contest allows it only for its special 1x1 calls. Nothing sent."
+msgstr "セルフスポットを拒否しました: このコンテストで許可されるのは特別な 1x1 コールサインのみです。何も送信されませんでした。"

@@ -15762,3 +15762,18 @@ msgstr "无子模式的数字化QSO"
 #, fuzzy
 msgid "Every digital QSO has a submode"
 msgstr "每个数字QSO都有子模式"
+
+#: uappstrings.sselfspotmobileinstateonly
+#, fuzzy
+msgid "Self-spot refused: this contest allows it only for mobile and portable stations in %s. Nothing sent."
+msgstr "自我点报被拒绝:本比赛只允许位于 %s 的移动台和便携台使用。未发送任何内容。"
+
+#: uappstrings.sselfspotmobileonly
+#, fuzzy
+msgid "Self-spot refused: this contest allows it only for mobile and portable entries, and this log's station category is neither. Nothing sent."
+msgstr "自我点报被拒绝:本比赛只允许移动台和便携台参赛者使用,而本日志的电台类别两者都不是。未发送任何内容。"
+
+#: uappstrings.sselfspotonebyoneonly
+#, fuzzy
+msgid "Self-spot refused: this contest allows it only for its special 1x1 calls. Nothing sent."
+msgstr "自我点报被拒绝:本比赛只允许其特别 1x1 呼号使用。未发送任何内容。"

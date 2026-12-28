@@ -235,11 +235,15 @@ You own how spots reach TR4W and how they are shown.
   `SelfSpotMinimumMinutes`, **each stated only from the sponsor's text with its
   source** -- Sweepstakes (CW and SSB, on the family base), whose
   comment says the rules text does NOT state an interval or name self-spotting, and
-  the Colorado, Virginia, Minnesota, Ontario and Atlantic Canada QSO Parties
-  (2026-12-20), whose rules permit it and state no interval, and the two RAC contests
-  (2026-12-24), whose 2026 rules permit it "for assisted and multi-operator entries":
-  `AllowsSelfSpottingIn(assisted, operator)` answers for the log's category, and a
-  category that is not set is refused (`ssvCategoryDoesNotAllow`).
+  the QSO parties whose rules permit it and state no interval (the pinned list is
+  `uTestSelfSpot.Test_OnlyTheNamedContestsAllowItAndAtTenMinutes`). Where the sponsor
+  permits it to some entries only, `AllowsSelfSpottingIn(assisted, operator, station
+  category)` answers and a category that is not set is refused
+  (`ssvCategoryDoesNotAllow`); the contest states the refusal's words in
+  `SelfSpotCategoryRefusal`: the two RAC contests (assisted or multi-op), New York
+  (mobile or portable), Mississippi (mobile or portable, in state), Florida (its 1x1
+  calls). **ASK THE OPEN CONTEST (`ActiveContest`), never `ContestIdentity`**: the
+  identity object has no station, so Mississippi and Florida would refuse everyone.
   The interval in force is `max(CLUSTER SELF SPOT INTERVAL, contest minimum)` for
   EVERY trigger; the 300 Hz move is asked of the two MANUAL triggers only (the auto
   trigger exists to repeat on one frequency); never in S&P. **THE TRAP:**

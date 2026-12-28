@@ -16568,3 +16568,18 @@ msgstr "Цифровые QSO без подвида"
 #, fuzzy
 msgid "Every digital QSO has a submode"
 msgstr "Каждое цифровое QSO имеет подвид"
+
+#: uappstrings.sselfspotmobileinstateonly
+#, fuzzy
+msgid "Self-spot refused: this contest allows it only for mobile and portable stations in %s. Nothing sent."
+msgstr "Селфспот отклонён: в этом соревновании он разрешён только мобильным и портативным станциям в %s. Ничего не отправлено."
+
+#: uappstrings.sselfspotmobileonly
+#, fuzzy
+msgid "Self-spot refused: this contest allows it only for mobile and portable entries, and this log's station category is neither. Nothing sent."
+msgstr "Селфспот отклонён: в этом соревновании он разрешён только мобильным и портативным участникам, а категория станции в этом логе не относится ни к тем, ни к другим. Ничего не отправлено."
+
+#: uappstrings.sselfspotonebyoneonly
+#, fuzzy
+msgid "Self-spot refused: this contest allows it only for its special 1x1 calls. Nothing sent."
+msgstr "Селфспот отклонён: в этом соревновании он разрешён только специальным позывным 1x1. Ничего не отправлено."

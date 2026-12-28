@@ -199,8 +199,8 @@ http://www.gnu.org/licenses/gpl-3.0.txt
     worked": GetCountyLineCountiesMax 2; the base's county-line entry logs
     one QSO per county.
 
-  NOT ENFORCED -- "Self-spotting ... allowed by mobile/portable MS stations
-    ONLY": the operator's. The categories are the Cabrillo header's.
+  SELF-SPOTTING -- "allowed by mobile/portable MS stations ONLY":
+    AllowsSelfSpottingIn. ASKING to be spotted is the operator's.
 
   CABRILLO -- CONTEST: MS-QSO-PARTY (DXLog's CABRILLO_CONTEST_NAME; the rules
     state none). The standard line. MODES: the base's CW, PH, RY for RTTY and
@@ -347,6 +347,14 @@ type
       (* THE LOG GRID'S COLUMNS -- see TContestBase.LogColumns
          (2026-12-15). *)
       function LogColumns: TLogColumnSet; override;
+      (* SELF-SPOTTING, for some entries only -- see
+         TContestBase.AllowsSelfSpottingIn. *)
+      function AllowsSelfSpotting: boolean; override;
+      function AllowsSelfSpottingIn(aAssisted: tCategoryAssisted;
+                                    aOperator: tCategoryOperator;
+                                    const aStationCategory: string): boolean; override;
+      function SelfSpotCategoryRefusal: string; override;
+      function SelfSpotMinimumMinutes: integer; override;
       (* EDIT QSO'S CONTEST SPECIFIC BOXES -- see TContestBase.ContestSpecificValues. *)
       function ContestSpecificValues: TContestSpecificValues; override;
       (* THE NEW CONTEST DIALOG'S CATEGORY-MODE -- see
@@ -885,6 +893,34 @@ end;
 function TContestMississippiQP.CallHistorySiteName: string;
 begin
    Result := 'QSOP_MS';
+end;
+
+(* "Self-spotting or asking to be spotted is allowed by mobile/portable MS
+   stations ONLY." (msqp-rules.md) *)
+function TContestMississippiQP.AllowsSelfSpotting: boolean;
+begin
+   Result := True;
+end;
+
+(* Both halves of the rule: a Mississippi station, and the log's
+   CATEGORY-STATION, where one not set is neither. *)
+function TContestMississippiQP.AllowsSelfSpottingIn(aAssisted: tCategoryAssisted;
+   aOperator: tCategoryOperator; const aStationCategory: string): boolean;
+begin
+   Result := Station.InHostState and IsMobileOrPortableEntry(aStationCategory);
+end;
+
+function TContestMississippiQP.SelfSpotCategoryRefusal: string;
+begin
+   Result := UnicodeFormat(SSelfSpotMobileInStateOnly, [HostState]);
+end;
+
+(* TEN MINUTES IS NOT THE SPONSOR'S NUMBER: the rules state no interval. It is
+   the community minimum NY4I gave for issue 188, as Sweepstakes states it
+   (TContestARRLSSBase.SelfSpotMinimumMinutes). *)
+function TContestMississippiQP.SelfSpotMinimumMinutes: integer;
+begin
+   Result := 10;
 end;
 
 (* THE LOG GRID'S COLUMNS -- NY4I, 2026-12-15: every contest states them; the

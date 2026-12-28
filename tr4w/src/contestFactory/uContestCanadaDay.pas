@@ -126,7 +126,9 @@ type
       (* SELF-SPOTTING, issue 188 -- see TContestBase.AllowsSelfSpotting. *)
       function AllowsSelfSpotting: boolean; override;
       function AllowsSelfSpottingIn(aAssisted: tCategoryAssisted;
-                                    aOperator: tCategoryOperator): boolean; override;
+                                    aOperator: tCategoryOperator;
+                                    const aStationCategory: string): boolean; override;
+      function SelfSpotCategoryRefusal: string; override;
       function SelfSpotMinimumMinutes: integer; override;
    public
       (* WHAT THE EXCHANGE CARRIES -- see TContestBase.ExchangeCarriesDomesticQTH
@@ -147,6 +149,7 @@ implementation
 uses
    uExchangeFields,
    uCabrilloExchange,
+   uAppStrings,      (* SSelfSpotNotInCategory *)
    uContestRegistry,
    uTR4WStrings;
 
@@ -375,9 +378,14 @@ end;
 
 (* A category the log does not state is neither, so it is refused. *)
 function TContestCanadaDay.AllowsSelfSpottingIn(aAssisted: tCategoryAssisted;
-   aOperator: tCategoryOperator): boolean;
+   aOperator: tCategoryOperator; const aStationCategory: string): boolean;
 begin
    Result := (aAssisted = caASSISTED) or (aOperator = coMULTIOP);
+end;
+
+function TContestCanadaDay.SelfSpotCategoryRefusal: string;
+begin
+   Result := SSelfSpotNotInCategory;
 end;
 
 (* TEN MINUTES IS NOT THE SPONSOR'S NUMBER: the rules state no interval. It is

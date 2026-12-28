@@ -16213,3 +16213,18 @@ msgstr "Digital QSO uden undertilstand"
 #, fuzzy
 msgid "Every digital QSO has a submode"
 msgstr "Hver digital QSO har en undertilstand"
+
+#: uappstrings.sselfspotmobileinstateonly
+#, fuzzy
+msgid "Self-spot refused: this contest allows it only for mobile and portable stations in %s. Nothing sent."
+msgstr "Self-spot afvist: denne contest tillader det kun for mobile og portable stationer i %s. Intet sendt."
+
+#: uappstrings.sselfspotmobileonly
+#, fuzzy
+msgid "Self-spot refused: this contest allows it only for mobile and portable entries, and this log's station category is neither. Nothing sent."
+msgstr "Self-spot afvist: denne contest tillader det kun for mobile og portable deltagere, og denne logs stationskategori er ingen af delene. Intet sendt."
+
+#: uappstrings.sselfspotonebyoneonly
+#, fuzzy
+msgid "Self-spot refused: this contest allows it only for its special 1x1 calls. Nothing sent."
+msgstr "Self-spot afvist: denne contest tillader det kun for sine særlige 1x1-kaldesignaler. Intet sendt."

@@ -121,6 +121,9 @@ type
    public
       (* THE LOG GRID'S COLUMNS -- see TContestBase.LogColumns. *)
       function LogColumns: TLogColumnSet; override;
+      (* SELF-SPOTTING -- see TContestBase.AllowsSelfSpotting. *)
+      function AllowsSelfSpotting: boolean; override;
+      function SelfSpotMinimumMinutes: integer; override;
       (* EDIT QSO'S CONTEST SPECIFIC BOXES -- see TContestBase.ContestSpecificValues. *)
       function ContestSpecificValues: TContestSpecificValues; override;
       (* THE NEW CONTEST DIALOG'S CATEGORY-MODE -- see
@@ -326,6 +329,21 @@ end;
 function TContestAlabamaQP.CallHistorySiteName: string;
 begin
    Result := 'QSOP_AL';
+end;
+
+(* "Self spotting and the use of spotting networks i.e., DX Cluster and RBN are
+   permitted for all categories." (AL-QSO-PARTY-Rules.txt) *)
+function TContestAlabamaQP.AllowsSelfSpotting: boolean;
+begin
+   Result := True;
+end;
+
+(* TEN MINUTES IS NOT THE SPONSOR'S NUMBER: the rules state no interval. It is
+   the community minimum NY4I gave for issue 188, as Sweepstakes states it
+   (TContestARRLSSBase.SelfSpotMinimumMinutes). *)
+function TContestAlabamaQP.SelfSpotMinimumMinutes: integer;
+begin
+   Result := 10;
 end;
 
 (* THE LOG GRID'S COLUMNS -- see TContestBase.LogColumns (NY4I,

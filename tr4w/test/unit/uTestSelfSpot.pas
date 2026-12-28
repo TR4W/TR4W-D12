@@ -12,9 +12,10 @@ unit uTestSelfSpot;
       operator's setting;
     - the macro and the menu need the VFO to have moved 300 Hz; the automatic
       trigger does not (it exists to repeat on one frequency);
-    - Sweepstakes was the first contest to allow it, at 10 minutes, the
-      Colorado QSO Party the second (2026-12-20, its 2026 rules), and no other
-      class does. *)
+    - exactly the contests whose sponsor permits it allow it, each at 10 minutes
+      (Test_OnlyTheNamedContestsAllowItAndAtTenMinutes);
+    - where the sponsor permits it to some entries only, the others are refused
+      and told who may. *)
 
 interface
 
@@ -27,6 +28,10 @@ type
       procedure Test_ContestThatDoesNotAllowNeverSends;
       procedure Test_ACategoryTheContestExcludesNeverSends;
       procedure Test_RACAsksTheEntryCategory;
+      procedure Test_NewYorkAsksForAMobileOrPortableEntry;
+      procedure Test_MississippiAsksForAMobileOrPortableMSStation;
+      procedure Test_FloridaAsksForAOneByOneCall;
+      procedure Test_AContestThatRefusesSomeEntriesSaysWhoMay;
       procedure Test_SearchAndPounceNeverSends;
       procedure Test_NoCallNoFrequencyNoLinkRefuse;
       procedure Test_FirstSpotGoesByEveryTrigger;
@@ -64,6 +69,31 @@ uses
    uContestNewEnglandQP,
    uContestCanadaWinter,
    uContestCanadaDay,
+   uContestWisconsinQP,
+   uContestIowaQP,
+   uContestIndianaQP,
+   uContestArkansasQP,
+   uContestIllinoisQP,
+   uContestGeorgiaQP,
+   uContestNewHampshireQP,
+   uContestDelawareQP,
+   uContestAlabamaQP,
+   uContestNewJerseyQP,
+   uContestMichiganQP,
+   uContestQuebecQP,
+   uContestTennesseeQP,
+   uContestNewMexicoQP,
+   uContestVermontQP,
+   uContestOhioQP,
+   uContestSouthCarolinaQP,
+   uContestPennsylvaniaQP,
+   uContestSevenQP,
+   uContestWashingtonSalmonRun,
+   uContestIN7QPNE,
+   uContestNewYorkQP,
+   uContestMississippiQP,
+   uContestFloridaQP,
+   uTestContestObjects,       (* NoStation *)
    uTestRegisteredContests;   (* ContestsToWalk *)
 
 function Noon: TDateTime;
@@ -115,8 +145,9 @@ begin
       end;
 end;
 
-(* RAC, 2026: "permitted for assisted and multi-operator entries". Every other
-  contest that allows it allows it in every category. *)
+(* RAC, 2026: "permitted for assisted and multi-operator entries". Three QSO
+  parties limit it another way (below); every other contest that allows it
+  allows it to every entry. *)
 procedure TSelfSpotTests.Test_RACAsksTheEntryCategory;
 var
    all: TContestIdentityList;
@@ -138,14 +169,127 @@ begin
                begin
                expected := (a = caASSISTED) or (o = coMULTIOP);
                end
+            else if (all[k].ClassType = TContestNewYorkQP)     or
+                    (all[k].ClassType = TContestMississippiQP) or
+                    (all[k].ClassType = TContestFloridaQP)     then
+               begin
+               (* No station and no station category: nobody who may. *)
+               expected := False;
+               end
             else
                begin
                expected := all[k].AllowsSelfSpotting;
                end;
-            CheckTrue(expected = all[k].AllowsSelfSpottingIn(a, o),
+            CheckTrue(expected = all[k].AllowsSelfSpottingIn(a, o, ''),
                       all[k].DisplayName + ', "' + tCategoryAssistedSA[a]
                       + '" "' + tCategoryOperatorSA[o] + '"');
             end;
+         end;
+      end;
+end;
+
+const
+   STATION_CATEGORIES: array[0..6] of string =
+      ('', 'FIXED', 'ROVER', 'EXPEDITION', 'MOBILE', 'PORTABLE', 'mobile');
+
+(* Which of the list above a mobile or portable entry is: the last three. *)
+function IsAMobileOrPortableRow(aIndex: integer): boolean;
+begin
+   Result := aIndex >= 4;
+end;
+
+procedure TSelfSpotTests.Test_NewYorkAsksForAMobileOrPortableEntry;
+var
+   rules: TContestBase;
+   i: integer;
+begin
+   BeginTest('Test_NewYorkAsksForAMobileOrPortableEntry');
+   rules := TContestNewYorkQP.Create(NoContest);
+   try
+      for i := Low(STATION_CATEGORIES) to High(STATION_CATEGORIES) do
+         begin
+         CheckTrue(IsAMobileOrPortableRow(i) =
+                   rules.AllowsSelfSpottingIn(caASSISTED, coMULTIOP, STATION_CATEGORIES[i]),
+                   '"' + STATION_CATEGORIES[i] + '"');
+         end;
+   finally
+      rules.Free;
+   end;
+end;
+
+procedure TSelfSpotTests.Test_MississippiAsksForAMobileOrPortableMSStation;
+var
+   rules: TContestBase;
+   station: TStationContext;
+   inState: boolean;
+   i: integer;
+begin
+   BeginTest('Test_MississippiAsksForAMobileOrPortableMSStation');
+   rules := TContestMississippiQP.Create(NoContest);
+   try
+      for inState := False to True do
+         begin
+         station := NoStation;
+         station.InHostState := inState;
+         rules.SetStation(station);
+         for i := Low(STATION_CATEGORIES) to High(STATION_CATEGORIES) do
+            begin
+            CheckTrue((inState and IsAMobileOrPortableRow(i)) =
+                      rules.AllowsSelfSpottingIn(caASSISTED, coMULTIOP, STATION_CATEGORIES[i]),
+                      '"' + STATION_CATEGORIES[i] + '", in state ' + BoolToStr(inState, True));
+            end;
+         end;
+   finally
+      rules.Free;
+   end;
+end;
+
+procedure TSelfSpotTests.Test_FloridaAsksForAOneByOneCall;
+var
+   rules: TContestBase;
+
+   function AllowedAs(const aCall: string): boolean;
+   var
+      station: TStationContext;
+   begin
+      station := NoStation;
+      station.MyCall := aCall;
+      rules.SetStation(station);
+      Result := rules.AllowsSelfSpottingIn(caASSISTED, coMULTIOP, 'MOBILE');
+   end;
+
+begin
+   BeginTest('Test_FloridaAsksForAOneByOneCall');
+   rules := TContestFloridaQP.Create(NoContest);
+   try
+      CheckTrue(AllowedAs('W4F'), 'W4F, a special 1x1');
+      CheckTrue(AllowedAs('k4q'), 'lower case is the same call');
+      CheckFalse(AllowedAs('NY4I'), 'an ordinary call, even mobile');
+      CheckFalse(AllowedAs(''), 'no call');
+   finally
+      rules.Free;
+   end;
+end;
+
+(* A refusal with no words is a blank status line. The identity objects hold no
+   station and these arguments name no category, so every limited contest
+   refuses here. *)
+procedure TSelfSpotTests.Test_AContestThatRefusesSomeEntriesSaysWhoMay;
+var
+   all: TContestIdentityList;
+   k: integer;
+   limited: boolean;
+begin
+   BeginTest('Test_AContestThatRefusesSomeEntriesSaysWhoMay');
+   all := ContestsToWalk;
+   for k := 0 to High(all) do
+      begin
+      limited := all[k].AllowsSelfSpotting and
+                 (not all[k].AllowsSelfSpottingIn(caUNSET, Low(tCategoryOperator), ''));
+      CheckTrue(limited = (all[k].SelfSpotCategoryRefusal <> ''), all[k].DisplayName);
+      if all[k].ClassType = TContestMississippiQP then
+         begin
+         CheckTrue(Pos(' MS.', all[k].SelfSpotCategoryRefusal) > 0, 'Mississippi names its state');
          end;
       end;
 end;
@@ -305,15 +449,24 @@ begin
 end;
 
 (* THE EXACT SET, each from its sponsor's text: Sweepstakes, the two RAC
-   contests (by category, above) and seven QSO parties whose rules permit self-spotting and state no interval -- their ten
+   contests and the QSO parties whose rules permit it (New York, Mississippi and
+   Florida to some entries, above). The parties state no interval: their ten
    minutes is the community minimum Sweepstakes states. *)
 procedure TSelfSpotTests.Test_OnlyTheNamedContestsAllowItAndAtTenMinutes;
 const
-   ALLOWED: array[0..10] of TContestClass = (
+   ALLOWED: array[0..34] of TContestClass = (
       TContestARRLSSCW, TContestARRLSSSSB, TContestColoradoQP,
       TContestVirginiaQP, TContestMinnesotaQP, TContestOntarioQP,
       TContestAtlanticCanadaQP, TContestCanadaWinter, TContestCanadaDay,
-      TContestNebraskaQP, TContestNewEnglandQP);
+      TContestNebraskaQP, TContestNewEnglandQP,
+      TContestWisconsinQP, TContestIowaQP, TContestIndianaQP,
+      TContestArkansasQP, TContestIllinoisQP, TContestGeorgiaQP,
+      TContestNewHampshireQP, TContestDelawareQP, TContestAlabamaQP,
+      TContestNewJerseyQP, TContestMichiganQP, TContestQuebecQP,
+      TContestTennesseeQP, TContestNewMexicoQP, TContestVermontQP,
+      TContestOhioQP, TContestSouthCarolinaQP, TContestPennsylvaniaQP,
+      TContestSevenQP, TContestWashingtonSalmonRun, TContestIN7QPNE,
+      TContestNewYorkQP, TContestMississippiQP, TContestFloridaQP);
 var
    all: TContestIdentityList;
    seen: array[Low(ALLOWED)..High(ALLOWED)] of integer;
@@ -365,7 +518,8 @@ procedure TSelfSpotTests.Test_ANilContestAnswersNo;
 begin
    BeginTest('Test_ANilContestAnswersNo');
    CheckFalse(ContestAllowsSelfSpotting(nil), 'the classless contest');
-   CheckFalse(ContestAllowsSelfSpottingIn(nil, caASSISTED, coMULTIOP), 'in any category');
+   CheckFalse(ContestAllowsSelfSpottingIn(nil, caASSISTED, coMULTIOP, 'MOBILE'), 'in any category');
+   CheckEquals('', ContestSelfSpotCategoryRefusal(nil), 'nothing to say about categories');
    CheckEquals(0, ContestSelfSpotMinimumMinutes(nil), 'no minimum');
 end;
 
@@ -374,6 +528,10 @@ begin
    Test_ContestThatDoesNotAllowNeverSends;
    Test_ACategoryTheContestExcludesNeverSends;
    Test_RACAsksTheEntryCategory;
+   Test_NewYorkAsksForAMobileOrPortableEntry;
+   Test_MississippiAsksForAMobileOrPortableMSStation;
+   Test_FloridaAsksForAOneByOneCall;
+   Test_AContestThatRefusesSomeEntriesSaysWhoMay;
    Test_SearchAndPounceNeverSends;
    Test_NoCallNoFrequencyNoLinkRefuse;
    Test_FirstSpotGoesByEveryTrigger;

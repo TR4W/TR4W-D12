@@ -16454,3 +16454,18 @@ msgstr "Digitální QSO bez podrežimu"
 #, fuzzy
 msgid "Every digital QSO has a submode"
 msgstr "Každé digitální QSO má podrežim"
+
+#: uappstrings.sselfspotmobileinstateonly
+#, fuzzy
+msgid "Self-spot refused: this contest allows it only for mobile and portable stations in %s. Nothing sent."
+msgstr "Self-spot odmítnut: tento závod ho dovoluje jen mobilním a přenosným stanicím v %s. Nic nebylo odesláno."
+
+#: uappstrings.sselfspotmobileonly
+#, fuzzy
+msgid "Self-spot refused: this contest allows it only for mobile and portable entries, and this log's station category is neither. Nothing sent."
+msgstr "Self-spot odmítnut: tento závod ho dovoluje jen mobilním a přenosným stanicím a kategorie stanice v tomto logu není ani jedna z nich. Nic nebylo odesláno."
+
+#: uappstrings.sselfspotonebyoneonly
+#, fuzzy
+msgid "Self-spot refused: this contest allows it only for its special 1x1 calls. Nothing sent."
+msgstr "Self-spot odmítnut: tento závod ho dovoluje jen svým zvláštním značkám 1x1. Nic nebylo odesláno."

@@ -89,6 +89,9 @@ type
       (* The log grid's columns and the New Contest dialog's
          CATEGORY-MODE -- stated by the contest (NY4I, 2026-12-15). *)
       function LogColumns: TLogColumnSet; override;
+      (* SELF-SPOTTING -- see TContestBase.AllowsSelfSpotting. *)
+      function AllowsSelfSpotting: boolean; override;
+      function SelfSpotMinimumMinutes: integer; override;
       (* EDIT QSO'S CONTEST SPECIFIC BOXES -- see TContestBase.ContestSpecificValues. *)
       function ContestSpecificValues: TContestSpecificValues; override;
       function DefaultCategoryMode: tCategoryMode; override;
@@ -365,6 +368,21 @@ end;
 function TContestIowaQP.CallHistorySiteName: string;
 begin
    Result := 'QSOP_IA';
+end;
+
+(* "Spotting on the packet clusters or via Internet is permissible, including
+   self-spotting." (IA-QSO-PARTY-Rules.txt) *)
+function TContestIowaQP.AllowsSelfSpotting: boolean;
+begin
+   Result := True;
+end;
+
+(* TEN MINUTES IS NOT THE SPONSOR'S NUMBER: the rules state no interval. It is
+   the community minimum NY4I gave for issue 188, as Sweepstakes states it
+   (TContestARRLSSBase.SelfSpotMinimumMinutes). *)
+function TContestIowaQP.SelfSpotMinimumMinutes: integer;
+begin
+   Result := 10;
 end;
 
 (* THE LOG GRID'S COLUMNS -- see TContestBase.LogColumns (NY4I,

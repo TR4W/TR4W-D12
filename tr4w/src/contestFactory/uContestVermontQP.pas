@@ -257,6 +257,9 @@ type
    public
       (* LOG COLUMNS AND CATEGORY-MODE -- see TContestBase. *)
       function LogColumns: TLogColumnSet; override;
+      (* SELF-SPOTTING -- see TContestBase.AllowsSelfSpotting. *)
+      function AllowsSelfSpotting: boolean; override;
+      function SelfSpotMinimumMinutes: integer; override;
       (* EDIT QSO'S CONTEST SPECIFIC BOXES -- see TContestBase.ContestSpecificValues. *)
       function ContestSpecificValues: TContestSpecificValues; override;
       function DefaultCategoryMode: tCategoryMode; override;
@@ -994,6 +997,22 @@ end;
 function TContestVermontQP.CallHistorySiteName: string;
 begin
    Result := 'QSOP_VT';
+end;
+
+(* "Use of spotting nets (operator arrangements involving assistance through
+   DX-alerting nets, Packet Cluster, CW Skimmer, self spotting, etc.) is
+   permitted." (VT-QSO-PARTY-Rules.txt) *)
+function TContestVermontQP.AllowsSelfSpotting: boolean;
+begin
+   Result := True;
+end;
+
+(* TEN MINUTES IS NOT THE SPONSOR'S NUMBER: the rules state no interval. It is
+   the community minimum NY4I gave for issue 188, as Sweepstakes states it
+   (TContestARRLSSBase.SelfSpotMinimumMinutes). *)
+function TContestVermontQP.SelfSpotMinimumMinutes: integer;
+begin
+   Result := 10;
 end;
 
 (* THE LOG GRID'S COLUMNS -- see TContestBase.LogColumns:

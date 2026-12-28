@@ -253,6 +253,21 @@ lists (Nebraska 93, New England 68) match our `.dom` files code for code. Idaho'
 | New England | New England stations "must copy the county for New England stations worked" (12) | Built (issue 540): in New England a state alone (`59 MA`) is refused |
 | New England | Logs by e-mail to logs@neqp.org (22) | Built (issue 540) |
 
+## Self-spotting
+
+Allowed at the ten-minute community minimum where the sponsor's saved rules permit it (issue 540). The words are quoted in
+each class.
+
+| Who may | Parties |
+| --- | --- |
+| Every entry | Alabama, Arkansas, Atlantic Canada, Colorado, Delaware, Georgia, Illinois, Indiana, Iowa, Michigan, Minnesota, Nebraska, New England, New Hampshire, New Jersey, New Mexico, Ohio, Ontario, Pennsylvania, Quebec, South Carolina, Tennessee, Vermont, Virginia, Washington, Wisconsin, 7QP, and the combined Indiana, 7QP, New England and Delaware contest |
+| Mobile and portable entries | New York |
+| Mobile and portable stations in the state | Mississippi |
+| The special 1x1 calls | Florida |
+| Nobody: the rules forbid it | British Columbia, California, Canadian Prairies, Hawaii, Louisiana |
+
+Any other party stays refused until its rules are read for this.
+
 ## QSO parties by name only
 
 These are not state, province or regional parties, and none is on the party base. Their DX exchange was not reviewed here.
