@@ -1882,7 +1882,7 @@ begin
    Self.tFactoryObject.StartupCommand := string(Self.StartupCommand);
 
    // Auto-info, HERE and not in a branch.  It was added next to
-   // ApplyDataModeID, which lives inside the NETWORK arm -- so it was never
+   // ApplyDataModeID, then inside the NETWORK arm -- so it was never
    // called for a serial radio, and the K3S it was written for silently kept
    // level 0.  That is the exact gap the comment above describes for
    // rigLabel: a fact handed over at one construction site instead of all of
@@ -1890,9 +1890,10 @@ begin
    // this needs -- the level has to be known before the driver sends AI.
    Self.tFactoryObject.ApplyAutoInfoLevel(Self.AutoInfoLevel);
 
-   // The operator's Icom filter choice, HERE for the same reason: serial and
-   // network radios alike.
+   // The operator's Icom filter and data mode, HERE for the same reason: serial
+   // and network radios alike.
    Self.tFactoryObject.ApplyFilterNumber(Self.tIcomFilterWidth);
+   Self.tFactoryObject.ApplyDataModeID(Self.IcomDataModeID);
 
    // The transverter offset, for the same reason everything else is handed over
    // here rather than at a construction site. Zero for every radio without one.
@@ -2466,7 +2467,6 @@ begin
          // does not authenticate.
          Self.tFactoryObject.ApplyNetworkCredentials(string(Self.NetworkUsername),
                                                      string(Self.NetworkPassword));
-         Self.tFactoryObject.ApplyDataModeID(Self.IcomDataModeID);
 
          // Connect is deferred to the polling thread (pFactoryRadio).  Running
          // it synchronously here blocked the main thread for up to 10 s

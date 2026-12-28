@@ -423,29 +423,47 @@ begin
       end;
 end;
 
+type
+   (* What the driver does with the two settings, as its own code asks it. *)
+   TIcomAccess = class(TIcomRadio);
+
 procedure TRegistryTaxonomyTests.Test_OperatorSettingsAreDeclared;
-(* The class decides who must declare: every Icom driver acts on both. *)
+(* THE DRIVER DECIDES: an Icom that sends no filter byte (IC-718, IC-706 family,
+  IC-7000) or has no data mode must not offer the setting. The settings are
+  Icom's: a radio of another maker on an Icom driver (Omni VI) offers neither. *)
 var
    ids: TArray<string>;
    i: integer;
    radio: TFactoryRadioBase;
-   isIcom: boolean;
+   usesFilter: boolean;
+   usesDataMode: boolean;
 begin
    ids := RegisteredIds;
    for i := 0 to High(ids) do
       begin
+      usesFilter := False;
+      usesDataMode := False;
       radio := CreateInstanceId(ids[i]);
       try
-         isIcom := (radio is TIcomRadio) and (Pos('Icom ', DisplayNameId(ids[i])) = 1);
+         if (radio is TIcomRadio) and
+            (Pos('Icom ', DisplayNameId(ids[i])) = 1) then
+            begin
+            usesFilter := TIcomAccess(radio).FModeSetIncludesFilter;
+            usesDataMode := TIcomAccess(radio).SupportsDataMode;
+            end;
       finally
          radio.Free;
       end;
-      Check(HasRadioSetting(ids[i], rsFilterNumber) = isIcom, ids[i] + ': filter number');
-      Check(HasRadioSetting(ids[i], rsDataModeID) = isIcom, ids[i] + ': data mode ID');
+      Check(HasRadioSetting(ids[i], rsFilterNumber) = usesFilter, ids[i] + ': filter number');
+      Check(HasRadioSetting(ids[i], rsDataModeID) = usesDataMode, ids[i] + ': data mode ID');
       Check(HasRadioSetting(ids[i], rsCWReverse) = (ids[i] = 'FT1000MP'),
             ids[i] + ': CW reverse');
       Check((DefaultTCIServerPort(ids[i]) > 0) = (ids[i] = 'TCI'), ids[i] + ': TCI client');
       end;
+
+   Check(not HasRadioSetting('IC718', rsFilterNumber), 'the IC-718 takes no filter');
+   Check(not HasRadioSetting('IC7000', rsDataModeID), 'the IC-7000 driver has no data mode');
+   Check(HasRadioSetting('IC7110', rsFilterNumber), 'the IC-7110 takes a filter');
 end;
 
 procedure TRegistryTaxonomyTests.RunAllTests;

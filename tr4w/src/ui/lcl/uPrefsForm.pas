@@ -1570,7 +1570,7 @@ type
         False (and the editor brought to the front) when it stayed open. *)
       function ReleaseShowingEditor(const aEditor: TCustomForm): boolean;
       procedure KeepAbovePreferences(const aEditor: TCustomForm);
-      (* Preferences, and over it whichever of its editors is open. *)
+      (* Preferences and its open editors, in the order they were. *)
       procedure BringToFrontWithEditors;
    private
       (* Filled by CheckEveryInventoriedSettingHasOneEditor: each key with no
@@ -13004,20 +13004,29 @@ begin
 end;
 
 procedure TPrefsForm.BringToFrontWithEditors;
-
-   procedure RaiseEditor(const aEditor: TCustomForm);
-   begin
-      if (aEditor <> nil) and aEditor.Visible then
-         begin
-         aEditor.BringToFront;
-         end;
-   end;
-
+var
+   group: array of TCustomForm;
+   f: TCustomForm;
+   i: integer;
 begin
-   BringToFront;
-   RaiseEditor(FKeyerEditor);
-   RaiseEditor(FUDPEditor);
-   RaiseEditor(FEditor);
+   (* IN THE ORDER THEY WERE, the front one last, so the window the operator was
+     in is the active one again. Listed first: raising reorders the list. *)
+   group := nil;
+   for i := Screen.CustomFormCount - 1 downto 0 do
+      begin
+      f := Screen.CustomFormsZOrdered[i];
+      if f.Visible and
+         ((f = Self) or (f = FEditor) or (f = FKeyerEditor) or (f = FUDPEditor)) then
+         begin
+         SetLength(group, Length(group) + 1);
+         group[High(group)] := f;
+         end;
+      end;
+
+   for i := 0 to High(group) do
+      begin
+      group[i].BringToFront;
+      end;
 end;
 
 function TPrefsForm.ReleaseShowingEditor(const aEditor: TCustomForm): boolean;

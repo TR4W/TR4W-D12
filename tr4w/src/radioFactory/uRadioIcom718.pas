@@ -149,6 +149,5 @@ initialization
      ,
      3013
      , 94);
-  MarkRadioSettings(IC718, [rsFilterNumber, rsDataModeID]);
 
 end.

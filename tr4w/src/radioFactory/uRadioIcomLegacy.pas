@@ -226,9 +226,5 @@ initialization
      ,
      3060
      , 112);
-  MarkRadioSettings(IC706, [rsFilterNumber, rsDataModeID]);
-  MarkRadioSettings(IC706II, [rsFilterNumber, rsDataModeID]);
-  MarkRadioSettings(IC706IIG, [rsFilterNumber, rsDataModeID]);
-  MarkRadioSettings(IC7000, [rsFilterNumber, rsDataModeID]);
 
 end.

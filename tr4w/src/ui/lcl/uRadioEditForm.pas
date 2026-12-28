@@ -240,8 +240,8 @@ type
       FOnDone: TRadioEditDone;
       FOnTypeChanged: TNotifyEvent;
       FOnDescribeAddress: TDescribeRadioAddress;
-      FSearching: boolean;   // a Discover is under way
-      FSearchNo: integer;    // which one: a result for an earlier radio is dropped
+      FSearchNo: integer;      // the Discover under way, 0 for none
+      FSearchWanted: boolean;  // False once another radio or type was opened
       // Advanced is a tab but NOT a transport, so the transport is REMEMBERED
       // rather than read from whichever tab happens to be showing.  Without
       // this, looking at Advanced would silently change the radio's connection.
@@ -284,6 +284,8 @@ type
         Lint-ControlHints holds this form at no unhinted control. *)
       procedure ApplyFieldHelp;
       procedure ForgetFound;
+      procedure AddFound(const aAddress, aText: string);
+      procedure ShowFound(const aFound: TStrings; const aError: string);
       (* EVERY CAPTION COLUMN AS WIDE AS ITS TEXT, in the UI language -- see the
         routine. Once, from the constructor, after the captions are final. *)
       procedure FitLayout;
@@ -316,6 +318,8 @@ type
       (* True when the controls hold something other than what was loaded --
         what Escape, Cancel and the X ask about (MayCloseWithChanges). *)
       function IsModified: boolean;
+      (* A Discover starts: the number of the search this editor now waits for. *)
+      function BeginSearch: integer;
       (* The registry id of the radio type chosen in the combo, '' when none
         is chosen yet -- what a host asks to decide what else to offer. *)
       function SelectedRegistryId: string;
@@ -334,6 +338,11 @@ type
   TCaption, the type of a control's Hint: resourcestrings are 8-bit,
   so the text is built 8-bit and reaches the control with no conversion. *)
 function UseHamLibHintText(const aVersion: string): TCaption;
+
+(* What a search found, for the editor that waits for that search. Nothing
+  happens when that editor is gone. Main thread only. *)
+procedure DeliverSearchResult(aSearchNo: integer; const aFound: TStrings;
+                              const aError: string);
 
 implementation
 
@@ -386,10 +395,11 @@ end;
 
   The division of labour is the point and is unchanged: NOTHING here touches a
   control.  Discovery happens on the worker; every control assignment happens in
-  TDiscoverDone.Apply, which only ever runs via TThread.Queue.  That is the same
-  contract the radio and cluster threads keep, and the reason TR4W's own message
-  loop can host a toolkit at all -- Queue drains through the loop's
-  fall-through DispatchMessage.
+  TDiscoverDone.Apply, which only ever runs on the main thread.
+
+  NEITHER HOLDS THE EDITOR. The setup wizard can free it while a search runs, so
+  a search carries only its NUMBER, and the main thread looks for the editor
+  that is waiting for that number. A freed one is not among the program's forms.
 --------------------------------------------------------------------------- }
 
 const
@@ -399,37 +409,50 @@ type
    // Hands the finished list back to the form on the MAIN thread.
    TDiscoverDone = class
    private
-      FForm:  TRadioEditForm;
       FFound: TStringList;
       FError: string;   // why the search could not be run, or ''
       FSearchNo: integer;
    public
-      constructor Create(aForm: TRadioEditForm; aSearchNo: integer;
-                         aFound: TStringList; const aError: string);
+      constructor Create(aSearchNo: integer; aFound: TStringList; const aError: string);
       destructor Destroy; override;
       procedure Apply;
-   private
-      procedure AddFound(const aAddress, aText: string);
-      procedure ShowResult;
    end;
 
    TDiscoverThread = class(TThread)
    private
-      FForm:  TRadioEditForm;
       FRadioId: string;
       FSearchNo: integer;
    protected
       procedure Execute; override;
    public
-      constructor Create(aForm: TRadioEditForm; const aRadioId: string);
+      constructor Create(aSearchNo: integer; const aRadioId: string);
    end;
 
-constructor TDiscoverDone.Create(aForm: TRadioEditForm; aSearchNo: integer;
-                                 aFound: TStringList; const aError: string);
+var
+   (* The last search number given out, by any editor. Main thread only. *)
+   LastSearchNo: integer = 0;
+
+function EditorWaitingFor(aSearchNo: integer): TRadioEditForm;
+var
+   i: integer;
+begin
+   Result := nil;
+   for i := 0 to Screen.CustomFormCount - 1 do
+      begin
+      if (Screen.CustomForms[i] is TRadioEditForm) and
+         (TRadioEditForm(Screen.CustomForms[i]).FSearchNo = aSearchNo) then
+         begin
+         Result := TRadioEditForm(Screen.CustomForms[i]);
+         Exit;
+         end;
+      end;
+end;
+
+constructor TDiscoverDone.Create(aSearchNo: integer; aFound: TStringList;
+                                 const aError: string);
 begin
    inherited Create;
    FSearchNo := aSearchNo;
-   FForm  := aForm;
    FFound := aFound;
    FError := aError;
 end;
@@ -440,151 +463,41 @@ begin
    inherited Destroy;
 end;
 
-(* One radio in the drop-down: the text the search gave, then what the operator
-  has saved for that address. The tag is always the bare address. *)
-procedure TDiscoverDone.AddFound(const aAddress, aText: string);
+procedure DeliverSearchResult(aSearchNo: integer; const aFound: TStrings;
+                              const aError: string);
 var
-   known: string;
+   editor: TRadioEditForm;
 begin
-   known := '';
-   if Assigned(FForm.FOnDescribeAddress) then
+   editor := EditorWaitingFor(aSearchNo);
+   if editor <> nil then
       begin
-      known := FForm.FOnDescribeAddress(aAddress);
-      end;
-
-   if known <> '' then
-      begin
-      AddComboItem(FForm.cbxFound, aText + ' (' + known + ')', aAddress);
+      editor.ShowFound(aFound, aError);
       end
    else
       begin
-      AddComboItem(FForm.cbxFound, aText, aAddress);
-      end;
-end;
-
-procedure TDiscoverDone.ShowResult;
-var
-   i: integer;
-   typed: string;
-begin
-   try
-      // THE ARRIVAL IS LOGGED, not just the departure. Without this there is no
-      // way to distinguish "the worker never came back" from "it came back and
-      // the controls did not update" -- which is precisely the ambiguity the
-      // second-discovery report left open.
-      logger.Debug('[RadioEdit] Discovery DONE -- %d address(es) back on the main thread',
-                   [FFound.Count]);
-
-      // Restore the cursor FIRST. Everything below can raise or block on a modal
-      // ShowMessage, and an hourglass left spinning over a dialog that is waiting
-      // for the operator is worse than no hourglass at all.
       Screen.Cursor := crDefault;
-
-      FForm.FSearching := False;
-      FForm.btnDiscover.Caption := TC_RADIOEDIT_DISCOVER;
-      FForm.UpdateEnabledState;
-
-      (* THE EDITOR WENT ON TO ANOTHER RADIO, or to another type, while this
-        search ran: its answer must not reach that radio's address box. *)
-      if FSearchNo <> FForm.FSearchNo then
-         begin
-         logger.Debug('[RadioEdit] Discovery result dropped: the radio or its type changed');
-         Exit;
-         end;
-
-      (* AN ENTRY IS EITHER A BARE ADDRESS, or '<address>=<text shown>' (a K4
-        carries its hostname: '192.168.73.159=192.168.73.159 (K4Z-SN00199.local)').
-        What the operator sees is the text; what the IP field receives is
-        always the address. *)
-      for i := 0 to FFound.Count - 1 do
-         begin
-         if Pos('=', FFound[i]) > 0 then
-            begin
-            AddFound(FFound.Names[i], FFound.ValueFromIndex[i]);
-            end
-         else
-            begin
-            AddFound(FFound[i], FFound[i]);
-            end;
-         end;
-
-      logger.Debug('[RadioEdit] Discovery populated cbxFound: %d item(s)',
-                   [FForm.cbxFound.Items.Count]);
-
-      if FError <> '' then
-         begin
-         ShowMessage(Format(TC_RADIOEDIT_SEARCHFAILED, [FError]));
-         end
-      else if FFound.Count = 0 then
-         begin
-         ShowMessage(TC_RADIOEDIT_NONEFOUND);
-         end
-      else
-         begin
-         { ALWAYS SELECT SOMETHING, and that is the fix for a real complaint:
-           "the drop-down of discovered radios does not populate -- if I click
-           the arrow the IPs appear, but only if I click."
-
-           They were always there. A drop-down with ItemIndex = -1 shows
-           no address no matter how many items it holds, so a
-           successful two-radio discovery was indistinguishable from a failed
-           one until the operator opened the list on spec.
-
-           The old code only selected when EXACTLY ONE radio answered -- the
-           reasoning being that two is a choice the operator should make. That
-           reasoning is sound and the presentation was wrong: showing the first
-           result does not prevent choosing the second, it just stops the window
-           claiming nothing was found. What is displayed and what edtIP holds
-           now always agree, which is the property that matters when the next
-           thing the operator does is press Save. }
-         (* THE RADIO ALREADY IN THE ADDRESS BOX STAYS CHOSEN when it answered.
-           Taking the first one put an IC-9700's address into the IC-7110's
-           definition (NY4I, 2026-12-28). *)
-         typed := Trim(FForm.edtIP.Text);
-         SelectByTag(FForm.cbxFound, typed);   // the first row when it is not listed
-         FForm.edtIP.Text := SelectedTag(FForm.cbxFound);
-
-         logger.Debug('[RadioEdit] %d radio(s) answered; the address was "%s" and is now "%s"',
-                      [FFound.Count, typed, FForm.edtIP.Text]);
-         end;
-   except
-      // A FAILURE HERE USED TO BE INVISIBLE. This runs from TThread.Queue, so an
-      // exception unwinds into the message loop with nothing to attribute it to,
-      // and the symptom is exactly what was reported: the button never comes
-      // back and the drop-down stays empty. Now it says which stage failed, and
-      // the cursor and the button are restored rather than left mid-flight.
-      on E: Exception do
-         begin
-         Screen.Cursor := crDefault;
-         FForm.FSearching := False;
-         FForm.btnDiscover.Caption := TC_RADIOEDIT_DISCOVER;
-         FForm.btnDiscover.Enabled := True;
-         logger.Error('[RadioEdit] Discovery FAILED while updating the form: %s: %s',
-                      [E.ClassName, E.Message]);
-         end;
-   end;
-
+      logger.Debug('[RadioEdit] Discovery result dropped: its editor is gone');
+      end;
 end;
 
 procedure TDiscoverDone.Apply;
 begin
-   ShowResult;
+   DeliverSearchResult(FSearchNo, FFound, FError);
 
    // Frees the list too, and runs whether or not the UI work raised --
-   // ShowResult swallows anything from the form update, so control always
+   // ShowFound swallows anything from the form update, so control always
    // reaches here. The anonymous version freed the list inside the queued block
    // and again in an except handler; one owner with one destructor is easier to
    // be sure of.
    Free;
 end;
 
-constructor TDiscoverThread.Create(aForm: TRadioEditForm; const aRadioId: string);
+constructor TDiscoverThread.Create(aSearchNo: integer; const aRadioId: string);
 begin
    inherited Create(True);
    FreeOnTerminate := True;
-   FForm  := aForm;
    FRadioId := aRadioId;
-   FSearchNo := aForm.FSearchNo;
+   FSearchNo := aSearchNo;
    Start;
 end;
 
@@ -618,7 +531,7 @@ begin
 
    // Ownership of `found` passes to TDiscoverDone, which frees it after the UI
    // has read it -- on the main thread.
-   done := TDiscoverDone.Create(FForm, FSearchNo, found, error);
+   done := TDiscoverDone.Create(FSearchNo, found, error);
 
    { SYNCHRONIZE, NOT QUEUE -- and this is a fix, not a preference.
      Diagnosed 2026-08-14 from a discovery that found two radios and then never
@@ -967,13 +880,149 @@ begin
    FCleanTransport := FTransport;
 end;
 
+(* One radio in the drop-down: the text the search gave, then what the operator
+  has saved for that address. The tag is always the bare address. *)
+procedure TRadioEditForm.AddFound(const aAddress, aText: string);
+var
+   known: string;
+begin
+   known := '';
+   if Assigned(FOnDescribeAddress) then
+      begin
+      known := FOnDescribeAddress(aAddress);
+      end;
+
+   if known <> '' then
+      begin
+      AddComboItem(cbxFound, aText + ' (' + known + ')', aAddress);
+      end
+   else
+      begin
+      AddComboItem(cbxFound, aText, aAddress);
+      end;
+end;
+
+procedure TRadioEditForm.ShowFound(const aFound: TStrings; const aError: string);
+var
+   i: integer;
+   typed: string;
+begin
+   try
+      // THE ARRIVAL IS LOGGED, not just the departure. Without this there is no
+      // way to distinguish "the worker never came back" from "it came back and
+      // the controls did not update" -- which is precisely the ambiguity the
+      // second-discovery report left open.
+      logger.Debug('[RadioEdit] Discovery DONE -- %d address(es) back on the main thread',
+                   [aFound.Count]);
+
+      // Restore the cursor FIRST. Everything below can raise or block on a modal
+      // ShowMessage, and an hourglass left spinning over a dialog that is waiting
+      // for the operator is worse than no hourglass at all.
+      Screen.Cursor := crDefault;
+
+      FSearchNo := 0;
+      btnDiscover.Caption := TC_RADIOEDIT_DISCOVER;
+      UpdateEnabledState;
+
+      (* THE EDITOR WENT ON TO ANOTHER RADIO, or to another type, while this
+        search ran: its answer must not reach that radio's address box. *)
+      if not FSearchWanted then
+         begin
+         logger.Debug('[RadioEdit] Discovery result dropped: the radio or its type changed');
+         Exit;
+         end;
+
+      (* AN ENTRY IS EITHER A BARE ADDRESS, or '<address>=<text shown>' (a K4
+        carries its hostname: '192.168.73.159=192.168.73.159 (K4Z-SN00199.local)').
+        What the operator sees is the text; what the IP field receives is
+        always the address. *)
+      for i := 0 to aFound.Count - 1 do
+         begin
+         if Pos('=', aFound[i]) > 0 then
+            begin
+            AddFound(aFound.Names[i], aFound.ValueFromIndex[i]);
+            end
+         else
+            begin
+            AddFound(aFound[i], aFound[i]);
+            end;
+         end;
+
+      logger.Debug('[RadioEdit] Discovery populated cbxFound: %d item(s)',
+                   [cbxFound.Items.Count]);
+
+      if aError <> '' then
+         begin
+         ShowMessage(Format(TC_RADIOEDIT_SEARCHFAILED, [aError]));
+         end
+      else if aFound.Count = 0 then
+         begin
+         ShowMessage(TC_RADIOEDIT_NONEFOUND);
+         end
+      else
+         begin
+         { ALWAYS SELECT SOMETHING, and that is the fix for a real complaint:
+           "the drop-down of discovered radios does not populate -- if I click
+           the arrow the IPs appear, but only if I click."
+
+           They were always there. A drop-down with ItemIndex = -1 shows
+           no address no matter how many items it holds, so a
+           successful two-radio discovery was indistinguishable from a failed
+           one until the operator opened the list on spec.
+
+           The old code only selected when EXACTLY ONE radio answered -- the
+           reasoning being that two is a choice the operator should make. That
+           reasoning is sound and the presentation was wrong: showing the first
+           result does not prevent choosing the second, it just stops the window
+           claiming nothing was found. What is displayed and what edtIP holds
+           now always agree, which is the property that matters when the next
+           thing the operator does is press Save. }
+         (* THE RADIO ALREADY IN THE ADDRESS BOX STAYS CHOSEN when it answered.
+           Taking the first one put an IC-9700's address into the IC-7110's
+           definition (NY4I, 2026-12-28). *)
+         typed := Trim(edtIP.Text);
+         SelectByTag(cbxFound, typed);   // the first row when it is not listed
+         edtIP.Text := SelectedTag(cbxFound);
+
+         logger.Debug('[RadioEdit] %d radio(s) answered; the address was "%s" and is now "%s"',
+                      [aFound.Count, typed, edtIP.Text]);
+         end;
+   except
+      // A FAILURE HERE USED TO BE INVISIBLE. This runs from TThread.Queue, so an
+      // exception unwinds into the message loop with nothing to attribute it to,
+      // and the symptom is exactly what was reported: the button never comes
+      // back and the drop-down stays empty. Now it says which stage failed, and
+      // the cursor and the button are restored rather than left mid-flight.
+      on E: Exception do
+         begin
+         Screen.Cursor := crDefault;
+         FSearchNo := 0;
+         btnDiscover.Caption := TC_RADIOEDIT_DISCOVER;
+         btnDiscover.Enabled := True;
+         logger.Error('[RadioEdit] Discovery FAILED while updating the form: %s: %s',
+                      [E.ClassName, E.Message]);
+         end;
+   end;
+
+end;
+
 (* What Discover found belongs to the radio and the type it was pressed for. The
   editor is one window used for every radio, so an Icom's list was still there
   when a K4 was opened (NY4I, 2026-12-28). *)
 procedure TRadioEditForm.ForgetFound;
 begin
-   Inc(FSearchNo);
+   FSearchWanted := False;
    ClearComboItems(cbxFound);
+end;
+
+(* This editor now waits for the search with the number returned. *)
+function TRadioEditForm.BeginSearch: integer;
+begin
+   ForgetFound;
+   Inc(LastSearchNo);
+   FSearchNo := LastSearchNo;
+   FSearchWanted := True;
+   Result := FSearchNo;
 end;
 
 procedure TRadioEditForm.LoadFromRadio;
@@ -1279,7 +1328,7 @@ begin
    // Discovery is offered only where the registry says the model announces
    // itself.  Broadcasting for a radio that cannot answer would produce a
    // three-second wait and an empty list, which reads as a fault.
-   btnDiscover.Enabled := (not FSearching) and (id <> '') and RegisteredDiscoverableId(id);
+   btnDiscover.Enabled := (FSearchNo = 0) and (id <> '') and RegisteredDiscoverableId(id);
 
    // CREDENTIALS ARE NOT A PROPERTY OF "BEING A NETWORK RADIO" (NY4I).
    //
@@ -1657,8 +1706,7 @@ begin
 
    // The button stays disabled for the whole search: a second broadcast while
    // the first is still listening would have two sockets on the same port.
-   ForgetFound;
-   FSearching := True;
+   BeginSearch;
    btnDiscover.Enabled := False;
    btnDiscover.Caption    := TC_RADIOEDIT_SEARCHING;
 
@@ -1690,7 +1738,7 @@ begin
    // has no anonymous methods.  The shape is unchanged -- discovery runs off
    // the UI thread and the result is handed back through TThread.Queue so the
    // controls are only ever touched on the main thread.
-   TDiscoverThread.Create(Self, id);
+   TDiscoverThread.Create(FSearchNo, id);
 end;
 
 procedure TRadioEditForm.HandleFoundSelect(Sender: TObject);

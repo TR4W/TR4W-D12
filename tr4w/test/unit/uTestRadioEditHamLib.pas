@@ -32,6 +32,7 @@ type
       procedure Test_AHamLibOnlyTypeOffersTheModelIdUnticked;
       procedure Test_ATypedModelIdIsClearedWhenTheTypeChanges;
       procedure Test_TheHamLibTooltipNamesTheVersion;
+      procedure Test_ASearchResultReachesOnlyTheEditorThatWaits;
    public
       procedure RunAllTests; override;
    end;
@@ -199,12 +200,59 @@ begin
    end;
 end;
 
+(* The setup wizard can free the editor while a search runs (Codex review of
+  76db2e8a6). No search is run here: the results are handed in. *)
+procedure TRadioEditHamLibTests.Test_ASearchResultReachesOnlyTheEditorThatWaits;
+var
+   radio: TRadioDefinition;
+   editor: TRadioEditForm;
+   host: TForm;
+   found: TStringList;
+   first, second: integer;
+begin
+   BeginTest('RadioEdit: a search result for a freed editor is dropped, and the next editor does not get it');
+   found := TStringList.Create;
+   radio := MakeRadio('K4', False, 0);
+   try
+      found.Add('192.0.2.10=192.0.2.10 (K4-SN00001)');
+      found.Add('192.0.2.11');
+
+      OpenEditor(radio, editor, host);
+      first := editor.BeginSearch;
+      CloseEditor(editor, host);
+      DeliverSearchResult(first, found, '');
+
+      OpenEditor(radio, editor, host);
+      try
+         second := editor.BeginSearch;
+         CheckTrue(second <> first, 'every search has its own number');
+         DeliverSearchResult(first, found, '');
+         CheckEquals(0, editor.cbxFound.Items.Count, 'the freed editor''s result is not shown here');
+         DeliverSearchResult(second, found, '');
+         CheckEquals(2, editor.cbxFound.Items.Count, 'its own result is shown');
+         CheckEquals('192.0.2.10', editor.edtIP.Text, 'and the first address taken');
+
+         second := editor.BeginSearch;
+         editor.cbxType.SelectValue('K3');
+         editor.HandleTypeChange(editor.cbxType);
+         DeliverSearchResult(second, found, '');
+         CheckEquals(0, editor.cbxFound.Items.Count, 'a result for the earlier type is dropped');
+      finally
+         CloseEditor(editor, host);
+      end;
+   finally
+      radio.Free;
+      found.Free;
+   end;
+end;
+
 procedure TRadioEditHamLibTests.RunAllTests;
 begin
    Test_TheModelIdFollowsTheHamLibBox;
    Test_AHamLibOnlyTypeOffersTheModelIdUnticked;
    Test_ATypedModelIdIsClearedWhenTheTypeChanges;
    Test_TheHamLibTooltipNamesTheVersion;
+   Test_ASearchResultReachesOnlyTheEditorThatWaits;
 end;
 
 end.
