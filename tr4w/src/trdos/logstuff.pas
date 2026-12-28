@@ -895,7 +895,7 @@ uses uNet,
    (* ContestSession -- the zone kind set-up resolved (M10 S9c). *)
    uContestSession,
   PostUnit,
-  MainUnit,
+  MainUnit, uAppLogger,
   uRotatorControl,   // RotorControl delegates here -- see its body
   uPOTAParks,
   (* IsValidPOTAPark and LooksLikeAState -- the POTA exchange shape's two

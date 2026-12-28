@@ -403,7 +403,7 @@ uses
   uLogStore,
   uTXInhibitView,   (* NoteTransmitStarting -- issue #97, trigger 1 *)
   uMessageText,     (* UpgradeOldMessageCodes -- <03>X<04> becomes {X} on load *)
-  MainUnit; {KK1L: 6.72 Allows use of SniffOutControlCharacters}
+  MainUnit, uAppLogger; {KK1L: 6.72 Allows use of SniffOutControlCharacters}
 
 type
   SendData = record

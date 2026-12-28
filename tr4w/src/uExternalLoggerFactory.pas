@@ -85,7 +85,6 @@ uses
    uRadioConfigStore, uTR4WConfigFile, uWRLLogSwitch,
    utils_text,        (* CharBufferText *)
    VC,                (* tSilentExport, TR4W_CFG_FILENAME *)
-   MainUnit,         (* externalLogger -- the process-wide instance *)
    uSettingsModel;    (* Settings.ExternalLogger, and the vocabulary *)
 
 var

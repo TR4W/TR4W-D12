@@ -154,7 +154,7 @@ uses
    uSettingsModel,   (* Settings.Log.BackupDestination *)
    uAppStrings,      (* the operator's sentences *)
    uVerificationChecks, (* RegisterVerificationCheck *)
-   MainUnit,         (* logger *)
+   uAppLogger,         (* logger *)
    LogWind,          (* QuickDisplay -- the status line *)
    LogK1EA;          (* DoABeep *)
 

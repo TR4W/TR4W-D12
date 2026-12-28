@@ -205,7 +205,7 @@ esh.inc --
    Translations,      // TPOFile, TranslateResourceStrings
    LResources,        // LRSTranslator -- the hook the LFM reader consults
    LCLTranslator,     // TPOTranslator, SetDefaultLang
-   MainUnit,          // logger
+   MainUnit, uAppLogger,          // logger
   uTR4WStrings,
   utils_text,
    uAppStrings,       // SLanguageFileOverrides

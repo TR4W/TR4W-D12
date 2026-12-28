@@ -149,7 +149,7 @@ type
 implementation
 
 uses
-   MainUnit;   // logger
+   MainUnit, uAppLogger;   // logger
 
 { ------------------------------------------------------- TWSReaderThread --- }
 

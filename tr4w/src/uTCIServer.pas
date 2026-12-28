@@ -351,7 +351,7 @@ implementation
 
 uses
    uSettingsModel,     // Settings -- the settings that have left CFGCA
-   MainUnit,          // logger
+   uAppLogger,          // logger
    tree,              // CodeSpeed
    LOGK1EA,           // Settings.Ptt.ViaCommands
    uConfigValues,     // Settings.Ptt.NoPollDuring -- named in the refusal

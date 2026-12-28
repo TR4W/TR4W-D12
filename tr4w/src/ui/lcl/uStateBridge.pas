@@ -91,7 +91,7 @@ uses
    uDrawnColors,   (* DrawnElement *)
    TF,             // SetMainWindowText
    uCrashLog,      // OnMainThread, LogCaughtException
-   MainUnit,       // WSJTXIndicatorBack -- the one colour rule
+   MainUnit, uAppLogger,       // WSJTXIndicatorBack -- the one colour rule
    uSettingsModel, (* Settings.Wsjtx.Enabled -- the box tracks the SETTING,
                      not the link *)
    uMainForm,      // ShowElement, SetElementColors

@@ -75,7 +75,7 @@ uses
    uRadioSendQueue,  // the send thread -- issue #105 (was Icom's TCIVSendThread)
    LogRadio,         // RadioObject, ShutDownRadioInterface -- issue #104;
                      // ShutDownRadiosForExit -- issue #107
-   MainUnit,         // logger -- LOGRADIO's ERROR on a leaked radio, issue #107
+   MainUnit, uAppLogger,         // logger -- LOGRADIO's ERROR on a leaked radio, issue #107
    VC,               // Serial1 -- placing a radio on a serial link
    Log4D, uTestLogCapture;   // the stop walk's ERROR capture -- issue #99
 
@@ -858,17 +858,17 @@ begin
       Exit;
       end;
 
-   (* LOGRADIO writes through MainUnit's global logger. *)
+   (* LOGRADIO writes through uAppLogger's global logger. *)
    capture := TCaptureAppender.Create('exit-capture');
    keep := capture;
-   savedLevel := MainUnit.logger.Level;
-   MainUnit.logger.Level := Log4D.Error;
-   MainUnit.logger.AddAppender(keep);
+   savedLevel := uAppLogger.logger.Level;
+   uAppLogger.logger.Level := Log4D.Error;
+   uAppLogger.logger.AddAppender(keep);
    try
       ShutDownRadiosForExit([@gPollRig]);
    finally
-      MainUnit.logger.RemoveAppender(keep);
-      MainUnit.logger.Level := savedLevel;
+      uAppLogger.logger.RemoveAppender(keep);
+      uAppLogger.logger.Level := savedLevel;
    end;
 
    errors := 0;

@@ -38,7 +38,7 @@ implementation
 {$IFDEF LINUX}
 uses
    Forms, gtk2, gtk2def, gtk2proc,
-   MainUnit;   (* logger *)
+   MainUnit, uAppLogger;   (* logger *)
 
 type
    TIdleCheck = class

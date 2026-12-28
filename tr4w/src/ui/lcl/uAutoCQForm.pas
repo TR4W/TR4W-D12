@@ -95,7 +95,7 @@ uses
   Tree,
   uSettingsModel,   // Settings.Cq.AutoDelay
   uCFG,        // SetCFGCommandValue -- the one route to a [COMMANDS] value
-  MainUnit,    // RunAutoCQ, logger
+  MainUnit, uAppLogger,    // RunAutoCQ, logger
   Log4D;
 
 var

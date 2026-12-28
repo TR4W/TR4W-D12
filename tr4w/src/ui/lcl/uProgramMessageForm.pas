@@ -100,7 +100,7 @@ implementation
 uses
   Math,              // Max
   uLCLFormHelpers,   // ShowModalOverWin32Parent, ControlPreferredSize
-  MainUnit,    // MesWindow, OpenListOfMessages, logger
+  MainUnit, uAppLogger,    // MesWindow, OpenListOfMessages, logger
   uDialogs,          // OpenFileDlg -- the LCL TOpenDialog, one place
   uImportMessagesForm, // ShowImportMessagesPreview -- the operator chooses
   uPriorLogChooserForm, // ChoosePriorMessageLog -- the earlier log (issue #461)

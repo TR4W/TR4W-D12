@@ -185,7 +185,7 @@ implementation
 uses
    uInputCaption,  // AccessibleNameFromCaption -- the caption as it is read
    uAppStrings,    (* SHelpPressF1 *)
-   MainUnit,       // logger
+   uAppLogger,       // logger
    uCFG;           // NoteSharedPreferenceChange -- an edit the peers are told of
 
 procedure ApplyCommandHelpHint(const aControl: TControl;

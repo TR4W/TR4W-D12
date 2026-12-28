@@ -139,7 +139,7 @@ uses
   uLCLFormHelpers,    // ShowModalOverWin32Parent -- ownership and centring
   uGetServerLog,      // the download, the rows, the merge, the progress seam
   uAppStrings,        // SServerLogTitle, SServerLogAdd, SServerLogAddMissing
-  MainUnit,           // LogRowTextFor, logger
+  MainUnit, uAppLogger,           // LogRowTextFor, logger
   uContestRegistry,   // StoredQSOIsXQSO -- a row greys an X-QSO (Q98 S1)
   uNet,               // NetCanRestock
   uNetLink,           // NetLinkObservers -- how Send follows the link

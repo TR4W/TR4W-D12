@@ -57,7 +57,7 @@ uses
    LogStuff,              (* DupeInfoCall *)
    LogWind,               (* CWEnabled *)
    Log4D,
-   MainUnit,              (* logger *)
+   MainUnit, uAppLogger,              (* logger *)
    LogRadio,              (* Radio1 *)
    uctydat,
    uCFG,                  (* ClearContestCFGCommands *)

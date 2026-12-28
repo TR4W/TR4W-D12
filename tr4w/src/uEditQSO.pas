@@ -31,7 +31,7 @@ uses
   uCTYDAT,
   uStations,
   uNet,
-  TF,
+  TF, uWarningBox,
   VC,
   //Country9,
   LCLType,
@@ -184,7 +184,7 @@ uses
   uLogSource,
    uPlatformProcess,   // RunProgram / RunWindowsUtility -- the only launchers
   SysUtils,         // SystemTimeToDateTime / DateTimeToSystemTime
-  MainUnit,
+  MainUnit, uExternalLoggerService, uAppLogger,
   uEditQSOForm,     // the LCL form, and the id-to-control accessors
   uHamScore,         // Issue #783 -- HamScoreOnEdit / HamScoreOnDelete hooks
   uQsoDispatcher,    // TQsoMessageKind -- PostQsoEvent

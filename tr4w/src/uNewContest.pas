@@ -189,7 +189,7 @@ uses
   Dialogs,             (* QuestionDlg -- a taken log name, asked natively (issue 276) *)
   uCaptionText,        (* DisplayedText -- a box caption quoted in a question (issue 167) *)
   uLatestContest,     (* TLatestContest -- the last contest, as its log describes it *)
-  MainUnit,
+  uAppLogger,
   uRadioConfigApply,   // GetLatestConfigFile -- the last contest, from tr4w.json
   uCFG,
   uSettingsModel,      // Settings -- the destination, never assigned from here

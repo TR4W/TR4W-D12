@@ -158,7 +158,7 @@ uses
     MainUnit and a Linux compile, and it was not standing on anything. *)
   VC,                 // tr4whandle, wh[], the mwe* elements, tr4wColors
   TF,
-  MainUnit,
+  MainUnit, uAppLogger,
   LogWind,            // QuickDisplay
   uGetServerLog,      // WM_USER_HEADLESS_SYNC_REPLACE + the headless-sync state
   uPOTAParks,        // WM_POTA_DOWNLOAD_DONE / _LOAD_DONE and the loaders

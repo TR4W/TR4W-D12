@@ -336,7 +336,7 @@ uses
    uDXSpotParse,      { SpotLineCallSpan }
    uSpecialCallStatus, { PaintSpecialCall }
    utils_text,        { LclText -- the canvas takes UTF-8 }
-   MainUnit,         { CloseTR4WWindow }
+   MainUnit, uAppLogger,         { CloseTR4WWindow }
    uPlatformFonts,    { MonospaceFontName -- see HandleShow }
    uFontScale,        { ScaledFontSize -- shared with Stations and Digital }
    uLCLFormHelpers;   (* LeaveFormUnowned -- a tool window has no owner

@@ -135,7 +135,7 @@ uses
        ruled (2026-10-15): they served only the contest's initial-exchange
        question below, which is gone. *)
      LogWind,
-     MainUnit;   // the logger global
+     MainUnit, uAppLogger;   // the logger global
 
 function GetVEInitialExchange(Call: CallString): string;
 

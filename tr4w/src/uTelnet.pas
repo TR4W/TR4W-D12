@@ -212,7 +212,7 @@ uses
               // which differs from TF.SysErrorMessage (SysUtils trims the trailing
               // CRLF, TF does not).  Call sites needing TF's behavior are explicitly
               // TF-qualified (see TelnetConnectionError / WinSock error display).
-  MainUnit;
+  MainUnit, uAppLogger;
 
 // Issue #23 -- DX cluster I/O thread -> main-thread event protocol.  The
 // cluster thread does ALL blocking network I/O (connect + recv) and never

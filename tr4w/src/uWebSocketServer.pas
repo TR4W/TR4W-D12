@@ -193,7 +193,7 @@ type
 implementation
 
 uses
-   MainUnit;   // logger
+   uAppLogger;   // logger
 
 { ------------------------------------------------------- TWSSenderThread -- }
 

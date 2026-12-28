@@ -31,7 +31,7 @@ uses
   uMmttyProtocol,     // RXM_PTT and its values
 utils_text,
   VC,
-  TF,
+  TF, uWarningBox,
   uWinKey,
   uCFG,
   uTelnet,
@@ -46,7 +46,7 @@ utils_text,
   LogWind,
   LogRadio,
   uRadioPolling,
-  MainUnit,
+  MainUnit, uAppLogger,
   LogEdit,
   LogCW,
   uCWKeyerBase,   // KeyerWinKey -- tune is pinned to the WinKeyer (B4)

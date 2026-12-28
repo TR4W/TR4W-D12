@@ -89,7 +89,7 @@ uses
   LogRadio,            // InActiveRadioPtr
   uDupesheet,          // ClearAltD
   LogWind,
-  MainUnit,            // tClearDupeInfoCall, logger
+  MainUnit, uAppLogger,            // tClearDupeInfoCall, logger
   Log4D;
 
 var

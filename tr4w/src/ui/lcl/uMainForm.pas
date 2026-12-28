@@ -1266,7 +1266,7 @@ uses
    {$IFDEF WINDOWS}
    InterfaceBase,      // WidgetSet.AppHandle -- RaiseNativeDialogs
    {$ENDIF}
-   MainUnit;           // LogRowTextFor, Config -- see CreateTR4WEditableLog
+   MainUnit, uAppLogger;           // LogRowTextFor, Config -- see CreateTR4WEditableLog
 
 const
    (* The name the B4 list keeps its column widths under, in the 'columns'

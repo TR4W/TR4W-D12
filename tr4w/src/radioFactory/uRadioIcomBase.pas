@@ -397,9 +397,8 @@ implementation
 
 uses
    (* showwarning -- the app's warning path. IMPLEMENTATION-section, so a
-     radio driver does not impose TF on everything that uses this unit, and
-     the cycle back through TF is legal. *)
-   TF;
+     radio driver does not impose it on everything that uses this unit. *)
+   uWarningBox;
 
 var
   logger: TLogLogger;

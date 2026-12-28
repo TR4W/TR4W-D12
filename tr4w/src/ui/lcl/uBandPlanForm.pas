@@ -135,7 +135,7 @@ uses
   LogWind,         // BandMapModeCutoffFrequency, DefaultFreqMemory
   uRadioConfigStore,   // TRadioConfigStore -- the band plan lives here now
   uSettingsLegacy,     // ActiveStoreProvider -- the same store Preferences writes
-  MainUnit,        // logger
+  MainUnit, uAppLogger,        // logger
   uLCLFormHelpers,
   Log4D;
 

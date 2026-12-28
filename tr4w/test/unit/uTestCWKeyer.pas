@@ -23,7 +23,7 @@ uses
    uKeyerConfigApply,   (* SetWinKeyerRadios *)
    Tree,       // CodeSpeed
    LogWind,    // CWEnabled, DisplayedCodeSpeed
-   MainUnit,   // CWByCATBufferTerminator
+   MainUnit, uAppLogger,   // CWByCATBufferTerminator
    VC;         // tAutoSendMode, InterfacedRadioType
 
 type

@@ -583,11 +583,11 @@ Two facts about that sequence that grep will not tell you: **headless `/EXPORT` 
 contest, writes the files and `Halt(0)`s before any GUI or network init**, and config load
 (INI → CFG → common messages) plus CTY.DAT load happen before the main window.
 
-**`tr4w/src/MainUnit.pas`** — main window creation, keyboard/mouse input, display coordination, and
-the process-wide globals `wsjtx: TWSJTXServer`, `externalLogger: TExternalLogger` and
-`logger: TLogLogger`, declared together in its `var` block (grep the names; the line numbers
-written here drifted by 110 between August and 2026-09-28). **Any standalone EXE that links app
-units must assign `logger`** or it will AV on the first log call.
+**`tr4w/src/MainUnit.pas`** — main window creation, keyboard/mouse input, and display
+coordination. The process-wide globals are NOT in it (issue 585): `logger` is in `uAppLogger`, a leaf,
+`wsjtx` in `uWSJTX` and `externalLogger` in `uExternalLoggerService`. A unit that only logs names
+`uAppLogger`, never `MainUnit`; and `TF` shows no window -- `showwarning` is in `uWarningBox`. **Any
+standalone EXE that links app units must assign `logger`** or it will AV on the first log call.
 
 ## Core Subsystems
 
@@ -843,7 +843,7 @@ before touching CW.** The rules worth knowing from here:
 Log4D (`tr4w/include/Log4D.pas` — **not** under `src/`), global `logger: TLogLogger`, rolling file appender to `tr4w.log`, level from
 `Settings.Log.DebugLevel` in `settings/tr4w.json` (`NONE`…`TRACE`) -- ~~`tr4w.ini`~~, which
 startup has not read since 2026-09-19. Any standalone EXE that links app units must assign
-the `MainUnit` global `logger` or it will AV.
+the global `uAppLogger.logger` or it will AV.
 
 **A LOG TIME IS UTC, WITH A Z, AND IS MADE IN ONE PLACE** (NY4I, 2026-11-23: logs arrive from all over
 the world). `src/uLogTime.pas` -- `LogUtcNow`, `LogTimeText`, `LogNowText` -- is the only source of a log

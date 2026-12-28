@@ -88,7 +88,7 @@ implementation
 
 uses
    TypInfo,
-   MainUnit;   // logger
+   uAppLogger;   // logger
 
 function TranslationKey(const aRoot, aComponent: TComponent): string;
 begin

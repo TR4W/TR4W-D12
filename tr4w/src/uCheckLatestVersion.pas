@@ -91,7 +91,7 @@ uses
   uJSON,          // GetJSON + the TJSONObject helpers, as the settings store uses
   VC,             // TR4W_DOWNLOAD_LINK
   TF,             // OpenURL
-  MainUnit,       // logger, YesOrNo, ShowMessage
+  MainUnit, uAppLogger,       // logger, YesOrNo, ShowMessage
   uTR4WStrings;
 
 const

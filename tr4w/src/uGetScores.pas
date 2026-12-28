@@ -116,7 +116,7 @@ uses
      PAnsiChar(@buf[0]). *)
    utils_text,
   uAppPaths,         // LogOutputFilePath -- where the server's answer is saved
-  MainUnit,
+  MainUnit, uAppLogger,
   uPostScoresForm,   // PostScoresShowStatus -- the window is an LCL form
   uCabrilloHeader,   // the Cabrillo header, from settings\tr4w.json
   uSettingsModel,    // Settings.My.ResolvedItuZone

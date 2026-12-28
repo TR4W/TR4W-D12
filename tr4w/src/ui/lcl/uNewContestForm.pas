@@ -380,7 +380,7 @@ uses
   LCLIntf,          (* GetSystemMetrics -- the LCL's, on every widget set *)
   uAlertNote,       (* ShowNote, FrameTheBox -- the note and its frame *)
   uSettingsModel,   // the Cabrillo category settings and their spellings
-  MainUnit,   // logger
+  uAppLogger,   // logger
   Log4D,
   Version,    (* TR4W_CURRENTVERSION -- the title names the build *)
   uAppStrings,      (* SNewContestContestLabel, SNewContestSearchHint,

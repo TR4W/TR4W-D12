@@ -109,7 +109,7 @@ uses
     why the switch runs before any of them are otherwise needed. }
   uLogImport,
   LCLTranslator,
-  MainUnit,
+  MainUnit, uAppLogger,
   BeepUnit,
   CfgCmd,
   CFGDEF,
@@ -248,7 +248,7 @@ uses
   uQTCS,
   uQTCSeries,
   uGetServerLog,
-  TF,
+  TF, uWarningBox,
   uFreqTimeFormat,
   uIntercom,
   uCallsigns,

@@ -81,7 +81,7 @@ uses
 {$ENDIF}
   VC,              // RC_WINCONTROL2, tr4whandle
   uWinManager,     // ManageForm -- the caller reads it there
-  MainUnit,        // logger
+  MainUnit, uAppLogger,        // logger
   Log4D;
 
 var

@@ -41,7 +41,7 @@ uses
    uFunctionKeys,
    utils_file,
    uHostName,   (* LocalComputerName -- the <StationName> element *)
-   MainUnit,
+   MainUnit, uAppLogger,
    SysUtils,
    LogWind,
    uBandMapOrder,   (* BandMapFollowsRadio *)

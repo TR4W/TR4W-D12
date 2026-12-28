@@ -87,7 +87,7 @@ implementation
 
 uses
    SysUtils,
-   MainUnit,               // logger -- see the config-change lines below
+   MainUnit, uAppLogger,               // logger -- see the config-change lines below
    uCFG,
    uSettingsModel,        // Settings.OwnsCommand -- the registration check
    uRadioConfigStore,     // TRadioConfigStore -- the cast in TStoredSetting

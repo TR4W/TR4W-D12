@@ -37,7 +37,7 @@ uses
   //  uMMTTY,
   //uEditQSO,  // Issue 165 NY4I Removed this from here as there was a circular reference. It did not appear to be needed.
   uTelnet,
-  TF,
+  TF, uWarningBox,
   Version,
   VC,
   //TR,
@@ -289,7 +289,7 @@ uses
   uProcessCommand,
    (* Which store a log READ comes from -- step B4.  See uLogSource. *)
    uLogSource,
-  MainUnit,
+  MainUnit, uExternalLoggerService, uAppLogger,
   uRadioPolling,
   uYCCCSO2R,
   uHamScore,        // Issue #783 -- HamScoreOnLog hook

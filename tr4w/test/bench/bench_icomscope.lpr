@@ -124,7 +124,7 @@ uses
    // drags in the LCL, whose widgetset registration lives here.  Nothing here
    // opens a window; this is a link-time requirement, not a UI one.
    Interfaces,
-   Classes, SysUtils, SyncObjs, Log4D, uLogConfig, MainUnit, VC,
+   Classes, SysUtils, SyncObjs, Log4D, uLogConfig, MainUnit, uAppLogger, VC,
    uSpectrumTypes, uFactoryRadioBase, uIcomScope, uRadioIcomBase,
    uRadioRegistry;
 
@@ -515,7 +515,7 @@ begin
          end;
       end;
 
-   // The radio factory logs through MainUnit's global `logger`, which only
+   // The radio factory logs through uAppLogger's global `logger`, which only
    // tr4w.lpr's startup assigns.  A standalone EXE that links app units must
    // assign it or the first call that logs dies with an access violation.
    { A REAL LOG, not just the console tally.

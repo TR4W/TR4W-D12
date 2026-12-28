@@ -82,7 +82,7 @@ uses
    uSettingsModel,    (* Settings.My.Call -- the call the panel shows *)
    uAppStrings,       (* SRover* *)
    utils_text,        (* LclText -- a string into an LCL caption, stated *)
-   MainUnit;          (* logger *)
+   uAppLogger;          (* logger *)
 
 constructor TfrmRover.Create(aOwner: TComponent);
 begin

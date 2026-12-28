@@ -53,7 +53,7 @@ uses
    Classes, SysUtils, Forms, Controls, StdCtrls, ExtCtrls, Graphics, LCLType,
    uSearchBox,   (* TSearchBox -- the band and mode filters *)
    uLogGrid,
-   VC, uLogSource, MainUnit,
+   VC, uLogSource, MainUnit, uAppLogger,
    LogStuff;   (* CallWindowString, EscapeDeletedCallEntry -- what to seed with *)
 
 const

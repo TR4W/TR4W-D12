@@ -64,7 +64,7 @@ uses
    LogCW,
    LogK1EA,
    LogSubs1,            (* SendCrypticMessage *)
-   MainUnit,
+   MainUnit, uAppLogger,
    uAppTimers,
    uCrashLog,           (* InstallCrashLog -- the main thread on record *)
    uCWKeyerBase,

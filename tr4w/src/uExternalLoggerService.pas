@@ -200,6 +200,10 @@ const
    KEPT_KEY_EMPTY = 'KEPT_KEY_EMPTY';
    KEPT_NOT_REFRESHABLE = 'KEPT_NOT_REFRESHABLE';
 
+var
+   (* THE PROGRAM'S ONE SERVICE: every configured logger behind it, or nil. *)
+   externalLogger: TExternalLoggerService;
+
 implementation
 
 function DeriveExternalLoggerState(aConfigEnabled, aKnown: boolean;

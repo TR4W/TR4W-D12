@@ -64,7 +64,7 @@ uses
   utils_text,        (* LclText *)
   VC,                (* TR4W_CFG_FILENAME *)
   TF,                (* showmessage's family *)
-  MainUnit;          (* logger, ShowMessage *)
+  MainUnit, uAppLogger;          (* logger, ShowMessage *)
 
 procedure TfrmMoveLogs.SetPlan(aPlan: TObjectList; const aFolder: string);
 begin

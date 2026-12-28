@@ -156,7 +156,7 @@ uses
   SysUtils,           // Format -- the RTL one, not TF's buffer shim
   LogEdit,
   uFileView,
-  MainUnit,
+  MainUnit, uAppLogger,
   utils_text;         // CharBufferBytes -- the captured callsign
 
 const

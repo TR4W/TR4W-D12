@@ -54,7 +54,7 @@ uses
    uUDPBroadcaster,
    uHamScore,
    uExternalLogger,
-   MainUnit;      // the externalLogger global
+   MainUnit, uExternalLoggerService;      // the externalLogger global
 
 type
    TUDPQsoSink = class(TQsoSink)

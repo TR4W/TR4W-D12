@@ -134,7 +134,7 @@ uses
    uSettingsModel,     // Settings
    VC,                 // ContestExchange
    uCrashLog,          // OnMainThread
-   MainUnit,           // logger
+   uAppLogger,           // logger
    LOGWIND,            // QuickDisplay
    uInboundQso;
 

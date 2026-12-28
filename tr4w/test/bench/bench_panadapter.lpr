@@ -51,7 +51,7 @@ uses
    // Interfaces first: this links the LCL, whose widgetset registration lives
    // here.  Same reason tr4w_unit_tests.lpr does it.
    Interfaces,
-   SysUtils, Classes, Graphics, Forms, Controls, Log4D, MainUnit, VC,
+   SysUtils, Classes, Graphics, Forms, Controls, Log4D, MainUnit, uAppLogger, VC,
    uSpectrumTypes, uFactoryRadioBase, uRadioElecraftK4, uPanadapterForm,
    uPanadapterView;
 
@@ -178,7 +178,7 @@ begin
       PanadapterSpots := @DemoSpots;
       end;
 
-   // The radio factory logs through MainUnit's global `logger`, which only
+   // The radio factory logs through uAppLogger's global `logger`, which only
    // tr4w.lpr's startup assigns.  Without this the first call that logs dies
    // with an access violation.
    logger := TLogLogger.GetLogger('PanadapterBench');

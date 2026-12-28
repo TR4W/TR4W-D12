@@ -345,7 +345,7 @@ uses
   LogCW,             (* TryParseMessageMemoryName / MessageMemoryCommand, the memories *)
   uEditMessageForm,  (* MessageEditFits / ApplyAcceptedMessageEdit -- what OK runs *)
   uFunctionKeys,     (* FunctionKeyDisplayName -- 'Ctrl-F5' *)
-  MainUnit,          (* logger *)
+  MainUnit, uAppLogger,          (* logger *)
   uSettingsModel,    (* Settings.PathForCommand -- the other messages' whitelist *)
   uAppStrings,       (* the preview's words *)
   sqldb,             (* TSQLQuery -- a prior log's rows (issue #461) *)

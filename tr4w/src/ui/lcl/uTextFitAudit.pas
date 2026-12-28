@@ -64,7 +64,7 @@ implementation
 
 uses
   SysUtils, Classes, Controls, StdCtrls, uSearchBox, Graphics,
-  MainUnit;   // logger
+  MainUnit, uAppLogger;   // logger
 
 const
   (* Border and padding a control draws inside its own bounds. A button reserves

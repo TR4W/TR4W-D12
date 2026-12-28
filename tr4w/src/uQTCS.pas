@@ -134,7 +134,7 @@ uses
   uQTCSendForm,
   uSettingsModel,   { Settings.Qtc.Minutes }
   uQTCSeries,       (* the series text, the record, the high-water mark *)
-  MainUnit;
+  MainUnit, uAppLogger;
 
 procedure QTCSendCommand(const aCommand: integer);
 var

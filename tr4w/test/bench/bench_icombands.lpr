@@ -125,7 +125,7 @@ uses
    // drags in the LCL, whose widgetset registration lives here.  Nothing here
    // opens a window; this is a link-time requirement, not a UI one.
    Interfaces,
-   Classes, SysUtils, Log4D, uLogConfig, MainUnit, VC,
+   Classes, SysUtils, Log4D, uLogConfig, MainUnit, uAppLogger, VC,
    uFactoryRadioBase, uRadioBand, uRadioIcomBase, uRadioRegistry;
 
 const
@@ -242,7 +242,7 @@ begin
      which is the difference between "the radio is silent" and "the radio is
      answering and we are misreading it".
 
-     The radio factory logs through MainUnit's global `logger`, which only
+     The radio factory logs through uAppLogger's global `logger`, which only
      tr4w.lpr's startup assigns.  A standalone EXE that links app units must
      assign it or the first call that logs dies with an access violation. }
    appender := TLogRollingFileAppender.Create('bench', LOG_FILE);

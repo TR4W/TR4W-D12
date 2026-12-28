@@ -207,7 +207,7 @@ uses
    SysUtils,      // ExtractFilePath/ExtractFileName -- see SetUpFileNames
    uConfigValues, LogGrid,
   LogStuff,
-  MainUnit,
+  MainUnit, uAppLogger,
   LogSCP; {KK1L: 6.71 attempt to get POST to compile. Moved here from INTERFACE section.}
 
 function ResolveCountryFile(const aUseContestDir: boolean;

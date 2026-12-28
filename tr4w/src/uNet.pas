@@ -34,7 +34,7 @@ uses
   uNetClient,    { the multi-op link, over Indy }
 
   VC,
-  TF,
+  TF, uWarningBox,
   uNetFraming,   { NetMessageSize -- one table, no per-arm advances }
   uNetHello,     { THelloMessage, TNetPeers -- the first message on a link }
   uNetLink,      { TNetLinkState -- what the link is doing, and who is told }
@@ -656,7 +656,7 @@ uses
   Version,             // TR4W_CURRENTVERSION_NUMBER -- the HELLO's program version
   uTelnet,
   uGetServerLog,
-  MainUnit,
+  MainUnit, uAppLogger,
   uAppStrings,   { SNetComputerIDInUse -- new UI text does not go in uTR4WStrings }
   uComputerID,   { the station-id rule and its two wire encodings }
    uConfigValues,

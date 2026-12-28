@@ -182,7 +182,7 @@ function IsOrdinaryLinkClose(aException: Exception): boolean;
 implementation
 
 uses
-   MainUnit,    // logger
+   MainUnit, uAppLogger,    // logger
    uCrashLog;   // LogCaughtException -- a fault here names itself
 
 function IsOrdinaryLinkClose(aException: Exception): boolean;

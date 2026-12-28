@@ -44,7 +44,7 @@ uses
   uMults,
   uADIF,
   LogEdit,
-  TF,
+  TF, uWarningBox,
   LogWind,
   // Country9,
   LogDupe,
@@ -521,7 +521,7 @@ uses
   uWSJTXReport,      // which modes carry a WSJT-X dB SNR (issue 261)
   // utils_text.StrPCopy for ANSI (PAnsiChar) buffers under D12
   uCbrSum,
-  MainUnit,
+  MainUnit, uAppLogger,
   (* Which store an export reads from -- step B3. *)
   uLogSource,
   (* LogExportFileName -- the .adi, .log and .csv names, from the log's. *)

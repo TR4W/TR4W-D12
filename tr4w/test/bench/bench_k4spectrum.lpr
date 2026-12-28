@@ -53,7 +53,7 @@ uses
    // link fails on ~50 undefined WSRegister* symbols.  Nothing in this program
    // opens a window -- this is a link-time requirement, not a UI one.
    Interfaces,
-   SysUtils, SyncObjs, Log4D, MainUnit, VC,
+   SysUtils, SyncObjs, Log4D, MainUnit, uAppLogger, VC,
    uSpectrumTypes, uFactoryRadioBase, uRadioElecraftK4;
 
 const
@@ -241,7 +241,7 @@ begin
    catPort := StrToIntDef(ParamStr(2), DEFAULT_CAT_PORT);
    seconds := StrToIntDef(ParamStr(3), DEFAULT_SECONDS);
 
-   // The radio factory logs through MainUnit's global `logger`, which only
+   // The radio factory logs through uAppLogger's global `logger`, which only
    // tr4w.lpr's startup assigns.  A standalone EXE that links app units must
    // assign it or the first call that logs dies with an access violation.
    logger := TLogLogger.GetLogger('K4SpectrumBench');

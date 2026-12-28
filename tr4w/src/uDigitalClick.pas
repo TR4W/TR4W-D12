@@ -119,7 +119,7 @@ implementation
 uses
    SysUtils,
    VC,          (* CallString, CallstringLength *)
-   MainUnit,    (* PutCallToCallWindow, logger *)
+   MainUnit, uAppLogger,    (* PutCallToCallWindow, logger *)
    uMainForm;   (* TR4WCallEdit, TR4WExchangeEdit, EntryText, SetEntryText *)
 
 function DigitalCallForCallWindow(const aTokenText: AnsiString;

@@ -78,7 +78,7 @@ uses
 {$ENDIF}
    SysUtils,
    Log4D,
-   MainUnit,
+   MainUnit, uAppLogger,
    uTR4WTestFramework   in 'uTR4WTestFramework.pas',
    uIcomCIV             in '..\..\src\uIcomCIV.pas',
    uTestIcomCIV         in 'uTestIcomCIV.pas',
@@ -1434,7 +1434,7 @@ uTestContestFileKind       in 'uTestContestFileKind.pas',
 begin
    IsMultiThread := True;  // Match main application setting
 
-   // The radio-factory classes log through MainUnit's GLOBAL `logger`,
+   // The radio-factory classes log through uAppLogger's GLOBAL `logger`,
    // which tr4w.lpr assigns during startup.  A test EXE never runs that
    // startup, so the global stays nil and the first radio call that logs
    // -- UpdateLastValidResponse, on every received frame -- dies with an

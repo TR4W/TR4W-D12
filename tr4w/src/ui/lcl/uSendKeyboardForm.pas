@@ -92,7 +92,7 @@ uses
   LogK1EA,
   uCWKeyerBase,   // KeyerCPU / KeyerWinKey -- the targeted flush
   uMenu,          // menu_cwspeedup / menu_cwspeeddown
-  MainUnit,       // ProcessMenu, ActiveMode, IsCWByCATActive,
+  MainUnit, uAppLogger,       // ProcessMenu, ActiveMode, IsCWByCATActive,
                   // CWByCATBufferTerminator, logger
   uLCLFormHelpers,
   Log4D,

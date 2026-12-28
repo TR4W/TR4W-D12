@@ -49,7 +49,7 @@ uses
    Classes, SysUtils, Forms, Controls, Graphics, LCLType,
    ExtCtrls, StdCtrls,   (* TPanel, TButton -- the Change Common Values row *)
    uLogGrid,
-   VC, uLogSource, MainUnit;
+   VC, uLogSource, MainUnit, uAppLogger;
 
 const
    (* The name this window's bounds are stored under, in the same layout store

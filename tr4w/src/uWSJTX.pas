@@ -213,6 +213,11 @@ const
   (* A call WSJT-X logged is not put back into an emptied call window for this
     long. *)
   WSJTX_RESTORE_GUARD_MS = 90000;
+
+var
+   (* THE PROGRAM'S ONE SERVER, or nil when WSJT-X is off. *)
+   wsjtx: TWSJTXServer;
+
 implementation
 
 uses
@@ -221,6 +226,7 @@ uses
   uWSJTXState, { the link state -- uStateBridge decides what it looks like }
   VC // For ContestExchange
   , MainUnit // For ParseADIFRecord
+  , uAppLogger
   , LogDupe // For ClearContestExchange - Stuff is all over the place in this code! de NY4I
   , uCTYDAT // For ctyLocateCall
   , utils_file // For tWriteFile

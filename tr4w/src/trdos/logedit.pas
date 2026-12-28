@@ -34,7 +34,7 @@ uses
   uMults,
   uCallsigns,
   Tree,
-  TF,
+  TF, uWarningBox,
   VC,
   (* Messages: named, used nowhere (2026-09-08). *)
   LogWind,
@@ -387,7 +387,7 @@ uses
   (* ContestSession -- the initial exchange set-up resolved (M10 S9a). *)
   uContestSession,
   uCrashLog,
-  MainUnit; {KK1L: 6.71 attempt to get POST to compile. Moved here from INTERFACE section. Was not there in original}
+  MainUnit, uAppLogger; {KK1L: 6.71 attempt to get POST to compile. Moved here from INTERFACE section. Was not there in original}
 
 var
   SCPScreenFull: boolean;

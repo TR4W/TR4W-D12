@@ -256,7 +256,7 @@ uses
   uMainForm,   // SetElementText / SetStatusText -- BY ELEMENT and BY OWNER, which is
                // what a dispatcher has; the named sites assign the panel
                // directly
-  MainUnit,    // the global `logger` -- an unclaimed panel id is reported,
+  MainUnit, uAppLogger,    // the global `logger` -- an unclaimed panel id is reported,
                // not swallowed
   uTR4WStrings, // RC_TELNET / RC_NETWORK -- see StatusSubsystemName
   uCrashLog;   // LogCaughtException -- a failed hand-off must not be silent

@@ -108,7 +108,7 @@ uses
   PostUnit,
   uWinManager,
   uBandmap,
-  TF,
+  TF, uWarningBox,
   VC,
   uGradient,
   uNet,
@@ -249,7 +249,7 @@ uses
   uYCCCSO2R,        // YCCCShutDown
   uDXLabPathfinder,
   Math,
-  Log4D,
+  Log4D, uAppLogger,
   uFactoryRadioBase,
   uRadioBand,
   uExternalLoggerService,
@@ -283,11 +283,8 @@ var
   Call_Found: Boolean = False;
   Second: Boolean = False;
   Third: Boolean = False;
-  wsjtx: TWSJTXServer;
-  externalLogger: TExternalLoggerService;
   // saveLastADIFName / saveLastContest cache moved to uADIF.pas with
   // GetContestByADIFName (Issue #887).
-  logger: TLogLogger;
   appender: TLogFileAppender;
   Act_Freq: Cardinal = 0;
   Act_Band: BandType;

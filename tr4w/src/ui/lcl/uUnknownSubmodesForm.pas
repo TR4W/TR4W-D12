@@ -71,7 +71,7 @@ implementation
 uses
    SysUtils,
    Log4D,
-   MainUnit,          (* ShowMessage, logger *)
+   MainUnit, uAppLogger,          (* ShowMessage, logger *)
    uAppStrings,
    uCrashLog,         (* LogCaughtException *)
    LogWind,           (* QuickDisplayError *)

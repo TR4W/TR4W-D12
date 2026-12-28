@@ -63,7 +63,7 @@ program tr4w_radio_bench;
 uses
    SysUtils,
    Log4D,
-   MainUnit,
+   MainUnit, uAppLogger,
    VC,
    uFactoryRadioBase,
    uRadioYaesuASCII,
@@ -431,7 +431,7 @@ var
    baud: integer;
 
 begin
-   // The radio classes log through MainUnit's global `logger`, which tr4w.lpr
+   // The radio classes log through uAppLogger's global `logger`, which tr4w.lpr
    // assigns at startup.  Without this every received frame faults -- see the
    // same note in the unit-test project.
    logger := TLogLogger.GetLogger('TR4WRadioBench');

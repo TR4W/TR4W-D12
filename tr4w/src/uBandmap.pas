@@ -168,7 +168,7 @@ var
 
 implementation
 uses
-   MainUnit,
+   MainUnit, uAppLogger,
    uCrashLog,        // OnMainThread
    uDupesheet,
    uDXSpotParse,     // SpotCallIsCQMarker / SpotCallIsNewMarker, SpotCommentForDisplay

@@ -231,7 +231,7 @@ uses
 
       The database's NAME still comes from uLogDatabase, which does outlive the
       shadow. *)
-   SysUtils, MainUnit, uLogDatabase, uLogRepository, uLogStore,
+   SysUtils, MainUnit, uAppLogger, uLogDatabase, uLogRepository, uLogStore,
    uSettingsModel,   (* Settings.My.Call -- ExportCallFor's last resort *)
    utils_text;   (* CharBufferText -- the log name buffer *)
 

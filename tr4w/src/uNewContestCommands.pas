@@ -109,7 +109,7 @@ implementation
 uses
    Classes,
    SysUtils,
-   MainUnit,         // logger
+   uAppLogger,         // logger
    uCFG,             // ApplyContestStatement, NoteCommandFromContestCFG, ClearContestCFGCommands
    uSettingsModel,   // Settings.My.MainCallsign
    uTR4WConfigFile;  // SaveSettings

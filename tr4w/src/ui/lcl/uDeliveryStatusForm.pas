@@ -135,7 +135,7 @@ uses
   uRadioConfigStore,        // TRadioConfigStore -- holds the definitions
   uTR4WConfigFile,          // TR4WConfigFileName
   utils_text,               // LclText
-  MainUnit,                 // logger
+  MainUnit, uAppLogger,                 // logger
   Log4D;
 
 (* The provider id a delivery key starts with (the whole key when it has no

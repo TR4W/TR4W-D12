@@ -55,7 +55,7 @@ uses
    LogRadio,            (* ActiveRadioPtr *)
    LogWind,             (* OpMode, QuickDisplay, QuickDisplayError *)
    TF,                  (* FreqToPChar *)
-   MainUnit;            (* logger *)
+   MainUnit, uAppLogger;            (* logger *)
 
 var
    GHaveLast: boolean = False;

@@ -47,7 +47,7 @@ uses
    Forms,               { Application.QueueAsyncCall }
    ExtCtrls,            { TTimer -- the bounded start-up retry }
    DateUtils,           { IncSecond }
-   MainUnit,            { logger }
+   MainUnit, uAppLogger,            { logger }
    uRadioPanelForm,     { OpenPanadapterForSlot }
    uPanadapterForm;     { PanadapterWasOpen }
 

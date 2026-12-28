@@ -194,7 +194,7 @@ type
 implementation
 
 uses
-   MainUnit, LogWind,   // logger; QuickDisplayError
+   MainUnit, LogWind,   // QuickDisplayError
    uTCIProtocol;        // SplitOnChar -- StrUtils.SplitString returns the RTL's
                         // own TStringDynArray, which is AnsiString under FPC
 

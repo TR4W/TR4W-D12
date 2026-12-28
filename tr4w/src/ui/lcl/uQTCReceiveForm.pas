@@ -155,7 +155,7 @@ uses
    LogCW,                 { SendStringAndStop }
    uQTCR,                 { the validation and the save }
    uLCLFormHelpers,       { ApplyContentMinimumSize, ShowModalOverWin32Parent }
-   MainUnit,              { ProcessMenu, YesOrNo, logger }
+   MainUnit, uAppLogger,              { ProcessMenu, YesOrNo, logger }
    Log4D;
 
 const

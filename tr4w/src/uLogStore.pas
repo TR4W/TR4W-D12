@@ -1183,7 +1183,7 @@ uses
    uContestBase, uContestFactory,
    (* uLogRepository is in the INTERFACE uses now -- LogStoreRepository's
       return type. *)
-   MainUnit, uLogDatabase, uLogImport,
+   MainUnit, uExternalLoggerService, uAppLogger, uLogDatabase, uLogImport,
    uRoverState,        (* RoverState -- the places a rover's call is signed with *)
    uContestRegistry,   (* ContestId -- a contest's stored name *)
    uContestNames,      (* ContestFromName -- the schema 6 migration's contest *)

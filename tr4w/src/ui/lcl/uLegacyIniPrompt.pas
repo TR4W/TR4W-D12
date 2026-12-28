@@ -60,7 +60,7 @@ uses
    uIniRetireForm,    // the Yes/No + do-not-ask-again dialog
    uTR4WConfigFile,   // SaveConfig -- the ONE writer of tr4w.json
    VC,          // TR4W_INI_FILENAME
-   MainUnit,    // logger
+   MainUnit, uAppLogger,    // logger
    utils_text;  // CharBufferText -- the ini name
 
 procedure OfferToRetireLegacyIni(const aStoreFileName: string);

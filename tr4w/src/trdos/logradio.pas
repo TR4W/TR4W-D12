@@ -914,7 +914,7 @@ uses
    uSettingsModel,     // Settings -- the settings that have left CFGCA
    LogK1EA,
    LogWind,
-   MainUnit, uRadioPolling,
+   MainUnit, uAppLogger, uRadioPolling,
    uPanelUpdate,    (* PostStatusText / CurrentStatusText / PostPanelText --
                       a radio's own status panel, and its panel's label *)
    uTelnet,

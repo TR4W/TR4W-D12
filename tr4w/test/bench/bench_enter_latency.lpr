@@ -60,7 +60,7 @@ uses
    Windows,   (* QueryPerformanceCounter -- see StartClock *)
 {$ENDIF}
    Log4D,
-   MainUnit,  (* logger -- units below log through it *)
+   MainUnit, uAppLogger,  (* logger -- units below log through it *)
    VC,
    uLogDatabase,
    uLogRepository,

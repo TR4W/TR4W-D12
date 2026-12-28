@@ -112,7 +112,7 @@ procedure ShowAltP;
 implementation
 
 
-uses MainUnit,
+uses MainUnit, uAppLogger,
   uSettingsModel,   { Settings.Messages, Settings.Cw -- the message templates }
   uOtherMessages,   { the eight templates by kind and mode (issue 464) }
   uAltPForm;  { the view -- see ShowAltP }

@@ -489,7 +489,7 @@ uses
   LogK1EA,
   CfgCmd,
   uCWKeyerBase,   (* ActiveCWKeyer -- where CW goes when the open fails (H5) *)
-  MainUnit;
+  MainUnit, uAppLogger;
 
 type
    (* What the memory of the keyer on one port said. *)

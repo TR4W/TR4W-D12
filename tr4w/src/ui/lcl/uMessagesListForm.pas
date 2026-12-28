@@ -79,7 +79,7 @@ uses
   uMessagesList,    // GetInsertableCommand, LastSelectedCommand
   uMessageText,     // MessagePickerText -- a command goes in as {NAME}
   uAppStrings,      // SMessagesListBracesHint
-  MainUnit,         // logger
+  MainUnit, uAppLogger,         // logger
   uLCLFormHelpers,
   Log4D;
 

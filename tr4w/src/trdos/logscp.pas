@@ -311,7 +311,7 @@ function GetRandomNumber: Char;
 implementation
 uses LogWind,
   uMaster,
-  MainUnit,
+  MainUnit, uAppLogger,
   uSettingsModel,   (* Settings.Scp.PossibleCallMode, and the enum members --
                       the type moved there with the setting *)
   uAppStrings,      (* SExportNotWritten *)

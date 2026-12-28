@@ -842,7 +842,7 @@ uses
    uTR4WConfigFile,     // TR4WConfigFileName, Load/SaveWindowLayout
    SysUtils,
    StrUtils,
-   MainUnit,   // logger -- the minimum-size report
+   MainUnit, uAppLogger,   // logger -- the minimum-size report
    Log4D,
    uRadioConfigStore,
    uRadioRegistry,

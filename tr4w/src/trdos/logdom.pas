@@ -27,7 +27,7 @@ uses
   Generics.Collections,   // TObjectDictionary -- the domestic table
 utils_text,
   VC,
-  TF,
+  TF, uWarningBox,
   uMults,
   Tree;
 

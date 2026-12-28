@@ -543,7 +543,7 @@ uses
   uPlayRecording,     // PlayRecordingOfRecord
   uQsoRecording,      // TRecordingKind
   uLCLFormHelpers,    // ShowModalOverWin32Parent; TextWidthInFont, WidestText
-  MainUnit,           // logger
+  MainUnit, uAppLogger,           // logger
   uSettingsModel,     // Settings.Log.ConfirmEditChanges
   uDialogs,           // YesOrNo
   uDrawnColors,       // RoleColor(crErrorText) -- why the exchange was refused

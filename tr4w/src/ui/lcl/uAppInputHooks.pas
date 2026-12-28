@@ -76,7 +76,7 @@ uses
   uMainForm,        { TR4WMainForm -- which form the accelerators belong to }
   uSettingHelpForm, (* ShowSettingHelp -- F1 in a settings window *)
   VC,
-  MainUnit;
+  MainUnit, uAppLogger;
 
 const
   { A persistent fault must not become a silent spin.  Ten failures inside a

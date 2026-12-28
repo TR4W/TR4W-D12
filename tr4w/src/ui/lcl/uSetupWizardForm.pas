@@ -456,7 +456,7 @@ uses
    LCLIntf,             // GetWindowRect -- the LCL's own, not the Windows unit's
    utils_text,          // LclText -- a UTF-16 string onto an LCL property
    uUnattendedGuard,    // UnattendedGuardInstalled
-   MainUnit;            // logger
+   MainUnit, uWSJTX, uAppLogger;            // logger
 
 const
    (* The row of CW choices under a hosted radio editor, with its gap. *)

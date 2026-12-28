@@ -113,7 +113,7 @@ uses
   uMessageText,   // MessageChainsOrCommands -- the brace words (2026-11-20)
   uAppStrings,    // SMessageNeedsTwoRadioMode
   uDigitalEngine,   // ActiveDigitalEngine.Abort -- Digital chaining (issue #460)
-  MainUnit;
+  MainUnit, uAppLogger;
 
 procedure PutUpExchangeMenu;
 

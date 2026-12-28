@@ -89,7 +89,7 @@ uses
   uSettingsModel,    (* Settings.My.Call *)
   uAppStrings,       (* the words *)
   utils_text,        (* LclText *)
-  MainUnit;          (* logger *)
+  MainUnit, uAppLogger;          (* logger *)
 
 const
   CHOOSER_COLUMNS: array[0..4] of TPriorLogColumn =

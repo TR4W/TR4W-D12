@@ -94,7 +94,7 @@ uses
      where Win32 took its own constants. See the call in StartKeyerThread. *)
    Log4D,
    TF,         // tCreateThread
-   MainUnit,   // PTTOn, logger
+   MainUnit, uAppLogger,   // PTTOn, logger
    uConfigValues, // Config.PTTEnable and the paddle settings
    LogK1EA,    // CPUKeyer, CWThreadProc, CPUKeyerCannotKeyReported
    LogCW,      // KeyerOutputRadioPtr

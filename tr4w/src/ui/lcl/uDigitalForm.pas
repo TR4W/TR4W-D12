@@ -159,7 +159,7 @@ uses
    SysUtils, Math, LCLType,
    VC,                 (* tw_DIGITALWINDOW_INDEX, CallString *)
    uDrawnColors,       (* DrawnElement, DrawnInk -- light or dark, issue 408 *)
-   MainUnit,           (* CloseTR4WWindow, FrmSetFocus *)
+   MainUnit, uAppLogger,           (* CloseTR4WWindow, FrmSetFocus *)
    LogWind,            (* ActiveBand, ActiveMode *)
    LogEdit,            (* VisibleLog *)
    uAppStrings,

@@ -34,7 +34,7 @@ uses
   (* TPortKind -- tGetPortType asks the KIND, not the ordinal.  Moved up from
     the implementation clause; FPC rejects a unit named in both. *)
   uPortAddress,
-  TF,
+  TF, uWarningBox,
   VC,
   BeepUnit,
 {$IFDEF WINDOWS}
@@ -636,7 +636,7 @@ uses
   uRadioPolling,
   uPortHolder,   (* PortHolderDescription -- who in TR4W holds a port (issue 434) *)
   LogCW,
-  MainUnit,
+  MainUnit, uAppLogger,
   LogWind,
   LogStuff,
   LOGSUBS1,

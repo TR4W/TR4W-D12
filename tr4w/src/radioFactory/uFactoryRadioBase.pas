@@ -20,7 +20,7 @@ unit uFactoryRadioBase;
 interface
 
 uses
-  Classes, StrUtils, Log4D, uLogConfig, VC, Tree, IdException, IdStack, SyncObjs, uSerialPort, uRadioBand,
+  Classes, StrUtils, Log4D, uLogConfig, VC, IdException, IdStack, SyncObjs, uSerialPort, uRadioBand,
    uHostResolve,   // ResolveHostForConnect -- a .local radio name, issue 148
    uCWFraming,   // TCWFrameRule / TCWProsign -- the CW traits a radio declares
    uRadioSendQueue,   // the per-radio send queue: no radio write on the caller's thread (#425 B)

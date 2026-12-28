@@ -35,7 +35,7 @@ uses
    Windows,
 {$ENDIF}
    Log4D,
-   MainUnit,
+   MainUnit, uAppLogger,
    VC,
    uLogDatabase,
    uLogRepository,

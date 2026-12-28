@@ -87,7 +87,7 @@ uses
 {$ENDIF}
   VC,          // the tInputDialog* one-shot flags
   TF,          // IQPrompt, tLoadKeyboardLayout
-  MainUnit,    // tLoadKeyboardLayout, logger
+  MainUnit, uAppLogger,    // tLoadKeyboardLayout, logger
   uInputQuery, // IQresult, IQMaxInputLength -- still the caller's contract
   uLCLFormHelpers,
   uPasswordReveal,   // AttachPasswordReveal / SyncPasswordReveal

@@ -118,7 +118,7 @@ uses
    uLegacyConversionCheck,
    uLegacyIniLocations,   (* where a 4.x ini usually is; did the converter write *)
    uPlatformProcess,   (* RunConsoleProgramAndWait -- the ONE process launcher *)
-   MainUnit;           (* logger *)
+   MainUnit, uAppLogger;           (* logger *)
 
 var
    (* Session state, and deliberately not persisted.  There is nothing to

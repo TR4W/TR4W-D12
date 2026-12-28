@@ -313,7 +313,7 @@ uses
   SysUtils,   // Issue #997: Format/StrPCopy
   utils_text, // D12: ANSI StrPCopy for wsprintfBuffer
   LOGSUBS2,
-  MainUnit,
+  MainUnit, uAppLogger,
   uNet,
   uBandMapView,   // BandMapSelected -- ask the view, do not reach into it
   uBandmap,

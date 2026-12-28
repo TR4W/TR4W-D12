@@ -67,7 +67,7 @@ procedure CheckNTPAtStartup;
 
 implementation
 uses
-  MainUnit,
+  MainUnit, uAppLogger,
   uTelnet;
 
 var

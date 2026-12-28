@@ -943,7 +943,7 @@ uses
   LogPack,
   uTelnet,
   uBandmap,
-  MainUnit,
+  MainUnit, uAppLogger,
   LogEdit,
   uTotal,
   LogCW,

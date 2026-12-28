@@ -695,7 +695,7 @@ uses
   uScoreTotals,
   PostUnit,
 //  uStack,
-  MainUnit;
+  MainUnit, uAppLogger;
 
 procedure CreateGridSquareList(Call: CallString; Band: BandType);
 

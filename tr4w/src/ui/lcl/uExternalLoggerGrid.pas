@@ -157,7 +157,7 @@ function QueryExternalLoggerState(const aDeliveryId: string;
    out aSnapshot: TExternalLoggerSnapshot; out aCounts: TDeliveryCounts): boolean;
 
 implementation
-uses MainUnit,   (* externalLogger -- FIRST, so every unit below wins any name it shares *)
+uses
    uDrawnColors,   (* RoleColor, DrawnHueOn -- light or dark, issue 408 *)
    Dialogs, LCLType, LCLIntf, uAppStrings, uExternalLoggersForm,
    uExternalLoggerActions, uExternalLoggerResendUI, uLogStore, utils_text,  (* issue 356: resend, open site *)

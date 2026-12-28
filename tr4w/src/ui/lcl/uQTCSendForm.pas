@@ -119,7 +119,7 @@ uses
    LogWind,               { QuickDisplay }
    uLCLFormHelpers,       { ApplyContentMinimumSize, ShowModalOverWin32Parent }
    uCaptionText,         (* DisplayedText -- a caption as it is painted *)
-   MainUnit,              { ProcessMenu, YesOrNo, logger }
+   MainUnit, uAppLogger,              { ProcessMenu, YesOrNo, logger }
    Log4D;
 
 const

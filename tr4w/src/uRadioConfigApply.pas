@@ -435,7 +435,7 @@ uses
    LogCW,
    LOGWIND,
    uBandLookup,   // CalculateBandMode -- the extracted, unit-tested copy, not tree.pas
-   MainUnit,   // logger, RefreshRadioWindowCaptions
+   MainUnit, uAppLogger,   // logger, RefreshRadioWindowCaptions
    uRadioPolling;   // ClearRadioPanel -- an emptied slot must stop showing a frequency
 
 function ResolveTypeRendering(const aRegistryId: string): TRadioTypeRendering;

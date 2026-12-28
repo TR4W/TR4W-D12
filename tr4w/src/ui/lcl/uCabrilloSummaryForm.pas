@@ -137,7 +137,7 @@ uses
    uCabrilloHeader,       { the header store, settings\tr4w.json }
    uOperatorList,         (* OperatorListFromLog -- the OPERATORS row *)
    uLCLFormHelpers,       { ApplyContentMinimumSize, ShowModalOverWin32Parent }
-   MainUnit,              { logger, RescoreLog }
+   MainUnit, uAppLogger,              { logger, RescoreLog }
    Log4D,
    (* CATEGORY-POWER, ONE VALUE -- M9b, design 7.6. See CommitCategoryPower. *)
    uCategoryPowerChange,

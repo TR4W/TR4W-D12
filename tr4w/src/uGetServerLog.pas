@@ -26,7 +26,7 @@ interface
 uses
   Classes,
   IdGlobal,    // TIdBytes -- the password's wire form, in FetchServerLog
-  TF,
+  TF, uWarningBox,
   VC,
   uWireQso,    // TWireValues -- the server's rows
   uNetCatchUp;
@@ -198,7 +198,7 @@ uses SysUtils,
    LogWind,     // QuickDisplay
    PostUnit,    // Contest
    uMainThread,  { RunOnMainThread -- the finished handoff, see CatchUpFetched }
-   MainUnit,     // RescoreLog, YesOrNo, logger
+   MainUnit, uAppLogger,     // RescoreLog, YesOrNo, logger
    uNet,         // NetPeers, NetIsConnected
    uHostResolve, // TryResolveHost -- the server's name, issue 148
    uNetTunnel,   // the Tailcat tunnel's local door for the sync port, issue 293

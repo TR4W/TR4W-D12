@@ -49,7 +49,7 @@ uses
    SysUtils,
    TypInfo,
    Log4D,
-   MainUnit,
+   MainUnit, uAppLogger,
    VC,
    LogRadio,
    LogStuff,      // UDPBroadcastRadio -- forced off below, see the note in main
@@ -257,7 +257,7 @@ begin
 end;
 
 begin
-   // Every unit below logs through MainUnit's global `logger`, which tr4w.lpr
+   // Every unit below logs through uAppLogger's global `logger`, which tr4w.lpr
    // assigns at startup.  A standalone EXE that links app units and skips this
    // faults on the first log call -- same note as the unit-test project and the
    // radio bench.

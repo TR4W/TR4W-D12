@@ -225,7 +225,7 @@ uses
    LogSCP,
    (* ...and the remembered exchanges it forgets first (issue 267). *)
    uCallsigns,
-   MainUnit;
+   MainUnit, uAppLogger;
 
 type
    (* ONE SYNTHETIC QSO. A full QSO carries every exchange field at once, so

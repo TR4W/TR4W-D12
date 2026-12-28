@@ -152,7 +152,7 @@ uses
    uRotatorForm,     (* the rotator window and its native preset editor *)
    uDigitalForm,     (* the Digital window's send line keeps Enter *)
    VC,               (* tw_TELNETWINDOW_INDEX *)
-   MainUnit;         (* logger *)
+   MainUnit, uAppLogger;         (* logger *)
 
 (* CTRL AND NOTHING ELSE, AND ONE OF FOUR LETTERS.
 

@@ -1964,7 +1964,7 @@ uses
                         // Win32 caller (uOption) and drags VC/TF/Tree/LogWind
                         // in with it; an LCL form calls the LCL form.
    uExternalLoggerBase, // ExternalLoggerTypeSA -- the logger-program list
-   MainUnit,    // logger, and `appender` for the log file's real path
+   MainUnit, uWSJTX, uAppLogger,    // logger, and `appender` for the log file's real path
    uExternalLoggerConfig, uPasswordReveal, uLogStore,
    uExternalLoggerFactory, // ApplyExternalLoggerConfiguration (issue 233)
    uDrawingDark,        (* WatchDrawingDark, QuietText, CanDrawDark *)

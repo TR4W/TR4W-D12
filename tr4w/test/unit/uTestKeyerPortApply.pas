@@ -62,7 +62,7 @@ implementation
 
 uses
    Log4D,           (* TLogLevel, ILogAppender *)
-   MainUnit,        (* logger *)
+   MainUnit, uAppLogger,        (* logger *)
    uTestLogCapture, (* TCaptureAppender *)
    uSerialPort,   (* TSerialPort -- created, never opened *)
    LogK1EA,       (* CPUKeyerCannotKeyReported, Radio1SerialInvert, KeyerPortTable *)

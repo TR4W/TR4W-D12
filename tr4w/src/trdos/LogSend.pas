@@ -69,7 +69,7 @@ function SerialNumberText(aQSONumber: integer; aMode: ModeType;
 implementation
 
 uses uTelnet,
-  MainUnit,
+  MainUnit, uAppLogger,
   FCONTEST,         // SentMyState -- the state sent, design 7.11 (M9a)
   uRoverState,      // RovingCall -- {ROVERCALL}, issues 133 and 87
   uMessageText,     // MessageWordAt -- the brace words (2026-11-20)

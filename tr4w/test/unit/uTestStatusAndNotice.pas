@@ -133,7 +133,7 @@ uses
    StdCtrls,           (* TEdit -- the exchange box a prefill is typed into *)
    Log4D,              (* TLogLevel, ILogAppender *)
    Tree,               (* CodeSpeed *)
-   MainUnit,           (* logger, PTTIndicatorBack, RefreshMainWindowElementColors *)
+   MainUnit, uAppLogger,           (* logger, PTTIndicatorBack, RefreshMainWindowElementColors *)
    uSpots,             (* SpotsList -- the needs strip reads a spot's section *)
    uTelnet,            (* tCreateAndAddNewSpot -- the first Enter's own spot *)
    uWindowTable,       (* tr4w_WindowsArray -- the band map "exists" *)

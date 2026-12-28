@@ -95,7 +95,7 @@ uses
    LCLType,    // Sleep -- the interlock's settle delay
    SysUtils,
    Log4D,
-   MainUnit,   // IsCWByCATActive, CWByCATBufferTerminator, DebugMsg, logger
+   MainUnit, uAppLogger,   // IsCWByCATActive, CWByCATBufferTerminator, DebugMsg, logger
    LogCW,      // KeyersSwapped, CalculateElements
    Tree,       // CodeSpeed -- the operator's current WPM
    LogWind,    // DisplayedCodeSpeed -- what the CW timing estimate is based on

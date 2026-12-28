@@ -87,7 +87,7 @@ uses
    LCLIntf,            // GetTickCount64
    SysUtils,
    uSettingsModel,     // Settings
-   MainUnit,           // ParseSessionADIFRecord, ParametersOkay, UpdateWindows
+   MainUnit, uAppLogger,           // ParseSessionADIFRecord, ParametersOkay, UpdateWindows
    LogDupe,            // ClearContestExchange
    uCTYDAT,            // ctyLocateCall
    LOGSUBS2,           // LogContact

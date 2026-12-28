@@ -174,7 +174,7 @@ implementation
 uses
    Forms,           (* Application.QueueAsyncCall *)
    uAppStrings,     (* the status captions *)
-   MainUnit,        (* logger *)
+   MainUnit, uAppLogger,        (* logger *)
    logwind;         (* QuickDisplay *)
 
 type

@@ -58,11 +58,11 @@ interface
 
 uses
    (* FIRST OF ALL, so every unit after them -- here and in the implementation
-     clause -- shadows them; named qualified only (MainUnit.logger,
+     clause -- shadows them; named qualified only (uAppLogger.logger,
      Log4D.Fatal, Log4D.TLogLevel), to quiet the refused-probe Errors of
      issue #445's test. *)
    Log4D,
-   MainUnit,
+   MainUnit, uAppLogger,
    uTR4WTestFramework,
    VC,      (* ContestType *)
    LogCW;   (* FunctionKeyMemoryArray *)
@@ -1893,10 +1893,10 @@ var
 begin
    BeginTest('Test_445_NoProbeOutsideTheTableTouchesASlot');
    SaveProgramMemories;
-   savedLevel := MainUnit.logger.Level;
+   savedLevel := uAppLogger.logger.Level;
    (* Each refused probe logs an Error by design; hundreds of them say nothing
      the checks below do not. *)
-   MainUnit.logger.Level := Log4D.Fatal;
+   uAppLogger.logger.Level := Log4D.Fatal;
    try
       (* Every row through the four public setters. CHANGED DELIBERATELY,
         issue #460: the Digital row was written raw here because no setter
@@ -1977,7 +1977,7 @@ begin
       CheckTrue(EXCaptionMemory[Phone, AltF1] = Sentinel('EXCAP', Phone, AltF1), 'nor its neighbour');
       CheckTrue(EXCaptionMemory[Phone, AltF3] = Sentinel('EXCAP', Phone, AltF3), 'on either side');
    finally
-      MainUnit.logger.Level := savedLevel;
+      uAppLogger.logger.Level := savedLevel;
       RestoreProgramMemories;
    end;
 end;

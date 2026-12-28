@@ -366,7 +366,7 @@ uses
    uRadioConnectionCheck,  // RadioConnectionProblemMessage -- issue 437
    ComPortEnumerator,
    VC,
-   MainUnit,
+   MainUnit, uAppLogger,
    uAppPaths,              // HelpDir -- where the help catalogues are
    uEmbeddedTranslations,  // ActiveUILanguage -- which help catalogue to load
    uCommandHelp,           // TCommandHelp -- every field's tooltip

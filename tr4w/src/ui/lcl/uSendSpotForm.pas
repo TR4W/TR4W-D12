@@ -103,7 +103,7 @@ uses
   LogRadio,     // ActiveRadioPtr
   uSendSpot,    // SendDXSpot -- the one door a spot leaves by
   uSelfSpotRule, // SpotFrequencyRoundedHz
-  MainUnit,     // logger
+  MainUnit, uAppLogger,     // logger
   Log4D,
   uAppStrings;  (* SSendSpotLocationInComment *)
 

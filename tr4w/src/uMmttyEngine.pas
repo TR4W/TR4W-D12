@@ -141,7 +141,7 @@ uses
    uSettingsModel,  (* Settings.Ptt.Enable, Settings.Digital *)
    uAppStrings,     (* SMmtty* -- the link's words *)
    uMMTTY,          (* PostMmttyMessage, MMTTY.mmttyTXIsOn *)
-   MainUnit;        (* PTTOn, PTTOff, logger *)
+   MainUnit, uAppLogger;        (* PTTOn, PTTOff, logger *)
 
 var
    MmttyEngineInstance: TMmttyEngine = nil;

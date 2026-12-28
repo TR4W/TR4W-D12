@@ -62,7 +62,7 @@ uses
    SysUtils,
    LCLIntf,             (* OpenDocument *)
    VC, Log4D,
-   MainUnit,            (* logger, AnyRadioTransmitting *)
+   MainUnit, uAppLogger,            (* logger, AnyRadioTransmitting *)
    LogCW,               (* CWStillBeingSent *)
    LogWind,             (* QuickDisplay, QuickDisplayError *)
    uLogSource,

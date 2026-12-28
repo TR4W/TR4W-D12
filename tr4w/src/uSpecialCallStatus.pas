@@ -144,7 +144,7 @@ uses
    Forms,                (* Application.CancelHint *)
    utils_text,           (* LclText *)
    uSpots,              (* BandMapDrawnColor, bmcSpecialCall *)
-   MainUnit;             (* logger *)
+   MainUnit, uAppLogger;             (* logger *)
 
 function SpecialStarWidth(aHeight: integer): integer;
 begin

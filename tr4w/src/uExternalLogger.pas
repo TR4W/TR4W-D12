@@ -123,7 +123,7 @@ Uses
    uLogStore,        // LogStoreRecordExternalHandOff
    uADIF,         // ADIFSectionOf (ExternalLoggerARRLSection)
    uSettingsModel,   // Settings.My.Call
-   MainUnit,
+   MainUnit, uAppLogger,
    uContestBase,     // ContestQTHIsAnARRLSection
    uContestRegistry; // ContestIdentity -- the contest's ADIF id
 

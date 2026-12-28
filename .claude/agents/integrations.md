@@ -25,7 +25,8 @@ needs line up.
 | implementation | `uExternalLogger.pas` (~~`uExternalLoggerManager.pas`~~ was never linked; deleted 2026-10-16) |
 | outbound delivery of a QSO | `uQsoDispatcher.pas` (thread, queue, message) and `uQsoSinks.pas` (UDP, external logger, HamScore sinks) |
 
-Globals in `MainUnit`: `wsjtx: TWSJTXServer`, `externalLogger: TExternalLogger`.
+Globals: `wsjtx` in `uWSJTX`, `externalLogger: TExternalLoggerService` in `uExternalLoggerService`
+(not in `MainUnit` since issue 585).
 
 ## WSJT-X
 

@@ -87,7 +87,7 @@ implementation
 {$R *.lfm}
 
 uses
-   SysUtils, Dialogs, LCLType, VC, MainUnit, LogWind, LogStuff,
+   SysUtils, Dialogs, LCLType, VC, MainUnit, uAppLogger, LogWind, LogStuff,
    uAppStrings, uSettingsModel,
    uTR4WConfigFile, utils_text;
 

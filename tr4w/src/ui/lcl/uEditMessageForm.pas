@@ -207,7 +207,7 @@ uses
   uAltP,          // DisplaymessagesList -- refresh after an edit
   uAltPForm,      // AltPRowText -- the row being edited
   LogWind,
-  MainUnit,       // ActiveMode, SetCommand, logger
+  MainUnit, uAppLogger,       // ActiveMode, SetCommand, logger
   uLCLFormHelpers,
   Dialogs,        // MessageDlg -- the too-long refusal (issue 302)
   uAppStrings,    // SMessageEditTextTooLong / SMessageEditCaptionTooLong

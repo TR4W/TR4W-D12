@@ -132,7 +132,7 @@ uses
    uSettingsModel,     (* Settings.Ptt.TxInhibitBeep *)
    uRadioPanelForm,    (* RadioPanelsSyncTransmit *)
    LogK1EA,            (* DoABeep *)
-   MainUnit;           (* logger, PTTIsHeldOn *)
+   MainUnit, uAppLogger;           (* logger, PTTIsHeldOn *)
 
 const
    (* HOW LONG A KEY-UP TR4W STARTED WAITS FOR THE RADIO TO SAY IT TRANSMITS.

@@ -35,7 +35,7 @@ uses
    LogK1EA,          (* CPUKeyer, CWBufferStart/End, CWBufferSize, MonitorTone *)
    Tree,             (* CodeSpeed -- the program's speed, which the keyer reads *)
    uSettingsModel,   (* Settings.Cw.DitDahRatio, .StartSendingNowKey *)
-   MainUnit,         (* logger -- AddCharacterToCWBuffer logs every character *)
+   MainUnit, uAppLogger,         (* logger -- AddCharacterToCWBuffer logs every character *)
    VC;               (* ControlE .. ControlY, ControlLeftBracket *)
 
 type

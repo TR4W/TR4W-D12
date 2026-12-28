@@ -95,7 +95,7 @@ implementation
 
 uses
    VC,                        (* tw_EXTLOGGERSWINDOW_INDEX *)
-   MainUnit,                  (* CloseTR4WWindow, FrmSetFocus, logger -- FIRST of its group *)
+   MainUnit, uAppLogger,                  (* CloseTR4WWindow, FrmSetFocus, logger -- FIRST of its group *)
    Graphics, uAppStrings, uExternalLoggerConfig, uExternalLoggerStatusModel,
    uExternalLoggerRegistry,   (* ExternalLoggerResyncsWhileOff *)
    uExternalLoggerGrid,       (* QueryExternalLoggerState, ExternalLoggerStateColour *)

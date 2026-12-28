@@ -251,7 +251,7 @@ uses
    uSpots,         // SpotsList.RequestRepaint -- the band map's beam order
    uAppStrings,    // SRotatorTurnNotSent
    uMainThread,    // RunOnMainThread -- a drop is handed over from the link
-   MainUnit;     // logger
+   uAppLogger;     // logger
 
 type
    (* ONE ANTENNA OF A LIVE ROTATOR: the bands it serves and the two numbers that

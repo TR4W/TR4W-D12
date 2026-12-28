@@ -86,7 +86,7 @@ function GetInstalledCTYVersion: integer;
 implementation
 
 uses
-   MainUnit,
+   uAppLogger,
    VC,
    // The atomic HTTPS fetch used to live in this unit as a private helper.  It
    // moved out when TRMASTER.DTA became a second caller -- see uHTTPDownload.

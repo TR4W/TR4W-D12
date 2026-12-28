@@ -230,7 +230,7 @@ end;
   TOKEN. The enum stays here because it is what CreateLogger takes. *)
 implementation
 
-Uses MainUnit,
+Uses MainUnit, uAppLogger,
      uIndyLink;         (* IndyLinkIsOpen and IndyLinkOwnHandler -- see its header *)
 
 (* THE RULE FOR THE PERSISTENT SOCKET (ACLog / HRD; DXKeeper does not use it).

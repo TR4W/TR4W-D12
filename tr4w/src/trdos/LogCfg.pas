@@ -26,7 +26,7 @@ interface
 uses
   uConfigValues,
 
-  TF,
+  TF, uWarningBox,
   VC,
   utils_text,
   IdUDPClient,

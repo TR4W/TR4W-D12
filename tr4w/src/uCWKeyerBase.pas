@@ -176,7 +176,7 @@ implementation
 
 uses
    uSettingsModel,   // Settings -- where retired CFGCA rows live
-   SysUtils, Log4D, MainUnit, uWinKey, uRadioRegistry,
+   SysUtils, Log4D, MainUnit, uAppLogger, uWinKey, uRadioRegistry,
    LogWind,          // QuickDisplayError
    LogCW,            // KeyerOutputRadioPtr
    uAppStrings;      // SCWNotSentRadioCannotBeKeyed

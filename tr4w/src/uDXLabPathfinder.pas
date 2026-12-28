@@ -77,7 +77,7 @@ implementation
   never a reason to have two clauses; only the DDE imports and bodies below
   need gating. *)
 uses
-  {$IFDEF WINDOWS}Windows,{$ENDIF} LCLType, SysUtils, Classes, Forms, VC, MainUnit, utils_text;
+  {$IFDEF WINDOWS}Windows,{$ENDIF} LCLType, SysUtils, Classes, Forms, VC, MainUnit, uAppLogger, utils_text;
 
 {$IFNDEF WINDOWS}
 function StartDXLabPathfinder: boolean;

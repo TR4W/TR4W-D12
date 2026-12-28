@@ -109,7 +109,7 @@ uses
    uFileView,             { SendMail -- the MAPI half, which is not a window }
    uLCLFormHelpers,       { ApplyContentMinimumSize, ShowModalOverWin32Parent }
    uPlatformFonts,        { MonospaceFontName }
-   MainUnit,              { logger }
+   MainUnit, uAppLogger,              { logger }
    uAppStrings,           (* SFileViewCopyPath *)
    Log4D;
 

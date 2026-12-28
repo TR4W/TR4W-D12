@@ -109,7 +109,7 @@ uses
   VC,          // UTC, RC_BEACONSM, CW
   LogRadio,     // SetRadioFreq, RadioOne
   uBeacons,     // BEACONS, BeaconsNames, FreqArray -- the data stayed put
-  MainUnit,     // logger
+  MainUnit, uAppLogger,     // logger
   Log4D;
 
 const

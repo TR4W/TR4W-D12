@@ -72,7 +72,7 @@ uses
   TF,          // MillisecondsToFormattedString
   PostUnit,    // CalculateTotals
   LogWind,     // TimeSpentByBand, ContinentQSOCount
-  MainUnit,    // logger
+  uAppLogger,    // logger
   Log4D;
 
 const
