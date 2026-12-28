@@ -220,9 +220,10 @@ the sponsor wants."
 ### Still open
 
 - **New Mexico** names an entity (110) and logs DX (350); its class states no DX rule, so the typed word is not checked.
-- **A DX entrant's default messages send a serial number** in ten parties that use none: British Columbia,
-  Colorado, Indiana, Michigan, Missouri, New York, North Carolina, Ohio, Tennessee and Wisconsin, and in the 7QP. They run
-  `WriteRSTStateOrQSONumber` with an empty MY STATE. Read from the code, not run. With MY STATE set to DX they send DX.
+- **Wisconsin contradicts itself** about a DX entrant: "State or Province or Country" on the rules page (131), "DX" on
+  the Cabrillo page (87, 121). TR4W sends and logs DX.
+- **What a New England station sends**: the New Contest window asks for the state alone, so the exchange goes out without
+  the county, and there is no default exchange message in New England.
 - **The parties marked "any word accepted"** give no warning about a wrong word. The log line says DX whatever was typed.
 
 ## The issue's question: which DX rules check nothing today?
@@ -240,7 +241,7 @@ lists (Nebraska 93, New England 68) match our `.dom` files code for code. Idaho'
 
 | Party | The rules | Our class |
 | --- | --- | --- |
-| Idaho | "No FT-8 type modes" (106-107) | States no modes, so an FT8 QSO scores 2 |
+| Idaho | "No FT-8 type modes" (106-107) | Built (issue 540): FT8, FT4, FT2, JT65, FST4 and FST4W score 0 |
 | Idaho | Dormant county bonus for "MORE THAN 10 contacts" (84) | Ten or more: NY4I, from the sponsor's rovers page |
 | Idaho | Final score "QSO x Mode multiplier x Mults" (142) | Points x multipliers |
 | Idaho | Saturday start "xxxxZ" (13), end 03:59Z (22), 12 noon to 11:59 pm Eastern | 1600Z for 12 hours, which fits the UTC end; the local times are an hour later |
@@ -248,7 +249,7 @@ lists (Nebraska 93, New England 68) match our `.dom` files code for code. Idaho'
 | Nebraska | Separate FT8/FT4 grid competition (90-104) | Not built |
 | Nebraska | "Spotting, including self spotting, is encouraged" (134) | Does not say self-spotting is allowed |
 | New England | "Use of spotting assistance and self-spotting is permitted" (8) | Does not say self-spotting is allowed |
-| New England | New England stations "must copy the county for New England stations worked" (12) | In New England a state alone (`59 MA`) is taken |
+| New England | New England stations "must copy the county for New England stations worked" (12) | Built (issue 540): in New England a state alone (`59 MA`) is refused |
 | New England | Logs by e-mail to logs@neqp.org (22) | States no address |
 
 ## QSO parties by name only

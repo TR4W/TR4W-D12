@@ -942,9 +942,16 @@ procedure TDXStationExchangeTests.Test_EveryPartyHasADefaultExchange;
       Result.InHostState := True;
    end;
 
+const
+   (* Each sponsor says the report and DX (issue 540): BC-QSO-PARTY-Rules.txt:126,
+      CO-QSO-PARTY-Rules.txt:33, Indiana :67, Missouri :50, New York .md:61, North
+      Carolina :83. *)
+   REPORT_AND_DX: array[0..5] of string = ('BCQP', 'COLORADO QSO PARTY', 'IN QSO PARTY',
+                                           'MISSOURI QSO PARTY', 'NY-QSO-PARTY', 'NC QSO PARTY');
 var
    handle: TContestHandle;
    parties: integer;
+   id: string;
 begin
    BeginTest('Test_EveryPartyHasADefaultExchange');
    parties := 0;
@@ -977,6 +984,10 @@ begin
    CheckEquals(' 5NN DX', MessageOf(PartyHandle('MICHIGAN QSO PARTY'), EntrantIn('DL', '')), 'Michigan: DX');
    CheckEquals(' 5NN DX', MessageOf(PartyHandle('OHIO QSO PARTY'), EntrantIn('DL', '')), 'Ohio: DX');
    CheckEquals(' 5NN DX', MessageOf(PartyHandle('7QP'), EntrantIn('DL', '')), '7QP: DX');
+   for id in REPORT_AND_DX do
+      begin
+      CheckEquals(' 5NN DX', MessageOf(PartyHandle(id), EntrantIn('DL', '')), id + ': DX');
+      end;
    CheckEquals(' 5NN DL', MessageOf(PartyHandle('TENNESSEE QSO PARTY'), EntrantIn('DL', '')), 'Tennessee: the country');
    CheckEquals(' DX', MessageOf(PartyHandle('WISCONSIN QSO PARTY'), EntrantIn('DL', '')), 'Wisconsin: DX and no report');
    CheckEquals(' KS', MessageOf(PartyHandle('WISCONSIN QSO PARTY'), EntrantIn('K', 'KS')), 'Wisconsin: a state');

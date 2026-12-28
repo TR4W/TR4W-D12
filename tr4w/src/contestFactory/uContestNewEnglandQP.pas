@@ -111,7 +111,14 @@ http://www.gnu.org/licenses/gpl-3.0.txt
       and the second QSO of a county-line pair -- was a dupe. Multipliers
       still count once each (the sheet, not the dupe key, decides those).
 
-  CONFIRMED UNCHANGED THE SAME DAY: multipliers count once per contest
+  A NEW ENGLAND ENTRANT COPIES THE COUNTY (issue 540, 2026-12-28): "New England
+  stations work anyone (and must copy the county for New England stations
+  worked)." In New England a bare state of the six, 59 MA, is refused at entry
+  with that reason; it was taken. A log that already holds one is still read and
+  imported, and Edit QSO saves it unchanged: this is not LoggedQSORefusal. A
+  changed exchange is read again, so correcting one needs the county.
+
+  CONFIRMED UNCHANGED THE SAME DAY (2026-10-23): multipliers count once per contest
   (no cfMultByBand / cfMultByMode); Alaska and Hawaii are states and the DX
   key leaves out the USA, Canada, KH6 and KL7; an entrant outside New England
   counts the 68 counties of NEQSO (Connecticut's nine planning regions).
@@ -188,6 +195,8 @@ type
    private
       (* Does MY STATE begin with one of the six New England states? *)
       class function IsNewEnglandState(const aMyState: string): boolean;
+      (* The resolved QTH is one of the six states and no county. *)
+      class function NamesOnlyAState(const aDomesticQTH: string): boolean;
    public
       (* SET-UP -- see TContestBase.DescribeSession. *)
       procedure DescribeSession(const aStation: TStationContext;
@@ -279,8 +288,10 @@ uses
    uCabrilloExchange,
    uDXMultiplierKey,
    uContestRegistry,
+   uPendingCounties,
    uTR4WStrings,
-   (* SExchangeOutOfStateWorksHostOnly -- the host-area refusal (Q107). *)
+   (* SExchangeOutOfStateWorksHostOnly -- the host-area refusal (Q107);
+      SExchangeNewEnglandCountyNeeded. *)
    uAppStrings;
 
 const
@@ -292,6 +303,11 @@ function TContestNewEnglandQP.ParseReceivedExchange(const aText: string;
                                                     const aSession: TReceivedExchangeSession;
                                                     var aExch: ContestExchange;
                                                     out aErrorMessage: string): boolean;
+var
+   i: integer;
+   bare: string;
+   resolved: string;
+   multiplier: string;
 begin
    Result := inherited ParseReceivedExchange(aText, aSession, aExch, aErrorMessage);
    if not Result then
@@ -305,7 +321,47 @@ begin
       begin
       Result := False;
       aErrorMessage := Format(SExchangeOutOfStateWorksHostOnly, [NEQP_HOST_AREA]);
+      Exit;
       end;
+
+   if not CountsDXMultiplier then
+      begin
+      Exit;
+      end;
+
+   (* A STATE WITHOUT ITS COUNTY (issue 540). The RESOLVED QTH is asked and never
+      the text: CT is Portugal's prefix too, and a DX call's text is not looked
+      up. The queue is asked too: 'MA MAMID' would log two QSOs. *)
+   bare := '';
+   if NamesOnlyAState(string(aExch.DomesticQTH)) then
+      begin
+      bare := string(aExch.QTHString);
+      end;
+   for i := 0 to PendingCountiesCount - 1 do
+      begin
+      if (bare = '') and Assigned(aSession.ResolveDomesticQTH) then
+         begin
+         if aSession.ResolveDomesticQTH(PendingCountyAt(i), resolved, multiplier) and
+            NamesOnlyAState(resolved)                                             then
+            begin
+            bare := PendingCountyAt(i);
+            end;
+         end;
+      end;
+   if bare <> '' then
+      begin
+      Result := False;
+      RefuseReceivedWord(aSession, bare,
+                         UnicodeFormat(SExchangeNewEnglandCountyNeeded, [UpperCase(bare)]),
+                         aErrorMessage);
+      ClearPendingCounties;
+      end;
+end;
+
+class function TContestNewEnglandQP.NamesOnlyAState(const aDomesticQTH: string): boolean;
+begin
+   Result := (Length(Trim(aDomesticQTH)) = 2) and
+             IsNewEnglandState(UpperCase(Trim(aDomesticQTH)));
 end;
 
 function TContestNewEnglandQP.CreditsWorkedStation(const aQso: ContestExchange): boolean;

@@ -665,21 +665,41 @@ end;
      * Outside New England the parse is ProcessRSTAndDomesticQTHExchange for
        every call, so '599 DX' is refused from a W1 call and a DL call alike.
 
-   LEFT OUT: 'MA MAMID 599' in New England. Both words are QTHs NEQSOW1 knows
-   (MA from S50, MAMID a county), so ApplyFirstQTHAndQueueRest makes MA this
-   QSO's QTH and queues MAMID as a second leg -- the county-line path. No
-   sponsor sentence says what an entrant in New England should get from two
-   QTHs in one entry, so that answer is not frozen here. *)
+     * In New England a bare state of the six is refused, also beside a
+       county: 'MA MAMID' was two QSOs from one contact (issue 540). *)
 procedure TContestNewEnglandQPTests.CheckQTHRule(aInNewEngland: boolean; const aWho: string);
+const
+   BARE_STATES: array[0..9] of string = ('ME', 'NH', 'VT', 'MA', 'CT', 'RI', '599 MA',
+                                         '599 MID MA', 'MA MAMID', 'MAMID MA');
 var
+   typed: string;
    rx: ContestExchange;
    accepted: boolean;
 begin
    if aInNewEngland then
       begin
+      (* REFUSED: one of the six states without its county. *)
+      for typed in BARE_STATES do
+         begin
+         EnterPartyQSO('K1QA', typed, Band20, CW, accepted, rx);
+         CheckFalse(accepted, aWho + typed + ' is refused: no county');
+         CheckTrue(Pos('MAMID', string(ExchangeErrorMessage)) > 0, aWho + typed + ': the reason says what to copy');
+         CheckEquals(0, PendingCountiesCount, aWho + typed + ': nothing is left queued');
+         end;
+      (* CT from Portugal is its prefix, not Connecticut. *)
+      EnterPartyQSO('CT1QA', '599 CT', Band20, CW, accepted, rx);
+      CheckTrue(accepted, aWho + '599 CT from a CT1 call is taken: ' + string(ExchangeErrorMessage));
+      (* PE is Prince Edward Island. It was read as Penobscot, Maine. *)
+      EnterPartyQSO('VY2QA', 'PE', Band20, CW, accepted, rx);
+      CheckTrue(accepted, aWho + 'PE is taken: ' + string(ExchangeErrorMessage));
+      CheckEquals('PE', UpperCase(string(rx.DomMultQTH)), aWho + 'and is the province');
+      (* A county line is two counties, both queued as before. *)
+      EnterPartyQSO('K1QH', 'MEAND/MECUM', Band20, CW, accepted, rx);
+      CheckTrue(accepted, aWho + 'a county line is taken: ' + string(ExchangeErrorMessage));
+      CheckEquals(1, PendingCountiesCount, aWho + 'and its second county is queued');
+      ClearPendingCounties;
+
       (* TAKEN: a state, a province (from a VE call), a county and an alias. *)
-      EnterPartyQSO('K1QA', 'CT', Band20, CW, accepted, rx);
-      CheckTrue(accepted, aWho + 'CT is taken: ' + string(ExchangeErrorMessage));
       EnterPartyQSO('VE3QA', 'ON', Band20, CW, accepted, rx);
       CheckTrue(accepted, aWho + 'ON is taken: ' + string(ExchangeErrorMessage));
       EnterPartyQSO('K4QA', 'FL', Band20, CW, accepted, rx);

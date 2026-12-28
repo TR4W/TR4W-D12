@@ -50,6 +50,7 @@ type
       procedure Test_MissouriPoints;
       procedure Test_MissouriBands;
       procedure Test_MissouriModes;
+      procedure Test_IdahoRefusesTheSameSubmodes;
       procedure Test_MissouriPeakHourBonusSkipsAnXQSO;
       procedure Test_MissouriCountsDCAsMaryland;
    end;
@@ -64,6 +65,7 @@ uses
    uContestBase,
    uContestRegistry,
    LogDom,
+   uTestQSOPartyRules,   (* PartyPoints *)
    uTestContestObjects,
    uTestShippedDom;
 
@@ -220,6 +222,27 @@ begin
              'the Digital key is credited: the dupe sheet knows no submode');
 end;
 
+(* IDAHO SAYS THE SAME IN OTHER WORDS (issue 540): "No FT-8 type modes". *)
+procedure TContestMissouriQPTests.Test_IdahoRefusesTheSameSubmodes;
+var
+   ext: ExtendedModeType;
+   refused: boolean;
+begin
+   BeginTest('Test_IdahoRefusesTheSameSubmodes');
+   for ext := Low(ExtendedModeType) to High(ExtendedModeType) do
+      begin
+      refused := ext in [eFT8, eFT4, eFT2, eJT65, eFST4, eFST4W];
+      CheckTrue(ContestCreditsMode(ContestIdentity(IDAHOQSOPARTY), Digital, ext) = (not refused),
+                'digital submode ' + IntToStr(Ord(ext)) + ' credited unless of the FT8 type');
+      CheckTrue(ContestCreditsMode(ContestIdentity(IDAHOQSOPARTY), CW, ext), 'CW is credited');
+      CheckTrue(ContestCreditsMode(ContestIdentity(IDAHOQSOPARTY), Phone, ext), 'phone is credited');
+      end;
+   CheckEquals(0, PartyPoints(IDAHOQSOPARTY, True, Band20, Digital, eFT8), 'FT8: 0');
+   CheckEquals(2, PartyPoints(IDAHOQSOPARTY, True, Band20, Digital, eRTTY), 'RTTY: 2');
+   CheckEquals(2, PartyPoints(IDAHOQSOPARTY, False, Band20, Digital, ePSK31), 'PSK31: 2');
+   CheckEquals(2, PartyPoints(IDAHOQSOPARTY, False, Band20, Digital, eNoMode), 'no submode recorded: 2');
+end;
+
 (* "Any valid contacts made between ... 1400 UTC ... to 2000 UTC ... on the
    40 and 80 meter bands will count as an additional point each." An FT8
    QSO is not a valid contact, so it earns no peak-hour point. *)
@@ -343,6 +366,7 @@ begin
    Test_MissouriPoints;
    Test_MissouriBands;
    Test_MissouriModes;
+   Test_IdahoRefusesTheSameSubmodes;
    Test_MissouriPeakHourBonusSkipsAnXQSO;
    Test_MissouriCountsDCAsMaryland;
 end;

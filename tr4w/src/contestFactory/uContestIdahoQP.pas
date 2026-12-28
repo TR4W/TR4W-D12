@@ -100,6 +100,13 @@ http://www.gnu.org/licenses/gpl-3.0.txt
     flags, so this class's CalculateQSOPoints is never asked about such a QSO.
     Idaho is the first contest to state its bands (ownership design 7.4).
 
+  MODES -- sponsor (5.D, 2026): digital is "any digital mode that requires
+    operator input, FT-8 is incompatible with our exchange, so No FT-8 type
+    modes". UsesMode refuses the WSJT-X structured-message modes (FT8, FT4,
+    FT2, JT65, FST4, FST4W), as the Missouri class does for "FT4/FT8 or similar
+    modes". RTTY, PSK and the keyboard modes are credited, and so is a digital
+    QSO with no submode. A refused one is logged and scores 0 (issue 540).
+
     STILL NOT HERE: hiding WARC from band stepping (WarcEnabled), which is a
     FoundContest arm -- a setup concern for DescribeSession (ownership design
     section 4), not a scoring one.
@@ -252,6 +259,8 @@ type
       (* 160, 80, 40, 20, 15 and 10 m -- the sponsor's list, quoted in the
          header. *)
       function UsesBand(aBand: BandType): boolean; override;
+      (* EVERY MODE BUT THE "FT-8 TYPE" ONES -- see the header. *)
+      function UsesMode(aMode: ModeType; aExtMode: ExtendedModeType): boolean; override;
 
       (* THE DORMANT-COUNTY BONUS -- see the header. *)
       function BonusPoints(const aTotals: TScoreTotals;
@@ -584,6 +593,24 @@ end;
 function TContestIdahoQP.UsesBand(aBand: BandType): boolean;
 begin
    Result := aBand in [Band160, Band80, Band40, Band20, Band15, Band10];
+end;
+
+function TContestIdahoQP.UsesMode(aMode: ModeType; aExtMode: ExtendedModeType): boolean;
+begin
+   case aMode of
+      CW, Phone, FM:
+         begin
+         Result := True;
+         end;
+      Digital:
+         begin
+         Result := DigitalSubmodeAllowed(aExtMode, EVERY_SUBMODE - WSJT_SUBMODES);
+         end;
+      else
+         begin
+         Result := False;
+         end;
+      end;
 end;
 
 (* THE ORDER IS DELIBERATE. In state, then the ten valid QSOs, THEN the
