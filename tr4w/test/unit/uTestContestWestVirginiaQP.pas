@@ -179,14 +179,14 @@ begin
          ctx.HisQTH := 'BAR';
          CheckEquals('599 PA     ', party.FormatCabrilloSentExchange(my, qso, ctx), 'RST and state sent');
          CheckEquals('599 BAR    ', party.FormatCabrilloReceivedExchange(my, qso, ctx), 'RST and county received');
-         CheckEquals('599 PA     ', party.FormatADIFSentExchange(my, qso), 'ADIF sent exchange');
+         CheckEquals('599 PA', party.FormatADIFSentExchange(my, qso), 'ADIF sent exchange');
          CheckEquals('WV', party.ADIFCountyState(qso), 'county exports WV STATE');
          station.MyCountry := 'DL';
          station.InHostState := False;
          party.SetStation(station);
          my.MyState := '';
          CheckEquals('599 DL     ', party.FormatCabrilloSentExchange(my, qso, ctx), 'DX sends prefix');
-         CheckEquals('599 DL     ', party.FormatADIFSentExchange(my, qso), 'ADIF DX prefix');
+         CheckEquals('599 DL', party.FormatADIFSentExchange(my, qso), 'ADIF DX prefix');
          CheckEquals(' 5NN DL', party.CQExchangeDefault(station), 'default DX exchange agrees');
          CheckFalse(party.AdditionalDomesticMultiplierKey(qso, key), 'outside entrant earns county only');
       finally

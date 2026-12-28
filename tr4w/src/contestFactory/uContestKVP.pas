@@ -83,7 +83,7 @@ http://www.gnu.org/licenses/gpl-3.0.txt
   EXCHANGE PARSING IS NOT MOVED (M5). EXPORT IS THE CLASS'S, THROUGH HELPERS
   (M11 S9b, S9c): the contest has no export rule of its own, so it states its
   ADIF STX_STRING and its two Cabrillo columns by calling the named helpers
-  its exchange uses (uADIFExchange, uCabrilloExchange). *)
+  its exchange uses (uCabrilloExchange). *)
 unit uContestKVP;
 
 {$I tr4w.inc}
@@ -124,8 +124,6 @@ type
                                            aParsers: TExchangeParsers;
                                            var aExch: ContestExchange): boolean; override;
       procedure WriteDefaultExchangeMessages(aMessages: TExchangeMessageWriters); override;
-      function GetADIFSentExchange(const aMy: TMyStationExchange;
-                                   const aQso: ContestExchange): string; override;
       (* WHAT WE SEND, IN ORDER -- see TSentExchange. *)
       procedure DescribeSentExchange(aSent: TSentExchange); override;
       function GetCabrilloSentExchange(const aMy: TMyStationExchange;
@@ -177,7 +175,6 @@ implementation
 uses
    uExchangeFields,
    uCabrilloExchange,
-   uADIFExchange,
    uContestRegistry, uContestFixedPoints,
    uTR4WStrings,
    uAppStrings;      (* SNewContestLicenseYearLabel *)
@@ -275,12 +272,6 @@ end;
 function TContestKVP.ExchangeCarriesZone: boolean;
 begin
    Result := True;
-end;
-
-function TContestKVP.GetADIFSentExchange(const aMy: TMyStationExchange;
-                                         const aQso: ContestExchange): string;
-begin
-   Result := ADIFSentRSTZone(aMy, aQso);
 end;
 
 procedure TContestKVP.DescribeSentExchange(aSent: TSentExchange);

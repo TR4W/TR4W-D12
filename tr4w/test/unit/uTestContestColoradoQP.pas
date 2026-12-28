@@ -218,11 +218,11 @@ begin
                   'Cabrillo sent: RST and county, no name');
       CheckEquals('599 PA     ', party.FormatCabrilloReceivedExchange(my, qso, ctx),
                   'Cabrillo received: RST and state');
-      CheckEquals('599 ADA    ', party.FormatADIFSentExchange(my, qso), 'ADIF sent');
+      CheckEquals('599 ADA', party.FormatADIFSentExchange(my, qso), 'ADIF sent');
       my.MyState := '';
       CheckEquals('599 DX     ', party.FormatCabrilloSentExchange(my, qso, ctx),
                   'a DX entrant sends DX');
-      CheckEquals('599 DX     ', party.FormatADIFSentExchange(my, qso),
+      CheckEquals('599 DX', party.FormatADIFSentExchange(my, qso),
                   'and its ADIF says so');
       station.MyState := 'ADA';
       CheckEquals(EXCHANGE_MESSAGE, party.CQExchangeDefault(station), 'the CW exchange of a county');

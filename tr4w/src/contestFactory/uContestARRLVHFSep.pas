@@ -88,8 +88,6 @@ type
       function ParseReceivedExchangeFormat(const aText: string;
                                            aParsers: TExchangeParsers;
                                            var aExch: ContestExchange): boolean; override;
-      function GetADIFSentExchange(const aMy: TMyStationExchange;
-                                   const aQso: ContestExchange): string; override;
       (* WHAT WE SEND, IN ORDER -- see TSentExchange. *)
       procedure DescribeSentExchange(aSent: TSentExchange); override;
       function GetCabrilloSentExchange(const aMy: TMyStationExchange;
@@ -162,7 +160,6 @@ implementation
 uses
    uExchangeFields,
    uCabrilloExchange,
-   uADIFExchange,
    (* RDADistrictKey, DOKKey, GridSquareKey, GridFieldKey -- the shared
       domestic-QTH shapes (M11 S6). *)
    uDomesticKey,
@@ -338,12 +335,6 @@ end;
 function TContestARRLVHFSep.ExchangeCarriesGridSquare: boolean;
 begin
    Result := True;
-end;
-
-function TContestARRLVHFSep.GetADIFSentExchange(const aMy: TMyStationExchange;
-                                                const aQso: ContestExchange): string;
-begin
-   Result := ADIFSentRSTGrid(aMy, aQso);
 end;
 
 procedure TContestARRLVHFSep.DescribeSentExchange(aSent: TSentExchange);

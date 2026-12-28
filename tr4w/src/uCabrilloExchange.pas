@@ -161,9 +161,8 @@ function CabrilloSentRSTState(const aMy: TMyStationExchange;
                               const aCtx: TCabrilloQSOContext): string;
 
 (* THE STATE WE SEND, 'DX' WHEN WE HAVE NONE -- the one statement of it. The
-   Cabrillo columns below and the ADIF STX_STRING (uADIFExchange.
-   ADIFSentRSTStateOrDX) both ask it, so a DX entrant's sent exchange cannot
-   be spelled two ways (2026-10-27). *)
+   Cabrillo columns below and TSentExchange.StateOrDX both ask it, so a DX
+   entrant's sent exchange cannot be spelled two ways (2026-10-27). *)
 function SentStateOrDX(const aMy: TMyStationExchange): string;
 
 (* RST and the state -- 'DX' when we have none: '%-3s %-7s'. *)
@@ -507,9 +506,7 @@ function CabrilloReceivedNotHandled(const aMy: TMyStationExchange;
                                     const aCtx: TCabrilloQSOContext): string;
 
 (* The serial sign rule several shapes share: a negative serial prints three
-   (or four) digits including the sign. Public since 2026-10-14 so the ADIF
-   STX_STRING of the five F25 contests (uADIFExchange) prints the same serial
-   their Cabrillo column does, from one function. *)
+   (or four) digits including the sign. *)
 function SerialWidth(aNumber, aWidth: integer): integer;
 
 implementation

@@ -11,7 +11,7 @@ You own every format TR4W reads from or writes to disk for interchange.
 
 | | |
 |---|---|
-| ADIF | `tr4w/src/uADIF.pas`, `uADIFExchange.pas` |
+| ADIF | `tr4w/src/uADIF.pas`; the `STX_STRING` is `uContestBase.TSentExchange` |
 | Cabrillo | `uCabrillo.pas`, `uCabrilloExchange.pas`, `uCabrilloFormat.pas`, `uCabrilloHeader.pas` |
 | Cabrillo export path | `tr4w/src/trdos/postunit.pas` |
 | country file | `tr4w/src/uctydat.pas`, `uCTYUpdate.pas` |
@@ -165,7 +165,7 @@ multipliers, CTY.DAT, band lookup and CRC32.
 
 ## Watch for
 
-- **State that leaks between exports.** `uADIFExchange` needed explicit
+- **State that leaks between exports.** The former `uADIFExchange` needed explicit
   `contacts := 0; pnr := 0; PreviousQTHString := ''` — a second export in one
   process inherited the first one's counters.
 - **Ignored read results.** `logscp.pas` had three `sReadFile` calls whose result
@@ -276,21 +276,13 @@ multipliers, CTY.DAT, band lookup and CRC32.
   `ContestIdentity` has no station. Fifteen contests write the marker today
   (plan F26). Pinned by `uTestCabrilloColumns` (every ContestType x 7 stations
   x 8 inputs, literals made by the old machine). **THE ADIF `STX_STRING` IS THE CLASSES'
-  SINCE M11 S9b (2026-10-14):** `uADIFExchange` holds 24 named helpers
-  (`ADIFSentRSTState`, `ADIFSentRSTQSONumber` ... one per distinct OUTPUT,
-  same `(aMy, aQso)` signature), and every contest class states
-  `GetADIFSentExchange` by calling one -- no enum selects it. A helper reads
-  the station's fields through the machine's own widths (20 for the state,
-  name and zone, 7 for the grid, 10 for the park), so an over-long value is
-  cut as it always was. **NO PLACEHOLDER STANDS IN FOR AN EXCHANGE (F25/F26/F27,
-  2026-10-14; NY4I: "report an error as the silent error is not good").** The
-  Cup RF CW/SSB/DIG, CQ WW RTTY and the Youth Championship RF export the text
-  their own Cabrillo sent column prints (`ADIFSentQSONumberStateShort`,
-  `ADIFSentRSTZoneStateDX`, `ADIFSentStateQSONumber2`); the old
-  `Error generating my exchange` and `None` answers and `ADIFSentNotBuilt` /
-  `ADIFMyExchangeErrorMarker` are DELETED. A contest with no layout (the base
-  and the fourteen of F26) calls `ADIFSentNotImplemented`, which RAISES
-  `EADIFExchangeNotImplemented`; the public non-virtual
+  SINCE M11 S9b (2026-10-14):** it is the exchange the class states, `DescribeSentExchange`, without our
+  call (issue 577, 2026-12-27: `uADIFExchange` and its 24 helpers are deleted).
+  Values are written whole, and a zone that is not set is left out, never 0.
+  ALRS UA1DZ and the two RoPoCo classes override `GetADIFSentExchange`, each
+  with its reason. **NO PLACEHOLDER STANDS IN FOR AN EXCHANGE (F25/F26/F27,
+  2026-10-14; NY4I: "report an error as the silent error is not good").** A
+  plain `TContestBase` RAISES `EContestNotStated`; the public non-virtual
   `TryFormatADIFSentExchange(aMy, aQso, out aSent, out aFailure)` catches that
   or any helper's exception, logs an Error naming the contest and the QSO
   (call, band, mode, time), answers False and `''`, and PostUnit leaves

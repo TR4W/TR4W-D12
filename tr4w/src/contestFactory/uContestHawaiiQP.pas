@@ -286,8 +286,6 @@ type
       function ParseReceivedExchangeFormat(const aText: string;
                                            aParsers: TExchangeParsers;
                                            var aExch: ContestExchange): boolean; override;
-      function GetADIFSentExchange(const aMy: TMyStationExchange;
-                                   const aQso: ContestExchange): string; override;
       (* WHAT WE SEND, IN ORDER -- see TSentExchange. *)
       procedure DescribeSentExchange(aSent: TSentExchange); override;
       function GetCabrilloSentExchange(const aMy: TMyStationExchange;
@@ -400,7 +398,6 @@ uses
    SysUtils,
    uExchangeFields,
    uCabrilloExchange,
-   uADIFExchange,
    (* FormatCabrilloMode *)
    uCabrilloFormat,
    (* TryParseReportAndGrid -- the "[report] GRID" words. *)
@@ -600,15 +597,6 @@ end;
 function TContestHawaiiQP.ExchangeCarriesDomesticQTH: boolean;
 begin
    Result := True;
-end;
-
-(* WHAT WAS TRANSMITTED: "Non-USA / Canada stations send "DX"" -- the same
-   SentStateOrDX the Cabrillo column asks, so the two cannot spell it
-   differently. *)
-function TContestHawaiiQP.GetADIFSentExchange(const aMy: TMyStationExchange;
-                                              const aQso: ContestExchange): string;
-begin
-   Result := ADIFSentRSTStateOrDX(aMy, aQso);
 end;
 
 procedure TContestHawaiiQP.DescribeSentExchange(aSent: TSentExchange);

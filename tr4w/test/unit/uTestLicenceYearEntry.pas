@@ -469,7 +469,7 @@ end;
 
 (* THE EXPORT COLUMNS ARE THE ONES THE ZONE SLOT ALWAYS GAVE: Cabrillo's
    '%-3s %-7.2d' of the RST and the year received (and of MY ZONE sent), ADIF's
-   STX_STRING '%-3d %-7.2d'. Literals, so a change of storage that moved a
+   STX_STRING the same two digits. Literals, so a change of storage that moved a
    byte fails here. *)
 procedure TLicenceYearEntryTests.Test_ExportBytesAreUnchanged;
 const
@@ -499,8 +499,11 @@ begin
                   who + ': Cabrillo received');
       CheckEquals('599 82     ', contestObject.FormatCabrilloSentExchange(my, rx, ctx),
                   who + ': Cabrillo sent');
-      CheckEquals('599 82     ', contestObject.FormatADIFSentExchange(my, rx),
+      CheckEquals('599 82', contestObject.FormatADIFSentExchange(my, rx),
                   who + ': ADIF STX_STRING');
+      my.MyZone := '5';
+      CheckEquals('599 05', contestObject.FormatADIFSentExchange(my, rx),
+                  who + ': a year typed as one digit is sent as two');
 
       CheckTrue(YearEntry('599 5', CW, CQZoneMode, rx), who + ': 599 5');
       CheckEquals('599 05     ', contestObject.FormatCabrilloReceivedExchange(my, rx, ctx),

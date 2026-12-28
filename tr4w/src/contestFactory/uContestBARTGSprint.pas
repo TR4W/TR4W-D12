@@ -91,8 +91,6 @@ type
       function ParseReceivedExchangeFormat(const aText: string;
                                            aParsers: TExchangeParsers;
                                            var aExch: ContestExchange): boolean; override;
-      function GetADIFSentExchange(const aMy: TMyStationExchange;
-                                   const aQso: ContestExchange): string; override;
       (* WHAT WE SEND, IN ORDER -- see TSentExchange. *)
       procedure DescribeSentExchange(aSent: TSentExchange); override;
       function GetCabrilloSentExchange(const aMy: TMyStationExchange;
@@ -153,7 +151,6 @@ uses
    uBARTGRules,
    uExchangeFields,
    uCabrilloExchange,
-   uADIFExchange,
    uContestRegistry;
 
 procedure TContestBARTGSprint.CalculateQSOPoints(var aQso: ContestExchange);
@@ -255,12 +252,6 @@ function TContestBARTGSprint.ParseReceivedExchangeFormat(const aText: string;
                                                          var aExch: ContestExchange): boolean;
 begin
    Result := aParsers.ParseRSTQSONumber(aText, aExch);
-end;
-
-function TContestBARTGSprint.GetADIFSentExchange(const aMy: TMyStationExchange;
-                                                 const aQso: ContestExchange): string;
-begin
-   Result := ADIFSentQSONumber(aMy, aQso);
 end;
 
 procedure TContestBARTGSprint.DescribeSentExchange(aSent: TSentExchange);

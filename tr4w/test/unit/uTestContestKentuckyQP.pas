@@ -266,7 +266,7 @@ begin
          party.FormatCabrilloReceivedExchange(my, rx, ctx);
       CheckEquals('QSO: 14000 CW 2027-06-05 1300 W3AAA 599 PA     K4KCG 599 FAY    ',
          line, 'complete Cabrillo columns');
-      CheckEquals('599 PA     ', party.FormatADIFSentExchange(my, rx), 'ADIF sent');
+      CheckEquals('599 PA', party.FormatADIFSentExchange(my, rx), 'ADIF sent');
       engine.Activate(True);
       rx.QSOPoints := 99;
       RecomputeQSOScoring(rx);

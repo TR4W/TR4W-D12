@@ -99,8 +99,6 @@ type
                                      const aSession: TReceivedExchangeSession;
                                      var aExch: ContestExchange;
                                      out aErrorMessage: string): boolean; override;
-      function GetADIFSentExchange(const aMy: TMyStationExchange;
-                                   const aQso: ContestExchange): string; override;
       (* WHAT WE SEND, IN ORDER -- see TSentExchange. *)
       procedure DescribeSentExchange(aSent: TSentExchange); override;
       function GetCabrilloSentExchange(const aMy: TMyStationExchange;
@@ -162,7 +160,6 @@ implementation
 uses
    uExchangeFields,
    uCabrilloExchange,
-   uADIFExchange,
    (* RDADistrictKey, DOKKey, GridSquareKey, GridFieldKey -- the shared
       domestic-QTH shapes (M11 S6). *)
    uDomesticKey,
@@ -305,12 +302,6 @@ end;
 function TContestDARC10M.ExchangeCarriesDomesticQTH: boolean;
 begin
    Result := True;
-end;
-
-function TContestDARC10M.GetADIFSentExchange(const aMy: TMyStationExchange;
-                                             const aQso: ContestExchange): string;
-begin
-   Result := ADIFSentRSTQSONumberState(aMy, aQso);
 end;
 
 procedure TContestDARC10M.DescribeSentExchange(aSent: TSentExchange);

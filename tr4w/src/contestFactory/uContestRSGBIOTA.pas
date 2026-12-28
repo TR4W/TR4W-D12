@@ -87,8 +87,6 @@ type
       function ParseReceivedExchangeFormat(const aText: string;
                                            aParsers: TExchangeParsers;
                                            var aExch: ContestExchange): boolean; override;
-      function GetADIFSentExchange(const aMy: TMyStationExchange;
-                                   const aQso: ContestExchange): string; override;
       (* WHAT WE SEND, IN ORDER -- see TSentExchange. *)
       procedure DescribeSentExchange(aSent: TSentExchange); override;
       function GetCabrilloSentExchange(const aMy: TMyStationExchange;
@@ -150,7 +148,6 @@ implementation
 uses
    uExchangeFields,
    uCabrilloExchange,
-   uADIFExchange,
    (* GetContinentFromString, StringIsAllNumbers, UpperCase -- the IOTA
       arm's own three (M11 S6). *)
    utils_text,
@@ -288,12 +285,6 @@ end;
 function TContestRSGBIOTA.ExchangeCarriesDomesticQTH: boolean;
 begin
    Result := True;
-end;
-
-function TContestRSGBIOTA.GetADIFSentExchange(const aMy: TMyStationExchange;
-                                              const aQso: ContestExchange): string;
-begin
-   Result := ADIFSentRSTQSONumberState(aMy, aQso);
 end;
 
 procedure TContestRSGBIOTA.DescribeSentExchange(aSent: TSentExchange);

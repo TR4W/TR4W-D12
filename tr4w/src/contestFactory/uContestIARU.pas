@@ -116,8 +116,6 @@ type
       function GetCabrilloReceivedExchange(const aMy: TMyStationExchange;
                                            const aQso: ContestExchange;
                                            const aCtx: TCabrilloQSOContext): string; override;
-      function GetADIFSentExchange(const aMy: TMyStationExchange;
-                                   const aQso: ContestExchange): string; override;
       (* WHAT WE SEND, IN ORDER -- see TSentExchange. *)
       procedure DescribeSentExchange(aSent: TSentExchange); override;
       function EmitADIFContestFields(const aQso: ContestExchange): string; override;
@@ -398,19 +396,6 @@ begin
    Result := CabrilloReceivedRSTQTHOrZone(aMy, aQso, aCtx);
 end;
 
-function TContestIARU.GetADIFSentExchange(const aMy: TMyStationExchange;
-                                          const aQso: ContestExchange): string;
-begin
-   if aMy.MyState <> '' then
-      begin
-      Result := Format('%-3d %-7s', [aQso.RSTSent, aMy.MyState]);
-      end
-   else
-      begin
-      Result := Format('%-3d %-7d', [aQso.RSTSent, StrToIntDef(AnsiString(aMy.MyZone), 0)]);
-      end;
-end;
-
 procedure TContestIARU.DescribeSentExchange(aSent: TSentExchange);
 begin
    aSent.RST;
@@ -427,23 +412,48 @@ begin
    Result := EmitADIFField('APP_TR4W_HQ', string(aQso.QTHString));
 end;
 
+(* The society or official a received exchange names, or ''. One word: typed
+   entry takes no more, and refuses one of nine characters or longer. *)
+function SocietyIn(const aReceived: string): string;
+const
+   LONGEST_SOCIETY = 8;
+begin
+   Result := UpperCase(NonNumericWords(aReceived));
+   if (not IsSingleNonNumericToken(Result)) or
+      (Length(Result) > LONGEST_SOCIETY)    then
+      begin
+      Result := '';
+      end;
+end;
+
 (* IARU SENDS RST PLUS EITHER A ZONE OR A SOCIETY, and only the society is a
    QTH. The zone already arrived through ITUZ, and QTHString is what the export
    tail turns into APP_TR4W_HQ -- so storing a zone here put both a <QTH> and
    an <APP_TR4W_HQ> of '59 8' into every re-exported record, neither of which
    D7 wrote.
 
-   The alphabetic test tells a society from a number. *)
+   A SOCIETY OR AN OFFICIAL IS STORED AS TYPED ENTRY STORES IT, in the QTH and
+   in both domestic fields (issue 567): the points and the multiplier know one
+   by its DomesticQTH, so with the QTH alone W1AW scored as an ordinary contact
+   and earned no HQ multiplier. A word that holds a letter is one ('ARRL',
+   'R1'); digits alone are a zone. APP_TR4W_HQ or APP_N1MM_HQ is asked when the
+   received exchange names none. *)
 procedure TContestIARU.ApplyADIFImport(const aTemps: TADIFRecordTemps;
                                        const aSession: TADIFImportSession;
                                        var aExch: ContestExchange);
 var
-   srxExchange: string;
+   society: string;
 begin
-   srxExchange := ExchangeFromSRXString(aTemps.SRX_String, aExch.RSTReceived);
-   if ADIFTextIsAlphabetic(srxExchange) then
+   society := SocietyIn(ExchangeFromSRXString(aTemps.SRX_String, aExch.RSTReceived));
+   if society = '' then
       begin
-      aExch.QTHString := ShortString(srxExchange);
+      society := SocietyIn(aTemps.APP_HQ);
+      end;
+   if society <> '' then
+      begin
+      aExch.QTHString   := ShortString(society);
+      aExch.DomesticQTH := ShortString(society);
+      aExch.DomMultQTH  := ShortString(society);
       end;
 end;
 

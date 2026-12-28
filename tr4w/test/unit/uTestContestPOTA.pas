@@ -441,7 +441,7 @@ begin
 end;
 
 (* AN ACTIVATION FROM SEVERAL PARKS (issue 397): MY PARK 'US-0663,US-0664'.
-  The panel and STX_STRING print every park, MY_POTA_REF is ADIF's
+  STX_STRING is the report and the state, MY_POTA_REF is ADIF's
   POTARefList, MY_SIG_INFO is the text as typed, and MY_DXCC / MY_STATE are
   written only where the parks agree. *)
 procedure TContestPOTATests.Test_AnActivationFromSeveralParks;
@@ -470,22 +470,17 @@ begin
    LoadParkFixture;
    contest := ContestIdentity(POTA);
 
-   (* THE PANEL AND STX_STRING: both parks, none cut (it was ten characters). *)
-   CheckEquals('US-0663,US-0664',
-               contest.FormatADIFSentExchange(MyPark('US-0663,US-0664'), POTAQso('CT', '')),
-               'STX_STRING holds both parks');
+   (* STX_STRING: the report and the state, as sent. The parks are in
+      MY_SIG_INFO and MY_POTA_REF below (issue 577). *)
+   CheckEquals('599 FL',
+               contest.FormatADIFSentExchange(
+                  MyStationExchangeWithState(MyPark('US-0663,US-0664'), 'FL'), POTAQso('CT', '')),
+               'STX_STRING is the report and the state');
    (* What goes out on the air is the report and the state (issue 577). *)
    CheckEquals('5NN FL',
                contest.SentExchangeDisplayText('NY4I',
                   MyStationExchangeWithState(MyPark('US-0663,US-0664'), 'FL'), POTAQso('CT', '')),
                'the panel shows the report and the state');
-   CheckEquals('US-0663,US-0664,US-0002',
-               contest.FormatADIFSentExchange(MyPark('US-0663, US-0664 ,US-0002'), POTAQso('CT', '')),
-               'three parks, typed with spaces, in ADIF list form');
-   (* ONE PARK AS BEFORE. *)
-   CheckEquals('US-0663',
-               contest.FormatADIFSentExchange(MyPark('US-0663'), POTAQso('CT', '')),
-               'a single park is unchanged');
 
    (* THE EXPORT: MY_POTA_REF is the list with no space; MY_SIG_INFO is as typed. *)
    CheckEquals(Tags('US-0663,US-0664', 'US-0663,US-0664', '291', 'GA'),

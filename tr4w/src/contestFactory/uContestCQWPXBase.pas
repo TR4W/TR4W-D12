@@ -68,8 +68,6 @@ type
       function GetCabrilloReceivedExchange(const aMy: TMyStationExchange;
                                            const aQso: ContestExchange;
                                            const aCtx: TCabrilloQSOContext): string; override;
-      function GetADIFSentExchange(const aMy: TMyStationExchange;
-                                   const aQso: ContestExchange): string; override;
       (* WHAT WE SEND, IN ORDER -- see TSentExchange. *)
       procedure DescribeSentExchange(aSent: TSentExchange); override;
    public
@@ -120,12 +118,6 @@ function TContestCQWPXBase.GetCabrilloReceivedExchange(const aMy: TMyStationExch
                                                        const aCtx: TCabrilloQSOContext): string;
 begin
    Result := CabrilloReceivedRSTQSONumber(aMy, aQso, aCtx);
-end;
-
-function TContestCQWPXBase.GetADIFSentExchange(const aMy: TMyStationExchange;
-                                               const aQso: ContestExchange): string;
-begin
-   Result := Format('%-3d %03d ', [aQso.RSTSent, aQso.NumberSent]);
 end;
 
 procedure TContestCQWPXBase.DescribeSentExchange(aSent: TSentExchange);

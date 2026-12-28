@@ -25,6 +25,7 @@ type
       procedure Test_PhoneAndRTTYShowTheReportAsLogged;
       procedure Test_EveryContestStatesWhatItSends;
       procedure Test_TheCabrilloLineLeavesOurCallOut;
+      procedure Test_TheFilesHoldTheStatedExchange;
    public
       procedure RunAllTests; override;
    end;
@@ -32,9 +33,14 @@ type
 implementation
 
 uses
+   SysUtils,
    VC,
    uContestBase,
+   (* CabrilloExchangeErrorMarker. *)
+   uCabrilloExchange,
    uContestRegistry,
+   (* PinStation -- the seven roster stations. *)
+   uTestExchangeFields,
    (* ContestsToWalk, ContestWho -- the registry walk. *)
    uTestRegisteredContests;
 
@@ -181,6 +187,170 @@ begin
    end;
 end;
 
+(* The words of a column, one space apart, with no zeros before a number: a
+   file pads a serial and a zone, and the exchange does not. *)
+function Values(const aText: string): string;
+var
+   k: integer;
+   starts: boolean;
+begin
+   Result := '';
+   starts := True;
+   for k := 1 to Length(aText) do
+      begin
+      if aText[k] = ' ' then
+         begin
+         starts := True;
+         end
+      else if (not starts) or (aText[k] <> '0') or (k = Length(aText)) or
+              (not CharInSet(aText[k + 1], ['0'..'9'])) then
+         begin
+         if starts and (Result <> '') then
+            begin
+            Result := Result + ' ';
+            end;
+         Result := Result + aText[k];
+         starts := False;
+         end;
+      end;
+end;
+
+(* THE FILES HOLD WHAT THE CONTEST SAYS IT SENDS -- issue 577. Every registered
+   contest at every roster station, all values set: the ADIF STX_STRING and the
+   Cabrillo sent column against DescribeSentExchange.
+
+   A contest that may differ is in the list below WITH ITS REASON, and one that
+   no longer differs must leave it. *)
+procedure TSentExchangeDisplayTests.Test_TheFilesHoldTheStatedExchange;
+type
+   TException = record
+      Id: string;
+      Why: string;
+   end;
+const
+   (* ADIF: neither statement could be settled. *)
+   ADIF_DIFFERS: array[0..2] of TException = (
+      (Id: 'ALRS-UA1DZ-CUP'; Why: 'grid or state: the sponsor''s rules were not found'),
+      (Id: 'RSGB-ROPOCO-CW'; Why: 'the postcode sent is the one received before'),
+      (Id: 'RSGB-ROPOCO-SSB'; Why: 'the postcode sent is the one received before'));
+   CABRILLO_DIFFERS: array[0..8] of TException = (
+      (Id: 'ALRS-UA1DZ-CUP'; Why: 'as ADIF'),
+      (Id: 'RSGB-ROPOCO-CW'; Why: 'the column has the postcode received before'),
+      (Id: 'RSGB-ROPOCO-SSB'; Why: 'the column has the postcode received before'),
+      (Id: 'ARRL-160'; Why: 'DX fills the column of a station that sends no section'),
+      (Id: 'MINNESOTA QSO PARTY'; Why: 'DX fills the column of a station that sends its name'),
+      (Id: 'NM-QSO-PARTY'; Why: 'the sponsor logs DX where a prefix is sent'),
+      (Id: 'VT-QSO-PARTY'; Why: 'rule 10(C) logs the prefix, rule 6(C) sends the report'),
+      (Id: 'RSGB-160'; Why: '-- fills the district column'),
+      (Id: 'RTC'; Why: 'the column has a report that is not sent'));
+   (* No Cabrillo layout: the column is CabrilloExchangeErrorMarker. *)
+   NO_CABRILLO: array[0..12] of string = (
+      'ARCI', 'COUNTY HUNTER', 'FISTS', 'GRID LOC', 'JA LONG PREFECT',
+      'KIDS DAY', 'POTA', 'QCWA', 'QCWA GOLDEN', 'TEN TEN', 'R4W-CHAMP',
+      'WWL', 'XMAS');
+var
+   contests: TContestIdentityList;
+   k: integer;
+   s: TPinStation;
+   obj: TContestBase;
+   sent: TSentExchange;
+   my: TMyStationExchange;
+   qso: ContestExchange;
+   ctx: TCabrilloQSOContext;
+   id, stated, column, where: string;
+   adif, cabrillo, marker: boolean;
+
+   function Listed(const aList: array of TException): boolean;
+   var
+      n: integer;
+   begin
+      Result := False;
+      for n := Low(aList) to High(aList) do
+         begin
+         Result := Result or (aList[n].Id = id);
+         end;
+   end;
+
+   function HasNoCabrillo: boolean;
+   var
+      n: integer;
+   begin
+      Result := False;
+      for n := Low(NO_CABRILLO) to High(NO_CABRILLO) do
+         begin
+         Result := Result or (NO_CABRILLO[n] = id);
+         end;
+   end;
+
+begin
+   BeginTest('Test_TheFilesHoldTheStatedExchange');
+   contests := ContestsToWalk;
+   qso := Probe(7, 599);
+   ctx := Default(TCabrilloQSOContext);
+   ctx.RSTSent := '599';
+   ctx.PreviousQTH := 'PQ12';
+   for k := 0 to High(contests) do
+      begin
+      id := ContestId(HandleOf(contests[k]));
+      adif := False;
+      cabrillo := False;
+      marker := False;
+      for s := Low(TPinStation) to High(TPinStation) do
+         begin
+         obj := NewContestLike(contests[k], PinStation(s, HandleOf(contests[k])));
+         try
+            my := Station;
+            my.MyState := PinStationState(s);
+            my.MyStatedState := my.MyState;
+            my.MyFDClass := '1D';
+            my.MyFOCNumber := '1234';
+            my.MyMemberNo := '1234';
+            my.MyPostalCode := '33701';
+            my.MyPark := 'US-1234';
+            if s = psJA then
+               begin
+               my.MyPrefecture := '13';
+               my.MyPowerClass := 'M';
+               end;
+            sent := obj.SentExchange(PinStationCall(s), my, qso);
+            try
+               stated := Values(sent.TextWithoutCall);
+            finally
+               sent.Free;
+            end;
+            where := id + ' at ' + PinStationCall(s);
+            column := Values(obj.FormatADIFSentExchange(my, qso));
+            if column <> stated then
+               begin
+               adif := True;
+               if not Listed(ADIF_DIFFERS) then
+                  begin
+                  CheckEquals(stated, column, where + ': ADIF STX_STRING');
+                  end;
+               end;
+            column := Values(obj.FormatCabrilloSentExchange(my, qso, ctx));
+            if column = CabrilloExchangeErrorMarker then
+               begin
+               marker := True;
+               end
+            else if column <> stated then
+               begin
+               cabrillo := True;
+               if not Listed(CABRILLO_DIFFERS) then
+                  begin
+                  CheckEquals(stated, column, where + ': the Cabrillo sent column');
+                  end;
+               end;
+         finally
+            obj.Free;
+         end;
+         end;
+      CheckTrue(Listed(ADIF_DIFFERS) = adif, id + ': listed as an ADIF exception');
+      CheckTrue(Listed(CABRILLO_DIFFERS) = cabrillo, id + ': listed as a Cabrillo exception');
+      CheckTrue(HasNoCabrillo = marker, id + ': listed as having no Cabrillo layout');
+      end;
+end;
+
 procedure TSentExchangeDisplayTests.RunAllTests;
 begin
    Test_SweepstakesClassStatesTheOnAirLine;
@@ -192,6 +362,7 @@ begin
    Test_PhoneAndRTTYShowTheReportAsLogged;
    Test_EveryContestStatesWhatItSends;
    Test_TheCabrilloLineLeavesOurCallOut;
+   Test_TheFilesHoldTheStatedExchange;
 end;
 
 end.

@@ -255,7 +255,7 @@ begin
       CheckEquals('QSO: 14000 CW 2026-05-16 1400 WR5P 599 BEN    W1AW 599 CT     ', line,
          'complete report/location columns');
       rx.RSTSent := 599;
-      CheckEquals('599 BEN    ', party.FormatADIFSentExchange(my, rx), 'ADIF full sent exchange');
+      CheckEquals('599 BEN', party.FormatADIFSentExchange(my, rx), 'ADIF full sent exchange');
       my.MyState := '';
       CheckEquals('599 DX     ', party.FormatCabrilloSentExchange(my, rx, ctx), 'DX entrant sends DX');
       engine.Activate(True);

@@ -87,8 +87,6 @@ type
                                            aParsers: TExchangeParsers;
                                            var aExch: ContestExchange): boolean; override;
       procedure WriteDefaultExchangeMessages(aMessages: TExchangeMessageWriters); override;
-      function GetADIFSentExchange(const aMy: TMyStationExchange;
-                                   const aQso: ContestExchange): string; override;
       (* WHAT WE SEND, IN ORDER -- see TSentExchange. *)
       procedure DescribeSentExchange(aSent: TSentExchange); override;
       function GetCabrilloSentExchange(const aMy: TMyStationExchange;
@@ -144,7 +142,6 @@ implementation
 uses
    uExchangeFields,
    uCabrilloExchange,
-   uADIFExchange,
    uContestRegistry,
    uTR4WStrings;
 
@@ -252,12 +249,6 @@ end;
 function TContestHelvetia.ExchangeCarriesDomesticQTH: boolean;
 begin
    Result := True;
-end;
-
-function TContestHelvetia.GetADIFSentExchange(const aMy: TMyStationExchange;
-                                              const aQso: ContestExchange): string;
-begin
-   Result := ADIFSentRSTStateOrQSONumber(aMy, aQso);
 end;
 
 procedure TContestHelvetia.DescribeSentExchange(aSent: TSentExchange);

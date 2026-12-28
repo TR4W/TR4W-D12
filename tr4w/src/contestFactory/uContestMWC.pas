@@ -91,8 +91,6 @@ type
                                            aParsers: TExchangeParsers;
                                            var aExch: ContestExchange): boolean; override;
       procedure WriteDefaultExchangeMessages(aMessages: TExchangeMessageWriters); override;
-      function GetADIFSentExchange(const aMy: TMyStationExchange;
-                                   const aQso: ContestExchange): string; override;
       (* WHAT WE SEND, IN ORDER -- see TSentExchange. *)
       procedure DescribeSentExchange(aSent: TSentExchange); override;
       function GetCabrilloSentExchange(const aMy: TMyStationExchange;
@@ -132,7 +130,6 @@ implementation
 uses
    uExchangeFields,
    uCabrilloExchange,
-   uADIFExchange,
    uContestRegistry;
 
 (* MWCQP -- the legacy LOGSTUFF arm for this
@@ -283,12 +280,6 @@ end;
 procedure TContestMWC.WriteDefaultExchangeMessages(aMessages: TExchangeMessageWriters);
 begin
    aMessages.WriteRSTQSONumber;
-end;
-
-function TContestMWC.GetADIFSentExchange(const aMy: TMyStationExchange;
-                                         const aQso: ContestExchange): string;
-begin
-   Result := ADIFSentRSTQSONumber(aMy, aQso);
 end;
 
 procedure TContestMWC.DescribeSentExchange(aSent: TSentExchange);

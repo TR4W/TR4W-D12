@@ -239,8 +239,6 @@ type
       function ParseReceivedExchangeFormat(const aText: string;
                                            aParsers: TExchangeParsers;
                                            var aExch: ContestExchange): boolean; override;
-      function GetADIFSentExchange(const aMy: TMyStationExchange;
-                                   const aQso: ContestExchange): string; override;
       (* WHAT WE SEND, IN ORDER -- see TSentExchange. *)
       procedure DescribeSentExchange(aSent: TSentExchange); override;
       function GetCabrilloSentExchange(const aMy: TMyStationExchange;
@@ -342,7 +340,6 @@ uses
    Log4D,
    uExchangeFields,
    uCabrilloExchange,
-   uADIFExchange,
    (* FormatCabrilloModeDigitalAsRY -- "Use RY to designate all digital
       modes". *)
    uCabrilloFormat,
@@ -488,15 +485,6 @@ end;
 function TContestNewMexicoQP.ExchangeCarriesDomesticQTH: boolean;
 begin
    Result := True;
-end;
-
-(* WHAT WENT ON THE AIR: a DX entrant has no MY STATE and sent its DXCC
-   entity (rule 6, NY4I) -- the party base's SentLocation. STX_STRING is the
-   transmitted information, not the sponsor's column; see the header. *)
-function TContestNewMexicoQP.GetADIFSentExchange(const aMy: TMyStationExchange;
-                                                 const aQso: ContestExchange): string;
-begin
-   Result := ADIFSentRSTState(SentLocation(aMy), aQso);
 end;
 
 procedure TContestNewMexicoQP.DescribeSentExchange(aSent: TSentExchange);

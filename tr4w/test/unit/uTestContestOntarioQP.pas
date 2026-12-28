@@ -1153,7 +1153,7 @@ begin
                   'sent: RST and my county code');
       CheckEquals('599 NY     ', contestObject.FormatCabrilloReceivedExchange(my, qso, ctx),
                   'received: RST and the state');
-      CheckEquals('599 TOR    ', contestObject.FormatADIFSentExchange(my, qso),
+      CheckEquals('599 TOR', contestObject.FormatADIFSentExchange(my, qso),
                   'ADIF STX_STRING: RST and my county code');
 
       ctx.RSTSent := '59';
@@ -1216,7 +1216,7 @@ begin
       ctx.HisQTH := 'TOR';
       CheckEquals('599 DL     ', contestObject.FormatCabrilloSentExchange(my, qso, ctx),
                   'sent: RST and my prefix');
-      CheckEquals('599 DL     ', contestObject.FormatADIFSentExchange(my, qso),
+      CheckEquals('599 DL', contestObject.FormatADIFSentExchange(my, qso),
                   'ADIF STX_STRING: RST and my prefix');
    finally
       contestObject.Free;

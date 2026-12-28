@@ -157,9 +157,9 @@ type
 implementation
 
 uses
+   SysUtils,
    uExchangeFields,
    uCabrilloExchange,
-   uADIFExchange,
    (* RDADistrictKey, DOKKey, GridSquareKey, GridFieldKey -- the shared
       domestic-QTH shapes (M11 S6). *)
    uDomesticKey,
@@ -361,7 +361,10 @@ end;
 function TContestALRSUA1DZCup.GetADIFSentExchange(const aMy: TMyStationExchange;
                                                   const aQso: ContestExchange): string;
 begin
-   Result := ADIFSentRSTStateOrDX(aMy, aQso);
+   (* NOT THE STATED PARTS: they say a station outside Russia sends its grid,
+      this says its state or DX, and the sponsor's rules were not found to
+      settle it (issue 577, 2026-12-27). *)
+   Result := IntToStr(aQso.RSTSent) + ' ' + SentStateOrDX(aMy);
 end;
 
 procedure TContestALRSUA1DZCup.DescribeSentExchange(aSent: TSentExchange);

@@ -121,8 +121,6 @@ type
       function GetCabrilloSentExchange(const aMy: TMyStationExchange;
                                        const aQso: ContestExchange;
                                        const aCtx: TCabrilloQSOContext): string; override;
-      function GetADIFSentExchange(const aMy: TMyStationExchange;
-                                   const aQso: ContestExchange): string; override;
       (* WHAT WE SEND, IN ORDER -- see TSentExchange. *)
       procedure DescribeSentExchange(aSent: TSentExchange); override;
       function GetCabrilloReceivedExchange(const aMy: TMyStationExchange;
@@ -168,7 +166,6 @@ implementation
 
 uses
    uCabrilloExchange,
-   uADIFExchange,
    uExchangeFields,
    uCallSignRoutines,
    utils_text,
@@ -202,19 +199,6 @@ begin
    else
       begin
       Result := Format('%-3s %-7s', [aCtx.RSTSent, IntToStr(aQso.NumberSent)]);
-      end;
-end;
-
-function TContestPACC.GetADIFSentExchange(const aMy: TMyStationExchange;
-                                          const aQso: ContestExchange): string;
-begin
-   if IsDutchEntrant then
-      begin
-      Result := ADIFSentRSTStateOrQSONumber(aMy, aQso);
-      end
-   else
-      begin
-      Result := Format('%-3d %-7s', [aQso.RSTSent, IntToStr(aQso.NumberSent)]);
       end;
 end;
 

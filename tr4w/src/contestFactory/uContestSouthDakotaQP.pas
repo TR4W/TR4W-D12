@@ -242,8 +242,6 @@ type
       function GetCountyLineCountiesMax: integer; override;
       function ParseReceivedExchangeFormat(const aText: string;
          aParsers: TExchangeParsers; var aExch: ContestExchange): boolean; override;
-      function GetADIFSentExchange(const aMy: TMyStationExchange;
-         const aQso: ContestExchange): string; override;
       (* WHAT WE SEND, IN ORDER -- see TSentExchange. *)
       procedure DescribeSentExchange(aSent: TSentExchange); override;
       function GetCabrilloSentExchange(const aMy: TMyStationExchange;
@@ -321,7 +319,6 @@ uses
    SysUtils,
    uExchangeFields,
    uCabrilloExchange,
-   uADIFExchange,
    (* FormatCabrilloMode *)
    uCabrilloFormat,
    (* IsGoodLookingGrid, TryParseReportAndGrid, FourCharacterGridSquareOf *)
@@ -440,15 +437,6 @@ function TContestSouthDakotaQP.ParseReceivedExchangeFormat(const aText: string;
    aParsers: TExchangeParsers; var aExch: ContestExchange): boolean;
 begin
    Result := aParsers.ParseRSTDomesticOrDXQTH(aText, aExch);
-end;
-
-(* "Stations outside South Dakota send signal report and state, province or
-   DXCC country" -- the party base's SentLocation: a DX entrant with no MY
-   STATE sends its own country. *)
-function TContestSouthDakotaQP.GetADIFSentExchange(const aMy: TMyStationExchange;
-   const aQso: ContestExchange): string;
-begin
-   Result := ADIFSentRSTState(SentLocation(aMy), aQso);
 end;
 
 procedure TContestSouthDakotaQP.DescribeSentExchange(aSent: TSentExchange);

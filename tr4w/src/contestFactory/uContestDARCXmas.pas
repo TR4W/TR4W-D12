@@ -68,7 +68,7 @@ http://www.gnu.org/licenses/gpl-3.0.txt
   EXCHANGE PARSING IS NOT MOVED (M5). EXPORT IS THE CLASS'S, THROUGH HELPERS
   (M11 S9b, S9c): the contest has no export rule of its own, so it states its
   ADIF STX_STRING and its two Cabrillo columns by calling the named helpers
-  its exchange uses (uADIFExchange, uCabrilloExchange). *)
+  its exchange uses (uCabrilloExchange). *)
 unit uContestDARCXmas;
 
 {$I tr4w.inc}
@@ -118,10 +118,9 @@ type
                                      var aExch: ContestExchange;
                                      out aErrorMessage: string): boolean; override;
       procedure WriteDefaultExchangeMessages(aMessages: TExchangeMessageWriters); override;
-      function GetADIFSentExchange(const aMy: TMyStationExchange;
-                                   const aQso: ContestExchange): string; override;
       (* WHAT WE SEND, IN ORDER -- see TSentExchange. *)
       procedure DescribeSentExchange(aSent: TSentExchange); override;
+      function WithSentDOK(const aMy: TMyStationExchange): TMyStationExchange;
       function GetCabrilloSentExchange(const aMy: TMyStationExchange;
                                        const aQso: ContestExchange;
                                        const aCtx: TCabrilloQSOContext): string; override;
@@ -177,7 +176,6 @@ uses
    SysUtils,
    uExchangeFields,
    uCabrilloExchange,
-   uADIFExchange,
    uContestRegistry, uContestFixedPoints,
    (* DARCExchangeHasImproperWord -- the DARC contests' received word. *)
    uDomesticKey,
@@ -333,26 +331,34 @@ begin
    Result := True;
 end;
 
-function TContestDARCXmas.GetADIFSentExchange(const aMy: TMyStationExchange;
-                                              const aQso: ContestExchange): string;
+(* THE DOK WE SEND, OR 'NM' FOR A GERMAN STATION THAT IS NO MEMBER; '' OUTSIDE
+   GERMANY, where rule 4 has every station send a serial number (issue 577). *)
+function TContestDARCXmas.WithSentDOK(const aMy: TMyStationExchange): TMyStationExchange;
 begin
-   Result := ADIFSentRSTStateOrQSONumber(aMy, aQso);
+   Result := aMy;
+   if Station.MyCountry <> 'DL' then
+      begin
+      Result.MyState := '';
+      end
+   else if Trim(aMy.MyState) = '' then
+      begin
+      Result.MyState := 'NM';
+      end;
 end;
 
 procedure TContestDARCXmas.DescribeSentExchange(aSent: TSentExchange);
+var
+   dok: string;
 begin
    aSent.RST;
-   if Station.MyCountry <> 'DL' then
+   dok := WithSentDOK(aSent.My).MyState;
+   if dok <> '' then
       begin
-      aSent.Serial;
-      end
-   else if Trim(aSent.My.MyState) <> '' then
-      begin
-      aSent.State;
+      aSent.Location(dok);
       end
    else
       begin
-      aSent.Location('NM');
+      aSent.Serial;
       end;
 end;
 
@@ -360,7 +366,7 @@ function TContestDARCXmas.GetCabrilloSentExchange(const aMy: TMyStationExchange;
                                                   const aQso: ContestExchange;
                                                   const aCtx: TCabrilloQSOContext): string;
 begin
-   Result := CabrilloSentRSTStateOrQSONumber(aMy, aQso, aCtx);
+   Result := CabrilloSentRSTStateOrQSONumber(WithSentDOK(aMy), aQso, aCtx);
 end;
 
 function TContestDARCXmas.GetCabrilloReceivedExchange(const aMy: TMyStationExchange;

@@ -122,7 +122,7 @@ http://www.gnu.org/licenses/gpl-3.0.txt
     its country: so NOT the party base's SentLocation (North Dakota,
     Oklahoma, New Mexico, Ontario) -- the StateOrDX Cabrillo helper writes DX
     when MY STATE is empty, and the CQ exchange says DX, as Georgia's do.
-    The ADIF STX_STRING is ADIFSentRSTStateOrDX, so it says DX too (it is the
+    The ADIF STX_STRING says DX too (it is the
     information transmitted; 2026-10-27) -- as Georgia's, NC's and Missouri's
     do.
 
@@ -217,8 +217,6 @@ type
       function ParseReceivedExchangeFormat(const aText: string;
                                            aParsers: TExchangeParsers;
                                            var aExch: ContestExchange): boolean; override;
-      function GetADIFSentExchange(const aMy: TMyStationExchange;
-                                   const aQso: ContestExchange): string; override;
       (* WHAT WE SEND, IN ORDER -- see TSentExchange. *)
       procedure DescribeSentExchange(aSent: TSentExchange); override;
       function GetCabrilloSentExchange(const aMy: TMyStationExchange;
@@ -294,7 +292,6 @@ uses
    SysUtils,
    uExchangeFields,
    uCabrilloExchange,
-   uADIFExchange,
    (* ADIFPartyQTHKey -- the QTH key the NF and LB test reads. *)
    uADIF,
    (* SNewContestQuebecQPRegionOrLocation. *)
@@ -394,12 +391,6 @@ end;
 function TContestQuebecQP.ExchangeCarriesDomesticQTH: boolean;
 begin
    Result := True;
-end;
-
-function TContestQuebecQP.GetADIFSentExchange(const aMy: TMyStationExchange;
-                                              const aQso: ContestExchange): string;
-begin
-   Result := ADIFSentRSTStateOrDX(aMy, aQso);
 end;
 
 procedure TContestQuebecQP.DescribeSentExchange(aSent: TSentExchange);

@@ -78,8 +78,6 @@ type
       function ParseReceivedExchangeFormat(const aText: string;
                                            aParsers: TExchangeParsers;
                                            var aExch: ContestExchange): boolean; override;
-      function GetADIFSentExchange(const aMy: TMyStationExchange;
-                                   const aQso: ContestExchange): string; override;
       (* WHAT WE SEND, IN ORDER -- see TSentExchange. *)
       procedure DescribeSentExchange(aSent: TSentExchange); override;
       function GetCabrilloSentExchange(const aMy: TMyStationExchange;
@@ -121,7 +119,6 @@ implementation
 uses
    uExchangeFields,
    uCabrilloExchange,
-   uADIFExchange,
    uContestRegistry,
    (* StrToIntDef -- the arm's own conversion. *)
    SysUtils,
@@ -210,12 +207,6 @@ function TContestOldNewYear.ParseReceivedExchangeFormat(const aText: string;
                                                         var aExch: ContestExchange): boolean;
 begin
    Result := aParsers.ParseRSTPower(aText, aExch);
-end;
-
-function TContestOldNewYear.GetADIFSentExchange(const aMy: TMyStationExchange;
-                                                const aQso: ContestExchange): string;
-begin
-   Result := ADIFSentRSTState(aMy, aQso);
 end;
 
 procedure TContestOldNewYear.DescribeSentExchange(aSent: TSentExchange);

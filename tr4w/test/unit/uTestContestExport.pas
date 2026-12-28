@@ -237,7 +237,7 @@ begin
    c := Ctx('599', '');
    CheckEquals('599 5678   ', Sent(FOCMARATHON, my, qso, c), 'FOC MyEx: my FOC number');
    CheckEquals('599 1234   ', Received(FOCMARATHON, my, qso, c), 'FOC HisEx: his number, from Power');
-   CheckEquals('599 5678   ',
+   CheckEquals('599 5678',
                ContestIdentity(FOCMARATHON).FormatADIFSentExchange(my, qso),
                'FOC STX_STRING: my FOC number');
    CheckEquals('599 FL     ', Sent(OLDNEWYEAR, my, qso, c),
@@ -323,7 +323,7 @@ begin
    c := Ctx('599', 'NH');
    CheckEquals('599 7      ', Sent(PACC, my, qso, c), 'PACC MyEx: the serial in the state column');
    CheckEquals('599 NH     ', Received(PACC, my, qso, c), 'PACC HisEx: the shared arm');
-   CheckEquals('599 7      ',
+   CheckEquals('599 7',
                ContestIdentity(PACC).FormatADIFSentExchange(my, qso),
                'PACC STX_STRING: the serial');
    CheckEquals('599 FL     ', Sent(OLDNEWYEAR, my, qso, c), 'any other contest sends the state');
@@ -346,7 +346,7 @@ begin
    my.MyState := '014';
    CheckEquals('599  0007/M   ', Sent(PCC, my, qso, c), 'PCC MyEx: an all-digit MY STATE adds /M');
    CheckEquals('599 031', Received(PCC, my, qso, c), 'PCC HisEx: the shared arm');
-   CheckEquals('599    7/M   ',
+   CheckEquals('599 007/M',
                ContestIdentity(PCC).FormatADIFSentExchange(my, qso),
                'PCC STX_STRING: /M');
 
@@ -441,7 +441,7 @@ begin
    c := Ctx('', 'SC');
    CheckEquals('3A  GA      ', Sent(ARRLFIELDDAY, my, qso, c), 'FD MyEx');
    CheckEquals('2A  SC     ', Received(ARRLFIELDDAY, my, qso, c), 'FD HisEx');
-   CheckEquals('3A  GA      ',
+   CheckEquals('3A GA',
                ContestIdentity(ARRLFIELDDAY).FormatADIFSentExchange(my, qso),
                'FD STX_STRING');
    CheckEquals('2A  SC     ', Received(WINTERFIELDDAY, my, qso, c), 'WFD HisEx');

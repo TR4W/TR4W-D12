@@ -82,6 +82,9 @@ function PinStation(aStation: TPinStation; aContest: TContestHandle): TStationCo
 (* The roster station's call, for a failure message. *)
 function PinStationCall(aStation: TPinStation): string;
 
+(* Its state or province, '' for a station that has none. *)
+function PinStationState(aStation: TPinStation): string;
+
 implementation
 
 uses
@@ -320,6 +323,11 @@ end;
 function PinStationCall(aStation: TPinStation): string;
 begin
    Result := STATIONS[aStation].Call;
+end;
+
+function PinStationState(aStation: TPinStation): string;
+begin
+   Result := STATIONS[aStation].State;
 end;
 
 function Who(aContest: ContestType; aStation: TPinStation): string;

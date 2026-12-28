@@ -74,7 +74,7 @@ http://www.gnu.org/licenses/gpl-3.0.txt
   EXCHANGE PARSING IS NOT MOVED (M5). EXPORT IS THE CLASS'S, THROUGH HELPERS
   (M11 S9b, S9c): the contest has no export rule of its own, so it states its
   ADIF STX_STRING and its two Cabrillo columns by calling the named helpers
-  its exchange uses (uADIFExchange, uCabrilloExchange). *)
+  its exchange uses (uCabrilloExchange). *)
 unit uContestYouthChampionshipRF;
 
 {$I tr4w.inc}
@@ -113,8 +113,6 @@ type
       function ParseReceivedExchangeFormat(const aText: string;
                                            aParsers: TExchangeParsers;
                                            var aExch: ContestExchange): boolean; override;
-      function GetADIFSentExchange(const aMy: TMyStationExchange;
-                                   const aQso: ContestExchange): string; override;
       (* WHAT WE SEND, IN ORDER -- see TSentExchange. *)
       procedure DescribeSentExchange(aSent: TSentExchange); override;
       function GetCabrilloSentExchange(const aMy: TMyStationExchange;
@@ -158,7 +156,6 @@ implementation
 uses
    uExchangeFields,
    uCabrilloExchange,
-   uADIFExchange,
    uContestRegistry, uContestFixedPoints,
    uTR4WStrings;
 
@@ -237,16 +234,6 @@ function TContestYouthChampionshipRF.ParseReceivedExchangeFormat(const aText: st
                                                                  var aExch: ContestExchange): boolean;
 begin
    Result := aParsers.ParseAgeAndQSONumber(aText, aExch);
-end;
-
-function TContestYouthChampionshipRF.GetADIFSentExchange(const aMy: TMyStationExchange;
-                                                         const aQso: ContestExchange): string;
-begin
-   (* THE STATE AND THE SERIAL -- the same text the Cabrillo sent column
-      prints. Plan F25, fixed 2026-10-14 (NY4I): the machine's format for this
-      exchange had three specifiers for two arguments, raised, and
-      STX_STRING carried a placeholder. *)
-   Result := ADIFSentStateQSONumber2(aMy, aQso);
 end;
 
 procedure TContestYouthChampionshipRF.DescribeSentExchange(aSent: TSentExchange);

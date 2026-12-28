@@ -141,8 +141,6 @@ type
                                            aParsers: TExchangeParsers;
                                            var aExch: ContestExchange): boolean; override;
       procedure WriteDefaultExchangeMessages(aMessages: TExchangeMessageWriters); override;
-      function GetADIFSentExchange(const aMy: TMyStationExchange;
-                                   const aQso: ContestExchange): string; override;
       (* WHAT WE SEND, IN ORDER -- see TSentExchange. *)
       procedure DescribeSentExchange(aSent: TSentExchange); override;
    public
@@ -215,7 +213,6 @@ implementation
 uses
    uExchangeFields,
    uCabrilloExchange,
-   uADIFExchange,
    uADIF,            (* ExchangeFromSRXString *)
    uContestRegistry;
 
@@ -329,12 +326,6 @@ end;
 function TContestWisconsinQP.ExchangeCarriesDomesticQTH: boolean;
 begin
    Result := True;
-end;
-
-function TContestWisconsinQP.GetADIFSentExchange(const aMy: TMyStationExchange;
-                                                 const aQso: ContestExchange): string;
-begin
-   Result := SentStateOrDX(aMy);
 end;
 
 procedure TContestWisconsinQP.DescribeSentExchange(aSent: TSentExchange);

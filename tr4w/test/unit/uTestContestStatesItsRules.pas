@@ -61,7 +61,7 @@ type
       procedure CheckEveryContestStates(const aRule: string; aCodeOf: TContestMethodCode);
       procedure Test_EveryContestStatesItsCabrilloSentColumn;
       procedure Test_EveryContestStatesItsCabrilloReceivedColumn;
-      procedure Test_EveryContestStatesItsADIFSentExchange;
+      procedure Test_EveryContestStatesItsSentExchange;
       procedure Test_EveryContestStatesItsParseFormat;
       procedure Test_EveryContestStatesItsReceivedFields;
       procedure Test_EveryContestStatesItsFlags;
@@ -201,8 +201,7 @@ type
    TCabrilloColumnGetter = function(const aMy: TMyStationExchange;
                                     const aQso: ContestExchange;
                                     const aCtx: TCabrilloQSOContext): string of object;
-   TADIFSentGetter = function(const aMy: TMyStationExchange;
-                              const aQso: ContestExchange): string of object;
+   TSentDescriber = procedure(aSent: TSentExchange) of object;
    TParseFormatter = function(const aText: string; aParsers: TExchangeParsers;
                               var aExch: ContestExchange): boolean of object;
    TFieldsGetter = function: ExchangeInformationRecord of object;
@@ -227,11 +226,11 @@ begin
    Result := TMethod(m).Code;
 end;
 
-function ADIFSentCode(aObj: TContestBase): CodePointer;
+function SentExchangeCode(aObj: TContestBase): CodePointer;
 var
-   m: TADIFSentGetter;
+   m: TSentDescriber;
 begin
-   m := TRuleCracker(aObj).GetADIFSentExchange;
+   m := TRuleCracker(aObj).DescribeSentExchange;
    Result := TMethod(m).Code;
 end;
 
@@ -327,10 +326,10 @@ begin
    CheckEveryContestStates('Cabrillo received column', CabrilloReceivedCode);
 end;
 
-procedure TContestStatesItsRulesTests.Test_EveryContestStatesItsADIFSentExchange;
+procedure TContestStatesItsRulesTests.Test_EveryContestStatesItsSentExchange;
 begin
-   BeginTest('Test_EveryContestStatesItsADIFSentExchange');
-   CheckEveryContestStates('ADIF STX_STRING', ADIFSentCode);
+   BeginTest('Test_EveryContestStatesItsSentExchange');
+   CheckEveryContestStates('sent exchange', SentExchangeCode);
 end;
 
 procedure TContestStatesItsRulesTests.Test_EveryContestStatesItsParseFormat;
@@ -585,7 +584,7 @@ begin
    Test_BandsAndModesAreAnIdentityFact;
    Test_EveryContestStatesItsCabrilloSentColumn;
    Test_EveryContestStatesItsCabrilloReceivedColumn;
-   Test_EveryContestStatesItsADIFSentExchange;
+   Test_EveryContestStatesItsSentExchange;
    Test_EveryContestStatesItsParseFormat;
    Test_EveryContestStatesItsReceivedFields;
    Test_EveryContestStatesItsFlags;

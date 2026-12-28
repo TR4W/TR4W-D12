@@ -93,8 +93,6 @@ type
       function ParseReceivedExchangeFormat(const aText: string;
                                            aParsers: TExchangeParsers;
                                            var aExch: ContestExchange): boolean; override;
-      function GetADIFSentExchange(const aMy: TMyStationExchange;
-                                   const aQso: ContestExchange): string; override;
       (* WHAT WE SEND, IN ORDER -- see TSentExchange. *)
       procedure DescribeSentExchange(aSent: TSentExchange); override;
       function GetCabrilloSentExchange(const aMy: TMyStationExchange;
@@ -134,7 +132,6 @@ implementation
 uses
    uExchangeFields,
    uCabrilloExchange,
-   uADIFExchange,
    uContestRegistry,
    (* GetDistanceBetweenGrids -- the arm's own geodesic; see
       uContestARRLDigi for why it is the TRDOS unit. *)
@@ -273,20 +270,12 @@ begin
    Result := True;
 end;
 
-function TContestCupRFDIG.GetADIFSentExchange(const aMy: TMyStationExchange;
-                                              const aQso: ContestExchange): string;
-begin
-   (* THE SERIAL AND THE GRID SENT (MY STATE IS THE GRID THIS CONTEST SENDS,
-      design 7.11) -- the same text the Cabrillo sent column prints. Plan F25,
-      fixed 2026-10-14 (NY4I): the machine's format for this exchange
-      ('%-3s' of a number) raised, and STX_STRING carried a placeholder. *)
-   Result := ADIFSentQSONumberStateShort(aMy, aQso);
-end;
-
 procedure TContestCupRFDIG.DescribeSentExchange(aSent: TSentExchange);
 begin
    aSent.Serial;
-   aSent.State;
+   (* MY STATE holds the grid square: four characters are sent, as the Cabrillo
+      column writes. *)
+   aSent.Location(Copy(aSent.My.MyState, 1, 4));
 end;
 
 function TContestCupRFDIG.GetCabrilloSentExchange(const aMy: TMyStationExchange;

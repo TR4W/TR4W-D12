@@ -50,7 +50,7 @@ http://www.gnu.org/licenses/gpl-3.0.txt
   THE EXCHANGE IS RST AND THE FOC MEMBERSHIP NUMBER -- and the number rides
   in the QSO's Power field, because the exchange this contest runs
   (RSTPowerExchange) is ARRL DX's shape. Three places knew that by name:
-  uCabrilloExchange and uADIFExchange swapped MY FOC NUMBER in for MY STATE
+  uCabrilloExchange and the ADIF export swapped MY FOC NUMBER in for MY STATE
   on the sent side, and uADIF wrote the received number as FOC_NUM instead
   of RX_PWR. All three are this class's now (the Cabrillo received column
   is the shared RST-and-Power helper's answer, and is stated here so the
@@ -121,8 +121,6 @@ type
       function GetCabrilloReceivedExchange(const aMy: TMyStationExchange;
                                            const aQso: ContestExchange;
                                            const aCtx: TCabrilloQSOContext): string; override;
-      function GetADIFSentExchange(const aMy: TMyStationExchange;
-                                   const aQso: ContestExchange): string; override;
       (* WHAT WE SEND, IN ORDER -- see TSentExchange. *)
       procedure DescribeSentExchange(aSent: TSentExchange); override;
       procedure ApplyADIFImport(const aTemps: TADIFRecordTemps;
@@ -256,12 +254,6 @@ begin
       Result := '';
       end;
    Result := Result + inherited EmitADIFReceivedFields(rest);
-end;
-
-function TContestFOCMarathon.GetADIFSentExchange(const aMy: TMyStationExchange;
-                                                 const aQso: ContestExchange): string;
-begin
-   Result := Format('%-3d %-7s', [aQso.RSTSent, aMy.MyFOCNumber]);
 end;
 
 procedure TContestFOCMarathon.DescribeSentExchange(aSent: TSentExchange);

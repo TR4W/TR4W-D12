@@ -103,8 +103,6 @@ type
                                            aParsers: TExchangeParsers;
                                            var aExch: ContestExchange): boolean; override;
       procedure WriteDefaultExchangeMessages(aMessages: TExchangeMessageWriters); override;
-      function GetADIFSentExchange(const aMy: TMyStationExchange;
-                                   const aQso: ContestExchange): string; override;
       (* WHAT WE SEND, IN ORDER -- see TSentExchange. *)
       procedure DescribeSentExchange(aSent: TSentExchange); override;
       function GetCabrilloSentExchange(const aMy: TMyStationExchange;
@@ -172,7 +170,6 @@ uses
    uBARTGRules,
    uExchangeFields,
    uCabrilloExchange,
-   uADIFExchange,
    uContestRegistry,
    uAppStrings;      (* SExchangeNoUTCTime *)
 
@@ -302,16 +299,6 @@ end;
 procedure TContestBARTGRTTY.WriteDefaultExchangeMessages(aMessages: TExchangeMessageWriters);
 begin
    aMessages.WriteRSTQSONumber;
-end;
-
-(* STX_STRING: RST, the serial zero-padded to three ("starting at 001"),
-   then the QSO's logged time (BARTGSentTime): '599 007 1749'. Not
-   ADIFSentRSTQSONumber, whose '%03d' pads with blanks ('599   7 '). *)
-function TContestBARTGRTTY.GetADIFSentExchange(const aMy: TMyStationExchange;
-                                               const aQso: ContestExchange): string;
-begin
-   Result := IntToStr(aQso.RSTSent) + ' ' + ADIFSentQSONumber(aMy, aQso) + ' ' +
-             BARTGSentTime(aQso);
 end;
 
 procedure TContestBARTGRTTY.DescribeSentExchange(aSent: TSentExchange);

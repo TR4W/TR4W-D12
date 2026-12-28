@@ -85,8 +85,6 @@ type
       function ParseReceivedExchangeFormat(const aText: string;
                                            aParsers: TExchangeParsers;
                                            var aExch: ContestExchange): boolean; override;
-      function GetADIFSentExchange(const aMy: TMyStationExchange;
-                                   const aQso: ContestExchange): string; override;
       (* WHAT WE SEND, IN ORDER -- see TSentExchange. *)
       procedure DescribeSentExchange(aSent: TSentExchange); override;
       function GetCabrilloSentExchange(const aMy: TMyStationExchange;
@@ -170,7 +168,6 @@ implementation
 uses
    uExchangeFields,
    uCabrilloExchange,
-   uADIFExchange,
    Math,       (* Ceil, Max -- the rule is "rounded up", minimum one *)
    (* THE ONE SPHERE (NY4I, 2026-12-14): the sponsor measures "between the
       centers of the 4-digit grid squares" (Digital-Rules.md 5.1) and names
@@ -353,12 +350,6 @@ function WithSentGrid(const aMy: TMyStationExchange): TMyStationExchange;
 begin
    Result := aMy;
    Result.MyGrid := Copy(aMy.MyGrid, 1, 4);
-end;
-
-function TContestARRLDigi.GetADIFSentExchange(const aMy: TMyStationExchange;
-                                              const aQso: ContestExchange): string;
-begin
-   Result := ADIFSentGrid(WithSentGrid(aMy), aQso);
 end;
 
 procedure TContestARRLDigi.DescribeSentExchange(aSent: TSentExchange);

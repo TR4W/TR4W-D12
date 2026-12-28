@@ -86,8 +86,6 @@ type
       function ParseReceivedExchangeFormat(const aText: string;
                                            aParsers: TExchangeParsers;
                                            var aExch: ContestExchange): boolean; override;
-      function GetADIFSentExchange(const aMy: TMyStationExchange;
-                                   const aQso: ContestExchange): string; override;
       (* WHAT WE SEND, IN ORDER -- see TSentExchange. *)
       procedure DescribeSentExchange(aSent: TSentExchange); override;
       function GetCabrilloSentExchange(const aMy: TMyStationExchange;
@@ -147,7 +145,6 @@ uses
    SysUtils,
    uExchangeFields,
    uCabrilloExchange,
-   uADIFExchange,
    uContestRegistry,
    uTR4WStrings,
    (* NextExchangeWord -- the received word. *)
@@ -417,12 +414,6 @@ end;
 function TContestLABRE.ExchangeCarriesDomesticQTH: boolean;
 begin
    Result := True;
-end;
-
-function TContestLABRE.GetADIFSentExchange(const aMy: TMyStationExchange;
-                                           const aQso: ContestExchange): string;
-begin
-   Result := ADIFSentRSTState(aMy, aQso);
 end;
 
 procedure TContestLABRE.DescribeSentExchange(aSent: TSentExchange);

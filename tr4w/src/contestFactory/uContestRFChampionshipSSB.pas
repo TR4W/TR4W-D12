@@ -85,8 +85,6 @@ type
       function ParseReceivedExchangeFormat(const aText: string;
                                            aParsers: TExchangeParsers;
                                            var aExch: ContestExchange): boolean; override;
-      function GetADIFSentExchange(const aMy: TMyStationExchange;
-                                   const aQso: ContestExchange): string; override;
       (* WHAT WE SEND, IN ORDER -- see TSentExchange. *)
       procedure DescribeSentExchange(aSent: TSentExchange); override;
       function GetCabrilloSentExchange(const aMy: TMyStationExchange;
@@ -158,7 +156,6 @@ implementation
 uses
    uExchangeFields,
    uCabrilloExchange,
-   uADIFExchange,
    uContestRegistry,
    (* RussianID, GetRussiaOblastID -- the leaves the arm asked;
       RussianStationOblast, the one oblast rule (Q50). *)
@@ -280,12 +277,6 @@ end;
 function TContestRFChampionshipSSB.ExchangeCarriesZone: boolean;
 begin
    Result := True;
-end;
-
-function TContestRFChampionshipSSB.GetADIFSentExchange(const aMy: TMyStationExchange;
-                                                       const aQso: ContestExchange): string;
-begin
-   Result := ADIFSentIndentedStateAndQSONumber(aMy, aQso);
 end;
 
 procedure TContestRFChampionshipSSB.DescribeSentExchange(aSent: TSentExchange);

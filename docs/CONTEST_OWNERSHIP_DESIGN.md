@@ -70,7 +70,7 @@ lives in a helper or in the format's own unit.
 | identity: enum, display/friendly/Cabrillo name, ADIF id and former ids, WA7BNM, QRZ.RU, e-mail | **the class, and every consumer asks it** (M1, done 2026-10-01) through `uContestRegistry.ContestIdentity`. An ADIF id two contests share (RSGB-ROLO) is told apart by the record's MODE once the record is read (M7b batch 2, §8.2k) | existing properties (**existing**); `RunsInMode` (M7b batch 2) |
 | sponsor parameters: county-line max, legal classes, host state, mult by band/mode, WARC allowed, dupe policy, off-time minimum, max contest dates | split across the class, `ContestsBooleanArray`, `FoundContest` arms and `postunit` | one property per fact |
 | exchange parsing and validation | **the class, for every contest** (M5b, done 2026-10-02): `logstuff.ProcessExchange` asks it after the contest-blind gate; the base parses the session's shape through the engine's `ParseExchangeShape`, handed in as data. The UA4W Championship's rule, held in LOGSTUFF at M5b (§8.2g), is its class's since 2026-10-14 (§8.2p) | `ParseReceivedExchange`, `MayBeACallsign`, `InitialExchangeFromCall` (**existing**), plus the validators |
-| ADIF export: sent exchange and contest fields | **the class, for every contest** (M4, done 2026-10-01): PostUnit and uADIF ask `ContestIdentity`; the base's default is uADIFExchange's shared arm for the session's exchange. ARRL 160 left PostUnit's tail at M7b (§8.2j) and POTA, the last contest named there, when it gained its class (§8.2o) | `FormatADIFSentExchange`, `EmitADIFContestFields`, `EmitADIFExchangeFields` (POTA, §8.2o), `ADIFPowerTag`, `WritesADIFContestId` (**existing**) |
+| ADIF export: sent exchange and contest fields | **the class, for every contest** (M4, done 2026-10-01): PostUnit and uADIF ask `ContestIdentity`; the `STX_STRING` is the exchange the class states, `DescribeSentExchange` (issue 577). ARRL 160 left PostUnit's tail at M7b (§8.2j) and POTA, the last contest named there, when it gained its class (§8.2o) | `FormatADIFSentExchange`, `EmitADIFContestFields`, `EmitADIFExchangeFields` (POTA, §8.2o), `ADIFPowerTag`, `WritesADIFContestId` (**existing**) |
 | ADIF import interpretation | **the class, for every contest** (M5a, 2026-10-01): `uADIF.ApplyADIFContestImport` asks `ContestIdentity` after the whole record is read; the base's default is the old classless `else`. ARRL 160's arm moved to its class at M7b (§8.2j) and POTA's at §8.2o, which deleted `MainUnit.ApplyClasslessADIFImport` | `ApplyADIFImport` (**existing**, §3.2) |
 | Cabrillo: QSO columns, line layout, headers, mode string | columns and line layout: **the class, for every contest** (M4), the base's default being uCabrilloExchange's shared arm; the contest-specific header lines and the mode column: **the class** (M9a, §8.2m); the general header: `postunit` | `FormatCabrillo...Exchange`, `CabrilloQSOLineFormat` (existing); `CabrilloContestName`, `RequiresCabrilloLocation`, `CabrilloHeaderLinesBeforeTag`, `CabrilloModeString` (**existing**, M9a) |
 | session setup: memories, settings defaults, domestic file and countries, band/mode | **the class, for every contest that has one** (M7a, done 2026-10-02): `FoundContest` asks `DescribeSession` and `FCONTEST.ApplySessionDefaults` writes it; LogCfg's CQ-exchange default is `CQExchangeDefault`. M7b gave the classless contests classes (batch 1, thirty-nine, §8.2j; batch 2, forty, §8.2k); `FoundContest`'s `case` is gone: POTA's arm became its `DescribeSession` (§8.2o) and the UA4W Championship's, the last, its own (§8.2p) | `DescribeSession`, `CQExchangeDefault` (**existing**, §4, §8.2i) |
@@ -323,7 +323,7 @@ fixed in place. It is done here, the right way (M5).
 | `ProcessImportedSRX_String` (Field Day) | ~~the Field Day classes' `ApplyADIFImport` calling their own `ParseReceivedExchange` on the SRX text~~ -- **deleted at M5a, it had no caller** (§8.2f); M5b made the import stop calling DX a section instead (Q25, §8.2g) |
 | `logstuff.ResolvePOTAParkFromADIF` (D5's fix, `3f9e3f28`) | POTA's `ApplyADIFImport` -- **DONE** 2026-10-13; the helper is the leaf `uPOTAReference` (§8.2o) |
 | `EmitContestSpecificTailForExport` arms | `EmitADIFContestFields` of each contest named. The no-op arm (D6) is deleted. **DONE at M4** but for POTA and ARRL 160 (§8.2e); ARRL 160's moved at M7b (§8.2j), POTA's on 2026-10-13 (§8.2o) |
-| the `Contest` tests inside the `uCabrilloExchange` / `uADIFExchange` arms (FOC, JIDX, PACC/SPDX, CQVHF, PCC, ...) | that contest's own formatter. **DONE at M4**; JIDX's, CQ VHF's and SP DX's were dead and were deleted |
+| the `Contest` tests inside the `uCabrilloExchange` and former `uADIFExchange` arms (FOC, JIDX, PACC/SPDX, CQVHF, PCC, ...) | that contest's own formatter. **DONE at M4**; JIDX's, CQ VHF's and SP DX's were dead and were deleted |
 | `FormatsExchange` | ~~stays as the per-contest opt-in while migrating~~. **DELETED at M4**: every contest is asked, and the base's answer is the shared arm |
 | `logddx` per-contest sample exchanges | the contest's `SampleExchange`, so the simulator exercises its parser |
 
@@ -1521,7 +1521,7 @@ export; `FormatsExchange` is deleted, with every assertion about it.
 | seam on `TContestBase` | what it answers | the base's answer |
 |---|---|---|
 | `FormatCabrilloSentExchange` / `...Received...` `(aMy, aQso, aCtx: TCabrilloQSOContext)` | the two Cabrillo exchange columns | `uCabrilloExchange.FormatCabrilloExchangeOfKind` for `aCtx.SessionExchange` |
-| `FormatADIFSentExchange(aMy, aQso)` (states `GetADIFSentExchange`) | ADIF `STX_STRING` | the error marker; every class calls a `uADIFExchange` helper (M11 S9b) |
+| `FormatADIFSentExchange(aMy, aQso)` | ADIF `STX_STRING` | the exchange the class states, `DescribeSentExchange` (issue 577) |
 | `EmitADIFContestFields(aQso)` | the worked station's contest fields, after `CNTY` | nothing |
 | `ADIFPowerTag` | which tag carries the QSO's `Power` | `RX_PWR` (FOC Marathon: `FOC_NUM`) |
 | `WritesADIFContestId` | whether `CONTEST_ID` is written | True (General QSO: False) |
@@ -1547,8 +1547,8 @@ stopped reaching it. So the exporter hands the session's exchange in as data
 -- the contest still reads no global -- and when M7 turns the arms into
 `DescribeSession`, the session's exchange becomes the class's own answer.
 
-**DECIDED: the shared arms stay in uCabrilloExchange and uADIFExchange, as the
-base's helpers.** They are what an exchange SHAPE looks like and name no
+**DECIDED: the shared arms stay in uCabrilloExchange, as the base's helpers**
+(uADIFExchange went with issue 577: ADIF has no column widths to keep). They are what an exchange SHAPE looks like and name no
 contest; the base calls them, nothing selects them. Moving forty arms into
 `uContestBase` would have been the same bytes with a larger diff and the
 golden-line tests repointed for nothing.

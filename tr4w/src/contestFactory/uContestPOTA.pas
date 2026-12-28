@@ -102,8 +102,6 @@ type
       function ParseReceivedExchangeFormat(const aText: string;
                                            aParsers: TExchangeParsers;
                                            var aExch: ContestExchange): boolean; override;
-      function GetADIFSentExchange(const aMy: TMyStationExchange;
-                                   const aQso: ContestExchange): string; override;
       (* WHAT WE SEND, IN ORDER -- see TSentExchange. *)
       procedure DescribeSentExchange(aSent: TSentExchange); override;
       function GetCabrilloSentExchange(const aMy: TMyStationExchange;
@@ -188,7 +186,6 @@ implementation
 uses
    uExchangeFields,
    uCabrilloExchange,
-   uADIFExchange,
    SysUtils, uContestRegistry, uContestFixedPoints,
    (* EmitADIFField -- the tags this contest writes. *)
    uADIF,
@@ -407,12 +404,6 @@ end;
 function TContestPOTA.ExchangeTextMayHoldGridSquare: boolean;
 begin
    Result := True;
-end;
-
-function TContestPOTA.GetADIFSentExchange(const aMy: TMyStationExchange;
-                                          const aQso: ContestExchange): string;
-begin
-   Result := ADIFSentPark(aMy, aQso);
 end;
 
 procedure TContestPOTA.DescribeSentExchange(aSent: TSentExchange);

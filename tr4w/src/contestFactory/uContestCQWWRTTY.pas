@@ -88,8 +88,6 @@ type
                                            aParsers: TExchangeParsers;
                                            var aExch: ContestExchange): boolean; override;
       procedure WriteDefaultExchangeMessages(aMessages: TExchangeMessageWriters); override;
-      function GetADIFSentExchange(const aMy: TMyStationExchange;
-                                   const aQso: ContestExchange): string; override;
       (* WHAT WE SEND, IN ORDER -- see TSentExchange. *)
       procedure DescribeSentExchange(aSent: TSentExchange); override;
       function GetCabrilloSentExchange(const aMy: TMyStationExchange;
@@ -177,7 +175,6 @@ uses
    uDigitalContestMessages,
    uExchangeFields,
    uCabrilloExchange,
-   uADIFExchange,
    uContestRegistry,
    (* SNewContestBox* -- the box names what is sent (issue 167). *)
    uAppStrings,
@@ -296,16 +293,6 @@ end;
 function TContestCQWWRTTY.ExchangeCarriesZone: boolean;
 begin
    Result := True;
-end;
-
-function TContestCQWWRTTY.GetADIFSentExchange(const aMy: TMyStationExchange;
-                                              const aQso: ContestExchange): string;
-begin
-   (* RST, ZONE, STATE OR 'DX' -- the same text the Cabrillo sent column
-      prints. Plan F25, fixed 2026-10-14 (NY4I): the machine's format for this
-      exchange ('%02u' of a ShortString zone) raised, and STX_STRING carried a
-      placeholder. *)
-   Result := ADIFSentRSTZoneStateDX(aMy, aQso);
 end;
 
 procedure TContestCQWWRTTY.DescribeSentExchange(aSent: TSentExchange);

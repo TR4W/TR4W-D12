@@ -1053,7 +1053,7 @@ begin
                   'the rules'' first example line, word for word: ' + line);
       CheckEquals(CabrilloQSOLineFormatDefault, contestObject.CabrilloQSOLineFormat,
                   'the standard QSO line, no extra column');
-      CheckEquals('599 MUS    ', contestObject.FormatADIFSentExchange(my, qso),
+      CheckEquals('599 MUS', contestObject.FormatADIFSentExchange(my, qso),
                   'ADIF STX_STRING: RST and my county');
 
       (* AN OKLAHOMA-TO-OKLAHOMA QSO, from Rogers County. *)
@@ -1112,7 +1112,7 @@ begin
       line := Format(contestObject.CabrilloQSOLineFormat, [firstPart, sent, 'K5CM', received, '']);
       CheckEquals(Words('QSO: 7035 CW 2014-03-22 1930 W5AAA 599 TX K5CM 599 MUS'), Words(line),
                   'the out-of-state line: ' + line);
-      CheckEquals('599 TX     ', contestObject.FormatADIFSentExchange(my, qso),
+      CheckEquals('599 TX', contestObject.FormatADIFSentExchange(my, qso),
                   'ADIF STX_STRING: RST and my state');
    finally
       contestObject.Free;
@@ -1138,7 +1138,7 @@ begin
       line := Format(contestObject.CabrilloQSOLineFormat, [firstPart, sent, 'K5CM', received, '']);
       CheckEquals(Words('QSO: 14041 CW 2014-03-22 2015 DL1AAA 599 DL K5CM 599 MUS'), Words(line),
                   'the DX entrant''s line: ' + line);
-      CheckEquals('599 DL     ', contestObject.FormatADIFSentExchange(my, qso),
+      CheckEquals('599 DL', contestObject.FormatADIFSentExchange(my, qso),
                   'ADIF STX_STRING: RST and my prefix');
    finally
       contestObject.Free;

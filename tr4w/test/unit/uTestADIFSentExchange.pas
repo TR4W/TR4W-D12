@@ -20,46 +20,36 @@ http://www.gnu.org/licenses/gpl-3.0.txt
  *)
 
 (* THE ADIF STX_STRING EVERY CONTEST SENDS, AT EVERY ROSTER STATION -- M11
-  S9b, 2026-10-14 (docs/CONTEST_FACTORY_M11_PLAN.md S9b).
+  S9b, 2026-10-14; since issue 577 (2026-12-27) the text is the exchange the
+  contest states, TContestBase.DescribeSentExchange, and not a second string.
 
-  WHY IT EXISTS. S9b moves the third exchange-shape machine,
-  uADIFExchange.FormatADIFExchangeOfKind (the `case` over the session's
-  exchange shape that built the MY-exchange of an ADIF record), into the
-  classes: each states its STX_STRING (TContestBase.FormatADIFSentExchange)
-  by calling a named helper in uADIFExchange. The corpus sees thirteen
-  contests' STX_STRING and the matrix none, so this pins ALL of them.
-
-  HOW THE LITERALS WERE MADE. The OLD machine, run for every ContestType at
+  HOW THE LITERALS WERE MADE. The old formatter, run for every ContestType at
   the seven roster stations (uTestExchangeFields.TPinStation) with four
-  inputs, and the text it returned laid out below grouped by output. NOT
-  from the new code: from the program as it stood before S9b, through
-  TContestBase.FormatADIFSentExchange(my, qso, <the session's exchange>).
-  RUN GREEN AGAINST THE OLD CODE before anything moved (ProgramSent's old
-  body is in the plan), then the same tables green against the classes.
+  inputs, grouped by output: from the program as it stood before S9b. They
+  keep the old column padding; PostUnit writes the field with its spaces
+  collapsed, so that is how they are compared.
+
+  WHAT ISSUE 577 CHANGED, AND NOTHING ELSE (NY4I approved each):
+    - the contests that had no text now state what they send;
+    - LZ DX and DARC Christmas send the zone and the serial their sponsors
+      ask of a foreign station; RAEM sends its serial with its coordinates;
+    - an ARRL 160 DX station sends its report alone, POTA the report and the
+      state (the park has its own tags), RTC no report;
+    - a zone that is not set is left out, not written as 0;
+    - a value is written whole: it was cut to 20, 7 and 10 characters.
 
   THE FOUR INPUTS:
     0  a full exchange, serial 7        (FL, EL88AA, TOM, zone 5, park K-1234)
     1  an empty one, RST 59, serial 123 (a station with no state: the 'DX'
-                                         arms, the zero zone, the serial arms)
-    2  OVER-LONG values                 (a 26-character state, a 10-character
-                                         grid, a 13-character park: the
-                                         machine cut them to 20, 7 and 10 --
-                                         uADIFExchange.Clipped...)
-    3  a state of TRC                   (the one value an arm tests)
+                                         arms, no zone, the serial arms)
+    2  LONG values                      (a 26-character state, a 10-character
+                                         grid, a 13-character park)
+    3  a state of TRC
 
-  THE PLACEHOLDERS ARE GONE (2026-10-14, plan F25/F26/F27, NY4I: "F25 was an
-  artifact where the ADIF exchange generation had an error ... We should
-  report an error as the silent error is not good"). S9b pinned five
-  contests, and the classless DUMMYCONTEST, to 'Error generating my
-  exchange' (three layouts the machine never built), and fourteen more to
-  'None'. Now:
-    - the Cup RF CW/SSB/DIG, CQ WW RTTY and the Youth Championship RF pin the
-      text their own Cabrillo sent column prints (F25, FIXED);
-    - the DUMMYCONTEST and the fourteen contests with no layout pin '' -- the
-      field is LEFT OUT and TryFormatADIFSentExchange reports it (F26,
-      reported, not fixed: their layouts need the sponsors' rules);
-    - Test_AFailureIsReportedNotSwallowed pins the reporting itself.
-  Those are the only rows that differ from the S9b literals.
+  A CONTEST THAT STATES NOTHING IS REPORTED, NEVER GIVEN A PLACEHOLDER
+  (2026-10-14, NY4I: "we should report an error as the silent error is not
+  good"): Test_TheBaseStatesNoLayoutAndSaysSo and
+  Test_AFailureIsReportedNotSwallowed.
 
   NEVER REGENERATE IT TO CLEAR A FAILURE -- the uTestContestKindPin rule. A
   failure means a contest's STX_STRING changed. *)
@@ -78,10 +68,8 @@ type
       procedure RunAllTests; override;
    private
       procedure Test_EveryContestSendsItsPinnedSTXString;
-      procedure Test_EachHelperPrintsItsLayout;
       procedure Test_TheBaseStatesNoLayoutAndSaysSo;
       procedure Test_AFailureIsReportedNotSwallowed;
-      procedure Test_TheFiveF25ContestsSendTheirCabrilloText;
    end;
 
 implementation
@@ -93,16 +81,13 @@ uses
    Log4D,
    VC,
    uContestBase,
-   uADIFExchange,
+   PostUnit,   (* DeleteRepeatedSpaces, as it writes the field *)
    uTestContestObjects,
    uTestExchangeFields,
    (* TCaptureAppender -- lifted there 2026-10-17 (Q35, its second caller). *)
    uTestLogCapture;
 
 type
-   TADIFSentHelper = function(const aMy: TMyStationExchange;
-                              const aQso: ContestExchange): string;
-
    (* A CONTEST WHOSE getter RAISES -- the failure the machine's own
       try/except used to swallow into a placeholder. *)
    TFailingContest = class(TContestBase)
@@ -225,11 +210,11 @@ begin
       begin
       if aStation = psJA then
          begin
-         Result := Pick(aVariant, '599 05     ', '59  00     ', '599 12     ', '599 05     ');
+         Result := Pick(aVariant, '599 5', '59', '599 12', '599 5');
          end
       else
          begin
-         Result := Pick(aVariant, '599 5      ', '59  0      ', '599 12     ', '599 5      ');
+         Result := Pick(aVariant, '599 5      ', '59', '599 12     ', '599 5      ');
          end;
       Exit;
       end;
@@ -249,15 +234,12 @@ begin
       Only input 1 (no state) differs from the plain RST-and-state rows below.
       The stations that send DX are the Cabrillo pin's own: the five parties
       that send their state in the host area and DX elsewhere (the host
-      station sends nothing), ARRL 160 (W/VE send nothing), and the rest at
-      every station. *)
+      station sends nothing), and the rest at every station. *)
    if (aVariant = 1) and
       ((aContest in [ALRS_UA1DZ_CUP, BCQP, COLORADOQSOPARTY, IN7QPNE, INQSOPARTY, MICHQSOPARTY, MOQSOPARTY,
                      NCQSOPARTY, NYQP, OHIOQSOPARTY, TENNESSEEQSOPARTY, TOEC, WISCONSINQSOPARTY]) or
        ((aContest in [SEVENQP, ArizonaQsoParty, NEWENGLANDQSO, SALMONRUN, TEXASQSOPARTY]) and
-        (aStation in [psUS, psVE, psDX, psPA, psKH6, psJA])) or
-       ((aContest = ARRL160) and
-        (aStation in [psDX, psPA, psJA]))) then
+        (aStation in [psUS, psVE, psDX, psPA, psKH6, psJA]))) then
       begin
       Result := '59  DX     ';
       (* Arizona, Tennessee, Texas and the Salmon Run have a DX entrant send
@@ -266,6 +248,28 @@ begin
                       TEXASQSOPARTY] then
          begin
          Result := '59  ' + Format('%-7s', [PinStation(aStation, aContest).MyCountry]);
+         end;
+      Exit;
+      end;
+
+   (* AN ARRL 160 DX STATION SENDS ITS REPORT ALONE (issue 577). *)
+   if (aContest = ARRL160) and (aStation in [psDX, psPA, psJA]) then
+      begin
+      Result := Pick(aVariant, '599', '59', '599', '599');
+      Exit;
+      end;
+
+   (* DARC CHRISTMAS: a station outside Germany sends a serial; a German one
+      its DOK, or NM when it has none (issue 577). *)
+   if aContest = DARCXMAS then
+      begin
+      if aStation = psDX then
+         begin
+         Result := Pick(aVariant, '599 FL', '59 NM', '599 ABCDEFGHIJKLMNOPQRSTUVWXYZ', '599 TRC');
+         end
+      else
+         begin
+         Result := Pick(aVariant, '599 7', '59 123', '599 4567', '599 7');
          end;
       Exit;
       end;
@@ -279,31 +283,26 @@ begin
          begin
          (* '%.*d %-6.4s ' of the serial and MY STATE, the grid the Cup RF
             sends (cut to four). *)
-         Result := Pick(aVariant, '007 FL     ',
-                     '123        ',
-                     '4567 ABCD   ',
-                     '007 TRC    ');
+         Result := Pick(aVariant, '7 FL', '123', '4567 ABCD', '7 TRC');
          end;
       CQWWRTTY:
          begin
          (* '%-3d %.2u %-4s' of the RST, the zone and the state or 'DX'. *)
          Result := Pick(aVariant, '599 05 FL  ',
-                     '59  00 DX  ',
-                     '599 12 ABCDEFGHIJKLMNOPQRST',
+                     '59 DX',
+                     '599 12 ABCDEFGHIJKLMNOPQRSTUVWXYZ',
                      '599 05 TRC ');
          end;
       YOUTHCHAMPIONSHIPRF:
          begin
          (* '%-2s %.*d ' of the state and the serial. *)
-         Result := Pick(aVariant, 'FL 007 ',
+         Result := Pick(aVariant, 'FL 7',
                      '   123 ',
-                     'ABCDEFGHIJKLMNOPQRST 4567 ',
-                     'TRC 007 ');
+                     'ABCDEFGHIJKLMNOPQRSTUVWXYZ 4567 ',
+                     'TRC 7');
          end;
-      (* F25/F26, 2026-10-14: NO PLACEHOLDER. The classless DUMMYCONTEST and
-         the fourteen contests below state no layout, so the field is
-         LEFT OUT ('') and the failure is reported -- it was 'Error
-         generating my exchange' for the base and 'None' for the fourteen. *)
+      (* 2026-10-14: NO PLACEHOLDER. The classless DUMMYCONTEST states no
+         exchange, so the field is LEFT OUT ('') and the failure is reported. *)
       DUMMYCONTEST:
          begin
          Result := '';
@@ -317,13 +316,67 @@ begin
          begin
          Result := Pick(aVariant, '599 FL     ',
                      '59         ',
-                     '599 ABCDEFGHIJKLMNOPQRST',
+                     '599 ABCDEFGHIJKLMNOPQRSTUVWXYZ',
                      '599 TRC    ');
          end;
-      ALLJA, ARCI, COUNTYHUNTER, FISTS, GRIDLOC, JALONGPREFECT, KIDSDAY, NZFIELDDAY, QCWA,
-      QCWAGOLDEN, TENTEN, UA4WCHAMPIONSHIP, WWL, XMAS:
+      (* THE FOURTEEN THAT HAD NO TEXT ('None', then '' and a reported failure,
+         plan F26): what each states it sends, issue 577. The member number of
+         ARCI, FISTS and Ten-Ten is not among these inputs. *)
+      ALLJA:
          begin
-         Result := '';   (* was 'None' -- plan F26, NY4I 2026-10-14 *)
+         (* No roster station has stated a prefecture. *)
+         Result := Pick(aVariant, '599', '59', '599', '599');
+         end;
+      ARCI, JALONGPREFECT:
+         begin
+         Result := Pick(aVariant, '599 FL', '59', '599 ABCDEFGHIJKLMNOPQRSTUVWXYZ', '599 TRC');
+         end;
+      COUNTYHUNTER:
+         begin
+         Result := Pick(aVariant, '599 FL', '59 DX', '599 ABCDEFGHIJKLMNOPQRSTUVWXYZ', '599 TRC');
+         end;
+      FISTS:
+         begin
+         Result := Pick(aVariant, '599 FL TOM', '59',
+                     '599 ABCDEFGHIJKLMNOPQRSTUVWXYZ TOMASZ-THE-VERY-LONG-NAME',
+                     '599 TRC TOM');
+         end;
+      GRIDLOC:
+         begin
+         Result := Pick(aVariant, 'TOM EL88', '', 'TOMASZ-THE-VERY-LONG-NAME EL88', 'TOM EL88');
+         end;
+      KIDSDAY, TENTEN:
+         begin
+         Result := Pick(aVariant, 'TOM FL', '',
+                     'TOMASZ-THE-VERY-LONG-NAME ABCDEFGHIJKLMNOPQRSTUVWXYZ',
+                     'TOM TRC');
+         end;
+      NZFIELDDAY:
+         begin
+         Result := Pick(aVariant, '599 7 5', '59 123', '599 4567 12', '599 7 5');
+         end;
+      QCWA, QCWAGOLDEN:
+         begin
+         Result := Pick(aVariant, '84 TOM FL', '',
+                     '84 TOMASZ-THE-VERY-LONG-NAME ABCDEFGHIJKLMNOPQRSTUVWXYZ',
+                     'TOM TRC');
+         end;
+      UA4WCHAMPIONSHIP:
+         begin
+         Result := Pick(aVariant, '7 EL88', '123', '4567 EL88', '7 EL88');
+         end;
+      WWL:
+         begin
+         Result := Pick(aVariant, '599 EL88', '59', '599 EL88', '599 EL88');
+         end;
+      XMAS:
+         begin
+         Result := Pick(aVariant, '599 7', '59 123', '599 4567', '599 7');
+         end;
+      LZDX:
+         begin
+         (* "Non-LZ: RS(T) and ITU zone"; no roster station is Bulgarian. *)
+         Result := Pick(aVariant, '599 5', '59', '599 12', '599 5');
          end;
       APSPRINT, BALTIC, CQM, CQWPXCW, CQWPXSSB, CQWPXRTTY, MARCONIMEMORIAL, MINITEST, MINI80,
       MINI40, OCEANIADXCW, OCEANIADXSSB, REGION1FIELDDAY, REGION1FIELDDAY_RCC_CW,
@@ -336,12 +389,12 @@ begin
                      '599   7 ');
          end;
       ARI_DX, ARRL10, CIS, HADX, YUDX, HELVETIA, OKDX, CANADA_WINTER, RDA, RUSSIANDX, SPDX,
-      UKRAINIAN, DARCXMAS, WAG, YODX, ARKTIKA_SPRING, UNDX, KINGOFSPAINCW,
+      UKRAINIAN, WAG, YODX, ARKTIKA_SPRING, UNDX, KINGOFSPAINCW,
       KINGOFSPAINSSB, REFCW, REFSSB, CANADA_DAY, ARRL_RTTY_ROUNDUP, OKOMSSB:
          begin
          Result := Pick(aVariant, '599 FL     ',
                      '59   123   ',
-                     '599 ABCDEFGHIJKLMNOPQRST',
+                     '599 ABCDEFGHIJKLMNOPQRSTUVWXYZ',
                      '599 TRC    ');
          end;
       ARRLDIGI:
@@ -356,7 +409,7 @@ begin
          begin
          Result := Pick(aVariant, 'EL88AA',
                      '',
-                     'EL88AA5',
+                     'EL88AA55JJ',
                      'EL88AA');
          end;
       ARRLDXCW, ARRLDXSSB:
@@ -387,7 +440,7 @@ begin
          begin
          Result := Pick(aVariant, '599 EL88AA ',
                      '59         ',
-                     '599 EL88AA5',
+                     '599 EL88AA55JJ',
                      '599 EL88AA ');
          end;
       RU3AXMEMORIAL:
@@ -403,7 +456,7 @@ begin
          begin
          Result := Pick(aVariant, '599 TOM   FL     ',
                      '59               ',
-                     '599 TOMASZ-THE-VERY-LONG ABCDEFGHIJKLMNOPQRST',
+                     '599 TOMASZ-THE-VERY-LONG-NAME ABCDEFGHIJKLMNOPQRSTUVWXYZ',
                      '599 TOM   TRC    ');
          end;
       PAQSOPARTY, CALQSOPARTY, VAQP:
@@ -412,7 +465,7 @@ begin
             sends DX (2026-11-20). *)
          Result := Pick(aVariant, 'FL   7     ',
                      'DX   123   ',
-                     'ABCDEFGHIJKLMNOPQRST 4567  ',
+                     'ABCDEFGHIJKLMNOPQRSTUVWXYZ 4567  ',
                      'TRC  7     ');
          end;
       DELAWAREQSOPARTY:
@@ -420,14 +473,14 @@ begin
          (* A DX entrant sends DX (2026-11-20 audit). *)
          Result := Pick(aVariant, '599 FL     ',
                      '59  DX     ',
-                     '599 ABCDEFGHIJKLMNOPQRST',
+                     '599 ABCDEFGHIJKLMNOPQRSTUVWXYZ',
                      '599 TRC    ');
          end;
       CUPURAL, UKRAINECHAMPIONSHIP:
          begin
          Result := Pick(aVariant, 'FL   7     ',
                      '     123   ',
-                     'ABCDEFGHIJKLMNOPQRST 4567  ',
+                     'ABCDEFGHIJKLMNOPQRSTUVWXYZ 4567  ',
                      'TRC  7     ');
          end;
       CROATIAN:
@@ -436,22 +489,22 @@ begin
             (none is Croatian) -- NY4I, 2026-12-15; the 9A side is pinned by
             uTestCabrilloColumns.Test_CroatianSendsCountyOrITUZone. *)
          Result := Pick(aVariant, '599 5      ',
-                     '59  0      ',
+                     '59',
                      '599 12     ',
                      '599 5      ');
          end;
-      CQ160CW, CQ160SSB, GAGARINCUP, KCJ, LZDX, OZCR_O, OZCR_Z, WWPMC, WRTC, BSCI,
+      CQ160CW, CQ160SSB, GAGARINCUP, KCJ, OZCR_O, OZCR_Z, WWPMC, WRTC, BSCI,
       IRTS, EUDX:
          begin
          Result := Pick(aVariant, '599 FL     ',
-                     '59  0      ',
-                     '599 ABCDEFGHIJKLMNOPQRST',
+                     '59',
+                     '599 ABCDEFGHIJKLMNOPQRSTUVWXYZ',
                      '599 TRC    ');
          end;
       CQWWCW, CQWWSSB, EUROPEANHFC, GACWWWSACW, JTDX, KVP, WWIH:
          begin
          Result := Pick(aVariant, '599 05     ',
-                     '59  00     ',
+                     '59',
                      '599 12     ',
                      '599 05     ');
          end;
@@ -460,15 +513,20 @@ begin
          begin
          Result := Pick(aVariant, '7   TOM    ',
                      '123        ',
-                     '4567 TOMASZ-THE-VERY-LONG',
+                     '4567 TOMASZ-THE-VERY-LONG-NAME',
                      '7   TOM    ');
          end;
-      EUROPEANVHF, TESLA, RADIOVHFFD, OZHCRVHF, RTC:
+      EUROPEANVHF, TESLA, RADIOVHFFD, OZHCRVHF:
          begin
          Result := Pick(aVariant, '599 7    EL88AA ',
                      '59  123         ',
-                     '599 4567 EL88AA5',
+                     '599 4567 EL88AA55JJ',
                      '599 7    EL88AA ');
+         end;
+      RTC:
+         begin
+         (* A serial and a grid: no report is sent. *)
+         Result := Pick(aVariant, '7 EL88AA', '123', '4567 EL88AA55JJ', '7 EL88AA');
          end;
       ARRLFIELDDAY, WINTERFIELDDAY:
          begin
@@ -496,13 +554,13 @@ begin
          begin
          Result := Pick(aVariant, '599 7    FL     ',
                      '59  123         ',
-                     '599 4567 ABCDEFGHIJKLMNOPQRST ',
-                     '599 7TRC   ');
+                     '599 4567 ABCDEFGHIJKLMNOPQRSTUVWXYZ ',
+                     '599 7 TRC');
          end;
       IARU:
          begin
          Result := Pick(aVariant, '599 FL     ',
-                     '59  0      ',
+                     '59',
                      '599 ABCDEFGHIJKLMNOPQRSTUVWXYZ',
                      '599 TRC    ');
          end;
@@ -510,14 +568,14 @@ begin
          begin
          Result := Pick(aVariant, '7    TOM     FL      ',
                      '123          DX      ',
-                     '4567 TOMASZ-THE-VERY-LONG ABCDEFGHIJKLMNOPQRST',
+                     '4567 TOMASZ-THE-VERY-LONG-NAME ABCDEFGHIJKLMNOPQRSTUVWXYZ',
                      '7    TOM     TRC     ');
          end;
       MINNQSOPARTY, NAQSOCW, NAQSOSSB, NAQSORTTY, LQP, CWOPS, SST:
          begin
          Result := Pick(aVariant, '  TOM        FL  ',
                      '                 ',
-                     '  TOMASZ-THE-VERY-LONG ABCDEFGHIJKLMNOPQRST',
+                     '  TOMASZ-THE-VERY-LONG-NAME ABCDEFGHIJKLMNOPQRSTUVWXYZ',
                      '  TOM        TRC ');
          end;
       NASPRINTCW:
@@ -539,7 +597,7 @@ begin
                hand. *)
             Result := Pick(aVariant, '599 FL     ',
                         '59   123   ',
-                        '599 ABCDEFGHIJKLMNOPQRST',
+                        '599 ABCDEFGHIJKLMNOPQRSTUVWXYZ',
                         '599 TRC    ');
             end
          else
@@ -552,30 +610,24 @@ begin
          end;
       POTA:
          begin
-         Result := Pick(aVariant, 'K-1234',
-                     '',
-                     'K-12345678',
-                     '');
+         Result := Pick(aVariant, '599 FL', '59', '599 ABCDEFGHIJKLMNOPQRSTUVWXYZ', '599 TRC');
          end;
       RAEM:
          begin
-         Result := Pick(aVariant, 'FL',
-                     '',
-                     'ABCDEFGHIJKLMNOPQRST',
-                     'TRC');
+         Result := Pick(aVariant, '7 FL', '123', '4567 ABCDEFGHIJKLMNOPQRSTUVWXYZ', '7 TRC');
          end;
       RFCHAMPIONSHIPCW, RFCHAMPIONSHIPSSB, R9W_UW9WK_MEMORIAL:
          begin
          Result := Pick(aVariant, '  FL      7 ',
                      '      123 ',
-                     '  ABCDEFGHIJKLMNOPQRST    4567 ',
+                     '  ABCDEFGHIJKLMNOPQRSTUVWXYZ    4567 ',
                      '  TRC      7 ');
          end;
       RFASCHAMPIONSHIPCW:
          begin
          Result := Pick(aVariant, 'FL    7    ',
                      '    123    ',
-                     'ABCDEFGHIJKLMNOPQRST 4567    ',
+                     'ABCDEFGHIJKLMNOPQRSTUVWXYZ 4567    ',
                      'TRC   7    ');
          end;
       RSGB_ROPOCO_CW, RSGB_ROPOCO_SSB:
@@ -596,17 +648,17 @@ begin
          begin
          Result := Pick(aVariant, '599 FL              ',
                      '59                  ',
-                     '599 ABCDEFGHIJKLMNOPQRST',
+                     '599 ABCDEFGHIJKLMNOPQRSTUVWXYZ',
                      '599 TRC             ');
          end;
       RADIOYOC:
          begin
          (* Q136 (2026-10-22): the age (MY STATE) and the serial -- the
             Youth Championship RF's helper and rows. *)
-         Result := Pick(aVariant, 'FL 007 ',
+         Result := Pick(aVariant, 'FL 7',
                      '   123 ',
-                     'ABCDEFGHIJKLMNOPQRST 4567 ',
-                     'TRC 007 ');
+                     'ABCDEFGHIJKLMNOPQRSTUVWXYZ 4567 ',
+                     'TRC 7');
          end;
    else
       begin
@@ -652,7 +704,7 @@ begin
          begin
          for v := 0 to 3 do
             begin
-            CheckEquals(PinnedSent(c, s, v),
+            CheckEquals(Trim(DeleteRepeatedSpaces(PinnedSent(c, s, v))),
                         ProgramSent(c, PinStation(s, c), v),
                         string(ContestTypeSA[c]) + ' at ' + PinStationCall(s) +
                         ', input ' + IntToStr(v) + ': STX_STRING');
@@ -662,157 +714,6 @@ begin
       end;
    CheckEquals((Ord(High(ContestType)) + 1) * (Ord(High(TPinStation)) + 1) * 4, checked,
                'contest x station x input STX_STRINGs pinned');
-end;
-
-(* EVERY HELPER, BY NAME -- its layout at the four inputs, literally. *)
-procedure TADIFSentExchangeTests.Test_EachHelperPrintsItsLayout;
-
-   procedure CheckHelper(const aName: string; aHelper: TADIFSentHelper;
-                         const a0, a1, a2, a3: string);
-   var
-      v: integer;
-   begin
-      for v := 0 to 3 do
-         begin
-         CheckEquals(Pick(v, a0, a1, a2, a3), aHelper(PinMy(v), PinQso(v)),
-                     aName + ', input ' + IntToStr(v));
-         end;
-   end;
-
-begin
-   BeginTest('Test_EachHelperPrintsItsLayout');
-   CheckHelper('ADIFSentGrid', ADIFSentGrid,
-               'EL88AA',
-               '',
-               'EL88AA5',
-               'EL88AA');
-   CheckHelper('ADIFSentState', ADIFSentState,
-               'FL',
-               '',
-               'ABCDEFGHIJKLMNOPQRST',
-               'TRC');
-   CheckHelper('ADIFSentPark', ADIFSentPark,
-               'K-1234',
-               '',
-               'K-12345678',
-               '');
-   CheckHelper('ADIFSentRSTState', ADIFSentRSTState,
-               '599 FL     ',
-               '59         ',
-               '599 ABCDEFGHIJKLMNOPQRST',
-               '599 TRC    ');
-   CheckHelper('ADIFSentRSTStateOrDX', ADIFSentRSTStateOrDX,
-               '599 FL     ',
-               '59  DX     ',
-               '599 ABCDEFGHIJKLMNOPQRST',
-               '599 TRC    ');
-   CheckHelper('ADIFSentRSTGrid', ADIFSentRSTGrid,
-               '599 EL88AA ',
-               '59         ',
-               '599 EL88AA5',
-               '599 EL88AA ');
-   CheckHelper('ADIFSentRSTNameQTH', ADIFSentRSTNameQTH,
-               '599 TOM   FL     ',
-               '59               ',
-               '599 TOMASZ-THE-VERY-LONG ABCDEFGHIJKLMNOPQRST',
-               '599 TOM   TRC    ');
-   CheckHelper('ADIFSentRSTAgeSK', ADIFSentRSTAgeSK,
-               '599 FL              ',
-               '59                  ',
-               '599 ABCDEFGHIJKLMNOPQRST',
-               '599 TRC             ');
-   CheckHelper('ADIFSentRSTQSONumberGrid', ADIFSentRSTQSONumberGrid,
-               '599 7    EL88AA ',
-               '59  123         ',
-               '599 4567 EL88AA5',
-               '599 7    EL88AA ');
-   CheckHelper('ADIFSentRSTQSONumber', ADIFSentRSTQSONumber,
-               '599   7 ',
-               '59  123 ',
-               '599 4567 ',
-               '599   7 ');
-   CheckHelper('ADIFSentRSTQSONumberState', ADIFSentRSTQSONumberState,
-               '599 7    FL     ',
-               '59  123         ',
-               '599 4567 ABCDEFGHIJKLMNOPQRST ',
-               '599 7TRC   ');
-   CheckHelper('ADIFSentRSTPrefecture', ADIFSentRSTPrefecture,
-               '599 5      ',
-               '59  0      ',
-               '599 12     ',
-               '599 5      ');
-   CheckHelper('ADIFSentRSTZone', ADIFSentRSTZone,
-               '599 05     ',
-               '59  00     ',
-               '599 12     ',
-               '599 05     ');
-   CheckHelper('ADIFSentRSTZoneOrState', ADIFSentRSTZoneOrState,
-               '599 FL     ',
-               '59  0      ',
-               '599 ABCDEFGHIJKLMNOPQRST',
-               '599 TRC    ');
-   CheckHelper('ADIFSentRSTStateOrQSONumber', ADIFSentRSTStateOrQSONumber,
-               '599 FL     ',
-               '59   123   ',
-               '599 ABCDEFGHIJKLMNOPQRST',
-               '599 TRC    ');
-   CheckHelper('ADIFSentRSTPostalCode', ADIFSentRSTPostalCode,
-               '599           ',
-               '59            ',
-               '599           ',
-               '599           ');
-   CheckHelper('ADIFSentQSONumberName', ADIFSentQSONumberName,
-               '7   TOM    ',
-               '123        ',
-               '4567 TOMASZ-THE-VERY-LONG',
-               '7   TOM    ');
-   CheckHelper('ADIFSentQSONumberNameState', ADIFSentQSONumberNameState,
-               '7    TOM     FL      ',
-               '123          DX      ',
-               '4567 TOMASZ-THE-VERY-LONG ABCDEFGHIJKLMNOPQRST',
-               '7    TOM     TRC     ');
-   CheckHelper('ADIFSentNameState', ADIFSentNameState,
-               '  TOM        FL  ',
-               '                 ',
-               '  TOMASZ-THE-VERY-LONG ABCDEFGHIJKLMNOPQRST',
-               '  TOM        TRC ');
-   CheckHelper('ADIFSentStateThenQSONumber', ADIFSentStateThenQSONumber,
-               'FL   7     ',
-               '     123   ',
-               'ABCDEFGHIJKLMNOPQRST 4567  ',
-               'TRC  7     ');
-   CheckHelper('ADIFSentStateAndQSONumberSum', ADIFSentStateAndQSONumberSum,
-               'FL    7    ',
-               '    123    ',
-               'ABCDEFGHIJKLMNOPQRST 4567    ',
-               'TRC   7    ');
-   CheckHelper('ADIFSentIndentedStateAndQSONumber', ADIFSentIndentedStateAndQSONumber,
-               '  FL      7 ',
-               '      123 ',
-               '  ABCDEFGHIJKLMNOPQRST    4567 ',
-               '  TRC      7 ');
-   CheckHelper('ADIFSentQSONumberPreviousQSONumber', ADIFSentQSONumberPreviousQSONumber,
-               '000007    ',
-               '000123    ',
-               '0004567   ',
-               '000007    ');
-   (* F25, FIXED 2026-10-14 (NY4I) -- the three layouts the machine never
-      built. The Cabrillo sent column's text, at the four inputs. *)
-   CheckHelper('ADIFSentQSONumberStateShort', ADIFSentQSONumberStateShort,
-               '007 FL     ',
-               '123        ',
-               '4567 ABCD   ',
-               '007 TRC    ');
-   CheckHelper('ADIFSentRSTZoneStateDX', ADIFSentRSTZoneStateDX,
-               '599 05 FL  ',
-               '59  00 DX  ',
-               '599 12 ABCDEFGHIJKLMNOPQRST',
-               '599 05 TRC ');
-   CheckHelper('ADIFSentStateQSONumber2', ADIFSentStateQSONumber2,
-               'FL 007 ',
-               '   123 ',
-               'ABCDEFGHIJKLMNOPQRST 4567 ',
-               'TRC 007 ');
 end;
 
 (* A CONTEST THAT STATES NO LAYOUT -- the base, which the classless
@@ -825,20 +726,8 @@ var
    obj: TContestBase;
    sent, failure: string;
    v: integer;
-   raised: boolean;
 begin
    BeginTest('Test_TheBaseStatesNoLayoutAndSaysSo');
-   raised := False;
-   try
-      ADIFSentNotImplemented(PinMy(0), PinQso(0));
-   except
-      on E: EADIFExchangeNotImplemented do
-         begin
-         raised := True;
-         end;
-   end;
-   CheckTrue(raised, 'ADIFSentNotImplemented raises EADIFExchangeNotImplemented');
-
    obj := TContestBase.Create(NoContest);
    try
       for v := 0 to 3 do
@@ -846,7 +735,7 @@ begin
          CheckFalse(obj.TryFormatADIFSentExchange(PinMy(v), PinQso(v), sent, failure),
                     'the base reports a failure, input ' + IntToStr(v));
          CheckEquals('', sent, 'and answers no text, input ' + IntToStr(v));
-         CheckTrue(Pos('EADIFExchangeNotImplemented', failure) > 0,
+         CheckTrue(Pos('EContestNotStated', failure) > 0,
                    'and names why: ' + failure);
          CheckEquals('', obj.FormatADIFSentExchange(PinMy(v), PinQso(v)),
                      'FormatADIFSentExchange answers the same, input ' + IntToStr(v));
@@ -911,7 +800,7 @@ begin
       capture.Lines.Clear;
       CheckTrue(good.TryFormatADIFSentExchange(PinMy(0), qso, sent, failure),
                 'a contest that builds its string is not a failure');
-      CheckEquals('007 FL     ', sent, 'and its text is the text');
+      CheckEquals('7 FL', sent, 'and its text is the text');
       CheckEquals('', failure, 'with no reason');
       CheckEquals(0, capture.Lines.Count, 'and nothing is written');
    finally
@@ -923,52 +812,11 @@ begin
       end;
 end;
 
-(* F25: THE FIVE CONTESTS EXPORT WHAT THEIR CABRILLO SENT COLUMN PRINTS.
-   Variant 2 is left out on purpose: the ADIF export cuts a state to the
-   machine's twenty characters and the Cabrillo column does not, so the
-   26-character state differs (the pinned literals above say how). *)
-procedure TADIFSentExchangeTests.Test_TheFiveF25ContestsSendTheirCabrilloText;
-const
-   FIVE: array[0..4] of ContestType =
-      (CUPRFCW, CUPRFSSB, CUPRFDIG, CQWWRTTY, YOUTHCHAMPIONSHIPRF);
-var
-   i, v: integer;
-   obj: TContestBase;
-   ctx: TCabrilloQSOContext;
-   qso: ContestExchange;
-begin
-   BeginTest('Test_TheFiveF25ContestsSendTheirCabrilloText');
-   for i := Low(FIVE) to High(FIVE) do
-      begin
-      obj := Make(FIVE[i], PinStation(psUS, FIVE[i]));
-      try
-         for v := 0 to 3 do
-            begin
-            if v <> 2 then
-               begin
-               qso := PinQso(v);
-               ctx := Default(TCabrilloQSOContext);
-               ctx.RSTSent := IntToStr(qso.RSTSent);
-               CheckEquals(obj.FormatCabrilloSentExchange(PinMy(v), qso, ctx),
-                           obj.FormatADIFSentExchange(PinMy(v), qso),
-                           string(ContestTypeSA[FIVE[i]]) +
-                           ': STX_STRING is the Cabrillo sent column, input ' +
-                           IntToStr(v));
-               end;
-            end;
-      finally
-         obj.Free;
-         end;
-      end;
-end;
-
 procedure TADIFSentExchangeTests.RunAllTests;
 begin
    Test_EveryContestSendsItsPinnedSTXString;
-   Test_EachHelperPrintsItsLayout;
    Test_TheBaseStatesNoLayoutAndSaysSo;
    Test_AFailureIsReportedNotSwallowed;
-   Test_TheFiveF25ContestsSendTheirCabrilloText;
 end;
 
 end.

@@ -295,7 +295,7 @@ begin
          party.FormatCabrilloReceivedExchange(my, rx, ctx);
       CheckEquals('QSO: 14000 CW 2026-08-29 1400 W3AAA 599 PA     K0AAA 599 ALL    ',
          line, 'complete Cabrillo columns');
-      CheckEquals('599 PA     ', party.FormatADIFSentExchange(my, rx), 'ADIF sent');
+      CheckEquals('599 PA', party.FormatADIFSentExchange(my, rx), 'ADIF sent');
       station := NoStation;
       station.MyState := '';
       CheckEquals(' 5NN DX', party.CQExchangeDefault(station), 'a DX station sends DX');

@@ -64,8 +64,6 @@ type
       function GetCabrilloReceivedExchange(const aMy: TMyStationExchange;
                                            const aQso: ContestExchange;
                                            const aCtx: TCabrilloQSOContext): string; override;
-      function GetADIFSentExchange(const aMy: TMyStationExchange;
-                                   const aQso: ContestExchange): string; override;
       (* WHAT WE SEND, IN ORDER -- see TSentExchange. *)
       procedure DescribeSentExchange(aSent: TSentExchange); override;
 
@@ -376,13 +374,6 @@ begin
                        [aQso.NumberReceived, PrecedenceColumn(aQso.Precedence), aQso.Check,
                         aCtx.HisQTH]);
       end;
-end;
-
-function TContestARRLSSBase.GetADIFSentExchange(const aMy: TMyStationExchange;
-                                                const aQso: ContestExchange): string;
-begin
-   Result := Format('%-4d %s %s %-3s ',
-                    [aQso.NumberSent, aMy.MyPrec, aMy.MyCheck, aMy.MySection]);
 end;
 
 procedure TContestARRLSSBase.DescribeSentExchange(aSent: TSentExchange);

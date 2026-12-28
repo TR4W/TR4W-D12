@@ -687,7 +687,7 @@ begin
    my.MyState := '';
    rx := CPQSO('VE6AAA', 'AIR', Band20, CW, eCW);
    CheckEquals('599 DX     ', party.FormatCabrilloSentExchange(my, rx, ctx), 'Cabrillo: DX');
-   CheckEquals('599 DX     ', party.FormatADIFSentExchange(my, rx), 'and in STX_STRING');
+   CheckEquals('599 DX', party.FormatADIFSentExchange(my, rx), 'and in STX_STRING');
    station := StationAt(False);
    station.MyState := '';
    station.MyCountry := 'DL';

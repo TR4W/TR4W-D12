@@ -318,8 +318,6 @@ type
       function ParseReceivedExchangeFormat(const aText: string;
                                            aParsers: TExchangeParsers;
                                            var aExch: ContestExchange): boolean; override;
-      function GetADIFSentExchange(const aMy: TMyStationExchange;
-                                   const aQso: ContestExchange): string; override;
       (* WHAT WE SEND, IN ORDER -- see TSentExchange. *)
       procedure DescribeSentExchange(aSent: TSentExchange); override;
       function GetCabrilloSentExchange(const aMy: TMyStationExchange;
@@ -458,7 +456,6 @@ uses
    SysUtils,
    uExchangeFields,
    uCabrilloExchange,
-   uADIFExchange,
    (* DXCCKeyExceptUSACanadaHawaiiAlaska, DXCCCountryMode -- issue #136. *)
    uDXMultiplierKey,
    uContestRegistry,
@@ -671,19 +668,12 @@ begin
    Result := True;
 end;
 
-(* WHAT WAS TRANSMITTED: "DX stations ... send signal report" -- a DX
-   entrant's MY STATE is empty, so the STX_STRING is the RST alone; anyone
-   else sends the county, state or province it stated. *)
-function TContestVermontQP.GetADIFSentExchange(const aMy: TMyStationExchange;
-                                               const aQso: ContestExchange): string;
-begin
-   Result := ADIFSentRSTState(WithoutDXLocation(aMy), aQso);
-end;
-
 procedure TContestVermontQP.DescribeSentExchange(aSent: TSentExchange);
 begin
    aSent.RST;
-   aSent.Location(SentLocation(WithoutDXLocation(aSent.My)).MyState);
+   (* "DX stations (including U.S. Territories) send signal report", rule 6(C).
+      The prefix is the log column's, 10(C). *)
+   aSent.Location(WithoutDXLocation(aSent.My).MyState);
 end;
 
 (* THE LOG'S SENT COLUMN: 10(C), "sent exchange (signal report and

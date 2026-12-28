@@ -221,8 +221,6 @@ type
       function ParseReceivedExchangeFormat(const aText: string;
                                            aParsers: TExchangeParsers;
                                            var aExch: ContestExchange): boolean; override;
-      function GetADIFSentExchange(const aMy: TMyStationExchange;
-                                   const aQso: ContestExchange): string; override;
       (* WHAT WE SEND, IN ORDER -- see TSentExchange. *)
       procedure DescribeSentExchange(aSent: TSentExchange); override;
       function GetCabrilloSentExchange(const aMy: TMyStationExchange;
@@ -306,7 +304,6 @@ uses
    SysUtils,
    uExchangeFields,
    uCabrilloExchange,
-   uADIFExchange,
    (* DXCCKeyExceptUSACanadaHawaiiAlaska, DXCCCountryMode -- issue #136. *)
    uDXMultiplierKey,
    uContestRegistry;
@@ -400,14 +397,6 @@ end;
 function TContestNewHampshireQP.ExchangeCarriesDomesticQTH: boolean;
 begin
    Result := True;
-end;
-
-(* WHAT WAS TRANSMITTED: "DX: RS(T) + "DX"" -- the same SentStateOrDX the
-   Cabrillo column asks, so the two cannot spell it differently. *)
-function TContestNewHampshireQP.GetADIFSentExchange(const aMy: TMyStationExchange;
-                                                    const aQso: ContestExchange): string;
-begin
-   Result := ADIFSentRSTStateOrDX(aMy, aQso);
 end;
 
 procedure TContestNewHampshireQP.DescribeSentExchange(aSent: TSentExchange);

@@ -153,8 +153,6 @@ type
       function ParseReceivedExchangeFormat(const aText: string;
                                            aParsers: TExchangeParsers;
                                            var aExch: ContestExchange): boolean; override;
-      function GetADIFSentExchange(const aMy: TMyStationExchange;
-                                   const aQso: ContestExchange): string; override;
       (* WHAT WE SEND, IN ORDER -- see TSentExchange. *)
       procedure DescribeSentExchange(aSent: TSentExchange); override;
       function GetCabrilloSentExchange(const aMy: TMyStationExchange;
@@ -247,7 +245,6 @@ uses
    SysUtils,
    uExchangeFields,
    uCabrilloExchange,
-   uADIFExchange,
    (* DXCCKeyExceptUSACanadaHawaiiAlaska, DXCCCountryMode -- issue #136. *)
    uDXMultiplierKey,
    (* MobileCall, RoverCall -- the /M and /R suffix tests of the three-point
@@ -419,18 +416,6 @@ begin
    Result := True;
 end;
 
-function TContestVirginiaQP.GetADIFSentExchange(const aMy: TMyStationExchange;
-                                                const aQso: ContestExchange): string;
-var
-   sent: TMyStationExchange;
-begin
-   (* 'QTH (... State, Province or "DX" for others)': a DX entrant has no MY
-      STATE and sends DX -- the column was blank (issue 481). *)
-   sent := aMy;
-   sent.MyState := SentStateOrDX(aMy);
-   Result := ADIFSentQSONumberThenState(sent, aQso);
-end;
-
 procedure TContestVirginiaQP.DescribeSentExchange(aSent: TSentExchange);
 begin
    aSent.Serial;
@@ -443,7 +428,7 @@ function TContestVirginiaQP.GetCabrilloSentExchange(const aMy: TMyStationExchang
 var
    sent: TMyStationExchange;
 begin
-   (* A DX entrant sends DX -- see GetADIFSentExchange. *)
+   (* A DX entrant sends DX. *)
    sent := aMy;
    sent.MyState := SentStateOrDX(aMy);
    Result := CabrilloSentQSONumberState(sent, aQso, aCtx);

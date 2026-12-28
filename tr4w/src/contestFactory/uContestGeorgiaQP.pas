@@ -60,7 +60,7 @@ http://www.gnu.org/licenses/gpl-3.0.txt
     DX branch: the session's domestic table takes a county, state or
     province, and a DX QTH otherwise. A DX entrant SENDS "DX": the sent
     columns are the StateOrDX helpers, which write DX when MY STATE is
-    empty (the ADIF STX_STRING too: ADIFSentRSTStateOrDX); a DX station
+    empty (the ADIF STX_STRING too); a DX station
     received is DX whatever was typed (CabrilloReceivedRSTDomesticQTHOrDX).
 
   QSO POINTS -- "Each completed SSB contact counts one point. Each completed
@@ -149,8 +149,6 @@ type
       function ParseReceivedExchangeFormat(const aText: string;
                                            aParsers: TExchangeParsers;
                                            var aExch: ContestExchange): boolean; override;
-      function GetADIFSentExchange(const aMy: TMyStationExchange;
-                                   const aQso: ContestExchange): string; override;
       (* WHAT WE SEND, IN ORDER -- see TSentExchange. *)
       procedure DescribeSentExchange(aSent: TSentExchange); override;
       function GetCabrilloSentExchange(const aMy: TMyStationExchange;
@@ -208,7 +206,6 @@ uses
    SysUtils,
    uExchangeFields,
    uCabrilloExchange,
-   uADIFExchange,
    uContestRegistry;
 
 function TContestGeorgiaQP.GetDisplayName: string;
@@ -299,12 +296,6 @@ end;
 function TContestGeorgiaQP.ExchangeCarriesDomesticQTH: boolean;
 begin
    Result := True;
-end;
-
-function TContestGeorgiaQP.GetADIFSentExchange(const aMy: TMyStationExchange;
-                                               const aQso: ContestExchange): string;
-begin
-   Result := ADIFSentRSTStateOrDX(aMy, aQso);
 end;
 
 procedure TContestGeorgiaQP.DescribeSentExchange(aSent: TSentExchange);

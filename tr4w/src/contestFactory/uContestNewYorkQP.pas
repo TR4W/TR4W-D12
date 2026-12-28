@@ -168,8 +168,6 @@ type
                                            aParsers: TExchangeParsers;
                                            var aExch: ContestExchange): boolean; override;
       procedure WriteDefaultExchangeMessages(aMessages: TExchangeMessageWriters); override;
-      function GetADIFSentExchange(const aMy: TMyStationExchange;
-                                   const aQso: ContestExchange): string; override;
       (* WHAT WE SEND, IN ORDER -- see TSentExchange. *)
       procedure DescribeSentExchange(aSent: TSentExchange); override;
       function GetCabrilloSentExchange(const aMy: TMyStationExchange;
@@ -244,7 +242,6 @@ implementation
 uses
    uExchangeFields,
    uCabrilloExchange,
-   uADIFExchange,
    uContestRegistry;
 
 function TContestNewYorkQP.CountsAsMultiplier(const aQso: ContestExchange;
@@ -373,12 +370,6 @@ end;
 function TContestNewYorkQP.ExchangeCarriesDomesticQTH: boolean;
 begin
    Result := True;
-end;
-
-function TContestNewYorkQP.GetADIFSentExchange(const aMy: TMyStationExchange;
-                                               const aQso: ContestExchange): string;
-begin
-   Result := ADIFSentRSTStateOrDX(aMy, aQso);
 end;
 
 procedure TContestNewYorkQP.DescribeSentExchange(aSent: TSentExchange);

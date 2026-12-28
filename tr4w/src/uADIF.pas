@@ -380,14 +380,6 @@ function SentExchangeFromADIF(const temps: TADIFRecordTemps): AnsiString;
   answers '' rather than guessing between them. *)
 function CTYEntityOfADIFDXCC(aDXCC: integer): AnsiString;
 
-(* TRUE WHEN aText IS ONE OR MORE ASCII LETTERS AND NOTHING ELSE -- false for
-  empty text, a digit, a space or a hyphen. It is what a contest asks of an
-  SRX_STRING to tell a domestic QTH from a serial number ('CT' against '123'),
-  and it is Indy's IdGlobal.IsAlpha, which the main unit used for the same
-  question, restated here because a contest class may not reach for the
-  network library. *)
-function ADIFTextIsAlphabetic(const aText: string): Boolean;
-
 // =========================================================================
 // Multi-record entry point
 // =========================================================================
@@ -2207,27 +2199,6 @@ begin
    Result.ReceivesGridSquare := False;
    Result.CountsGridSquares := False;
    Result.DoingDomesticMults := False;
-end;
-
-function ADIFTextIsAlphabetic(const aText: string): Boolean;
-var
-   i: Integer;
-begin
-   Result := False;
-   if Length(aText) = 0 then
-      begin
-      Exit;
-      end;
-
-   for i := 1 to Length(aText) do
-      begin
-      if not (((aText[i] >= 'a') and (aText[i] <= 'z')) or
-              ((aText[i] >= 'A') and (aText[i] <= 'Z'))) then
-         begin
-         Exit;
-         end;
-      end;
-   Result := True;
 end;
 
 function ImportADIFFromString(const s: string;

@@ -88,8 +88,7 @@ http://www.gnu.org/licenses/gpl-3.0.txt
   EXCHANGE -- "VE/VA 4, 5 and 6 stations send RS/RST and 3-letter district
     abbreviation"; others "RS/RST and 2-letter State, Canadian provincial
     abbreviation, or "DX"". RSTDomesticOrDXQTHExchange, Georgia's helper
-    row: a DX entrant SENDS "DX" (ADIFSentRSTStateOrDX,
-    CabrilloSentRSTStateOrDX); the received column of a DX station is "DX"
+    row: a DX entrant SENDS "DX" (CabrilloSentRSTStateOrDX); the received column of a DX station is "DX"
     ("Stations outside the USA and Canada should be logged as DX";
     CabrilloReceivedRSTDomesticQTHOrDX).
 
@@ -204,8 +203,6 @@ type
       function GetCountyLineCountiesMax: integer; override;
       function ParseReceivedExchangeFormat(const aText: string;
          aParsers: TExchangeParsers; var aExch: ContestExchange): boolean; override;
-      function GetADIFSentExchange(const aMy: TMyStationExchange;
-         const aQso: ContestExchange): string; override;
       (* WHAT WE SEND, IN ORDER -- see TSentExchange. *)
       procedure DescribeSentExchange(aSent: TSentExchange); override;
       function GetCabrilloSentExchange(const aMy: TMyStationExchange;
@@ -253,7 +250,6 @@ uses
    SysUtils,
    uExchangeFields,
    uCabrilloExchange,
-   uADIFExchange,
    (* FormatCabrilloModeDigitalAsRY -- FM is PH. *)
    uCabrilloFormat,
    (* SNewContestCPQPDistrictOrLocation, the district label and notice. *)
@@ -373,15 +369,6 @@ function TContestCanadianPrairiesQP.ParseReceivedExchangeFormat(const aText: str
    aParsers: TExchangeParsers; var aExch: ContestExchange): boolean;
 begin
    Result := aParsers.ParseRSTDomesticOrDXQTH(aText, aExch);
-end;
-
-(* "Stations outside the VE/VA 4, 5 and 6 areas send RS/RST and 2-letter
-   State, Canadian provincial abbreviation, or "DX"" -- a DX entrant sends
-   DX (Georgia's row). *)
-function TContestCanadianPrairiesQP.GetADIFSentExchange(const aMy: TMyStationExchange;
-   const aQso: ContestExchange): string;
-begin
-   Result := ADIFSentRSTStateOrDX(aMy, aQso);
 end;
 
 procedure TContestCanadianPrairiesQP.DescribeSentExchange(aSent: TSentExchange);

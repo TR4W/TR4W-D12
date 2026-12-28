@@ -51,7 +51,7 @@ http://www.gnu.org/licenses/gpl-3.0.txt
   EXCHANGE PARSING IS NOT MOVED (M5). EXPORT IS THE CLASS'S, THROUGH HELPERS
   (M11 S9b, S9c): the contest has no export rule of its own, so it states its
   ADIF STX_STRING and its two Cabrillo columns by calling the named helpers
-  its exchange uses (uADIFExchange, uCabrilloExchange). *)
+  its exchange uses (uCabrilloExchange). *)
 unit uContestAllJA;
 
 {$I tr4w.inc}
@@ -110,8 +110,6 @@ type
       function ParseReceivedExchangeFormat(const aText: string;
                                            aParsers: TExchangeParsers;
                                            var aExch: ContestExchange): boolean; override;
-      function GetADIFSentExchange(const aMy: TMyStationExchange;
-                                   const aQso: ContestExchange): string; override;
       (* WHAT WE SEND, IN ORDER -- see TSentExchange. *)
       procedure DescribeSentExchange(aSent: TSentExchange); override;
       function GetCabrilloSentExchange(const aMy: TMyStationExchange;
@@ -320,23 +318,6 @@ begin
          begin
          Delete(Result, 1, 1);
          end;
-      end;
-end;
-
-(* THE ALL JA'S STX_STRING (NY4I, 2026-11-23): the prefecture, a space and
-   the power letter -- '12 H'. No RST, as DXLog's STX_STRING has none; the RSTs are
-   RST_SENT and RST_RCVD. *)
-function TContestAllJA.GetADIFSentExchange(const aMy: TMyStationExchange;
-                                           const aQso: ContestExchange): string;
-begin
-   (* WHAT IS SENT, AS THE CABRILLO COLUMN BELOW HAS IT: the report, then the
-      prefecture and power letter as one word ('599 10M'). Until 2026-11-27
-      this wrote '10 M', no report, while SRX_STRING carried one. *)
-   Result := aMy.MyPrefecture + UpperCase(aMy.MyPowerClass);
-   if Result <> '' then
-      begin
-      (* With nothing of ours to send the field stays left out (plan F26). *)
-      Result := UnicodeFormat('%d %s', [integer(aQso.RSTSent), Result]);
       end;
 end;
 

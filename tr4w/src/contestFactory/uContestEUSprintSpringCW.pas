@@ -92,8 +92,6 @@ type
       function ParseReceivedExchangeFormat(const aText: string;
                                            aParsers: TExchangeParsers;
                                            var aExch: ContestExchange): boolean; override;
-      function GetADIFSentExchange(const aMy: TMyStationExchange;
-                                   const aQso: ContestExchange): string; override;
       (* WHAT WE SEND, IN ORDER -- see TSentExchange. *)
       procedure DescribeSentExchange(aSent: TSentExchange); override;
       function GetCabrilloSentExchange(const aMy: TMyStationExchange;
@@ -129,7 +127,6 @@ implementation
 uses
    uExchangeFields,
    uCabrilloExchange,
-   uADIFExchange,
    uContestRegistry,
    uTR4WStrings;
 
@@ -216,12 +213,6 @@ function TContestEUSprintSpringCW.ParseReceivedExchangeFormat(const aText: strin
                                                               var aExch: ContestExchange): boolean;
 begin
    Result := aParsers.ParseQSONumberAndName(aText, aExch);
-end;
-
-function TContestEUSprintSpringCW.GetADIFSentExchange(const aMy: TMyStationExchange;
-                                                      const aQso: ContestExchange): string;
-begin
-   Result := ADIFSentQSONumberName(aMy, aQso);
 end;
 
 procedure TContestEUSprintSpringCW.DescribeSentExchange(aSent: TSentExchange);

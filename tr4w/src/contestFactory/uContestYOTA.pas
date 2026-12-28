@@ -84,8 +84,6 @@ type
       function ParseReceivedExchangeFormat(const aText: string;
                                            aParsers: TExchangeParsers;
                                            var aExch: ContestExchange): boolean; override;
-      function GetADIFSentExchange(const aMy: TMyStationExchange;
-                                   const aQso: ContestExchange): string; override;
       (* WHAT WE SEND, IN ORDER -- see TSentExchange. *)
       procedure DescribeSentExchange(aSent: TSentExchange); override;
       function GetCabrilloSentExchange(const aMy: TMyStationExchange;
@@ -122,7 +120,6 @@ implementation
 uses
    uExchangeFields,
    uCabrilloExchange,
-   uADIFExchange,
    uContestRegistry,
    SysUtils,
    uTR4WStrings;
@@ -238,12 +235,6 @@ function TContestYOTA.ParseReceivedExchangeFormat(const aText: string;
                                                   var aExch: ContestExchange): boolean;
 begin
    Result := aParsers.ParseRSTAge(aText, aExch);
-end;
-
-function TContestYOTA.GetADIFSentExchange(const aMy: TMyStationExchange;
-                                          const aQso: ContestExchange): string;
-begin
-   Result := ADIFSentRSTState(aMy, aQso);
 end;
 
 procedure TContestYOTA.DescribeSentExchange(aSent: TSentExchange);

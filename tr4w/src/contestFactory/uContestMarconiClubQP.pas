@@ -154,8 +154,6 @@ type
                                            aParsers: TExchangeParsers;
                                            var aExch: ContestExchange): boolean; override;
       procedure WriteDefaultExchangeMessages(aMessages: TExchangeMessageWriters); override;
-      function GetADIFSentExchange(const aMy: TMyStationExchange;
-                                   const aQso: ContestExchange): string; override;
       (* WHAT WE SEND, IN ORDER -- see TSentExchange. *)
       procedure DescribeSentExchange(aSent: TSentExchange); override;
       function GetCabrilloSentExchange(const aMy: TMyStationExchange;
@@ -242,7 +240,6 @@ uses
    uTR4WStrings,     (* TC_ARKTIKACLUB, TC_ENTERYOURMEMBERSHIPNUMBER *)
    uExchangeFields,
    uCabrilloExchange,
-   uADIFExchange,
    uContestRegistry,
    uFileText;       (* TryWriteAllTextUTF8 -- the converted member list *)
 
@@ -612,22 +609,6 @@ begin
    else
       begin
       aSigInfo := '';
-      end;
-end;
-
-function TContestMarconiClubQP.GetADIFSentExchange(const aMy: TMyStationExchange;
-                                                   const aQso: ContestExchange): string;
-var
-   number: string;
-begin
-   number := ExchangeMemberNumber(aMy);
-   if number <> '' then
-      begin
-      Result := ADIFSentRSTState(MyStationExchangeWithState(aMy, number), aQso);
-      end
-   else
-      begin
-      Result := ADIFSentRSTQSONumber(aMy, aQso);
       end;
 end;
 

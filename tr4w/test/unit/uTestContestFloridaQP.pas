@@ -463,7 +463,7 @@ begin
                   'CQ exchange: the word that keys the DXCC prefix');
       CheckEquals('599 KP4    ', contestObject.FormatCabrilloSentExchange(my, qso, ctx),
                   'Cabrillo sent: RST and the prefix');
-      CheckEquals('599 KP4    ', contestObject.FormatADIFSentExchange(my, qso),
+      CheckEquals('599 KP4', contestObject.FormatADIFSentExchange(my, qso),
                   'ADIF STX_STRING: RST and the prefix');
    finally
       contestObject.Free;
@@ -707,7 +707,7 @@ begin
       ctx.HisQTH := 'LEE';
       CheckEquals('599 CLR    ', contestObject.FormatCabrilloSentExchange(legMy, qso, ctx),
                   'Cabrillo sent: the leg''s county');
-      CheckEquals('599 CLR    ', contestObject.FormatADIFSentExchange(legMy, qso),
+      CheckEquals('599 CLR', contestObject.FormatADIFSentExchange(legMy, qso),
                   'ADIF STX_STRING: the leg''s county');
       legMy := MyStationExchangeWithRoverPlace(my, '');
       CheckEquals('599 FL     ', contestObject.FormatCabrilloSentExchange(legMy, qso, ctx),

@@ -96,8 +96,6 @@ type
       function ParseReceivedExchangeFormat(const aText: string;
                                            aParsers: TExchangeParsers;
                                            var aExch: ContestExchange): boolean; override;
-      function GetADIFSentExchange(const aMy: TMyStationExchange;
-                                   const aQso: ContestExchange): string; override;
       (* WHAT WE SEND, IN ORDER -- see TSentExchange. *)
       procedure DescribeSentExchange(aSent: TSentExchange); override;
       function GetCabrilloSentExchange(const aMy: TMyStationExchange;
@@ -169,7 +167,6 @@ uses
    uContestTimeLeft,        (* TryNextSessionStart *)
    uExchangeFields,
    uCabrilloExchange,
-   uADIFExchange,
    uContestRegistry,
    uContestFixedPoints,
    uTR4WStrings,
@@ -256,12 +253,6 @@ function TContestCWOpen.ParseReceivedExchangeFormat(const aText: string;
                                                     var aExch: ContestExchange): boolean;
 begin
    Result := aParsers.ParseQSONumberAndName(aText, aExch);
-end;
-
-function TContestCWOpen.GetADIFSentExchange(const aMy: TMyStationExchange;
-                                            const aQso: ContestExchange): string;
-begin
-   Result := ADIFSentQSONumberName(aMy, aQso);
 end;
 
 procedure TContestCWOpen.DescribeSentExchange(aSent: TSentExchange);

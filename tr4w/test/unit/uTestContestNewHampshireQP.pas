@@ -1091,7 +1091,7 @@ begin
                   'freq, mode, date, time, my call, sent, call, received: ' + line);
       CheckEquals(CabrilloQSOLineFormatDefault, contestObject.CabrilloQSOLineFormat,
                   'the standard QSO line, no extra column');
-      CheckEquals('599 HIL    ', contestObject.FormatADIFSentExchange(my, qso),
+      CheckEquals('599 HIL', contestObject.FormatADIFSentExchange(my, qso),
                   'ADIF STX_STRING: RST and my county');
 
       (* PHONE, with Ontario. *)
@@ -1139,7 +1139,7 @@ begin
       line := Format(contestObject.CabrilloQSOLineFormat, [firstPart, sent, 'W1NH', received, '']);
       CheckEquals(Words('QSO: 7035 CW 2026-09-19 1930 W2AAA 599 NY W1NH 599 HIL'), Words(line),
                   'the out-of-state line: ' + line);
-      CheckEquals('599 NY     ', contestObject.FormatADIFSentExchange(my, qso),
+      CheckEquals('599 NY', contestObject.FormatADIFSentExchange(my, qso),
                   'ADIF STX_STRING: RST and my state');
    finally
       contestObject.Free;
@@ -1165,7 +1165,7 @@ begin
       line := Format(contestObject.CabrilloQSOLineFormat, [firstPart, sent, 'W1NH', received, '']);
       CheckEquals(Words('QSO: 14041 CW 2026-09-19 2015 DL1AAA 599 DX W1NH 599 HIL'), Words(line),
                   'the DX entrant''s line: ' + line);
-      CheckEquals('599 DX     ', contestObject.FormatADIFSentExchange(my, qso),
+      CheckEquals('599 DX', contestObject.FormatADIFSentExchange(my, qso),
                   'MY STATE empty: ADIF STX_STRING is RST and DX, what was transmitted');
    finally
       contestObject.Free;
@@ -1183,7 +1183,7 @@ begin
       ctx.HisQTH := 'HIL';
       CheckEquals('599 DX     ', contestObject.FormatCabrilloSentExchange(my, qso, ctx),
                   'MY STATE DX: Cabrillo sent is RST and DX');
-      CheckEquals('599 DX     ', contestObject.FormatADIFSentExchange(my, qso),
+      CheckEquals('599 DX', contestObject.FormatADIFSentExchange(my, qso),
                   'MY STATE DX: ADIF STX_STRING is RST and DX');
    finally
       contestObject.Free;

@@ -77,8 +77,6 @@ type
       function GetCabrilloReceivedExchange(const aMy: TMyStationExchange;
                                            const aQso: ContestExchange;
                                            const aCtx: TCabrilloQSOContext): string; override;
-      function GetADIFSentExchange(const aMy: TMyStationExchange;
-                                   const aQso: ContestExchange): string; override;
       (* WHAT WE SEND, IN ORDER -- see TSentExchange. *)
       procedure DescribeSentExchange(aSent: TSentExchange); override;
       procedure ApplyADIFImport(const aTemps: TADIFRecordTemps;
@@ -161,12 +159,6 @@ function TContestCQWWBase.GetCabrilloReceivedExchange(const aMy: TMyStationExcha
                                                       const aCtx: TCabrilloQSOContext): string;
 begin
    Result := CabrilloReceivedRSTZone(aMy, aQso, aCtx);
-end;
-
-function TContestCQWWBase.GetADIFSentExchange(const aMy: TMyStationExchange;
-                                              const aQso: ContestExchange): string;
-begin
-   Result := Format('%-3d %-7.2d', [aQso.RSTSent, StrToIntDef(AnsiString(aMy.MyZone), 0)]);
 end;
 
 procedure TContestCQWWBase.DescribeSentExchange(aSent: TSentExchange);

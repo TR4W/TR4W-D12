@@ -279,8 +279,6 @@ type
       function GetCountyLineCountiesMax: integer; override;
       function ParseReceivedExchangeFormat(const aText: string;
          aParsers: TExchangeParsers; var aExch: ContestExchange): boolean; override;
-      function GetADIFSentExchange(const aMy: TMyStationExchange;
-         const aQso: ContestExchange): string; override;
       (* WHAT WE SEND, IN ORDER -- see TSentExchange. *)
       procedure DescribeSentExchange(aSent: TSentExchange); override;
       function GetCabrilloSentExchange(const aMy: TMyStationExchange;
@@ -362,7 +360,6 @@ uses
    SysUtils,
    uExchangeFields,
    uCabrilloExchange,
-   uADIFExchange,
    (* IsGoodLookingGrid, TryParseReportAndGrid, FourCharacterGridSquareOf *)
    uGridShape,
    (* DXCCKeyExceptUSACanadaHawaiiAlaska, DXCCCountryMode -- issue #136. *)
@@ -519,12 +516,6 @@ begin
          Result.MyState := grid;
          end;
       end;
-end;
-
-function TContestMississippiQP.GetADIFSentExchange(const aMy: TMyStationExchange;
-   const aQso: ContestExchange): string;
-begin
-   Result := ADIFSentRSTState(SentGridOrLocation(IsFTQSO(aQso), SentLocation(aMy)), aQso);
 end;
 
 procedure TContestMississippiQP.DescribeSentExchange(aSent: TSentExchange);

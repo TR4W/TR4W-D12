@@ -77,8 +77,6 @@ type
                                            aParsers: TExchangeParsers;
                                            var aExch: ContestExchange): boolean; override;
       procedure WriteDefaultExchangeMessages(aMessages: TExchangeMessageWriters); override;
-      function GetADIFSentExchange(const aMy: TMyStationExchange;
-                                   const aQso: ContestExchange): string; override;
       procedure DescribeSentExchange(aSent: TSentExchange); override;
       function GetCabrilloSentExchange(const aMy: TMyStationExchange;
                                        const aQso: ContestExchange;
@@ -110,7 +108,6 @@ implementation
 uses
    uExchangeFields,
    uCabrilloExchange,
-   uADIFExchange,
    uContestRegistry, uContestFixedPoints;
 
 procedure TContestTestFixture.CalculateQSOPoints(var aQso: ContestExchange);
@@ -190,12 +187,6 @@ end;
 procedure TContestTestFixture.WriteDefaultExchangeMessages(aMessages: TExchangeMessageWriters);
 begin
    aMessages.WriteRSTQSONumber;
-end;
-
-function TContestTestFixture.GetADIFSentExchange(const aMy: TMyStationExchange;
-                                                 const aQso: ContestExchange): string;
-begin
-   Result := ADIFSentRSTQSONumber(aMy, aQso);
 end;
 
 procedure TContestTestFixture.DescribeSentExchange(aSent: TSentExchange);

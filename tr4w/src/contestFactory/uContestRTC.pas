@@ -147,8 +147,6 @@ type
                                      var aExch: ContestExchange;
                                      out aErrorMessage: string): boolean; override;
    protected
-      function GetADIFSentExchange(const aMy: TMyStationExchange;
-                                   const aQso: ContestExchange): string; override;
       (* WHAT WE SEND, IN ORDER -- see TSentExchange. *)
       procedure DescribeSentExchange(aSent: TSentExchange); override;
       function GetCabrilloSentExchange(const aMy: TMyStationExchange;
@@ -218,7 +216,6 @@ implementation
 uses
    uExchangeFields,
    uCabrilloExchange,
-   uADIFExchange,
    (* RDADistrictKey, DOKKey, GridSquareKey, GridFieldKey -- the shared
       domestic-QTH shapes (M11 S6). *)
    uDomesticKey,
@@ -433,12 +430,6 @@ end;
 function TContestRTC.ExchangeCarriesGridSquare: boolean;
 begin
    Result := True;
-end;
-
-function TContestRTC.GetADIFSentExchange(const aMy: TMyStationExchange;
-                                         const aQso: ContestExchange): string;
-begin
-   Result := ADIFSentRSTQSONumberGrid(aMy, aQso);
 end;
 
 procedure TContestRTC.DescribeSentExchange(aSent: TSentExchange);

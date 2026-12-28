@@ -1123,7 +1123,7 @@ begin
                   'band, mode, date, time, calls, sent and received, in the rules'' order: ' + line);
       CheckEquals(CabrilloQSOLineFormatDefault, contestObject.CabrilloQSOLineFormat,
                   'the standard QSO line, no extra column');
-      CheckEquals('599 CHI    ', contestObject.FormatADIFSentExchange(my, qso),
+      CheckEquals('599 CHI', contestObject.FormatADIFSentExchange(my, qso),
                   'ADIF STX_STRING: RST and my county');
 
       (* PHONE, with Ontario. *)
@@ -1171,7 +1171,7 @@ begin
       line := Format(contestObject.CabrilloQSOLineFormat, [firstPart, sent, 'W1VT', received, '']);
       CheckEquals(Words('QSO: 7035 CW 2027-02-06 1930 W2AAA 599 NY W1VT 599 CHI'), Words(line),
                   'the out-of-state line: ' + line);
-      CheckEquals('599 NY     ', contestObject.FormatADIFSentExchange(my, qso),
+      CheckEquals('599 NY', contestObject.FormatADIFSentExchange(my, qso),
                   'ADIF STX_STRING: RST and my state');
    finally
       contestObject.Free;
@@ -1196,7 +1196,7 @@ begin
       line := Format(contestObject.CabrilloQSOLineFormat, [firstPart, sent, 'W1VT', received, '']);
       CheckEquals(Words('QSO: 14041 CW 2027-02-06 2015 DL1AAA 599 DL W1VT 599 CHI'), Words(line),
                   'the DX entrant''s line: ' + line);
-      CheckEquals('599        ', contestObject.FormatADIFSentExchange(my, qso),
+      CheckEquals('599', contestObject.FormatADIFSentExchange(my, qso),
                   'ADIF STX_STRING: what was transmitted, the RST alone');
    finally
       contestObject.Free;
@@ -1216,7 +1216,7 @@ begin
       ctx.HisQTH := 'CHI';
       CheckEquals('599 DL     ', contestObject.FormatCabrilloSentExchange(my, qso, ctx),
                   'MY STATE DX: the Cabrillo sent column is still my DXCC prefix');
-      CheckEquals('599        ', contestObject.FormatADIFSentExchange(my, qso),
+      CheckEquals('599', contestObject.FormatADIFSentExchange(my, qso),
                   'MY STATE DX: the STX_STRING is still the RST alone');
    finally
       contestObject.Free;

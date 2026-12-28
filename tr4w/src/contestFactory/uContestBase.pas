@@ -500,9 +500,8 @@ type
       IT LIVED IN uCabrilloExchange AND HAD TO MOVE. That unit needs to ask a
       contest how to format its exchange, and the contest needs this record to
       answer -- which is a cycle if the type stays there. It is contest-model
-      data rather than Cabrillo data anyway: uADIFExchange already shares it,
-      with a note saying "two records that differ by one field are two records
-      that drift".
+      data rather than Cabrillo data anyway, and two records that differ by one
+      field are two records that drift.
 
       uCabrilloExchange re-exports it as an alias, so every existing caller and
       both units' tests are untouched. *)
@@ -1750,8 +1749,9 @@ type
    (* THE EXCHANGE WE SEND, AS THE CONTEST STATES IT -- issue 577; NY4I,
       2026-12-26: "shouldn't the exchange info all come from the contest class".
       The contest names the parts in order (TContestBase.DescribeSentExchange);
-      the log's exchange_sent, the UDP broadcast, HamScore and the main window
-      read them here and work nothing out from a message.
+      the log's exchange_sent, the UDP broadcast, HamScore, the main window, the
+      messages and the ADIF STX_STRING read them here. The Cabrillo column keeps
+      its own widths, and uTestSentExchangeDisplay holds it to the same values.
 
       The text is the logged spelling: 599, never 5NN. A part whose value is
       empty is left out. *)
@@ -2016,30 +2016,16 @@ type
          contest at every roster station. *)
       procedure WriteDefaultExchangeMessages(aMessages: TExchangeMessageWriters); virtual;
 
-      (* THE ADIF STX_STRING -- OUR SIDE OF THE EXCHANGE -- M11 S9b,
-         2026-10-14 (docs/CONTEST_FACTORY_M11_PLAN.md S9b). The getter behind
-         FormatADIFSentExchange: each contest states the string it sends by
-         calling a named helper in uADIFExchange (NY4I's ruling on Q92: no
-         enum selects one), or builds its own. It was a `case` over the
-         session's exchange shape,
-         uADIFExchange.FormatADIFExchangeOfKind, which this base called for
-         every contest without an override.
+      (* THE ADIF STX_STRING -- OUR SIDE OF THE EXCHANGE. The base writes what
+         the contest states it sends, DescribeSentExchange's parts, so the file,
+         the log and the messages cannot disagree (issue 577). Until 2026-12-27
+         each contest stated the string a second time.
 
-         The worked QSO carries the RST and the serial SENT; aMy is the
-         station's own exchange. The caller has decided the QSO is a good
-         one. A getter that cannot build its string RAISES (a format that
-         fails, or uADIFExchange.ADIFSentNotImplemented for a contest with no
-         layout) and TryFormatADIFSentExchange reports it -- no placeholder
-         string stands in for an exchange any more (plan F25/F26, NY4I
-         2026-10-14).
+         OVERRIDE IT ONLY WHERE THE PARTS ARE KNOWN NOT TO BE THE ANSWER, and
+         say why there: uTestADIFSentExchange names each contest that does.
 
-         A contest whose exchange depends on the station tests the station
-         here as DescribeSession does (Station is ActiveContest's).
-
-         THE BASE STATES NO LAYOUT: it raises, what the classless
-         DUMMYCONTEST (UnknownExchange had no arm) gets. Every registered
-         contest states its string, on its class or its family base, or calls
-         ADIFSentNotImplemented by name. *)
+         A plain TContestBase is no contest: it raises EContestNotStated
+         and TryFormatADIFSentExchange reports it (plan F26). *)
       function GetADIFSentExchange(const aMy: TMyStationExchange;
                                    const aQso: ContestExchange): string; virtual;
 
@@ -4746,8 +4732,8 @@ type
          PUSHED IN, NOT READ. An earlier version had the base reach into LOGWIND
          for MyCountry, which put the display layer in the dependency graph of
          every contest class -- and, worse, of anything that wanted to ASK a
-         contest something. uCabrilloExchange and uADIFExchange are
-         dependency-light on purpose and have unit tests that would then have
+         contest something. uCabrilloExchange is
+         dependency-light on purpose and has unit tests that would then have
          needed the program's globals booted.
 
          So the direction is inverted: uContestFactory reads the globals and
@@ -6270,7 +6256,6 @@ uses
       reference back is from the implementation, which Pascal allows. They
       name no contest, and depend on VC, SysUtils and Log4D only. *)
    uCabrilloExchange,
-   uADIFExchange,
    (* The Error a contest with no Cabrillo layout logs (Issue #1043). *)
    Log4D,
    (* FormatCabrilloMode -- the base's Cabrillo mode column (M9a). A leaf: VC
@@ -9712,9 +9697,20 @@ end;
 
 function TContestBase.GetADIFSentExchange(const aMy: TMyStationExchange;
                                           const aQso: ContestExchange): string;
+var
+   sent: TSentExchange;
 begin
-   (* The base states no layout -- see the declaration. *)
-   Result := ADIFSentNotImplemented(aMy, aQso);
+   if ClassType = TContestBase then
+      begin
+      RaiseContestNotStated(ClassName, 'sent exchange');
+      end;
+   (* No call: it has its own tag, and Sweepstakes sends it. *)
+   sent := SentExchange('', aMy, aQso);
+   try
+      Result := sent.TextWithoutCall;
+   finally
+      sent.Free;
+   end;
 end;
 
 function TContestBase.SentExchangeDisplayText(const aMyCall: string;
@@ -9851,16 +9847,19 @@ begin
    Add(sepZone, FMy.MyZone);
 end;
 
-procedure TSentExchange.TwoDigitZone;
-var
-   value: string;
+(* A zone or a year sent as two digits: '5' is '05', '' stays ''. *)
+function TwoDigits(const aText: string): string;
 begin
-   value := Trim(FMy.MyZone);
-   if Length(value) = 1 then
+   Result := Trim(aText);
+   if Length(Result) = 1 then
       begin
-      value := '0' + value;
+      Result := '0' + Result;
       end;
-   Add(sepZone, value);
+end;
+
+procedure TSentExchange.TwoDigitZone;
+begin
+   Add(sepZone, TwoDigits(FMy.MyZone));
 end;
 
 procedure TSentExchange.Grid;
@@ -9915,7 +9914,7 @@ end;
 
 procedure TSentExchange.Year(const aText: string);
 begin
-   Add(sepYear, aText);
+   Add(sepYear, TwoDigits(aText));
 end;
 
 procedure TSentExchange.TimeUTC(const aText: string);

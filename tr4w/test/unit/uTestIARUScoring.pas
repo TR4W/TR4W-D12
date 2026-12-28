@@ -61,6 +61,7 @@ type
       procedure Test_ContinentAndDXPoints;
       procedure Test_ASocietyStationIsOnePoint;
       procedure Test_ASocietyStationIsNoZone;
+      procedure Test_AnImportedSocietyIsATypedOne;
       procedure Test_AnUncapturedQSOScoresFromTheSessionITUZone;
    end;
 
@@ -72,6 +73,7 @@ uses
    uContestBase,
    uQsoMyFacts,
    LogDupe,               (* MultiplierKindsCredited *)
+   uADIF,
    uTestContestObjects;
 
 var
@@ -144,6 +146,7 @@ begin
    Test_ContinentAndDXPoints;
    Test_ASocietyStationIsOnePoint;
    Test_ASocietyStationIsNoZone;
+   Test_AnImportedSocietyIsATypedOne;
    Test_AnUncapturedQSOScoresFromTheSessionITUZone;
 end;
 
@@ -255,6 +258,88 @@ begin
 end;
 
 (* THE CONTINENT ARMS, from a recorded ITU zone 8. *)
+(* ISSUE 567: through the ADIF reader, the points and the multipliers of the
+   same contacts typed. *)
+procedure TIARUScoringTests.Test_AnImportedSocietyIsATypedOne;
+var
+   obj: TContestBase;
+
+   function Tag(const aName, aValue: string): string;
+   begin
+      Result := '<' + aName + ':' + IntToStr(Length(aValue)) + '>' + aValue + ' ';
+   end;
+
+   function Imported(const aCall, aTags: string; aContinent: ContinentType): ContestExchange;
+   var
+      records: TContestExchangeArray;
+   begin
+      Result := Default(ContestExchange);
+      if ImportADIFFromString(Tag('CALL', aCall) + Tag('QSO_DATE', '20260711') +
+                              Tag('TIME_ON', '121800') + Tag('BAND', '20m') +
+                              Tag('MODE', 'CW') + Tag('RST_SENT', '599') +
+                              Tag('RST_RCVD', '599') + Tag('CONTEST_ID', 'IARU-HF') +
+                              aTags + '<EOR>', records) = 1 then
+         begin
+         Result := records[0];
+         end;
+      (* CTY.DAT's part of an import. *)
+      Result.QTH.Continent := aContinent;
+      Result.ceRecordKind  := rkQSO;
+   end;
+
+   procedure CheckOne(const aCall, aTags: string; aContinent: ContinentType;
+                      const aSociety: string; aPoints: integer; const aWhat: string);
+   var
+      qso: ContestExchange;
+      expected: TMultiplierKinds;
+   begin
+      qso := Imported(aCall, aTags, aContinent);
+      CheckEquals(aSociety, string(qso.QTHString), aWhat + ': QTH');
+      CheckEquals(aSociety, string(qso.DomesticQTH), aWhat + ': domestic QTH');
+      CheckEquals(aSociety, string(qso.DomMultQTH), aWhat + ': multiplier');
+      CheckEquals(aPoints, ScoreWithFacts(obj, qso, LoggedFacts(8)), aWhat + ': points');
+      expected := [rmZone];
+      if aSociety <> '' then
+         begin
+         expected := [rmDomestic];
+         end;
+      CheckTrue(MultiplierKindsCredited(obj, qso) = expected, aWhat + ': multiplier kind');
+   end;
+
+begin
+   BeginTest('Test_AnImportedSocietyIsATypedOne');
+   obj := MakeContestOrNil(IARU, StationWithStatedCQZone);
+   CheckTrue(obj <> nil, 'IARU has no registered class');
+   if obj = nil then
+      begin
+      Exit;
+      end;
+   try
+      CheckOne('W1AW', Tag('ITUZ', '8') + Tag('SRX_STRING', '599 ARRL'),
+               NorthAmerica, 'ARRL', 1, 'a society');
+      CheckOne('DA0HQ', Tag('ITUZ', '28') + Tag('SRX_STRING', '599 DARC'),
+               Europe, 'DARC', 1, 'another continent');
+      CheckOne('DA0HQ', Tag('ITUZ', '28') + Tag('SRX_STRING', 'darc'),
+               Europe, 'DARC', 1, 'no report, small letters');
+      CheckOne('G3AAA', Tag('ITUZ', '27') + Tag('SRX_STRING', '599 R1'),
+               Europe, 'R1', 1, 'an official');
+      CheckOne('G3AAA', Tag('ITUZ', '27') + Tag('APP_TR4W_HQ', 'AC'),
+               Europe, 'AC', 1, 'only the tag TR4W writes');
+      CheckOne('GB0HQ', Tag('ITUZ', '27') + Tag('APP_N1MM_HQ', 'RSGB'),
+               Europe, 'RSGB', 1, 'only the tag N1MM writes');
+      CheckOne('K1ABC', Tag('ITUZ', '8') + Tag('SRX_STRING', '599 8'),
+               NorthAmerica, '', 1, 'our own zone');
+      CheckOne('DL1ABC', Tag('ITUZ', '28') + Tag('SRX_STRING', '599 28'),
+               Europe, '', 5, 'a zone');
+      (* What TR4W wrote for a zone before the import stopped storing one. *)
+      CheckOne('DL1ABC', Tag('ITUZ', '28') + Tag('SRX_STRING', '599 28') +
+                         Tag('APP_TR4W_HQ', '59 28'),
+               Europe, '', 5, 'a zone in the HQ tag');
+   finally
+      obj.Free;
+   end;
+end;
+
 procedure TIARUScoringTests.Test_ContinentAndDXPoints;
 var
    obj: TContestBase;

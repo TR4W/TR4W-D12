@@ -220,8 +220,6 @@ type
       function ParseReceivedExchangeFormat(const aText: string;
                                            aParsers: TExchangeParsers;
                                            var aExch: ContestExchange): boolean; override;
-      function GetADIFSentExchange(const aMy: TMyStationExchange;
-                                   const aQso: ContestExchange): string; override;
       (* WHAT WE SEND, IN ORDER -- see TSentExchange. *)
       procedure DescribeSentExchange(aSent: TSentExchange); override;
       function GetCabrilloSentExchange(const aMy: TMyStationExchange;
@@ -310,7 +308,6 @@ uses
    SysUtils,
    uExchangeFields,
    uCabrilloExchange,
-   uADIFExchange,
    (* SNewContestOntarioQPCountyOrLocation. *)
    uAppStrings,
    (* DXCCKeyExceptUSACanadaHawaiiAlaska, DXCCCountryMode -- issue #136. *)
@@ -406,16 +403,6 @@ end;
 function TContestOntarioQP.ExchangeCarriesDomesticQTH: boolean;
 begin
    Result := True;
-end;
-
-(* A DX entrant sends its own country prefix (NY4I) -- the party base's
-   SentLocation; everyone else the county, state or province it stated. The
-   existing helpers are handed that value, so the column format stays
-   theirs. *)
-function TContestOntarioQP.GetADIFSentExchange(const aMy: TMyStationExchange;
-                                               const aQso: ContestExchange): string;
-begin
-   Result := ADIFSentRSTState(SentLocation(aMy), aQso);
 end;
 
 procedure TContestOntarioQP.DescribeSentExchange(aSent: TSentExchange);

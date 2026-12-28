@@ -92,10 +92,9 @@ type
       function ParseReceivedExchangeFormat(const aText: string;
                                            aParsers: TExchangeParsers;
                                            var aExch: ContestExchange): boolean; override;
-      function GetADIFSentExchange(const aMy: TMyStationExchange;
-                                   const aQso: ContestExchange): string; override;
       (* WHAT WE SEND, IN ORDER -- see TSentExchange. *)
       procedure DescribeSentExchange(aSent: TSentExchange); override;
+      function WithSentDistrict(const aMy: TMyStationExchange): TMyStationExchange;
       function GetCabrilloSentExchange(const aMy: TMyStationExchange;
                                        const aQso: ContestExchange;
                                        const aCtx: TCabrilloQSOContext): string; override;
@@ -147,7 +146,6 @@ implementation
 uses
    uExchangeFields,
    uCabrilloExchange,
-   uADIFExchange,
    SysUtils, uContestRegistry,
    uTR4WStrings;
 
@@ -280,18 +278,26 @@ begin
    Result := True;
 end;
 
-function TContestLZDX.GetADIFSentExchange(const aMy: TMyStationExchange;
-                                          const aQso: ContestExchange): string;
+(* THE DISTRICT WE SEND, '' OUTSIDE BULGARIA. "Non-LZ: RS(T) and ITU zone": MY STATE
+   of a station elsewhere is its own state and is not sent (issue 577). *)
+function TContestLZDX.WithSentDistrict(const aMy: TMyStationExchange): TMyStationExchange;
 begin
-   Result := ADIFSentRSTZoneOrState(aMy, aQso);
+   Result := aMy;
+   if Station.MyCountry <> 'LZ' then
+      begin
+      Result.MyState := '';
+      end;
 end;
 
 procedure TContestLZDX.DescribeSentExchange(aSent: TSentExchange);
+var
+   district: string;
 begin
    aSent.RST;
-   if Station.MyCountry = 'LZ' then
+   district := Trim(WithSentDistrict(aSent.My).MyState);
+   if district <> '' then
       begin
-      aSent.StateOrZone;
+      aSent.Location(district);
       end
    else
       begin
@@ -303,7 +309,7 @@ function TContestLZDX.GetCabrilloSentExchange(const aMy: TMyStationExchange;
                                               const aQso: ContestExchange;
                                               const aCtx: TCabrilloQSOContext): string;
 begin
-   Result := CabrilloSentRSTStateOrZone(aMy, aQso, aCtx);
+   Result := CabrilloSentRSTStateOrZone(WithSentDistrict(aMy), aQso, aCtx);
 end;
 
 function TContestLZDX.GetCabrilloReceivedExchange(const aMy: TMyStationExchange;

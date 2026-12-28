@@ -86,8 +86,6 @@ type
                                      out aErrorMessage: string): boolean; override;
    protected
       procedure WriteDefaultExchangeMessages(aMessages: TExchangeMessageWriters); override;
-      function GetADIFSentExchange(const aMy: TMyStationExchange;
-                                   const aQso: ContestExchange): string; override;
       (* WHAT WE SEND, IN ORDER -- see TSentExchange. *)
       procedure DescribeSentExchange(aSent: TSentExchange); override;
       function GetCabrilloSentExchange(const aMy: TMyStationExchange;
@@ -187,7 +185,6 @@ uses
    SysUtils,
    uExchangeFields,
    uCabrilloExchange,
-   uADIFExchange,
    uContestRegistry,
    (* StringIsAllNumbersOrSpaces -- the test the arm made. *)
    utils_text,
@@ -355,13 +352,6 @@ end;
 function TContestArktikaSpring.ExchangeCarriesDomesticQTH: boolean;
 begin
    Result := True;
-end;
-
-function TContestArktikaSpring.GetADIFSentExchange(const aMy: TMyStationExchange;
-                                                   const aQso: ContestExchange): string;
-begin
-   Result := ADIFSentRSTStateOrQSONumber(
-                MyStationExchangeWithState(aMy, SentClubMemberNumber(aMy)), aQso);
 end;
 
 procedure TContestArktikaSpring.DescribeSentExchange(aSent: TSentExchange);

@@ -34,8 +34,7 @@ http://www.gnu.org/licenses/gpl-3.0.txt
   A LEAF UNIT, ON PURPOSE. uContestBase's interface does not use SysUtils, and
   moving SysUtils into it would change which unit wins a shared name for the
   whole of uContestBase. So the class lives here, and uContestBase raises it
-  from its implementation -- uADIFExchange.EADIFExchangeNotImplemented is the
-  same shape. *)
+  from its implementation. *)
 unit uContestNotStated;
 
 {$I tr4w.inc}

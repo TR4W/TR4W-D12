@@ -220,11 +220,12 @@ the target shape, the M-step migration order and the open questions.
   Missouri, Quebec ...) a DX station is looked up in the `.dom`, so the
   record carries a `DomesticQTH` and the helper is right. **A DX entrant's
   ADIF `STX_STRING` says what was sent (2026-10-27):**
-  `uADIFExchange.ADIFSentRSTStateOrDX` asks the same
+  it is the exchange the class states, `DescribeSentExchange` (issue 577,
+  2026-12-27; `uADIFExchange` is deleted). `StateOrDX` asks the same
   `uCabrilloExchange.SentStateOrDX` as `CabrilloSentRSTStateOrDX`, so a party
   whose DX entrant sends "DX" exports `599 DX`; a party that chooses between
-  the plain and OrDX helpers by station (Arizona, Texas, New England, 7QP,
-  Salmon Run, ARRL 160) mirrors the choice in its ADIF statement. The parties
+  the plain and OrDX parts by station (Arizona, Texas, New England, 7QP,
+  Salmon Run, ARRL 160) makes the same choice in both statements. The parties
   whose DX entrant sends its country (ND, OK, NM, ON) are unchanged.
 - **`QSO POINT METHOD` IS RETIRED (M10 S2, 2026-10-14)**, with `EXCHANGE
   RECEIVED`, `INITIAL EXCHANGE` and the four multiplier commands -- names in
@@ -1792,20 +1793,22 @@ the target shape, the M-step migration order and the open questions.
   2026-10-01). PostUnit's Cabrillo writer and ADIF tail and
   `uADIF.EmitADIFRecord` call `ContestIdentity(c)`; **`FormatsExchange` is
   gone.** Seams: `FormatCabrilloSentExchange` / `...Received...` (with a
-  `TCabrilloQSOContext`), `FormatADIFSentExchange` (the class states `GetADIFSentExchange` -- a
-  `uADIFExchange` helper since M11 S9b), `EmitADIFContestFields`,
+  `TCabrilloQSOContext`), `FormatADIFSentExchange` (the text of the
+  class's `DescribeSentExchange`, issue 577), `EmitADIFContestFields`,
   `ADIFPowerTag`, `WritesADIFContestId`, `CabrilloQSOLineFormat`. **Both exports are the
-  classes' own since M11 S9b/S9c**: a class states `GetADIFSentExchange` and
-  `GetCabrilloSentExchange` / `GetCabrilloReceivedExchange` by calling a named
-  helper (`uADIFExchange`, `uCabrilloExchange`); the base prints the error
-  marker. A contest whose columns move with the entrant (nine) tests the
+  classes' own since M11 S9b/S9c**: a class states `DescribeSentExchange` for
+  the ADIF, and `GetCabrilloSentExchange` / `GetCabrilloReceivedExchange` by
+  calling a named `uCabrilloExchange` helper; the base prints the error marker.
+  **`uTestSentExchangeDisplay.Test_TheFilesHoldTheStatedExchange` fails when a
+  contest's file and its stated exchange disagree**, but for a short list that
+  gives each reason. Never override `GetADIFSentExchange` for a new contest. A contest whose columns move with the entrant (nine) tests the
   station itself, as `DescribeSession` does. **The helpers name no contest and
   must not start to**: a contest's export rule is an override on its class, and
   one that only changes an input copies the context and calls the helper
   itself (there is no `inherited` to call).
   No contest is named in PostUnit's ADIF tail any more (ARRL 160 left at
   M7b, POTA with its class); the `'TRC'`/`'PGA'` tests (no contest named)
-  are `uCabrilloExchange`'s and `uADIFExchange`'s. **The his-QTH decision
+  are `uCabrilloExchange`'s. **The his-QTH decision
   is `PostUnit.CabrilloReceivedQTH`** (issue #109, 2026-10-26), and since
   2026-11-20 it NAMES NO CONTEST: its `'LABRE'` / `'EURASIA'` name tests and
   `Contest in [CUPRFCW, CUPRFSSB]` are deleted -- LABRE states LITERAL

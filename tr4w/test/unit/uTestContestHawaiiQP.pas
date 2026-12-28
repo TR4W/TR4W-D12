@@ -789,15 +789,15 @@ begin
       party.FormatCabrilloReceivedExchange(my, rx, ctx);
    CheckEquals('QSO: 14000 CW 2026-08-22 1600 W6AAA 599 CA     KH6AA 599 HON    ',
       line, 'RST + state sent, RST + district received');
-   CheckEquals('599 CA     ', party.FormatADIFSentExchange(my, rx), 'ADIF STX_STRING');
+   CheckEquals('599 CA', party.FormatADIFSentExchange(my, rx), 'ADIF STX_STRING');
 
    (* A DX ENTRANT SENDS DX -- MY STATE empty, or the dialog's DX. *)
    my.MyState := '';
    CheckEquals('599 DX     ', party.FormatCabrilloSentExchange(my, rx, ctx), 'DX sent, MY STATE empty');
-   CheckEquals('599 DX     ', party.FormatADIFSentExchange(my, rx), 'and in STX_STRING');
+   CheckEquals('599 DX', party.FormatADIFSentExchange(my, rx), 'and in STX_STRING');
    my.MyState := 'DX';
    CheckEquals('599 DX     ', party.FormatCabrilloSentExchange(my, rx, ctx), 'DX sent, MY STATE DX');
-   CheckEquals('599 DX     ', party.FormatADIFSentExchange(my, rx), 'and in STX_STRING');
+   CheckEquals('599 DX', party.FormatADIFSentExchange(my, rx), 'and in STX_STRING');
 
    (* A HAWAII ENTRANT SENDS ITS DISTRICT. *)
    my.MyState := 'KON';
@@ -809,7 +809,7 @@ begin
       party.FormatCabrilloReceivedExchange(my, rx, ctx);
    CheckEquals('QSO: 14000 CW 2026-08-22 1600 KH6AAA 599 KON    W1AW 599 CT     ',
       line, 'RST + district sent, RST + state received');
-   CheckEquals('599 KON    ', party.FormatADIFSentExchange(my, rx), 'ADIF STX_STRING');
+   CheckEquals('599 KON', party.FormatADIFSentExchange(my, rx), 'ADIF STX_STRING');
 
    (* THE SPONSOR'S GRID EXAMPLE: "QSO: 14080 DG 2020-08-22 0528 KH6TU -04
       MAU W6OAT -10 CN87" -- the grid in the received QTH column, DG. *)

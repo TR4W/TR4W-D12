@@ -189,8 +189,6 @@ type
       function ParseReceivedExchangeFormat(const aText: string;
                                            aParsers: TExchangeParsers;
                                            var aExch: ContestExchange): boolean; override;
-      function GetADIFSentExchange(const aMy: TMyStationExchange;
-                                   const aQso: ContestExchange): string; override;
       (* WHAT WE SEND, IN ORDER -- see TSentExchange. *)
       procedure DescribeSentExchange(aSent: TSentExchange); override;
       function GetCabrilloSentExchange(const aMy: TMyStationExchange;
@@ -262,7 +260,6 @@ uses
    SysUtils,
    uExchangeFields,
    uCabrilloExchange,
-   uADIFExchange,
    uCabrilloFormat,   (* FormatCabrilloModeDigitalAsRY *)
    (* DXCCKeyExceptUSACanadaHawaiiAlaska, DXCCCountryMode -- issue #136. *)
    uDXMultiplierKey,
@@ -375,14 +372,6 @@ end;
 function TContestDelawareQP.ExchangeCarriesDomesticQTH: boolean;
 begin
    Result := True;
-end;
-
-function TContestDelawareQP.GetADIFSentExchange(const aMy: TMyStationExchange;
-                                                const aQso: ContestExchange): string;
-begin
-   (* "Stations outside Delaware send signal report and state, province or
-      DX": a DX entrant has no state, so it sends DX (2026-11-20 audit). *)
-   Result := ADIFSentRSTStateOrDX(aMy, aQso);
 end;
 
 procedure TContestDelawareQP.DescribeSentExchange(aSent: TSentExchange);

@@ -974,7 +974,7 @@ begin
                   'the in-state line, word for word: ' + line);
       CheckEquals(CabrilloQSOLineFormatDefault, contestObject.CabrilloQSOLineFormat,
                   'the standard QSO line, no extra column');
-      CheckEquals('599 CSS    ', contestObject.FormatADIFSentExchange(my, qso),
+      CheckEquals('599 CSS', contestObject.FormatADIFSentExchange(my, qso),
                   'ADIF STX_STRING: RST and my county');
 
       (* A CANADIAN STATION, phone. *)
@@ -1030,7 +1030,7 @@ begin
       line := Format(contestObject.CabrilloQSOLineFormat, [firstPart, sent, 'K0ND', received, '']);
       CheckEquals(Words('QSO: 7000 CW 2026-04-11 1930 W0AAA 599 MN K0ND 599 CSS'), Words(line),
                   'the out-of-state line, word for word: ' + line);
-      CheckEquals('599 MN     ', contestObject.FormatADIFSentExchange(my, qso),
+      CheckEquals('599 MN', contestObject.FormatADIFSentExchange(my, qso),
                   'ADIF STX_STRING: RST and my state');
 
       (* A STATED LOCATION IS NEVER REPLACED BY THE COUNTRY: this
@@ -1068,7 +1068,7 @@ begin
       line := Format(contestObject.CabrilloQSOLineFormat, [firstPart, sent, 'K0ND', received, '']);
       CheckEquals(Words('QSO: 14000 CW 2026-04-11 2015 DL1AAA 599 DL K0ND 599 CSS'), Words(line),
                   'the DX entrant''s line, word for word: ' + line);
-      CheckEquals('599 DL     ', contestObject.FormatADIFSentExchange(my, qso),
+      CheckEquals('599 DL', contestObject.FormatADIFSentExchange(my, qso),
                   'ADIF STX_STRING: RST and my country');
    finally
       contestObject.Free;

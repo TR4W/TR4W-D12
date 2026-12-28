@@ -157,8 +157,6 @@ type
                                            aParsers: TExchangeParsers;
                                            var aExch: ContestExchange): boolean; override;
       procedure WriteDefaultExchangeMessages(aMessages: TExchangeMessageWriters); override;
-      function GetADIFSentExchange(const aMy: TMyStationExchange;
-                                   const aQso: ContestExchange): string; override;
       (* WHAT WE SEND, IN ORDER -- see TSentExchange. *)
       procedure DescribeSentExchange(aSent: TSentExchange); override;
       function GetCabrilloSentExchange(const aMy: TMyStationExchange;
@@ -232,7 +230,6 @@ implementation
 uses
    uExchangeFields,
    uCabrilloExchange,
-   uADIFExchange,
    uDXMultiplierKey,
    uContestFixedPoints,   (* FixedModePoints *)
    uContestRegistry;
@@ -345,22 +342,6 @@ end;
 function TContestArizonaQP.ExchangeCarriesDomesticQTH: boolean;
 begin
    Result := True;
-end;
-
-function TContestArizonaQP.GetADIFSentExchange(const aMy: TMyStationExchange;
-                                               const aQso: ContestExchange): string;
-begin
-   (* WHAT THE CABRILLO SENT COLUMN SAYS (below): the host state's entrant
-      sends its state, anyone else its state, or its prefix when it has none. *)
-   if Station.InHostState then
-      begin
-      Result := ADIFSentRSTState(aMy, aQso);
-      end
-   else
-      begin
-      (* A DX entrant has no state and sends its prefix. *)
-      Result := ADIFSentRSTState(SentLocation(aMy), aQso);
-      end;
 end;
 
 procedure TContestArizonaQP.DescribeSentExchange(aSent: TSentExchange);

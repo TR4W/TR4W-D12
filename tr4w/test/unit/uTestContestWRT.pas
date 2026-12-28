@@ -403,7 +403,7 @@ begin
                   'sent: my name, my state');
       CheckEquals('  RON        TN  ', contestObject.FormatCabrilloReceivedExchange(my, qso, ctx),
                   'received: his name, his state');
-      CheckEquals('  TIM        PA  ', contestObject.FormatADIFSentExchange(my, qso),
+      CheckEquals('TIM PA', contestObject.FormatADIFSentExchange(my, qso),
                   'ADIF STX_STRING: my name, my state');
 
       (* A DX station: its name and its country prefix. *)

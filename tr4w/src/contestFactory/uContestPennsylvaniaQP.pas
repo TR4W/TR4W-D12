@@ -151,8 +151,6 @@ type
       function ParseReceivedExchangeFormat(const aText: string;
                                            aParsers: TExchangeParsers;
                                            var aExch: ContestExchange): boolean; override;
-      function GetADIFSentExchange(const aMy: TMyStationExchange;
-                                   const aQso: ContestExchange): string; override;
       (* WHAT WE SEND, IN ORDER -- see TSentExchange. *)
       procedure DescribeSentExchange(aSent: TSentExchange); override;
       function GetCabrilloSentExchange(const aMy: TMyStationExchange;
@@ -223,7 +221,6 @@ implementation
 uses
    uExchangeFields,
    uCabrilloExchange,
-   uADIFExchange,
    SysUtils,
    uADIF,                 (* IsADIFPrimarySubdivision *)
    uARRLSections,         (* StateFromARRLSection, IsADIFARRLSection *)
@@ -313,15 +310,6 @@ end;
 function TContestPennsylvaniaQP.PerQSOExchangeLeadsWithSerial: boolean;
 begin
    Result := True;
-end;
-
-function TContestPennsylvaniaQP.GetADIFSentExchange(const aMy: TMyStationExchange;
-                                                    const aQso: ContestExchange): string;
-begin
-   (* "Sequential serial number plus PA county, ARRL section, Canadian
-      section, or DX" (rule 5.a), in that order (state first until
-      2026-11-28): a DX entrant with no MY STATE sends DX. *)
-   Result := Format('%-4d %-6s', [aQso.NumberSent, Copy(SentStateOrDX(aMy), 1, 20)]);
 end;
 
 procedure TContestPennsylvaniaQP.DescribeSentExchange(aSent: TSentExchange);

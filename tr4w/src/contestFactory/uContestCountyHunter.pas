@@ -57,7 +57,7 @@ http://www.gnu.org/licenses/gpl-3.0.txt
   EXCHANGE PARSING IS NOT MOVED (M5). EXPORT IS THE CLASS'S, THROUGH HELPERS
   (M11 S9b, S9c): the contest has no export rule of its own, so it states its
   ADIF STX_STRING and its two Cabrillo columns by calling the named helpers
-  its exchange uses (uADIFExchange, uCabrilloExchange). *)
+  its exchange uses (uCabrilloExchange). *)
 unit uContestCountyHunter;
 
 {$I tr4w.inc}
@@ -91,8 +91,6 @@ type
       function ParseReceivedExchangeFormat(const aText: string;
                                            aParsers: TExchangeParsers;
                                            var aExch: ContestExchange): boolean; override;
-      function GetADIFSentExchange(const aMy: TMyStationExchange;
-                                   const aQso: ContestExchange): string; override;
       (* WHAT WE SEND, IN ORDER -- see TSentExchange. *)
       procedure DescribeSentExchange(aSent: TSentExchange); override;
       function GetCabrilloSentExchange(const aMy: TMyStationExchange;
@@ -128,7 +126,6 @@ implementation
 uses
    uExchangeFields,
    uCabrilloExchange,
-   uADIFExchange,
    uContestRegistry, uContestFixedPoints;
 
 procedure TContestCountyHunter.CalculateQSOPoints(var aQso: ContestExchange);
@@ -212,12 +209,6 @@ function TContestCountyHunter.ParseReceivedExchangeFormat(const aText: string;
                                                           var aExch: ContestExchange): boolean;
 begin
    Result := aParsers.ParseRSTQTH(aText, aExch);
-end;
-
-function TContestCountyHunter.GetADIFSentExchange(const aMy: TMyStationExchange;
-                                                  const aQso: ContestExchange): string;
-begin
-   Result := ADIFSentNotImplemented(aMy, aQso);
 end;
 
 procedure TContestCountyHunter.DescribeSentExchange(aSent: TSentExchange);

@@ -242,14 +242,14 @@ begin
          party.FormatCabrilloReceivedExchange(my, qso, ctx);
       CheckEquals('QSO: 14000 CW 2026-09-12 1400 W3AAA 599 PA     K2TD 599 BURL   ',
          line, 'complete line: sponsor-required RST and location fields');
-      CheckEquals('599 PA     ', party.FormatADIFSentExchange(my, qso), 'ADIF sent');
+      CheckEquals('599 PA', party.FormatADIFSentExchange(my, qso), 'ADIF sent');
       CheckEquals('NJ', party.ADIFCountyState(qso), 'county STATE');
       qso.QTHString := 'NF';
       qso.DomesticQTH := 'NF';
       CheckEquals('NL', party.ADIFCountyState(qso), 'NF exports ADIF NL');
       my.MyState := '';
       CheckEquals('599 DX     ', party.FormatCabrilloSentExchange(my, qso, ctx), 'DX sent');
-      CheckEquals('599 DX     ', party.FormatADIFSentExchange(my, qso), 'ADIF DX sent');
+      CheckEquals('599 DX', party.FormatADIFSentExchange(my, qso), 'ADIF DX sent');
       CheckEquals(' 5NN DX', party.CQExchangeDefault(station), 'DX CW exchange');
       CheckTrue(party.ValidateQTHCount(1, errorMessage), 'one county accepted');
       CheckFalse(party.ValidateQTHCount(2, errorMessage), 'two counties refused');

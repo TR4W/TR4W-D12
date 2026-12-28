@@ -138,7 +138,6 @@ uses
   PostUnit,
   uCabrilloFormat,
   uCabrilloExchange,
-  uADIFExchange,
   uInputQuery,
   uNewContest,
   uNewContestCommands,

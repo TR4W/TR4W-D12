@@ -103,8 +103,6 @@ type
                                            aParsers: TExchangeParsers;
                                            var aExch: ContestExchange): boolean; override;
       procedure WriteDefaultExchangeMessages(aMessages: TExchangeMessageWriters); override;
-      function GetADIFSentExchange(const aMy: TMyStationExchange;
-                                   const aQso: ContestExchange): string; override;
       (* WHAT WE SEND, IN ORDER -- see TSentExchange. *)
       procedure DescribeSentExchange(aSent: TSentExchange); override;
       function GetCabrilloSentExchange(const aMy: TMyStationExchange;
@@ -163,7 +161,6 @@ implementation
 uses
    uExchangeFields,
    uCabrilloExchange,
-   uADIFExchange,
    uContestRegistry;
 
 procedure TContestOZCRZ.CalculateQSOPoints(var aQso: ContestExchange);
@@ -270,12 +267,6 @@ end;
 function TContestOZCRZ.ExchangeCarriesZone: boolean;
 begin
    Result := True;
-end;
-
-function TContestOZCRZ.GetADIFSentExchange(const aMy: TMyStationExchange;
-                                           const aQso: ContestExchange): string;
-begin
-   Result := ADIFSentRSTZoneOrState(aMy, aQso);
 end;
 
 procedure TContestOZCRZ.DescribeSentExchange(aSent: TSentExchange);

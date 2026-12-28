@@ -88,8 +88,6 @@ type
                                            aParsers: TExchangeParsers;
                                            var aExch: ContestExchange): boolean; override;
       procedure WriteDefaultExchangeMessages(aMessages: TExchangeMessageWriters); override;
-      function GetADIFSentExchange(const aMy: TMyStationExchange;
-                                   const aQso: ContestExchange): string; override;
       (* WHAT WE SEND, IN ORDER -- see TSentExchange. *)
       procedure DescribeSentExchange(aSent: TSentExchange); override;
       (* THE QTH SLOT HOLDS A STATE OR PROVINCE OR A DX PREFIX, NEVER A CITY
@@ -185,7 +183,6 @@ uses
    uContestTimeLeft,        (* TryNextSessionStart *)
    uExchangeFields,
    uCabrilloExchange,
-   uADIFExchange,
    Classes,
    SysUtils, uContestRegistry, uContestFixedPoints,
    uTR4WStrings,
@@ -670,12 +667,6 @@ end;
 function TContestCWOps.ExchangeCarriesDomesticQTH: boolean;
 begin
    Result := True;
-end;
-
-function TContestCWOps.GetADIFSentExchange(const aMy: TMyStationExchange;
-                                           const aQso: ContestExchange): string;
-begin
-   Result := ADIFSentNameState(aMy, aQso);
 end;
 
 procedure TContestCWOps.DescribeSentExchange(aSent: TSentExchange);

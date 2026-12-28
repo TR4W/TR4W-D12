@@ -642,7 +642,7 @@ begin
       party.FormatCabrilloReceivedExchange(my, rx, ctx);
    CheckEquals('QSO: 14000 CW 2026-04-04 1400 W3AAA 599 PA     W5AAA 599 ORLE   ',
       line, 'RST + state sent, RST + parish received');
-   CheckEquals('599 PA     ', party.FormatADIFSentExchange(my, rx), 'ADIF STX_STRING');
+   CheckEquals('599 PA', party.FormatADIFSentExchange(my, rx), 'ADIF STX_STRING');
 
    (* A DX ENTRANT SENDS ITS COUNTRY -- the station's, through SentLocation. *)
    station := StationAt(False);
@@ -653,7 +653,7 @@ begin
       my.MyState := '';
       CheckEquals('599 DL     ', stationed.FormatCabrilloSentExchange(my, rx, ctx),
                   '7.1 "state/province/country"');
-      CheckEquals('599 DL     ', stationed.FormatADIFSentExchange(my, rx), 'and in STX_STRING');
+      CheckEquals('599 DL', stationed.FormatADIFSentExchange(my, rx), 'and in STX_STRING');
       CheckEquals(' 5NN DL', stationed.CQExchangeDefault(station), 'and in the CQ exchange');
    finally
       stationed.Free;

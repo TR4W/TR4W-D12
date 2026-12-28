@@ -91,8 +91,6 @@ type
       function ParseReceivedExchangeFormat(const aText: string;
                                            aParsers: TExchangeParsers;
                                            var aExch: ContestExchange): boolean; override;
-      function GetADIFSentExchange(const aMy: TMyStationExchange;
-                                   const aQso: ContestExchange): string; override;
       (* WHAT WE SEND, IN ORDER -- see TSentExchange. *)
       procedure DescribeSentExchange(aSent: TSentExchange); override;
       function GetCabrilloSentExchange(const aMy: TMyStationExchange;
@@ -119,7 +117,6 @@ implementation
 uses
    uExchangeFields,
    uCabrilloExchange,
-   uADIFExchange,
    uContestRegistry;
 
 (* TenTenQSOPointMethod -- the legacy LOGSTUFF arm for this
@@ -196,12 +193,6 @@ function TContestTenTen.ParseReceivedExchangeFormat(const aText: string;
                                                     var aExch: ContestExchange): boolean;
 begin
    Result := aParsers.ParseNameQTHAndPossibleTenTenNumber(aText, aExch);
-end;
-
-function TContestTenTen.GetADIFSentExchange(const aMy: TMyStationExchange;
-                                            const aQso: ContestExchange): string;
-begin
-   Result := ADIFSentNotImplemented(aMy, aQso);
 end;
 
 procedure TContestTenTen.DescribeSentExchange(aSent: TSentExchange);

@@ -268,8 +268,7 @@ public seams in `public`. Copy the declaration layout of your template.
 | `GetReceivedExchangeFields` | call the `uExchangeFields` helper for what the exchange carries. **This is also your ADIF export's received tags** | `uTestContestStatesItsRules` |
 | `ParseReceivedExchangeFormat` | `Result := aParsers.Parse<Format>(aText, aExch);` | `uTestContestStatesItsRules` -- the base parses nothing |
 | `DescribeWorkedStation` (optional) | what the received contact tells about the other station BEYOND the words sent, where it is certain: `aContact.State(...)` from the parks in POTA. Name facts only; the shared code fills blanks on logging and import, and follows a changed exchange in Edit QSO. Leave it out when the exchange tells nothing more | the contest's own test, as `uTestContestPOTA.Test_TheParksSettleTheState` |
-| `DescribeSentExchange` | what WE send, part by part, in the sponsor's order: `aSent.RST; aSent.State;`. The log, the UDP broadcast, HamScore and the main window read it. Where the exchange depends on the entrant, test the kind of entrant the rules name, never whether MY STATE is filled | `uTestSentExchangeDisplay.Test_EveryContestStatesWhatItSends` |
-| `GetADIFSentExchange` | call a `uADIFExchange` helper | `uTestContestStatesItsRules` -- the base raises |
+| `DescribeSentExchange` | what WE send, part by part, in the sponsor's order: `aSent.RST; aSent.State;`. The log, the messages, the UDP broadcast, HamScore, the main window and the ADIF `STX_STRING` read it. Where the exchange depends on the entrant, test the kind of entrant the rules name, never whether MY STATE is filled | `uTestSentExchangeDisplay`: `Test_EveryContestStatesWhatItSends`, and `Test_TheFilesHoldTheStatedExchange`, which holds the Cabrillo sent column to the same values |
 | `GetCabrilloSentExchange`, `GetCabrilloReceivedExchange` | call `uCabrilloExchange` helpers | `uTestContestStatesItsRules` -- the base writes `ERROR EXCHANGE NOT HANDLED` |
 | `GetFlags` | e.g. `[cfQSOByBand, cfQSOByMode, cfMultByMode, cfVHFBandsEnabled]`; `[]` if none applies. `cfVHFBandsEnabled` if 6 m or up is credited | `uTestContestStatesItsRules` |
 | `CalculateQSOPoints` (protected) | the sponsor's points per QSO | `uTestContestStatesItsRules` -- the base scores 0 |
@@ -509,7 +508,7 @@ Stating it is the whole job; the rest follows from the kind:
   of the year text, byte for byte the old zone column for a two-digit year,
   four digits for a four-digit one. Never `CabrilloReceivedRSTZone`, which
   reads the zone slot. The SENT columns (`CabrilloSentRSTZone`,
-  `ADIFSentRSTZone`) print the sent text in the zone slot, four digits
+  and `aSent.Year` for the rest) print the sent text in the zone slot, four digits
   included;
 - **THE YEAR YOU SEND is the setting `MY LICENSE YEAR`** (`Settings.My.
   LicenseYear`, a station fact a contest may state, so one station can run two
@@ -838,15 +837,15 @@ against the form. Design doc 8.2x.
 
 The five exchange statements must agree. These sets are in use:
 
-| exchange | `GetExchangeKind` | `GetReceivedExchangeFields` | `ParseReceivedExchangeFormat` | `GetADIFSentExchange` | Cabrillo sent / received | e.g. |
+| exchange | `GetExchangeKind` | `GetReceivedExchangeFields` | `ParseReceivedExchangeFormat` | `DescribeSentExchange` | Cabrillo sent / received | e.g. |
 |---|---|---|---|---|---|---|
-| RST + county/state/province, or DX -- **a DX entrant sends "DX"** | `RSTDomesticOrDXQTHExchange` | `ExchangeFieldsRSTQTH` | `ParseRSTDomesticOrDXQTH` | `ADIFSentRSTStateOrDX` | `CabrilloSentRSTStateOrDX` / `CabrilloReceivedRSTDomesticQTHOrDX` | Georgia |
-| same, but a DX station's received QTH is written as sent | as above | as above | as above | `ADIFSentRSTState` | `CabrilloSentRSTState` / `CabrilloReceivedRSTQTHOrDXQTH` | Nebraska |
-| same, and **a DX entrant sends its own country prefix**, not "DX" (a state party) | as above | as above | as above | `ADIFSentRSTState(SentLocation(aMy), aQso)` | `CabrilloSentRSTState(SentLocation(aMy), ...)` / `CabrilloReceivedRSTQTHOrDXQTH`; `CQExchangeDefault` is `' 5NN ' + LocationOrOwnCountry(aStation.MyState, aStation.MyCountry)` -- both helpers are protected on `TContestStateQSOPartyBase` | North Dakota, Oklahoma |
-| same, but a DX entrant sends its entity ON THE AIR while the Cabrillo QTH column is only "county, state/province or DX" | as above | as above | as above | `ADIFSentRSTState(SentLocation(aMy), aQso)` (STX_STRING is what was transmitted) | `CabrilloSentRSTStateOrDX` / `CabrilloReceivedRSTDomesticQTHOrDX` (DX whenever the record holds no domestic QTH -- `CabrilloReceivedRSTQTHDX` writes a typed `599 LY` as an empty column); `CQExchangeDefault` with `LocationOrOwnCountry` | New Mexico |
-| RST + county/state/province or `DX`, where **"DX" is ONE multiplier** (a `Dx = DX` entry in the in-state `.dom`), a DX entrant sends "DX" | `RSTDomesticQTHExchange` -- every QTH, `DX` included, is looked up in the `.dom` | `ExchangeFieldsRSTQTH` | `ParseRSTDomesticQTH` | `ADIFSentRSTStateOrDX` | `CabrilloSentRSTStateOrDX` / `CabrilloReceivedRSTQTHDX`; `HasDXMultiplier` False (the multiplier is the domestic `Dx` entry) | Quebec, as North Carolina and Missouri |
-| RST + county/state/province, and **a DX station sends RST only**, while the log's columns carry the DXCC prefix both ways | `RSTDomesticOrDXQTHExchange` | `ExchangeFieldsRSTQTH` | `ParseRSTDomesticOrDXQTH` (`599` alone is taken from a DX call) | `ADIFSentRSTState(aMy, aQso)` (STX_STRING: what was sent, the RST alone) | `CabrilloSentRSTState(SentLocation(aMy), ...)` / `CabrilloReceivedRSTQTHOrDXQTH` (the DXCC key TR4W resolved); `CQExchangeDefault` sends `' 5NN'` alone for a DX entrant | Vermont |
-| RST + a code from your `.dom` only | `RSTDomesticQTHExchange` | `ExchangeFieldsRSTQTH` | `ParseRSTDomesticQTH` | `ADIFSentRSTState` | `CabrilloSentRSTState` / `CabrilloReceivedRSTQTH` | URC |
+| RST + county/state/province, or DX -- **a DX entrant sends "DX"** | `RSTDomesticOrDXQTHExchange` | `ExchangeFieldsRSTQTH` | `ParseRSTDomesticOrDXQTH` | `RST; StateOrDX` | `CabrilloSentRSTStateOrDX` / `CabrilloReceivedRSTDomesticQTHOrDX` | Georgia |
+| same, but a DX station's received QTH is written as sent | as above | as above | as above | `RST; State` | `CabrilloSentRSTState` / `CabrilloReceivedRSTQTHOrDXQTH` | Nebraska |
+| same, and **a DX entrant sends its own country prefix**, not "DX" (a state party) | as above | as above | as above | `RST; Location(SentLocation(aSent.My).MyState)` | `CabrilloSentRSTState(SentLocation(aMy), ...)` / `CabrilloReceivedRSTQTHOrDXQTH`; `CQExchangeDefault` is `' 5NN ' + LocationOrOwnCountry(aStation.MyState, aStation.MyCountry)` -- both helpers are protected on `TContestStateQSOPartyBase` | North Dakota, Oklahoma |
+| same, but a DX entrant sends its entity ON THE AIR while the Cabrillo QTH column is only "county, state/province or DX" | as above | as above | as above | `RST; Location(SentLocation(aSent.My).MyState)` | `CabrilloSentRSTStateOrDX` / `CabrilloReceivedRSTDomesticQTHOrDX` (DX whenever the record holds no domestic QTH -- `CabrilloReceivedRSTQTHDX` writes a typed `599 LY` as an empty column); `CQExchangeDefault` with `LocationOrOwnCountry` | New Mexico |
+| RST + county/state/province or `DX`, where **"DX" is ONE multiplier** (a `Dx = DX` entry in the in-state `.dom`), a DX entrant sends "DX" | `RSTDomesticQTHExchange` -- every QTH, `DX` included, is looked up in the `.dom` | `ExchangeFieldsRSTQTH` | `ParseRSTDomesticQTH` | `RST; StateOrDX` | `CabrilloSentRSTStateOrDX` / `CabrilloReceivedRSTQTHDX`; `HasDXMultiplier` False (the multiplier is the domestic `Dx` entry) | Quebec, as North Carolina and Missouri |
+| RST + county/state/province, and **a DX station sends RST only**, while the log's columns carry the DXCC prefix both ways | `RSTDomesticOrDXQTHExchange` | `ExchangeFieldsRSTQTH` | `ParseRSTDomesticOrDXQTH` (`599` alone is taken from a DX call) | `RST; Location(WithoutDXLocation(aSent.My).MyState)` | `CabrilloSentRSTState(SentLocation(aMy), ...)` / `CabrilloReceivedRSTQTHOrDXQTH` (the DXCC key TR4W resolved); `CQExchangeDefault` sends `' 5NN'` alone for a DX entrant | Vermont |
+| RST + a code from your `.dom` only | `RSTDomesticQTHExchange` | `ExchangeFieldsRSTQTH` | `ParseRSTDomesticQTH` | `RST; State` | `CabrilloSentRSTState` / `CabrilloReceivedRSTQTH` | URC |
 
 **Read these before you pick a row:**
 
@@ -886,25 +885,21 @@ The five exchange statements must agree. These sets are in use:
   The rows below that name those helpers describe parties before this change.
   A party whose DX stations send `DX` states nothing. Read the sponsor's text,
   not a class comment: Nebraska's comment said DX and its rules say country.
-- **A DX entrant's ADIF `STX_STRING` says what was sent.** MY STATE is empty
-  for a DX entrant; `ADIFSentRSTState` writes it as it is (`599 `) and the
-  Cabrillo `CabrilloSentRSTStateOrDX` writes `DX`. A party whose DX entrant
-  sends `DX` states `ADIFSentRSTStateOrDX` (`599 DX`), which asks the same
-  `uCabrilloExchange.SentStateOrDX` the column does, so the two cannot spell
-  it differently (2026-10-27: Georgia, NC, Missouri, Quebec and every other
-  contest whose Cabrillo sent column is the `StateOrDX` helper; a party that
-  chooses between the helpers by station -- Arizona, Texas, New England, the
-  7QP, the Salmon Run, ARRL 160 -- mirrors the same choice in its ADIF
-  statement). A DX entrant that sends its COUNTRY (North Dakota, Oklahoma,
-  New Mexico, Ontario) uses `ADIFSentRSTState(SentLocation(aMy), aQso)` as
-  before.
-| RST + serial | `RSTQSONumberExchange` | `ExchangeFieldsRSTQSONumber` | `ParseRSTQSONumber` | `ADIFSentRSTQSONumber` | `CabrilloSentRSTQSONumber` / `CabrilloReceivedRSTQSONumber` | `uContestBaltic` |
-| RST + zone | `RSTZoneExchange` | `ExchangeFieldsRSTZone` | `ParseRSTZone` | `ADIFSentRSTZone` | `CabrilloSentRSTZone` / `CabrilloReceivedRSTZone` | `uContestJIDXCW`, CQ WW |
-| RST + a received YEAR (state `GetReceivedYearKind`, below; no zone-mode rule) | `RSTZoneExchange` | `ExchangeFieldsRSTZone` | `ParseRSTLicenceYear(aText, ReceivedYearKind, aExch)` | `ADIFSentRSTZone` | `CabrilloSentRSTZone` / `CabrilloReceivedRSTYear(ReceivedYearKind, ...)` | `uContestEuropeanHFC`, `uContestKVP` (two-digit) |
-| name + state | `NameAndDomesticOrDXQTHExchange` | `ExchangeFieldsNameQTH` | `ParseNameAndDomesticOrDXQTH` | `ADIFSentNameState` | `CabrilloSentNameState` / `CabrilloReceivedNameQTH` | `uContestNAQPCW`, `uContestCWOps` |
-| RST and/or grid (VHF) | `RSTAndOrGridExchange` | `ExchangeFieldsRSTQTH` | `ParseRSTAndOrGrid` | `ADIFSentRSTGrid` | `CabrilloSentRSTGrid` / `CabrilloReceivedRSTQTH` | `uContestARRLVHFJan` |
+- **A DX entrant's `STX_STRING` says what was sent**, because it is
+  `DescribeSentExchange`: `StateOrDX` for a party whose DX entrant sends `DX`,
+  `Location(SentLocation(aSent.My).MyState)` for one that sends its country. A
+  party that chooses by station (Arizona, Texas, New England, the 7QP, the
+  Salmon Run, ARRL 160) makes the same choice in both statements. Where the
+  sponsor LOGS something it does not send (Vermont's prefix), only the Cabrillo
+  column has it, and the contest is a named exception in
+  `Test_TheFilesHoldTheStatedExchange`.
+| RST + serial | `RSTQSONumberExchange` | `ExchangeFieldsRSTQSONumber` | `ParseRSTQSONumber` | `RST; Serial` | `CabrilloSentRSTQSONumber` / `CabrilloReceivedRSTQSONumber` | `uContestBaltic` |
+| RST + zone | `RSTZoneExchange` | `ExchangeFieldsRSTZone` | `ParseRSTZone` | `RST; TwoDigitZone` | `CabrilloSentRSTZone` / `CabrilloReceivedRSTZone` | `uContestJIDXCW`, CQ WW |
+| RST + a received YEAR (state `GetReceivedYearKind`, below; no zone-mode rule) | `RSTZoneExchange` | `ExchangeFieldsRSTZone` | `ParseRSTLicenceYear(aText, ReceivedYearKind, aExch)` | `RST; Year(aSent.My.MyZone)` | `CabrilloSentRSTZone` / `CabrilloReceivedRSTYear(ReceivedYearKind, ...)` | `uContestEuropeanHFC`, `uContestKVP` (two-digit) |
+| name + state | `NameAndDomesticOrDXQTHExchange` | `ExchangeFieldsNameQTH` | `ParseNameAndDomesticOrDXQTH` | `Name; State` | `CabrilloSentNameState` / `CabrilloReceivedNameQTH` | `uContestNAQPCW`, `uContestCWOps` |
+| RST and/or grid (VHF) | `RSTAndOrGridExchange` | `ExchangeFieldsRSTQTH` | `ParseRSTAndOrGrid` | `RST; Grid` | `CabrilloSentRSTGrid` / `CabrilloReceivedRSTQTH` | `uContestARRLVHFJan` |
 
-For any other shape: list the helpers (`rg "^function (ADIFSent|Cabrillo(Sent|Received))" tr4w/src/uADIFExchange.pas tr4w/src/uCabrilloExchange.pas`,
+For any other shape: list the helpers (`rg "^function Cabrillo(Sent|Received)" tr4w/src/uCabrilloExchange.pas`, the methods of `uContestBase.TSentExchange`,
 `rg "^function ExchangeFields" tr4w/src/contestFactory/uExchangeFields.pas`,
 the `Parse...` methods of `uContestBase.TExchangeParsers`), read the bodies,
 and test the columns against the sponsor's own Cabrillo example line, as
@@ -1336,7 +1331,7 @@ read live against `Station` (`LOGEDIT.DoingDXMults` and its siblings).
 
 | virtuals | base answer | notes |
 |---|---|---|
-| `GetADIFSentExchange` | raises | the `STX_STRING` |
+| `GetADIFSentExchange` | the stated exchange, without our call | the `STX_STRING`. Do not override it; three contests do, each with its reason |
 | `GetCabrilloSentExchange`, `GetCabrilloReceivedExchange` | the error marker | reproduce the column widths exactly |
 | `EmitADIFReportFields`, `EmitADIFReceivedFields` | RST on every QSO; exactly what `GetReceivedExchangeFields` declares | so a field your list forgets silently leaves the ADIF file. `ADIFPowerTag` moves the power tag |
 | `FormatADIFReceivedExchange`, `EmitADIFExchangeFields`, `EmitADIFContestFields` | the `SRX_STRING`; nothing more | override to write tags BESIDE it |

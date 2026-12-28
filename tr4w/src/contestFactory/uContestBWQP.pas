@@ -77,8 +77,6 @@ type
       function ParseReceivedExchangeFormat(const aText: string;
                                            aParsers: TExchangeParsers;
                                            var aExch: ContestExchange): boolean; override;
-      function GetADIFSentExchange(const aMy: TMyStationExchange;
-                                   const aQso: ContestExchange): string; override;
       (* WHAT WE SEND, IN ORDER -- see TSentExchange. *)
       procedure DescribeSentExchange(aSent: TSentExchange); override;
       function GetCabrilloSentExchange(const aMy: TMyStationExchange;
@@ -116,7 +114,6 @@ implementation
 uses
    uExchangeFields,
    uCabrilloExchange,
-   uADIFExchange,
    uContestRegistry,
    (* StringIsAllNumbers -- the leaf the arm asked. *)
    utils_text;
@@ -216,12 +213,6 @@ end;
 function TContestBWQP.ExchangeTextMayHoldGridSquare: boolean;
 begin
    Result := True;
-end;
-
-function TContestBWQP.GetADIFSentExchange(const aMy: TMyStationExchange;
-                                          const aQso: ContestExchange): string;
-begin
-   Result := ADIFSentRSTNameQTH(aMy, aQso);
 end;
 
 procedure TContestBWQP.DescribeSentExchange(aSent: TSentExchange);

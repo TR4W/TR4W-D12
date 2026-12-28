@@ -95,8 +95,6 @@ type
       function ParseReceivedExchangeFormat(const aText: string;
                                            aParsers: TExchangeParsers;
                                            var aExch: ContestExchange): boolean; override;
-      function GetADIFSentExchange(const aMy: TMyStationExchange;
-                                   const aQso: ContestExchange): string; override;
       (* WHAT WE SEND, IN ORDER -- see TSentExchange. *)
       procedure DescribeSentExchange(aSent: TSentExchange); override;
 
@@ -156,7 +154,6 @@ implementation
 uses
    uExchangeFields,
    uCabrilloExchange,
-   uADIFExchange,
    SysUtils, uContestRegistry, uContestFixedPoints,
    uTR4WStrings;
 
@@ -295,12 +292,6 @@ end;
 function TContestUralCup.PerQSOExchangeLeadsWithSerial: boolean;
 begin
    Result := True;
-end;
-
-function TContestUralCup.GetADIFSentExchange(const aMy: TMyStationExchange;
-                                             const aQso: ContestExchange): string;
-begin
-   Result := ADIFSentStateThenQSONumber(aMy, aQso);
 end;
 
 procedure TContestUralCup.DescribeSentExchange(aSent: TSentExchange);

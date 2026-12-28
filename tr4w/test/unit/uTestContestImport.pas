@@ -71,7 +71,6 @@ type
       procedure Test_OKOMSSBReadsTheDomesticQTHAsCWDoes;
       procedure Test_CommonStepsRunForEveryContest;
       procedure Test_ImportFromStringAsksTheClass;
-      procedure Test_AlphabeticTest;
    end;
 
 implementation
@@ -820,18 +819,6 @@ begin
    CheckEquals('B01', string(records[0].QTHString), 'WAG read its DOK through the multi-record entry point');
 end;
 
-procedure TContestImportTests.Test_AlphabeticTest;
-begin
-   BeginTest('Test_AlphabeticTest');
-   CheckTrue(ADIFTextIsAlphabetic('CT'), 'letters');
-   CheckTrue(ADIFTextIsAlphabetic('abcXYZ'), 'either case');
-   CheckFalse(ADIFTextIsAlphabetic(''), 'empty is not');
-   CheckFalse(ADIFTextIsAlphabetic('123'), 'digits are not');
-   CheckFalse(ADIFTextIsAlphabetic('C1'), 'a mixture is not');
-   CheckFalse(ADIFTextIsAlphabetic('599 CT'), 'a space is not');
-   CheckFalse(ADIFTextIsAlphabetic('A-B'), 'a hyphen is not');
-end;
-
 procedure TContestImportTests.RunAllTests;
 begin
    Test_N1MMTagOrderDoesNotMatter;
@@ -850,7 +837,6 @@ begin
    Test_OKOMSSBReadsTheDomesticQTHAsCWDoes;
    Test_CommonStepsRunForEveryContest;
    Test_ImportFromStringAsksTheClass;
-   Test_AlphabeticTest;
 end;
 
 end.

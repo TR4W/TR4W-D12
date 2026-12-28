@@ -118,7 +118,7 @@ $blankLastIsUnset = @('tCategoryAssistedSA', 'tCategoryBandSA', 'tCategoryModeSA
 #   QSOPointMethodArray             deleted (VC)      -- QSO POINT METHOD
 #   ActiveExchangeArray             KEPT (VC), unregistered -- EXCHANGE
 #                                   RECEIVED. Its one reader names an exchange
-#                                   kind in a uADIFExchange log line; it goes
+#                                   kind in a log line; it goes
 #                                   with the kind enums at M11.
 #   InitialExchangeTypeStringArray  deleted (logwind) -- INITIAL EXCHANGE
 #   DomesticMultStringArray         deleted (VC)      -- DOMESTIC MULTIPLIER

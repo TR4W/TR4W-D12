@@ -573,7 +573,7 @@ begin
       received := contestObject.FormatCabrilloReceivedExchange(my, qso, ctx);
       CheckEquals('599 MMS    ', received, 'a maritime mobile''s MMS is written');
 
-      CheckEquals('599 CLB    ', contestObject.FormatADIFSentExchange(my, qso),
+      CheckEquals('599 CLB', contestObject.FormatADIFSentExchange(my, qso),
                   'ADIF STX_STRING: RST and my code');
    finally
       contestObject.Free;

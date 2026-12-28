@@ -399,7 +399,7 @@ begin
                   'sent: RST, serial from 001, the QSO''s time');
       CheckEquals('599 156 1748', obj.FormatCabrilloReceivedExchange(my, qso, ctx),
                   'received: RST, serial, the time received');
-      CheckEquals('599 007 1749', obj.FormatADIFSentExchange(my, qso),
+      CheckEquals('599 7 1749', obj.FormatADIFSentExchange(my, qso),
                   'ADIF STX_STRING: RST, serial, time');
 
       qso.ExchString := '599 156';
@@ -431,7 +431,7 @@ begin
       CheckEquals('RY', obj.CabrilloModeString(Digital, eRTTY), 'RY');
       CheckEquals('007 ', obj.FormatCabrilloSentExchange(my, qso, ctx), 'sent: the serial alone');
       CheckEquals('156', obj.FormatCabrilloReceivedExchange(my, qso, ctx), 'received: the serial alone');
-      CheckEquals('007', obj.FormatADIFSentExchange(my, qso), 'ADIF STX_STRING: the serial alone');
+      CheckEquals('7', obj.FormatADIFSentExchange(my, qso), 'ADIF STX_STRING: the serial alone');
    finally
       obj.Free;
    end;

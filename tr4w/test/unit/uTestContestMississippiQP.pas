@@ -706,7 +706,7 @@ begin
       party.FormatCabrilloReceivedExchange(my, rx, ctx);
    CheckEquals('QSO: 14000 CW 2026-04-04 1400 W3AAA 599 PA     W5XX 599 HIN    ',
       line, 'RST + state sent, RST + county received');
-   CheckEquals('599 PA     ', party.FormatADIFSentExchange(my, rx), 'ADIF STX_STRING');
+   CheckEquals('599 PA', party.FormatADIFSentExchange(my, rx), 'ADIF STX_STRING');
 
    (* A DX ENTRANT SENDS ITS COUNTRY (NY4I: not "DX"). *)
    station := StationAt(False);
@@ -717,7 +717,7 @@ begin
       my.MyState := '';
       CheckEquals('599 DL     ', stationed.FormatCabrilloSentExchange(my, rx, ctx),
                   '"DX stations send signal report and Country"');
-      CheckEquals('599 DL     ', stationed.FormatADIFSentExchange(my, rx), 'and in STX_STRING');
+      CheckEquals('599 DL', stationed.FormatADIFSentExchange(my, rx), 'and in STX_STRING');
       CheckEquals(' 5NN DL', stationed.CQExchangeDefault(station), 'and in the CQ exchange');
    finally
       stationed.Free;
@@ -739,7 +739,7 @@ begin
       party.FormatCabrilloReceivedExchange(my, rx, ctx);
    CheckEquals('QSO: 14074 DG 2026-04-04 1400 W5XX -04 EM42   W5FT -10 EM52   ',
       line, 'an FT QSO''s line');
-   CheckEquals('-4  EM42   ', party.FormatADIFSentExchange(my, rx), 'STX_STRING: report and our grid');
+   CheckEquals('-4 EM42', party.FormatADIFSentExchange(my, rx), 'STX_STRING: report and our grid');
    CheckEquals('-10 EM52', party.FormatADIFReceivedExchange(rx, True), 'SRX_STRING: report and grid');
    my.MyGrid := '';
    CheckEquals('-04 HIN    ', party.FormatCabrilloSentExchange(my, rx, ctx),

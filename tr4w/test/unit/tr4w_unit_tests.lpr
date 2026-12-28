@@ -135,13 +135,11 @@ uses
    uTestCabrilloFormat  in 'uTestCabrilloFormat.pas',
    uCabrilloExchange    in '..\..\src\uCabrilloExchange.pas',
    uCabrilloActivation  in '..\..\src\uCabrilloActivation.pas',
-   uADIFExchange        in '..\..\src\uADIFExchange.pas',
    uARRLSections        in '..\..\src\uARRLSections.pas',
    uPOTAReference       in '..\..\src\uPOTAReference.pas',
    uGridShape           in '..\..\src\uGridShape.pas',
    uStationFieldCheck   in '..\..\src\uStationFieldCheck.pas',
    uDXCCEntities        in '..\..\src\uDXCCEntities.pas',
-   uTestADIFExchange    in 'uTestADIFExchange.pas',
    uTestCabrilloExchange in 'uTestCabrilloExchange.pas',
    uCRC32               in '..\..\src\uCRC32.pas',
    uTestCRC32           in 'uTestCRC32.pas',
@@ -1698,7 +1696,6 @@ begin
    RegisterSuite(TNetClientPacketTests.Create('NetClientPackets'));
    RegisterSuite(TNetCatchUpTests.Create('NetCatchUp'));
    RegisterSuite(TNetRestockTests.Create('NetRestock'));
-   RegisterSuite(TTestADIFExchange.Create('ADIFExchange'));
    RegisterSuite(TCallSignRoutinesTests.Create('CallSignRoutines'));
    RegisterSuite(TYaesuASCIITests.Create('YaesuASCII'));
    RegisterSuite(TYaesuBinaryTests.Create('YaesuBinary'));

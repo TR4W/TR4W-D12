@@ -125,8 +125,6 @@ type
       function ParseReceivedExchangeFormat(const aText: string;
                                            aParsers: TExchangeParsers;
                                            var aExch: ContestExchange): boolean; override;
-      function GetADIFSentExchange(const aMy: TMyStationExchange;
-                                   const aQso: ContestExchange): string; override;
       (* WHAT WE SEND, IN ORDER -- see TSentExchange. *)
       procedure DescribeSentExchange(aSent: TSentExchange); override;
       function GetCabrilloSentExchange(const aMy: TMyStationExchange;
@@ -201,7 +199,6 @@ uses
    SysUtils,
    uExchangeFields,
    uCabrilloExchange,
-   uADIFExchange,
    uAppStrings,     (* SExchangeDXSendsDXOrPrefix *)
    uContestRegistry;
 
@@ -379,19 +376,6 @@ begin
    Result := True;
 end;
 
-function TContestCaliforniaQP.GetADIFSentExchange(const aMy: TMyStationExchange;
-                                                  const aQso: ContestExchange): string;
-var
-   sent: TMyStationExchange;
-begin
-   (* "Stations outside of California send QSO number and 2-letter State,
-      Canadian province/territory, or "DX"": a DX entrant has no state, so
-      the helper is handed DX in its place (2026-11-20 audit). *)
-   sent := aMy;
-   sent.MyState := SentStateOrDX(aMy);
-   Result := ADIFSentQSONumberThenState(sent, aQso);
-end;
-
 procedure TContestCaliforniaQP.DescribeSentExchange(aSent: TSentExchange);
 begin
    aSent.Serial;
@@ -404,7 +388,7 @@ function TContestCaliforniaQP.GetCabrilloSentExchange(const aMy: TMyStationExcha
 var
    sent: TMyStationExchange;
 begin
-   (* A DX entrant sends DX -- see GetADIFSentExchange. *)
+   (* A DX entrant sends DX. *)
    sent := aMy;
    sent.MyState := SentStateOrDX(aMy);
    Result := CabrilloSentQSONumberState(sent, aQso, aCtx);

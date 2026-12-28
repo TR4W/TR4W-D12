@@ -101,8 +101,6 @@ type
                                            aParsers: TExchangeParsers;
                                            var aExch: ContestExchange): boolean; override;
       procedure WriteDefaultExchangeMessages(aMessages: TExchangeMessageWriters); override;
-      function GetADIFSentExchange(const aMy: TMyStationExchange;
-                                   const aQso: ContestExchange): string; override;
       (* WHAT WE SEND, IN ORDER -- see TSentExchange. *)
       procedure DescribeSentExchange(aSent: TSentExchange); override;
       function GetCabrilloSentExchange(const aMy: TMyStationExchange;
@@ -193,7 +191,6 @@ implementation
 uses
    uExchangeFields,
    uCabrilloExchange,
-   uADIFExchange,
    uDXMultiplierKey,
    uContestRegistry,
    (* ARRLSectionCountry -- the leaf the set-up arm asked. *)
@@ -341,21 +338,6 @@ end;
 function TContestARRL160.ExchangeCarriesDomesticQTH: boolean;
 begin
    Result := True;
-end;
-
-function TContestARRL160.GetADIFSentExchange(const aMy: TMyStationExchange;
-                                             const aQso: ContestExchange): string;
-begin
-   (* WHAT THE CABRILLO SENT COLUMN SAYS (below): an entrant who counts DX
-      sends its state, the others its state or DX. *)
-   if CountsDXMultiplier then
-      begin
-      Result := ADIFSentRSTState(aMy, aQso);
-      end
-   else
-      begin
-      Result := ADIFSentRSTStateOrDX(aMy, aQso);
-      end;
 end;
 
 procedure TContestARRL160.DescribeSentExchange(aSent: TSentExchange);

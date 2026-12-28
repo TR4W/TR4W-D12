@@ -220,13 +220,13 @@ begin
       ctx.HisQTH := 'DL';
       CheckEquals('599 AUTA   ', party.FormatCabrilloSentExchange(my, qso, ctx), 'county sent');
       CheckEquals('599 DL     ', party.FormatCabrilloReceivedExchange(my, qso, ctx), 'DX country received');
-      CheckEquals('599 AUTA   ', party.FormatADIFSentExchange(my, qso), 'ADIF county sent');
+      CheckEquals('599 AUTA', party.FormatADIFSentExchange(my, qso), 'ADIF county sent');
       station.MyCountry := 'DL';
       station.InHostState := False;
       party.SetStation(station);
       my.MyState := '';
       CheckEquals('599 DL     ', party.FormatCabrilloSentExchange(my, qso, ctx), 'DX sends its prefix');
-      CheckEquals('599 DL     ', party.FormatADIFSentExchange(my, qso), 'ADIF agrees');
+      CheckEquals('599 DL', party.FormatADIFSentExchange(my, qso), 'ADIF agrees');
       CheckEquals(' 5NN {MY_DXCC_PREFIX}', party.CQExchangeDefault(station), 'CW exchange agrees');
       my.MyState := 'PA';
       CheckEquals('599 PA     ', party.FormatCabrilloSentExchange(my, qso, ctx), 'stated state kept');

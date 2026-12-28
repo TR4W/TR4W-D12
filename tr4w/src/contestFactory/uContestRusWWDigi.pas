@@ -148,8 +148,6 @@ type
                                            aParsers: TExchangeParsers;
                                            var aExch: ContestExchange): boolean; override;
       procedure WriteDefaultExchangeMessages(aMessages: TExchangeMessageWriters); override;
-      function GetADIFSentExchange(const aMy: TMyStationExchange;
-                                   const aQso: ContestExchange): string; override;
       (* WHAT WE SEND, IN ORDER -- see TSentExchange. *)
       procedure DescribeSentExchange(aSent: TSentExchange); override;
       function GetCabrilloSentExchange(const aMy: TMyStationExchange;
@@ -218,7 +216,6 @@ uses
    SysUtils,
    uExchangeFields,
    uCabrilloExchange,
-   uADIFExchange,
    uContestRegistry,
    (* RussianID, RussianStationOblast. *)
    uCallSignRoutines,
@@ -415,12 +412,6 @@ end;
 procedure TContestRusWWDigi.WriteDefaultExchangeMessages(aMessages: TExchangeMessageWriters);
 begin
    aMessages.WriteRSTStateOrQSONumber;
-end;
-
-function TContestRusWWDigi.GetADIFSentExchange(const aMy: TMyStationExchange;
-                                               const aQso: ContestExchange): string;
-begin
-   Result := ADIFSentRSTStateOrQSONumber(aMy, aQso);
 end;
 
 procedure TContestRusWWDigi.DescribeSentExchange(aSent: TSentExchange);

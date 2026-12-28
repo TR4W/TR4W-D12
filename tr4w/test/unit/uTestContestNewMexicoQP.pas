@@ -1295,7 +1295,7 @@ begin
 
       (* ADIF STX_STRING for an NM entrant: RST and the county. *)
       Worked('599', 'CT', 'CT');
-      CheckEquals('599 BER    ', contestObject.FormatADIFSentExchange(my, qso),
+      CheckEquals('599 BER', contestObject.FormatADIFSentExchange(my, qso),
                   'ADIF STX_STRING: RST and my county');
    finally
       contestObject.Free;
@@ -1315,7 +1315,7 @@ begin
       line := Format(contestObject.CabrilloQSOLineFormat, [firstPart, sent, 'N5ZGT', received, '']);
       CheckEquals(Words('QSO: 7000 CW 2010-02-07 1630 W7AAA 599 AZ N5ZGT 599 BER'), Words(line),
                   'the out-of-state line: ' + line);
-      CheckEquals('599 AZ     ', contestObject.FormatADIFSentExchange(my, qso),
+      CheckEquals('599 AZ', contestObject.FormatADIFSentExchange(my, qso),
                   'ADIF STX_STRING: RST and my state');
    finally
       contestObject.Free;
@@ -1359,7 +1359,7 @@ begin
       ctx.HisQTH := 'BER';
       CheckEquals('599 DX     ', contestObject.FormatCabrilloSentExchange(my, qso, ctx),
                   'Cabrillo: the sent QTH is "DX"');
-      CheckEquals('599 LY     ', contestObject.FormatADIFSentExchange(my, qso),
+      CheckEquals('599 LY', contestObject.FormatADIFSentExchange(my, qso),
                   'ADIF STX_STRING: what went on the air, the entity');
       firstPart := Format('QSO: %5s %s %d-%.2d-%.2d %.2d%.2d %-7s ',
                           ['14000', contestObject.CabrilloModeString(CW, eCW),

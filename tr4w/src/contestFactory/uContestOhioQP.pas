@@ -131,8 +131,6 @@ type
       function ParseReceivedExchangeFormat(const aText: string;
                                            aParsers: TExchangeParsers;
                                            var aExch: ContestExchange): boolean; override;
-      function GetADIFSentExchange(const aMy: TMyStationExchange;
-                                   const aQso: ContestExchange): string; override;
       (* WHAT WE SEND, IN ORDER -- see TSentExchange. *)
       procedure DescribeSentExchange(aSent: TSentExchange); override;
       function GetCabrilloSentExchange(const aMy: TMyStationExchange;
@@ -200,7 +198,6 @@ uses
    SysUtils,   (* Trim *)
    uExchangeFields,
    uCabrilloExchange,
-   uADIFExchange,
    uContestFixedPoints,   (* FixedModePoints *)
    uContestRegistry;
 
@@ -310,13 +307,6 @@ end;
 function TContestOhioQP.ExchangeCarriesDomesticQTH: boolean;
 begin
    Result := True;
-end;
-
-function TContestOhioQP.GetADIFSentExchange(const aMy: TMyStationExchange;
-                                            const aQso: ContestExchange): string;
-begin
-   (* A DX entrant sends "DX" -- the rules' "DX stations ... send RST and DX". *)
-   Result := ADIFSentRSTStateOrDX(aMy, aQso);
 end;
 
 procedure TContestOhioQP.DescribeSentExchange(aSent: TSentExchange);

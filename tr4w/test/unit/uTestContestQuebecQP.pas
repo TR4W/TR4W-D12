@@ -1143,7 +1143,7 @@ begin
                   'sent: "Five-Nine from region Oscar Tango Sierra"');
       CheckEquals('49  NY     ', contestObject.FormatCabrilloReceivedExchange(my, qso, ctx),
                   'received: "Four Nine from New-York, November Yankee"');
-      CheckEquals('59  OTS    ', contestObject.FormatADIFSentExchange(my, qso),
+      CheckEquals('59 OTS', contestObject.FormatADIFSentExchange(my, qso),
                   'ADIF STX_STRING: RST and my region');
 
       (* "Other DXCC entities must be logged as DX": typed or not. *)
@@ -1196,7 +1196,7 @@ begin
       ctx.HisQTH := 'MTL';
       CheckEquals('599 DX     ', contestObject.FormatCabrilloSentExchange(my, qso, ctx),
                   'sent: RST and DX');
-      CheckEquals('599 DX     ', contestObject.FormatADIFSentExchange(my, qso),
+      CheckEquals('599 DX', contestObject.FormatADIFSentExchange(my, qso),
                   'ADIF STX_STRING: RST and DX, what was sent');
    finally
       contestObject.Free;

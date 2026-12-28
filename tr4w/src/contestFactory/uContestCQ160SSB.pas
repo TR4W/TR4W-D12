@@ -85,8 +85,6 @@ type
       function ParseReceivedExchangeFormat(const aText: string;
                                            aParsers: TExchangeParsers;
                                            var aExch: ContestExchange): boolean; override;
-      function GetADIFSentExchange(const aMy: TMyStationExchange;
-                                   const aQso: ContestExchange): string; override;
       (* WHAT WE SEND, IN ORDER -- see TSentExchange. *)
       procedure DescribeSentExchange(aSent: TSentExchange); override;
       function GetCabrilloSentExchange(const aMy: TMyStationExchange;
@@ -162,7 +160,6 @@ implementation
 uses
    uExchangeFields,
    uCabrilloExchange,
-   uADIFExchange,
    uDXMultiplierKey,
    SysUtils, uContestRegistry,
    (* SNewContestBox* -- the box names what is sent (issue 167). *)
@@ -282,12 +279,6 @@ end;
 function TContestCQ160SSB.ExchangeCarriesZone: boolean;
 begin
    Result := True;
-end;
-
-function TContestCQ160SSB.GetADIFSentExchange(const aMy: TMyStationExchange;
-                                              const aQso: ContestExchange): string;
-begin
-   Result := ADIFSentRSTZoneOrState(aMy, aQso);
 end;
 
 procedure TContestCQ160SSB.DescribeSentExchange(aSent: TSentExchange);

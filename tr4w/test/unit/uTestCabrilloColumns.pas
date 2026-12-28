@@ -1816,6 +1816,41 @@ begin
       begin
       aRec := '579 XY     ';
       end;
+
+   (* LZ DX AND DARC CHRISTMAS -- issue 577, 2026-12-27. The rows above gave
+      every station MY STATE. No roster station is Bulgarian, so all send the
+      ITU zone; only DL1AAA sends a DOK, and 'NM' when it has none. *)
+   if aContest = LZDX then
+      begin
+      case aVariant of
+         1: aSent := '59  0      ';
+         2: aSent := '599 12     ';
+         6: aSent := '599 9      ';
+      else
+         aSent := '599 5      ';
+      end;
+      end;
+   if aContest = DARCXMAS then
+      begin
+      if aStation = psDX then
+         begin
+         if (aVariant = 1) or (aVariant = 6) then
+            begin
+            aSent := Copy(aSent, 1, 4) + 'NM     ';
+            end;
+         end
+      else
+         begin
+         case aVariant of
+            1: aSent := '59   0123   ';
+            2: aSent := '599  4567   ';
+            (* A negative serial, which no log has: the shared column. *)
+            5: aSent := '599  4294967291   ';
+         else
+            aSent := '599  0007   ';
+         end;
+         end;
+      end;
 end;
 
 procedure TCabrilloColumnsTests.Test_EveryContestWritesItsPinnedColumns;
@@ -2087,7 +2122,7 @@ begin
    try
       CheckEquals('599 ZG     ', obj.FormatCabrilloSentExchange(my, qso, ctx),
                   'CROATIAN 9A operator, Cabrillo sent: the county');
-      CheckEquals('599 ZG     ', obj.FormatADIFSentExchange(my, qso),
+      CheckEquals('599 ZG', obj.FormatADIFSentExchange(my, qso),
                   'CROATIAN 9A operator, ADIF sent: the county');
    finally
       obj.Free;
@@ -2101,7 +2136,7 @@ begin
    try
       CheckEquals('599 8      ', obj.FormatCabrilloSentExchange(my, qso, ctx),
                   'CROATIAN W operator, Cabrillo sent: the ITU zone');
-      CheckEquals('599 8      ', obj.FormatADIFSentExchange(my, qso),
+      CheckEquals('599 8', obj.FormatADIFSentExchange(my, qso),
                   'CROATIAN W operator, ADIF sent: the ITU zone');
    finally
       obj.Free;

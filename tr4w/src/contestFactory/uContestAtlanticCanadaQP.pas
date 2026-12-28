@@ -83,7 +83,7 @@ http://www.gnu.org/licenses/gpl-3.0.txt
     county/division code"; out of region "RS(T) AND province/state
     abbreviation"; "All other non-VE/W stations send RS(T) and "DX."".
     RSTDomesticOrDXQTHExchange, the Canadian Prairies' row: a DX entrant SENDS
-    "DX" (ADIFSentRSTStateOrDX, CabrilloSentRSTStateOrDX), and a DX station's
+    "DX" (CabrilloSentRSTStateOrDX), and a DX station's
     received column is "DX" (CabrilloReceivedRSTDomesticQTHOrDX).
 
   MULTIPLIERS -- PER BAND (cfMultByBand), and one kind per band AND MODE:
@@ -209,8 +209,6 @@ type
       function GetCountyLineCountiesMax: integer; override;
       function ParseReceivedExchangeFormat(const aText: string;
          aParsers: TExchangeParsers; var aExch: ContestExchange): boolean; override;
-      function GetADIFSentExchange(const aMy: TMyStationExchange;
-         const aQso: ContestExchange): string; override;
       (* WHAT WE SEND, IN ORDER -- see TSentExchange. *)
       procedure DescribeSentExchange(aSent: TSentExchange); override;
       function GetCabrilloSentExchange(const aMy: TMyStationExchange;
@@ -294,7 +292,6 @@ uses
    SysUtils,
    uExchangeFields,
    uCabrilloExchange,
-   uADIFExchange,
    (* FormatCabrilloModeDigitalAsRY -- FM is PH. *)
    uCabrilloFormat,
    (* SNewContestACQPCountyOrLocation, STotalsProvinceMults *)
@@ -409,14 +406,6 @@ function TContestAtlanticCanadaQP.ParseReceivedExchangeFormat(const aText: strin
    aParsers: TExchangeParsers; var aExch: ContestExchange): boolean;
 begin
    Result := aParsers.ParseRSTDomesticOrDXQTH(aText, aExch);
-end;
-
-(* "All other non-VE/W stations send RS(T) and "DX."" -- a DX entrant sends
-   DX (Georgia's row). *)
-function TContestAtlanticCanadaQP.GetADIFSentExchange(const aMy: TMyStationExchange;
-   const aQso: ContestExchange): string;
-begin
-   Result := ADIFSentRSTStateOrDX(aMy, aQso);
 end;
 
 procedure TContestAtlanticCanadaQP.DescribeSentExchange(aSent: TSentExchange);

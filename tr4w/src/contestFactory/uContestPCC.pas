@@ -157,8 +157,6 @@ type
       function GetCabrilloSentExchange(const aMy: TMyStationExchange;
                                        const aQso: ContestExchange;
                                        const aCtx: TCabrilloQSOContext): string; override;
-      function GetADIFSentExchange(const aMy: TMyStationExchange;
-                                   const aQso: ContestExchange): string; override;
       (* WHAT WE SEND, IN ORDER -- see TSentExchange. *)
       procedure DescribeSentExchange(aSent: TSentExchange); override;
       function GetCabrilloReceivedExchange(const aMy: TMyStationExchange;
@@ -557,19 +555,6 @@ begin
    else
       begin
       Result := Format('%-4s %3.4u   ', [aCtx.RSTSent, aQso.NumberSent]);  (* n4af 4.43.12 *)
-      end;
-end;
-
-function TContestPCC.GetADIFSentExchange(const aMy: TMyStationExchange;
-                                         const aQso: ContestExchange): string;
-begin
-   if IsMemberNumber(SentClubMemberNumber(aMy)) then
-      begin
-      Result := Format('%-4d %03u/M   ', [aQso.RSTSent, aQso.NumberSent]);
-      end
-   else
-      begin
-      Result := Format('%-4d %03u   ', [aQso.RSTSent, aQso.NumberSent]);
       end;
 end;
 

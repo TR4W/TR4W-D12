@@ -136,9 +136,9 @@ type
 implementation
 
 uses
+   SysUtils,
    uExchangeFields,
    uCabrilloExchange,
-   uADIFExchange,
    uContestRegistry,
    uContestFixedPoints,
    uTR4WStrings;
@@ -223,7 +223,10 @@ end;
 function TContestRSGBRoPoCoSSB.GetADIFSentExchange(const aMy: TMyStationExchange;
                                                    const aQso: ContestExchange): string;
 begin
-   Result := ADIFSentRSTPostalCode(aMy, aQso);
+   (* THE REPORT ALONE. What follows it is the postcode received in the QSO
+      before, which this record does not hold; our own is right for the first
+      QSO only. *)
+   Result := IntToStr(aQso.RSTSent);
 end;
 
 procedure TContestRSGBRoPoCoSSB.DescribeSentExchange(aSent: TSentExchange);

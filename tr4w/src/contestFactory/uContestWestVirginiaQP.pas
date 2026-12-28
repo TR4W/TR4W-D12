@@ -100,8 +100,6 @@ type
       function GetCountyLineCountiesMax: integer; override;
       function ParseReceivedExchangeFormat(const aText: string;
          aParsers: TExchangeParsers; var aExch: ContestExchange): boolean; override;
-      function GetADIFSentExchange(const aMy: TMyStationExchange;
-         const aQso: ContestExchange): string; override;
       (* WHAT WE SEND, IN ORDER -- see TSentExchange. *)
       procedure DescribeSentExchange(aSent: TSentExchange); override;
       function GetCabrilloSentExchange(const aMy: TMyStationExchange;
@@ -140,7 +138,7 @@ implementation
 
 uses
    SysUtils, uExchangeFields, uCabrilloExchange,
-   uADIFExchange, uDXMultiplierKey, uContestRegistry;
+   uDXMultiplierKey, uContestRegistry;
 
 function TContestWestVirginiaQP.GetDisplayName: string;
 begin
@@ -250,12 +248,6 @@ function TContestWestVirginiaQP.ParseReceivedExchangeFormat(const aText: string;
    aParsers: TExchangeParsers; var aExch: ContestExchange): boolean;
 begin
    Result := aParsers.ParseRSTDomesticOrDXQTH(aText, aExch);
-end;
-
-function TContestWestVirginiaQP.GetADIFSentExchange(const aMy: TMyStationExchange;
-   const aQso: ContestExchange): string;
-begin
-   Result := ADIFSentRSTState(SentLocation(aMy), aQso);
 end;
 
 procedure TContestWestVirginiaQP.DescribeSentExchange(aSent: TSentExchange);

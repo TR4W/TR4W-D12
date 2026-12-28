@@ -86,8 +86,6 @@ type
       function ParseReceivedExchangeFormat(const aText: string;
                                            aParsers: TExchangeParsers;
                                            var aExch: ContestExchange): boolean; override;
-      function GetADIFSentExchange(const aMy: TMyStationExchange;
-                                   const aQso: ContestExchange): string; override;
       (* WHAT WE SEND, IN ORDER -- see TSentExchange. *)
       procedure DescribeSentExchange(aSent: TSentExchange); override;
       function GetCabrilloSentExchange(const aMy: TMyStationExchange;
@@ -149,7 +147,6 @@ implementation
 uses
    uExchangeFields,
    uCabrilloExchange,
-   uADIFExchange,
    SysUtils, uContestRegistry,
    (* IndonesianCountry -- the arm's own test, already a leaf. *)
    uCallSignRoutines,
@@ -282,12 +279,6 @@ end;
 function TContestBataviaFT8.ExchangeCarriesGridSquare: boolean;
 begin
    Result := True;
-end;
-
-function TContestBataviaFT8.GetADIFSentExchange(const aMy: TMyStationExchange;
-                                                const aQso: ContestExchange): string;
-begin
-   Result := ADIFSentGrid(aMy, aQso);
 end;
 
 procedure TContestBataviaFT8.DescribeSentExchange(aSent: TSentExchange);

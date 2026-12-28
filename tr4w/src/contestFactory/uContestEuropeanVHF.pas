@@ -106,8 +106,6 @@ type
       function ParseReceivedExchangeFormat(const aText: string;
                                            aParsers: TExchangeParsers;
                                            var aExch: ContestExchange): boolean; override;
-      function GetADIFSentExchange(const aMy: TMyStationExchange;
-                                   const aQso: ContestExchange): string; override;
       (* WHAT WE SEND, IN ORDER -- see TSentExchange. *)
       procedure DescribeSentExchange(aSent: TSentExchange); override;
       function GetCabrilloSentExchange(const aMy: TMyStationExchange;
@@ -146,7 +144,6 @@ implementation
 uses
    uExchangeFields,
    uCabrilloExchange,
-   uADIFExchange,
    uContestRegistry,
    (* GetDistanceBetweenGrids -- EURASIA's distance only; see
       uContestARRLDigi for why it is the TRDOS unit. *)
@@ -284,12 +281,6 @@ end;
 function TContestEuropeanVHF.ExchangeCarriesGridSquare: boolean;
 begin
    Result := True;
-end;
-
-function TContestEuropeanVHF.GetADIFSentExchange(const aMy: TMyStationExchange;
-                                                 const aQso: ContestExchange): string;
-begin
-   Result := ADIFSentRSTQSONumberGrid(aMy, aQso);
 end;
 
 procedure TContestEuropeanVHF.DescribeSentExchange(aSent: TSentExchange);
