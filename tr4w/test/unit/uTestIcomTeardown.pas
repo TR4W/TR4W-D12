@@ -75,7 +75,8 @@ type
       FPeerIP:       string;
       FPeerPort:     Word;
       FTransportId:  LongWord;
-      FSawAYT:       Boolean;
+      FAYTs:         Integer;
+      FCallers:      Integer;     (* how many different port and id pairs asked *)
       FDisconnects:  Integer;
       procedure DoRead(AThread: TIdUDPListenerThread; const AData: TIdBytes;
                        ABinding: TIdSocketHandle);
@@ -84,7 +85,8 @@ type
       constructor Create;
       destructor Destroy; override;
       function  Port: Word;
-      function  SawAreYouThere: Boolean;
+      function  AreYouTheres: Integer;
+      function  Callers: Integer;
       function  DisconnectsReceived: Integer;
       procedure ReplyIAmHere;
       procedure SendDisconnect;
@@ -94,11 +96,19 @@ type
    protected
       procedure Test_RadioDisconnectTearsTheTransportDown;
       procedure Test_FreeWithoutConnectingIsClean;
+      procedure Test_OneCallerGoesOnAskingUntilAnswered;
+      procedure Test_ARadioStillBeingAskedIsNotStuck;
    public
       procedure RunAllTests; override;
    end;
 
 implementation
+
+uses
+   VC,                    (* InterfacedRadioType *)
+   uFactoryRadioBase,
+   uRadioIcomBase,
+   uRadioRegistry;
 
 const
    FAKE_RADIO_ID = $A1B2C3D4;   (* any non-zero id; the transport only echoes it *)
@@ -161,13 +171,21 @@ begin
 
    FLock.Enter;
    try
+      if (pkt.PktType = ICOM_PKT_ARE_YOU_THERE) then
+         begin
+         Inc(FAYTs);
+         if (ABinding.PeerPort <> FPeerPort) or (pkt.SentID <> FTransportId) then
+            begin
+            Inc(FCallers);
+            end;
+         end;
+
       FPeerIP   := ABinding.PeerIP;
       FPeerPort := ABinding.PeerPort;
 
       case pkt.PktType of
         ICOM_PKT_ARE_YOU_THERE:
            begin
-           FSawAYT      := True;
            FTransportId := pkt.SentID;
            end;
         ICOM_PKT_DISCONNECT:
@@ -180,11 +198,21 @@ begin
    end;
 end;
 
-function TFakeIcomRadio.SawAreYouThere: Boolean;
+function TFakeIcomRadio.AreYouTheres: Integer;
 begin
    FLock.Enter;
    try
-      Result := FSawAYT;
+      Result := FAYTs;
+   finally
+      FLock.Leave;
+   end;
+end;
+
+function TFakeIcomRadio.Callers: Integer;
+begin
+   FLock.Enter;
+   try
+      Result := FCallers;
    finally
       FLock.Leave;
    end;
@@ -272,18 +300,19 @@ begin
    Result := transport.State = wanted;
 end;
 
-function WaitForAYT(radio: TFakeIcomRadio; timeoutMs: integer): Boolean;
+function WaitForAYT(radio: TFakeIcomRadio; timeoutMs: integer;
+                    aHowMany: integer = 1): Boolean;
 var
    waited: integer;
 begin
    waited := 0;
-   while (not radio.SawAreYouThere) and (waited < timeoutMs) do
+   while (radio.AreYouTheres < aHowMany) and (waited < timeoutMs) do
       begin
       Sleep(10);
       Inc(waited, 10);
       end;
 
-   Result := radio.SawAreYouThere;
+   Result := radio.AreYouTheres >= aHowMany;
 end;
 
 procedure TIcomTeardownTests.Test_RadioDisconnectTearsTheTransportDown;
@@ -370,9 +399,78 @@ begin
    Check(True, 'the transport destructed without blocking');
 end;
 
+(* A RADIO THAT DOES NOT ANSWER AT ONCE IS ASKED AGAIN BY THE SAME CALLER, AT
+  AN EVEN PACE. An IC-7110 on WiFi appears to ignore a new caller while it
+  still holds an old session (2026-12-28), so the socket and the id must stay
+  the same until it answers. Five calls take 2 s now; with the doubling wait
+  that stood here the fifth came after 7.5 s. *)
+procedure TIcomTeardownTests.Test_OneCallerGoesOnAskingUntilAnswered;
+var
+   radio:     TFakeIcomRadio;
+   transport: TIcomNetworkTransport;
+begin
+   BeginTest('Test_OneCallerGoesOnAskingUntilAnswered');
+
+   transport := nil;
+   radio := TFakeIcomRadio.Create;
+   try
+      transport := TIcomNetworkTransport.Create;
+      transport.Connect('127.0.0.1', radio.Port, 'tr4wtest', 'tr4wtest');
+
+      Check(WaitForAYT(radio, 5000, 5), 'five calls within 5 s, evenly spaced');
+      CheckEquals(1, radio.Callers, 'all from one port with one id');
+      Check(transport.State = icsWaitingForHere, 'and it is still waiting');
+
+      radio.ReplyIAmHere;
+      Check(WaitForState(transport, icsWaitingForReady, 3000),
+            'an answer to a later call is taken as an answer to the first');
+   finally
+      FreeAndNil(transport);
+      FreeAndNil(radio);
+   end;
+end;
+
+(* The polling thread drops a connection whose handshake stands still. Not
+  while the transport is still asking: the drop would make it a new caller. *)
+procedure TIcomTeardownTests.Test_ARadioStillBeingAskedIsNotStuck;
+var
+   fake: TFakeIcomRadio;
+   ro:   TFactoryRadioBase;
+begin
+   BeginTest('Test_ARadioStillBeingAskedIsNotStuck');
+
+   ro := nil;
+   fake := TFakeIcomRadio.Create;
+   try
+      ro := uRadioRegistry.CreateInstanceForLink(IC7610, rlNetwork);
+      Check(ro is TIcomRadio, 'an IC-7610 on the network');
+      ro.radioAddress := '127.0.0.1';
+      ro.radioPort := fake.Port;
+      ro.ApplyNetworkCredentials('tr4wtest', 'tr4wtest');
+
+      ro.Connect;
+      Check(WaitForAYT(fake, 3000), 'it asks');
+      CheckFalse(ro.CanRecycleOnStuckHandshake, 'still asking: leave it alone');
+
+      fake.ReplyIAmHere;
+      Check(WaitForState(TIcomRadio(ro).NetworkTransport, icsWaitingForReady, 3000),
+            'the radio answered');
+      Check(ro.CanRecycleOnStuckHandshake, 'after an answer, one that stands still is dropped');
+   finally
+      if ro <> nil then
+         begin
+         ro.Disconnect;
+         end;
+      FreeAndNil(ro);
+      FreeAndNil(fake);
+   end;
+end;
+
 procedure TIcomTeardownTests.RunAllTests;
 begin
    Test_FreeWithoutConnectingIsClean;
+   Test_OneCallerGoesOnAskingUntilAnswered;
+   Test_ARadioStillBeingAskedIsNotStuck;
    Test_RadioDisconnectTearsTheTransportDown;
 end;
 

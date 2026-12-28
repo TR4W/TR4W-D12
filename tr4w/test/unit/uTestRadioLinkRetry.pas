@@ -37,6 +37,7 @@ type
       procedure Test_LinkUpIsWhatClearsTheFailure;
       procedure Test_LinkUpWithNoFailureAsksForNoClear;
       procedure Test_ARunEndsAtLinkUpSoTheNextIsReported;
+      procedure Test_AStuckHandshakeIsTimedPerConnection;
    public
       procedure RunAllTests; override;
    end;
@@ -214,6 +215,33 @@ begin
    end;
 end;
 
+(* The IC-7110 over WiFi, 2026-12-28: the 8 s of one connection were counted
+  on into the next, which was given up at once. *)
+procedure TRadioLinkRetryTests.Test_AStuckHandshakeIsTimedPerConnection;
+const
+   LIMIT_MS = 8000;
+var
+   r: TRadioLinkRetry;
+begin
+   r := NewRetry;
+   try
+      CheckFalse(r.HandshakeStuck(True, 1000, LIMIT_MS), 'the wait begins');
+      CheckFalse(r.HandshakeStuck(True, 9000, LIMIT_MS), 'at the limit it is not over it');
+      CheckTrue(r.HandshakeStuck(True, 9001, LIMIT_MS), 'over the limit it is stuck');
+      CheckFalse(r.HandshakeStuck(True, 9101, LIMIT_MS), 'said once: the count starts again');
+
+      r.NoteNotConnected;
+      CheckFalse(r.HandshakeStuck(True, 60000, LIMIT_MS), 'a new connection has its own time');
+      CheckFalse(r.HandshakeStuck(True, 67000, LIMIT_MS), 'all of it');
+
+      CheckFalse(r.HandshakeStuck(False, 67500, LIMIT_MS), 'the radio became ready');
+      CheckFalse(r.HandshakeStuck(True, 70000, LIMIT_MS), 'a later wait is a new one');
+      CheckTrue(r.HandshakeStuck(True, 78001, LIMIT_MS), 'and is timed from its own start');
+   finally
+      r.Free;
+   end;
+end;
+
 procedure TRadioLinkRetryTests.RunAllTests;
 begin
    Test_StartsAtTheInitialInterval;
@@ -225,6 +253,7 @@ begin
    Test_LinkUpIsWhatClearsTheFailure;
    Test_LinkUpWithNoFailureAsksForNoClear;
    Test_ARunEndsAtLinkUpSoTheNextIsReported;
+   Test_AStuckHandshakeIsTimedPerConnection;
 end;
 
 end.

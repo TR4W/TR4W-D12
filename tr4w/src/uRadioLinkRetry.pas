@@ -52,6 +52,7 @@ type
       FRefusedMaxDelayMs: integer;
       FRefusalReason:  string;
       FRefusalTries:   integer;
+      FHandshakeSince: QWord;
    public
       (* aRefusedMaxDelayMs: the ceiling a REFUSAL BY THE SERVER grows the wait
         to (issue 539). 0 means "use aMaxDelayMs". *)
@@ -101,6 +102,17 @@ type
       (* A connection attempt raised.  Exponential, capped -- and never below an
         interval an auth rejection has set. *)
       procedure NoteAttemptFailed;
+
+      (* THE CONNECTION IS UP BUT THE RADIO IS NOT READY (aWaiting), as of aNowMs.
+        True when that has lasted longer than aLimitMs: this connection is given
+        up, and the count starts again. aWaiting False ends the wait. *)
+      function HandshakeStuck(const aWaiting: boolean; const aNowMs: QWord;
+                              const aLimitMs: integer): boolean;
+
+      (* There is no connection. The wait belonged to the one that ended, however
+        it ended: left running, it called the next one stuck at once
+        (IC-7110, 2026-12-28: given up after 0 ms and 3 s of an 8 s limit). *)
+      procedure NoteNotConnected;
 
       property DelayMs: integer read FDelayMs;
       property AuthRejected: boolean read FAuthRejected;
@@ -197,6 +209,30 @@ begin
       Exit;
       end;
    FDelayMs := FInitialDelayMs;
+end;
+
+function TRadioLinkRetry.HandshakeStuck(const aWaiting: boolean; const aNowMs: QWord;
+                                        const aLimitMs: integer): boolean;
+begin
+   Result := False;
+   if not aWaiting then
+      begin
+      FHandshakeSince := 0;
+      end
+   else if FHandshakeSince = 0 then
+      begin
+      FHandshakeSince := aNowMs;
+      end
+   else if (aNowMs - FHandshakeSince) > QWord(aLimitMs) then
+      begin
+      FHandshakeSince := 0;
+      Result := True;
+      end;
+end;
+
+procedure TRadioLinkRetry.NoteNotConnected;
+begin
+   FHandshakeSince := 0;
 end;
 
 procedure TRadioLinkRetry.NoteAttemptFailed;

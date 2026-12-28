@@ -510,7 +510,7 @@ CI-V Socket:
 | Idle | 100ms | Send idle data packet on CI-V socket if no other traffic |
 | Token Renewal | 60,000ms | Renew authentication token |
 | CI-V Watchdog | 500ms check, 2s threshold | Detect dead CI-V stream, re-send Open |
-| AYT Retry | 500ms initial, exponential backoff to 5s | Connection establishment |
+| AYT Retry | 500ms, same socket and ID; start over after 3 minutes | Connection establishment |
 | Login Retry | 5,000ms | Retry login on "session busy" rejection |
 
 ### Ping Protocol

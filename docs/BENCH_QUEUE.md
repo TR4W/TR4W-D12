@@ -1,5 +1,10 @@
 # Bench queue — what is waiting for a real run
 
+## Added 2026-12-27 -- AN ICOM ON A WIFI LINK THAT DROPS PACKETS (radio-factory)
+
+- [x] **IC-7110, network over WiFi**: connects in under a second, and connects again by itself after a dropout. NY4I, 2026-12-27.
+- [ ] **The same radio on a better access point**: EXPECT few or no "no answer yet" lines and no red frequency. Look for a login that is accepted, sends no CI-V data and is then ended by the radio: seen once, cause unknown.
+
 ## Added 2026-12-27 -- AN ICOM IN SPLIT, ITS FILTER, THE SHIFT KEYS (IC-7110; radio-factory)
 
 - [x] **IC-7110, serial**: VFO A keeps its mode and frequency while transmitting in split, the warning for a VFO B not in CW, the filter chosen in the radio's settings (FIL3), the Shift keys. "all work" and "FIL3 works" -- NY4I, 2026-12-27.

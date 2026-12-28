@@ -1272,12 +1272,17 @@ end;
 // Tell the polling thread it's safe to force a Disconnect+Connect cycle
 // when we sit in IsConnected=True / IsOperational=False for too long.
 // For network Icom this means "the multi-step handshake stalled" and a
-// fresh AYH packet is the only recovery (the transport doesn't auto-retry
-// the initial $0003).  For serial Icom this state can't really happen, so
-// return True only for the network path.
+// fresh connection is the recovery.  For serial Icom this state can't really
+// happen, so return True only for the network path.
+//
+// NOT WHILE WE WAIT FOR THE FIRST ANSWER.  The transport repeats "are you there"
+// itself, and a recycle would come back as a new caller, which the radio may
+// ignore (see ICOM_AYT_INTERVAL).
 function TIcomRadio.GetCanRecycleOnStuckHandshake: boolean;
 begin
-  Result := IsNetworkConnection;
+  Result := IsNetworkConnection and
+            ((FNetworkTransport = nil) or
+             (FNetworkTransport.State <> icsWaitingForHere));
 end;
 
 function TIcomRadio.GetAuthFailed: boolean;

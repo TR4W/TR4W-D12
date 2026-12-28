@@ -290,6 +290,17 @@ disable` is still sent (NY4I: switch to `enable` only after a bench); `ping`
 is spelled from AetherSDR, not Flex docs. `TFlexAPI.NextSeq` is
 `InterlockedIncrement` now (three threads send).
 
+**THE ICOM LAN TRANSPORT ASKS "ARE YOU THERE" AS ONE CALLER, EVERY 500 ms, FOR
+UP TO 3 MINUTES** (2026-12-27, IC-7110 on a lossy WiFi link; NY4I saw it
+reconnect after a dropout). Same socket, same id: the radio appears to ignore a
+NEW caller while it holds an old session (likely, not proven). So
+`CanRecycleOnStuckHandshake` is False while the state is `icsWaitingForHere`,
+and the polling thread's 8 s stuck-handshake limit starts only after the radio's
+first answer. That limit is `TRadioLinkRetry.HandshakeStuck`, timed per
+connection (`NoteNotConnected` ends it): carried over, it gave up the next
+connection after 0 ms and 3 s. Do not send test "are you there" packets to a
+radio TR4W is to connect to: each may leave a half-open session.
+
 **A PULLED CABLE DOES NOT BREAK A TCP SOCKET** (issue #455, 2026-12-12,
 measured). `SocketIsConnected` stays True and a blocked `ReadLn` waits; the
 link only dies when the OS gives up retransmitting something WE wrote and

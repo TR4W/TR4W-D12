@@ -408,7 +408,6 @@ var
    lastPollTick: QWord;
    lastHeartbeatTick: QWord;
    lastRITXITTick: QWord;
-   handshakeStuckSinceTick: QWord;  // GetTickCount64 when we first noticed IsConnected but not IsOperational; 0 = not tracking
    actVFO: TVFO;                       // active (RX) VFO for the aggregate main-window status (ro.GetActiveVFO)
 const
    RECONNECT_INITIAL_DELAY = 1000;    // 1 second initial delay
@@ -436,7 +435,7 @@ const
      time, so this stays short: an operator who starts one waits at most this
      long for the radio to appear. The wait doubles 1, 2, 4, 8 s up to it. *)
    REFUSED_RETRY_MAX_DELAY = 15000;
-   HANDSHAKE_STUCK_MS = 8000;         // Force a Disconnect+Connect cycle if the transport has been mid-handshake (IsConnected but not IsOperational) for this long.  Covers the "radio was off when Connect() fired, the initial AYH packet was lost, no further AYH retries are sent" failure mode -- without this the polling thread spins forever in the connected branch sending CI-V commands that fail with "stream not open".
+   HANDSHAKE_STUCK_MS = 8000;         // Force a Disconnect+Connect cycle if the transport has been mid-handshake (IsConnected but not IsOperational) for this long.  Covers a handshake that stalls after the radio's first answer (before it, the Icom transport goes on asking by itself) -- without this the polling thread spins forever in the connected branch sending CI-V commands that fail with "stream not open".
 
    // SetRadioAlertState � set or clear RadioDisconnected flag and repaint freq/name
    // windows only on a state transition (guarded by current flag value).
@@ -526,7 +525,6 @@ begin
    lastRITXITTick := 0;
    retry := TRadioLinkRetry.Create(RECONNECT_INITIAL_DELAY, RECONNECT_MAX_DELAY,
                                   AUTH_RETRY_DELAY, REFUSED_RETRY_MAX_DELAY);
-   handshakeStuckSinceTick := 0;
    loggedNoConnInfo := False;
 
    // Keep polling thread alive until stop is requested (e.g. on Reset Radio Ports)
@@ -545,9 +543,8 @@ begin
             // Stuck-handshake detector: IsConnected is the loose "transport is doing
             // something" check that stays True throughout the multi-step Icom
             // handshake (WaitingForHere/WaitingForReady/WaitingForLogin/etc.).
-            // If we sit in that limbo too long -- e.g. the radio was off when our
-            // initial AYH packet was sent, and the transport doesn't auto-retry --
-            // force a Disconnect so the else-branch fires Connect() again with
+            // If we sit in that limbo too long, force a Disconnect so the
+            // else-branch fires Connect() again with
             // a fresh handshake.  Without this, the polling thread spins forever
             // in the connected branch sending CI-V commands that fail with
             // "stream not open" until the operator manually intervenes.
@@ -556,35 +553,24 @@ begin
             // radios where it actually fixes things.  Flex returns False because
             // its IsOperational drops when SmartSDR closes (TCP is fine, slice
             // is gone) -- recycling TCP wouldn't help and would just churn.
-            if (not ro.IsOperational) and ro.CanRecycleOnStuckHandshake then
+            if retry.HandshakeStuck((not ro.IsOperational) and ro.CanRecycleOnStuckHandshake,
+                                    GetTickCount64, HANDSHAKE_STUCK_MS) then
                begin
-               if handshakeStuckSinceTick = 0 then
-                  begin
-                  handshakeStuckSinceTick := GetTickCount64
-                  end
-               else if (GetTickCount64 - handshakeStuckSinceTick) > HANDSHAKE_STUCK_MS then
-                  begin
-                  logger.Warn('[pFactoryRadio] %s handshake stuck (IsConnected but not IsOperational) for >%d ms; forcing Disconnect for retry',
-                     [rig^.RadioName, HANDSHAKE_STUCK_MS]);
-                  handshakeStuckSinceTick := 0;
-                  try
-                     ro.Disconnect;
-                  except
-                     on E: Exception do
-                        begin
-                        logger.Debug('[pFactoryRadio] Forced Disconnect raised: %s - %s', [E.ClassName, E.Message]);
-                        end;
-                  end;
-                  // Brief sleep so the next iteration sees the new state cleanly,
-                  // then loop -- the else-branch will reset linkWasUp and
-                  // schedule the reconnect via the existing backoff path.
-                  Sleep(100);
-                  Continue;
-                  end;
-               end
-            else
-               begin
-               handshakeStuckSinceTick := 0;  // operational, or this radio doesn't recycle on stuck
+               logger.Warn('[pFactoryRadio] %s handshake stuck (IsConnected but not IsOperational) for >%d ms; forcing Disconnect for retry',
+                  [rig^.RadioName, HANDSHAKE_STUCK_MS]);
+               try
+                  ro.Disconnect;
+               except
+                  on E: Exception do
+                     begin
+                     logger.Debug('[pFactoryRadio] Forced Disconnect raised: %s - %s', [E.ClassName, E.Message]);
+                     end;
+               end;
+               // Brief sleep so the next iteration sees the new state cleanly,
+               // then loop -- the else-branch will reset linkWasUp and
+               // schedule the reconnect via the existing backoff path.
+               Sleep(100);
+               Continue;
                end;
 
             (* KEEP-ALIVE AND SILENCE (issue 6).  Every radio is asked; only a
@@ -986,6 +972,7 @@ begin
          begin
          // Radio disconnected - attempt reconnection
          SetRadioAlertState(True);  // TCP disconnected
+         retry.NoteNotConnected;
          if linkWasUp then
             begin
             logger.Info('[pFactoryRadio] Radio disconnected, will attempt reconnection');

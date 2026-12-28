@@ -257,9 +257,8 @@ const
   ICOM_CIV_TIMEOUT_THRESHOLD = 2000;   // 2 seconds
 
   // "Are You There" retry config
-  ICOM_AYT_MAX_RETRIES = 10;
-  ICOM_AYT_INITIAL_INTERVAL = 500;
-  ICOM_AYT_MAX_INTERVAL = 5000;
+  ICOM_AYT_INTERVAL = 500;      // same socket and ID every time
+  ICOM_AYT_MAX_RETRIES = 360;   // 3 minutes
 
   // Auth
   ICOM_AUTH_SEQ_START = $30;

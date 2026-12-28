@@ -76,10 +76,20 @@ const
   ICOM_PING_DEAD_TIMEOUT_MS      = 3000;    // 3 seconds without a ping -> declare link lost.  Radio sends pings every 100 ms, so 30 missed pings is unambiguous; a transient sub-3-second network glitch won't trigger a false reconnect cycle.  Was 15000 -- felt sluggish to operators turning the radio off (Issue: IC-7760 disconnect detection delay).
   ICOM_CIV_OPERATIONAL_TIMEOUT_MS = 3000;   // No inbound CI-V data for this long => the radio is no longer answering (powered off / link lost), so report not-operational.  The polling thread queries the radio (PollRadioState) every ~500 ms and a powered radio answers each with CI-V data, so 3 s = ~6 missed poll cycles: comfortably clears an idle-but-connected radio while catching a powered-off one within a few seconds.  Drives the freq-display alert color and the UDP RadioInfo IsConnected field.  Issue #1062.
 
-  // "Are You There" retry config
-  ICOM_AYT_MAX_RETRIES    = 10;
-  ICOM_AYT_INITIAL_INTERVAL = 500;
-  ICOM_AYT_MAX_INTERVAL   = 5000;
+  (* "ARE YOU THERE" IS REPEATED BY ONE CALLER, AT ONE PACE.
+
+    A radio that heard us but whose answer was lost seems to hold that
+    half-open session, and to ignore every NEW caller until it expires (about
+    90 to 120 seconds, IC-7110 on WiFi, 2026-12-28). A new attempt is a new
+    caller: new port, new id. So the same socket and id go on asking, and the
+    next answer can still get through. It sent five packets in 8 seconds and
+    then started over.
+
+    The limit is longer than that expiry. It is there so that the address is
+    resolved again and the socket rebuilt if this PC or the radio has moved. *)
+  ICOM_AYT_INTERVAL       = 500;
+  ICOM_AYT_MAX_RETRIES    = 360;     // 3 minutes at ICOM_AYT_INTERVAL
+  ICOM_AYT_LOG_EVERY      = 20;      // one log line for this many retries (10 seconds)
 
   // Auth
   ICOM_AUTH_SEQ_START      = $0030;

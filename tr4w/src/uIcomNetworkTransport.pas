@@ -225,7 +225,6 @@ type
     FTeardownReason: string;
     FStartTick: LongWord;            // TickCount32 at connect start
     FAYTRetryCount: Integer;         // Are You There retry counter
-    FAYTInterval: Integer;           // Current AYT retry interval (backoff)
     FLoginRetryCount: Integer;       // Login retry counter (for stale-session recovery)
 
     // CI-V stream state (handshake within Connected state)
@@ -793,7 +792,6 @@ begin
   FRadioName := '';
   FCivAddress := 0;
   FAYTRetryCount := 0;
-  FAYTInterval := ICOM_AYT_INITIAL_INTERVAL;
   FStartTick := TickCount32;
   FLastCivData := TickCount32;
   FLastTrackedSend := TickCount32;
@@ -842,7 +840,7 @@ begin
     SetState(icsWaitingForHere);
 
     // Start AYT retry timer
-    StartTimer(ICOM_TIMER_AYT, FAYTInterval);
+    StartTimer(ICOM_TIMER_AYT, ICOM_AYT_INTERVAL);
 
   except
     on E: Exception do
@@ -2597,23 +2595,15 @@ begin
      Exit;
      end;
 
-  // Exponential backoff
-  FAYTInterval := FAYTInterval * 2;
-  if FAYTInterval > ICOM_AYT_MAX_INTERVAL then
-     begin
-     FAYTInterval := ICOM_AYT_MAX_INTERVAL;
-     end;
-
   // Resend "Are You There" — AYT always uses Seq=0
   SendControlPacket(ICOM_PKT_ARE_YOU_THERE, FControlSocket,
     0, FRadioAddress, FControlPort, 0);
 
-  // Update timer interval
-  StopTimer(ICOM_TIMER_AYT);
-  StartTimer(ICOM_TIMER_AYT, FAYTInterval);
-
-  logger.Debug(LogPrefix + ' AYT retry %d/%d, interval=%dms',
-               [FAYTRetryCount, ICOM_AYT_MAX_RETRIES, FAYTInterval]);
+  if (FAYTRetryCount mod ICOM_AYT_LOG_EVERY) = 0 then
+     begin
+     logger.Debug(LogPrefix + ' no answer yet: "are you there" repeated %d of %d times',
+                  [FAYTRetryCount, ICOM_AYT_MAX_RETRIES]);
+     end;
 end;
 
 procedure TIcomNetworkTransport.OnLoginTimer;
