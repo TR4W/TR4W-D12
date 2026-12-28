@@ -2207,6 +2207,9 @@ begin
       ApplyMainWindowScale(17);
       SizeAndLayOut(17);
       strip := TR4WMainForm.lstPossibleCall;
+      (* A grid with no window of its own keeps the scroll limit of the old column
+        widths. On screen it always has one; here gtk2 had made none. *)
+      strip.HandleNeeded;
 
       ClearPossibleCalls;
       for i := 1 to CALLS do
