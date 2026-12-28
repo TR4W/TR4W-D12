@@ -4060,7 +4060,7 @@ begin
    for i := 1 to aThickness do
       begin
       aCanvas.FrameRect(edge);
-      InflateRect(edge, -1, -1);
+      edge.Inflate(-1, -1);
       end;
 end;
 
