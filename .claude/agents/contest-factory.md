@@ -1785,8 +1785,9 @@ the target shape, the M-step migration order and the open questions.
   (NY4I, 2026-12-26; first asked as "which state?", refused as too specific).
   The class names what it is CERTAIN of on a `TWorkedStationFacts`; the shared
   `CompleteReceivedContact` (logging, ADIF import: blanks only) and
-  `RecompleteReceivedContact` (Edit QSO: follows a changed exchange, never a
-  field edited in the same save) hold the rules. POTA: the one state its parks
+  `RecompleteReceivedContact` (Edit QSO: a field that is blank or holds what the
+  old exchange told follows the new one; a value corrected by hand stands) hold
+  the rules. POTA: the one state its parks
   share. The state is stored in `DomesticQTH`, the multiplier's field, so only
   a contest with `EditsWorkedState` takes it; issue 382 gives it a field of
   its own.

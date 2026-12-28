@@ -1195,6 +1195,7 @@ uses
    (* PeriodicBackupInFlight -- LogStoreRestoreLog refuses while a periodic
      backup reads the log. *)
    uPeriodicBackupService,
+   uBackupCopyService, (* BackupCopyFailedText *)
    (* The canonical sent-exchange builder -- the same one the UDP broadcast
       uses, so the database and the broadcast cannot disagree. *)
    uExchangeBuilder,
@@ -3927,14 +3928,23 @@ end;
 function LogStoreBackupBefore(const aInfix, aBackupDir: string;
    out aPath, aReport: string): boolean;
 var
-   unusedFailure: TBackupCopyFailure;
+   failure: TBackupCopyFailure;
 begin
    (* The name rule's input is the DATABASE's name, never TR4W_LOG_FILENAME
      itself: that names the .TRW, which is a relic nothing here touches. *)
    aPath := LogStoreDatedBackupFileName(LogStoreFileName, aBackupDir, aInfix,
                                         LocalTimeToUniversal(Now));
-   (* The report is what these callers show; the short reason is unused. *)
-   Result := BackupIntoFolder(aBackupDir, aPath, aReport, unusedFailure);
+   Result := BackupIntoFolder(aBackupDir, aPath, aReport, failure);
+   if not Result then
+      begin
+      (* The callers show the report, so it is the short sentence the periodic
+        backup uses. The full one, which can quote SQL, is for the log. *)
+      if logger <> nil then
+         begin
+         logger.Error('[LogStore] backup before a change failed: %s', [aReport]);
+         end;
+      aReport := BackupCopyFailedText(aBackupDir, failure);
+      end;
 end;
 
 function LogStoreOldMemberNumberHome(aContest: TContestHandle): TOldMemberNumberHome;

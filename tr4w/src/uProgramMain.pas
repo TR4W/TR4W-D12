@@ -3108,12 +3108,14 @@ begin
      (* DID IT ACTUALLY WORK?  THIS USED TO HALT(0) UNCONDITIONALLY.
 
        A rescore that met a damaged, read-only or full log disabled the store
-       partway through and this still exited zero -- a batch caller was told the log had been
+       partway through and this still exited zero -- a batch caller was told
+       the log had been
        rescored when some or none of it had.  That is the same silent-success
        shape LogStoreAppendQSO was fixed for.
 
        tUpdateLog answers for the pass (a locked log fails it and stays usable)
-       and LogStoreIsUsable for the store.  2 for failure, matching /IMPORTLOG's documented convention --
+       and LogStoreIsUsable for the store.  2 for failure, matching
+       /IMPORTLOG's documented convention --
        0 converted, 1 misused, 2 the operation failed. *)
      if (not rescored) or (not LogStoreIsUsable) then
         begin

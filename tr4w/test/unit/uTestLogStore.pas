@@ -195,6 +195,7 @@ uses
    PostUnit,   (* ExportToADIF -- the export a deleted QSO must not reach *)
    uEditQSO,         (* LoadQSOIntoEditForm, WriteQSOFromEditForm *)
    MainUnit,         (* tUpdateLog *)
+   uBackupCopyService, (* BackupCopyFailedText *)
    uEditQSOForm,     (* EditQSOForm *)
    uEditedExchange,  (* ExchangeFieldsThatDiffer *)
    uQsoDispatcher,   (* QsoDispatcher -- what an edit announces *)
@@ -1027,7 +1028,8 @@ begin
       ok := LogStoreBackupBeforeClear(blockerName, path, report);
       CheckFalse(ok, 'the backup fails');
       CheckTrue(report <> '', 'and says why: ' + report);
-      CheckTrue(Pos(blockerName, report) > 0, 'naming the folder');
+      CheckEquals(BackupCopyFailedText(blockerName, bcfFolderMissing), report,
+                  'in the short sentence, naming the folder');
       CheckFalse(FileExists(path), 'no backup file exists at the path it named');
       CheckFalse(FileExists(path + '.new'), 'and nothing is staged there');
       CheckEquals(contestFiles, FilesIn(FDir),

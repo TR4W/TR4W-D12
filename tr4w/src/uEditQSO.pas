@@ -66,7 +66,8 @@ procedure AfterEditQSOClosed;
 function SaveQSOToEditableLog: boolean;
 (* THE SAVE WITHOUT THE WINDOWS THAT SHOW THE LOG: the exchange read, the boxes
   read and judged, the row written, the log rescored and the change announced
-  -- not announced when the rescore failed, and the status line says so. False, and nothing written, when any of it is refused. SaveQSOToEditableLog
+  -- not announced when the rescore failed, and the status line says so.
+  False, and nothing written, when any of it is refused. SaveQSOToEditableLog
   calls it and then loads the log into the windows. *)
 function WriteQSOFromEditForm: boolean;
 (* THE EXCHANGE BOX WAS LEFT (issue 580): what the operator corrected in it is
