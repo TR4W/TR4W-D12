@@ -35,8 +35,8 @@ unit uQsoRecording;
   A CW QSO MAY HAVE TWO: "file" is all of it, and "short", written some seconds
   later, is the QSO without the dead air. Play QSO opens the short one when
   there is one, else "file"; Play original recording always opens "file"
-  (RecordingFileToPlay), and is offered only when there is a short one
-  (ShortRecordingExists), as the two would otherwise be the same.
+  (RecordingFileToPlay). With no short one the two are the same, so it is not
+  offered then (TShortRecordings).
 
   THE FILE NAME IS NOT TRUSTED EITHER. It is about to be handed to the operating
   system to open, and whatever program holds that port chose it. So it must end
@@ -46,7 +46,7 @@ unit uQsoRecording;
 interface
 
 uses
-   Classes, SysUtils;
+   Classes, SysUtils, SyncObjs, Generics.Collections;
 
 type
    TRecordingState = (
@@ -79,6 +79,48 @@ type
    (* On the main thread. aAnswer belongs to the caller. *)
    TRecordingAnswerEvent = procedure(const aAnswer: TRecordingAnswer);
 
+   (* AskForRecording, or a test's stand-in. Runs on a worker thread. *)
+   TAskForRecording = function(const aPort: integer; const aId, aCallsign: string;
+                               const aUnixUTC: Int64): TRecordingAnswer;
+
+   TShortRecording = (
+      srNotKnown,    (* qsorder has not said yet *)
+      srNone,        (* it has none, or there is no qsorder *)
+      srExists);
+
+   (* One question. The asking thread and TShortRecordings each hold a
+     reference, and the last to let go frees it. *)
+   IShortQuestion = interface
+      procedure Settle(const aAnswer: TShortRecording);
+      function  SettledWithin(const aWaitMs: cardinal): boolean;
+      function  Answer: TShortRecording;   (* only once settled *)
+   end;
+
+   (* HAS QSORDER A VERSION OF THIS QSO WITHOUT THE DEAD AIR? Asked by a menu
+     that is about to open, which cannot wait for a qsorder that takes half a
+     minute to find an old QSO (issue 575).
+
+     So the caller waits a moment, the question goes on without it, and what it
+     comes to is remembered for the next time. "Not known" is an answer of its
+     own: the menu offers the original then, because playing it always works.
+
+     AT MOST ONE QUESTION IS OUT AT A TIME, however often menus are opened. Only
+     "it exists" is final: a short version is written some seconds after the QSO,
+     so any other answer is asked again. Main thread only. *)
+   TShortRecordings = class
+   private
+      FAsk:         TAskForRecording;
+      FKnown:       TDictionary<string, TShortRecording>;
+      FQuestion:    IShortQuestion;   (* the one that is out, or nil *)
+      FQuestionKey: string;
+      procedure TakeAnswer(const aWaitMs: cardinal);
+   public
+      constructor Create(const aAsk: TAskForRecording);
+      destructor Destroy; override;
+      function Look(const aPort: integer; const aId, aCallsign: string;
+                    const aUnixUTC: Int64; const aWaitMs: cardinal): TShortRecording;
+   end;
+
 (* The question, as a URL. aId is the <ID> sent in contactinfo. *)
 function RecordingLookupUrl(const aPort: integer; const aId, aCallsign: string;
                             const aUnixUTC: Int64): string;
@@ -98,12 +140,6 @@ function RecordingAnswerText(const aAnswer: TRecordingAnswer): string;
 function AskForRecording(const aPort: integer; const aId, aCallsign: string;
                          const aUnixUTC: Int64): TRecordingAnswer;
 
-(* Has qsorder a version of this QSO without the dead air? For a menu about to
-  open: it waits aWaitMs at most, and "no" is also the answer when qsorder has
-  not said by then or is not running. *)
-function ShortRecordingExists(const aPort: integer; const aId, aCallsign: string;
-                              const aUnixUTC: Int64; const aWaitMs: cardinal): boolean;
-
 (* The same on a thread of its own: a first question about an old QSO can take
   qsorder many seconds. Returns at once. *)
 procedure AskForRecordingAsync(const aPort: integer; const aId, aCallsign: string;
@@ -113,7 +149,6 @@ procedure AskForRecordingAsync(const aPort: integer; const aId, aCallsign: strin
 implementation
 
 uses
-   SyncObjs,   (* TEvent *)
    uJSON, uFileText, uHttpTransport, uHTTPDownload, uAppStrings;
 
 const
@@ -122,38 +157,32 @@ const
      none has the QSO's time (21 s measured for the first such question). *)
    RECORDING_CONNECT_MS = 3000;
    RECORDING_IO_MS      = 30000;
-   (* A menu that is opening has stopped waiting long before this; it bounds the
-     request left behind, so opening menus cannot pile them up (issue 575). *)
-   SHORT_QUESTION_MS    = 1000;
+   (* What a long session of right-clicks may hold; past it, start over. *)
+   MAX_KNOWN_RECORDINGS = 500;
    RECORDING_EXTENSION  = '.mp3';
    MAX_REASON_CHARS     = 120;
 
 type
-   (* THE ANSWER SOMEONE MAY HAVE STOPPED WAITING FOR: the asking thread and the
-     waiting one each hold a reference, and the last to let go frees it. *)
-   IShortAnswer = interface
-      procedure Settle(const aExists: boolean);
-      function  ExistsWithin(const aWaitMs: cardinal): boolean;
-   end;
-
-   TShortAnswer = class(TInterfacedObject, IShortAnswer)
+   TShortQuestion = class(TInterfacedObject, IShortQuestion)
    private
       FSettled: TEvent;
-      FExists:  boolean;
+      FAnswer:  TShortRecording;
    public
       constructor Create;
       destructor Destroy; override;
-      procedure Settle(const aExists: boolean);
-      function  ExistsWithin(const aWaitMs: cardinal): boolean;
+      procedure Settle(const aAnswer: TShortRecording);
+      function  SettledWithin(const aWaitMs: cardinal): boolean;
+      function  Answer: TShortRecording;
    end;
 
    TShortThread = class(TThread)
    private
+      FAsk:      TAskForRecording;
       FPort:     integer;
       FId:       string;
       FCallsign: string;
       FUnixUTC:  Int64;
-      FAnswer:   IShortAnswer;
+      FQuestion: IShortQuestion;
    protected
       procedure Execute; override;
    end;
@@ -314,9 +343,8 @@ begin
    end;
 end;
 
-function AskQsorder(const aPort: integer; const aId, aCallsign: string;
-                    const aUnixUTC: Int64;
-                    const aConnectMs, aIOMs: integer): TRecordingAnswer;
+function AskForRecording(const aPort: integer; const aId, aCallsign: string;
+                         const aUnixUTC: Int64): TRecordingAnswer;
 var
    request: THttpRequest;
 begin
@@ -330,8 +358,8 @@ begin
       request.Method        := 'GET';
       request.ContentType   := '';
       request.AllowInsecure := True;   (* this computer, nothing leaves it *)
-      request.ConnectMs     := aConnectMs;
-      request.IOMs          := aIOMs;
+      request.ConnectMs     := RECORDING_CONNECT_MS;
+      request.IOMs          := RECORDING_IO_MS;
       request.Send;
 
       if request.Failure = hfNone then
@@ -354,65 +382,134 @@ begin
    end;
 end;
 
-function AskForRecording(const aPort: integer; const aId, aCallsign: string;
-                         const aUnixUTC: Int64): TRecordingAnswer;
-begin
-   Result := AskQsorder(aPort, aId, aCallsign, aUnixUTC,
-                        RECORDING_CONNECT_MS, RECORDING_IO_MS);
-end;
-
-constructor TShortAnswer.Create;
+constructor TShortQuestion.Create;
 begin
    inherited Create;
    FSettled := TEvent.Create(nil, True, False, '');
 end;
 
-destructor TShortAnswer.Destroy;
+destructor TShortQuestion.Destroy;
 begin
    FSettled.Free;
    inherited Destroy;
 end;
 
-procedure TShortAnswer.Settle(const aExists: boolean);
+procedure TShortQuestion.Settle(const aAnswer: TShortRecording);
 begin
-   FExists := aExists;
+   FAnswer := aAnswer;
    FSettled.SetEvent;
 end;
 
-function TShortAnswer.ExistsWithin(const aWaitMs: cardinal): boolean;
+function TShortQuestion.SettledWithin(const aWaitMs: cardinal): boolean;
 begin
-   Result := (FSettled.WaitFor(aWaitMs) = wrSignaled) and FExists;
+   Result := FSettled.WaitFor(aWaitMs) = wrSignaled;
+end;
+
+function TShortQuestion.Answer: TShortRecording;
+begin
+   Result := FAnswer;
+end;
+
+(* Too slow is the one answer that says nothing: qsorder is there, looking. *)
+function ShortRecordingOf(const aAnswer: TRecordingAnswer): TShortRecording;
+begin
+   if (aAnswer.State = rsSaved) and (aAnswer.ShortFileName <> '') then
+      begin
+      Result := srExists;
+      end
+   else if aAnswer.State = rsTimedOut then
+      begin
+      Result := srNotKnown;
+      end
+   else
+      begin
+      Result := srNone;
+      end;
 end;
 
 procedure TShortThread.Execute;
 var
    answer: TRecordingAnswer;
+   found:  TShortRecording;
 begin
-   answer := AskQsorder(FPort, FId, FCallsign, FUnixUTC,
-                        SHORT_QUESTION_MS, SHORT_QUESTION_MS);
+   (* Settled whatever happens: a question never settled would be the last. *)
+   found := srNotKnown;
    try
-      FAnswer.Settle((answer.State = rsSaved) and (answer.ShortFileName <> ''));
+      answer := FAsk(FPort, FId, FCallsign, FUnixUTC);
+      try
+         found := ShortRecordingOf(answer);
+      finally
+         answer.Free;
+      end;
    finally
-      answer.Free;
+      FQuestion.Settle(found);
    end;
 end;
 
-function ShortRecordingExists(const aPort: integer; const aId, aCallsign: string;
-                              const aUnixUTC: Int64; const aWaitMs: cardinal): boolean;
+constructor TShortRecordings.Create(const aAsk: TAskForRecording);
+begin
+   inherited Create;
+   FAsk   := aAsk;
+   FKnown := TDictionary<string, TShortRecording>.Create;
+end;
+
+destructor TShortRecordings.Destroy;
+begin
+   FKnown.Free;
+   inherited Destroy;
+end;
+
+(* The answer to the question that is out, when it comes within aWaitMs. *)
+procedure TShortRecordings.TakeAnswer(const aWaitMs: cardinal);
+begin
+   if (FQuestion <> nil) and FQuestion.SettledWithin(aWaitMs) then
+      begin
+      if FKnown.Count >= MAX_KNOWN_RECORDINGS then
+         begin
+         FKnown.Clear;
+         end;
+      FKnown.AddOrSetValue(FQuestionKey, FQuestion.Answer);
+      FQuestion := nil;
+      end;
+end;
+
+function TShortRecordings.Look(const aPort: integer; const aId, aCallsign: string;
+                               const aUnixUTC: Int64;
+                               const aWaitMs: cardinal): TShortRecording;
 var
-   answer: IShortAnswer;
+   key:    string;
    worker: TShortThread;
 begin
-   answer := TShortAnswer.Create;
-   worker := TShortThread.Create(True);
-   worker.FPort           := aPort;
-   worker.FId             := aId;
-   worker.FCallsign       := aCallsign;
-   worker.FUnixUTC        := aUnixUTC;
-   worker.FAnswer         := answer;
-   worker.FreeOnTerminate := True;
-   worker.Start;
-   Result := answer.ExistsWithin(aWaitMs);
+   (* All that is asked: an edit of the call or the time is another question. *)
+   key := RecordingLookupUrl(aPort, aId, aCallsign, aUnixUTC);
+   TakeAnswer(0);
+   if FKnown.TryGetValue(key, Result) and (Result = srExists) then
+      begin
+      Exit;
+      end;
+
+   if FQuestion = nil then
+      begin
+      FQuestion    := TShortQuestion.Create;
+      FQuestionKey := key;
+      worker := TShortThread.Create(True);
+      worker.FAsk            := FAsk;
+      worker.FPort           := aPort;
+      worker.FId             := aId;
+      worker.FCallsign       := aCallsign;
+      worker.FUnixUTC        := aUnixUTC;
+      worker.FQuestion       := FQuestion;
+      worker.FreeOnTerminate := True;
+      worker.Start;
+      end;
+   if FQuestionKey = key then
+      begin
+      TakeAnswer(aWaitMs);
+      end;
+   if not FKnown.TryGetValue(key, Result) then
+      begin
+      Result := srNotKnown;
+      end;
 end;
 
 constructor TRecordingThread.Create(const aPort: integer; const aId, aCallsign: string;

@@ -445,7 +445,7 @@ type
 
     procedure MainLogDblClick(Sender: TObject);
     procedure PlayRecordingClick(Sender: TObject; const aKind: TRecordingKind);
-    function  LogHasShortRecording(Sender: TObject): boolean;
+    function  LogOffersOriginalRecording(Sender: TObject): boolean;
 
     (* A CLICK ON THE OPERATOR PANEL OPENS THE LOGIN PROMPT (issue 508),
       through the same command id as the menu item, OPON and Ctrl+Alt+I.
@@ -4075,7 +4075,7 @@ begin
    TR4WEditableLog.OnKeyDown     := MainLogKeyDown;
    TR4WEditableLog.OnEnter       := MainLogEnter;
    TR4WEditableLog.OnPlayRecording := PlayRecordingClick;
-   TR4WEditableLog.OnHasShortRecording := LogHasShortRecording;
+   TR4WEditableLog.OnOffersOriginalRecording := LogOffersOriginalRecording;
 
    (* ITS COLUMN WIDTHS ARE THE CONTEST'S, NOT THE USER'S (NY4I, 2026-11-06):
      the columns it shows depend on the contest, so the widths live in the
@@ -4350,9 +4350,9 @@ begin
    PlayRecordingOfRecord(TR4WEditableLog.SelectedRecord, aKind, nil);
 end;
 
-function TTR4WMainForm.LogHasShortRecording(Sender: TObject): boolean;
+function TTR4WMainForm.LogOffersOriginalRecording(Sender: TObject): boolean;
 begin
-   Result := HasShortRecording(TR4WEditableLog.SelectedRecord);
+   Result := OffersOriginalRecording(TR4WEditableLog.SelectedRecord);
 end;
 
 procedure TTR4WMainForm.CurrentOperatorClick(Sender: TObject);

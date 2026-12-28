@@ -214,7 +214,7 @@ begin
       CheckTrue(FPlayedKind = rckQso, 'the first item plays the QSO');
       FPlayedRecord := -1;
       CheckFalse(grid.PopupMenu.Items[1].Visible, 'no short version known: Play QSO alone');
-      grid.OnHasShortRecording := HasShort;
+      grid.OnOffersOriginalRecording := HasShort;
       FHasShort := True;
       ClickAt(5, grid.CellRect(0, 3).Top + 3);
       CheckTrue(grid.PopupMenu.Items[1].Visible, 'a short version: the original is offered too');

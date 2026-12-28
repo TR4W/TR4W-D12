@@ -79,7 +79,7 @@ type
                               var aRows: array of TLogGridRow);
       procedure GridDblClick(Sender: TObject);
       procedure GridPlayRecording(Sender: TObject; const aKind: TRecordingKind);
-      function  GridHasShortRecording(Sender: TObject): boolean;
+      function  GridOffersOriginalRecording(Sender: TObject): boolean;
       procedure SayRecording(const aText: UnicodeString);
       procedure ReloadFromLog;
    end;
@@ -190,7 +190,7 @@ begin
    FGrid.OnFetchRows := @GridFetchRows;
    FGrid.OnDblClick := @GridDblClick;
    FGrid.OnPlayRecording := @GridPlayRecording;
-   FGrid.OnHasShortRecording := @GridHasShortRecording;
+   FGrid.OnOffersOriginalRecording := @GridOffersOriginalRecording;
    (* Its column widths are kept per user under the window's own name, in the
      'columns' section rather than 'windows' (issue 234). *)
    FGrid.LayoutName := LAYOUT_NAME;
@@ -307,9 +307,9 @@ begin
    PlayRecordingOfRecord(FGrid.SelectedRecord, aKind, @SayRecording);
 end;
 
-function TfrmLogEdit.GridHasShortRecording(Sender: TObject): boolean;
+function TfrmLogEdit.GridOffersOriginalRecording(Sender: TObject): boolean;
 begin
-   Result := HasShortRecording(FGrid.SelectedRecord);
+   Result := OffersOriginalRecording(FGrid.SelectedRecord);
 end;
 
 procedure TfrmLogEdit.SayRecording(const aText: UnicodeString);

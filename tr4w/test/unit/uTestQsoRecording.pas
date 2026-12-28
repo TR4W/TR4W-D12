@@ -26,7 +26,8 @@ type
       procedure Test_AnAnswerToSomethingElseIsNotPlayable;
       procedure Test_TheRequestIsAReadOnlyGet;
       procedure Test_NoQsorderAndASlowOneAreToldApart;
-      procedure Test_AMenuDoesNotLeaveALongRequestBehind;
+      procedure Test_WhatAMenuIsTold;
+      procedure Test_ASlowQsorderIsAskedOnce;
    public
       procedure RunAllTests; override;
    end;
@@ -34,7 +35,7 @@ type
 implementation
 
 uses
-   uFileText, uHttpTransport, uHTTPDownload, uQsoRecording, uTestFakeTransport;
+   SyncObjs, uFileText, uHttpTransport, uHTTPDownload, uQsoRecording, uTestFakeTransport;
 
 const
    QSO_ID   = '{1C2D}';
@@ -233,24 +234,109 @@ begin
    end;
 end;
 
-procedure TQsoRecordingTests.Test_AMenuDoesNotLeaveALongRequestBehind;
 var
-   fake: TFakeHttpTransport;
+   (* The stand-in for qsorder: it holds each question until GAnswer is set. *)
+   GAnswer: TEvent = nil;
+   GAsked:  longint = 0;
+   GState:  TRecordingState;
+   GShort:  string;
+
+function HeldAnswer(const aPort: integer; const aId, aCallsign: string;
+                    const aUnixUTC: Int64): TRecordingAnswer;
 begin
-   BeginTest('the question a menu asks is given up after a second, the question to play is not');
-   fake := TFakeHttpTransport.Create;
-   SetHttpTransportForTest(fake);
+   InterlockedIncrement(GAsked);
+   GAnswer.WaitFor(10000);
+   Result := TRecordingAnswer.Create;
+   Result.State         := GState;
+   Result.ShortFileName := GShort;
+end;
+
+procedure TQsoRecordingTests.Test_WhatAMenuIsTold;
+
+   function Told(const aState: TRecordingState; const aShort: string): TShortRecording;
+   var
+      known: TShortRecordings;
+   begin
+      GState := aState;
+      GShort := aShort;
+      known := TShortRecordings.Create(HeldAnswer);
+      try
+         Result := known.Look(8873, QSO_ID, 'W1AW', QSO_TIME, 5000);
+      finally
+         known.Free;
+      end;
+   end;
+
+var
+   known: TShortRecordings;
+begin
+   BeginTest('Test_WhatAMenuIsTold');
+   GAnswer := TEvent.Create(nil, True, True, '');
    try
-      fake.ScriptStatus := 404;
-      CheckFalse(ShortRecordingExists(8873, QSO_ID, 'W1AW', QSO_TIME, 5000), 'a 404 has none');
-      CheckEquals(1, fake.Calls, 'one request');
-      CheckTrue(fake.Last.ConnectMs <= 1000, 'menu: connect');
-      CheckTrue(fake.Last.IOMs <= 1000, 'menu: answer');
-      AskForRecording(8873, QSO_ID, 'W1AW', QSO_TIME).Free;
-      CheckTrue(fake.Last.IOMs > 1000, 'play: a search of old recordings takes long');
+      CheckTrue(Told(rsSaved, 'short.mp3') = srExists, 'saved, with a short version');
+      CheckTrue(Told(rsSaved, '') = srNone, 'saved, without one');
+      CheckTrue(Told(rsUnknown, '') = srNone, 'qsorder knows of no recording');
+      CheckTrue(Told(rsNoAnswer, '') = srNone, 'no qsorder');
+      CheckTrue(Told(rsTimedOut, '') = srNotKnown, 'too slow is not a no');
+
+      GState := rsSaved;
+      GShort := '';
+      GAsked := 0;
+      known := TShortRecordings.Create(HeldAnswer);
+      try
+         CheckTrue(known.Look(8873, QSO_ID, 'W1AW', QSO_TIME, 5000) = srNone, 'not made yet');
+         GShort := 'short.mp3';
+         CheckTrue(known.Look(8873, QSO_ID, 'W1AW', QSO_TIME, 5000) = srExists,
+                   'made since: a "none" is asked again');
+         CheckTrue(known.Look(8873, QSO_ID, 'W1AW', QSO_TIME, 5000) = srExists, 'and stays');
+         CheckEquals(2, GAsked, 'a short version that exists is not asked about again');
+      finally
+         known.Free;
+      end;
    finally
-      SetHttpTransportForTest(nil);
-      fake.Free;
+      FreeAndNil(GAnswer);
+   end;
+end;
+
+(* Elapsed time and the number of questions, not the limits handed to HTTP:
+  opening menus against a qsorder that does not answer (issue 575). *)
+procedure TQsoRecordingTests.Test_ASlowQsorderIsAskedOnce;
+var
+   known:   TShortRecordings;
+   i:       integer;
+   started: QWord;
+begin
+   BeginTest('Test_ASlowQsorderIsAskedOnce');
+   GAnswer := TEvent.Create(nil, True, False, '');
+   GState  := rsSaved;
+   GShort  := 'short.mp3';
+   GAsked  := 0;
+   known   := TShortRecordings.Create(HeldAnswer);
+   try
+      started := GetTickCount64;
+      CheckTrue(known.Look(8873, QSO_ID, 'W1AW', QSO_TIME, 50) = srNotKnown,
+                'the first menu is not told "none"');
+      for i := 1 to 10 do
+         begin
+         CheckTrue(known.Look(8873, QSO_ID, 'W1AW', QSO_TIME, 0) = srNotKnown, 'opened again');
+         CheckTrue(known.Look(8873, '{OTHER}', 'K1ABC', QSO_TIME, 5000) = srNotKnown,
+                   'another QSO does not wait for this one');
+         end;
+      CheckTrue(GetTickCount64 - started < 3000, 'no menu waited for the answer');
+      CheckEquals(1, GAsked, 'twenty-one menus, one question');
+
+      GAnswer.SetEvent;
+      CheckTrue(known.Look(8873, QSO_ID, 'W1AW', QSO_TIME, 5000) = srExists,
+                'the late answer is kept');
+      CheckEquals(1, GAsked, 'and nothing was asked again for it');
+      CheckTrue(known.Look(8873, '{OTHER}', 'K1ABC', QSO_TIME, 5000) = srExists,
+                'the other QSO has its turn');
+      CheckEquals(2, GAsked, 'with a question of its own');
+   finally
+      GAnswer.SetEvent;
+      known.Free;
+      (* Every question was answered above, so no thread still waits on it. *)
+      FreeAndNil(GAnswer);
    end;
 end;
 
@@ -264,7 +350,8 @@ begin
    Test_AnAnswerToSomethingElseIsNotPlayable;
    Test_TheRequestIsAReadOnlyGet;
    Test_NoQsorderAndASlowOneAreToldApart;
-   Test_AMenuDoesNotLeaveALongRequestBehind;
+   Test_WhatAMenuIsTold;
+   Test_ASlowQsorderIsAskedOnce;
 end;
 
 end.

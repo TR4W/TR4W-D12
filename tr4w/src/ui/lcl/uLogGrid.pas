@@ -109,12 +109,12 @@ type
    (* Play the QSO that is SelectedRecord, as the menu item clicked says. *)
    TLogPlayRecordingEvent = procedure(Sender: TObject; const aKind: TRecordingKind) of object;
    (* Has that QSO a version without the dead air? Asked as the menu opens. *)
-   TLogHasShortRecordingEvent = function(Sender: TObject): boolean of object;
+   TLogOffersOriginalEvent = function(Sender: TObject): boolean of object;
 
    TLogGrid = class(TDrawGrid)
    private
       FOnPlayRecording: TLogPlayRecordingEvent;
-      FOnHasShortRecording: TLogHasShortRecordingEvent;
+      FOnOffersOriginalRecording: TLogOffersOriginalEvent;
       FPlayOriginalItem: TMenuItem;
       FRecordCount: Int64;
       FOnFetchRows: TLogRowsFetchEvent;
@@ -321,8 +321,8 @@ type
         a log window has one by naming its handler and in no other way. *)
       property OnPlayRecording: TLogPlayRecordingEvent read FOnPlayRecording write SetOnPlayRecording;
       (* Without a handler, or when it answers no, the menu has Play QSO alone. *)
-      property OnHasShortRecording: TLogHasShortRecordingEvent read FOnHasShortRecording
-                                                               write FOnHasShortRecording;
+      property OnOffersOriginalRecording: TLogOffersOriginalEvent read FOnOffersOriginalRecording
+                                                               write FOnOffersOriginalRecording;
 
       (* THE HEADING ROW, ON OR OFF -- NO COLUMN HEADER (issue 352). It is the
         one fixed row, and every row->record sum here is taken against
@@ -1623,8 +1623,8 @@ begin
    SelectedRecord := rec;
    if FPlayOriginalItem <> nil then
       begin
-      FPlayOriginalItem.Visible := Assigned(FOnHasShortRecording) and
-                                   FOnHasShortRecording(Self);
+      FPlayOriginalItem.Visible := Assigned(FOnOffersOriginalRecording) and
+                                   FOnOffersOriginalRecording(Self);
       end;
 end;
 

@@ -1877,7 +1877,7 @@ begin
       end;
 
    (* Without a short version Play QSO plays the original, so one button does. *)
-   btnPlayRecording.Visible := HasShortRecording(IndexOfItemInLogForEdit);
+   btnPlayRecording.Visible := OffersOriginalRecording(IndexOfItemInLogForEdit);
 
    (* AFTER the load, which fills the drop-downs, the radio label and the
       our-station caption the columns are measured from. *)

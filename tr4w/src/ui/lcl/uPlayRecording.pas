@@ -50,10 +50,11 @@ type
 procedure PlayRecordingOfRecord(const aRecord: Int64; const aKind: TRecordingKind;
                                 const aSay: TRecordingSay);
 
-(* Is there a version of this QSO without the dead air? Asked as a menu or Edit
-  QSO opens, which shows Play original recording only then. Waits a tenth of a
-  second at most; a QSO qsorder is slow to find answers False. *)
-function HasShortRecording(const aRecord: Int64): boolean;
+(* Offer Play original recording for this QSO? Asked as a menu or Edit QSO
+  opens. False only when it would play what Play QSO plays: qsorder has said it
+  has no version without the dead air, or there is no qsorder. Waits a tenth of
+  a second at most, and a qsorder that is slower gets the original offered. *)
+function OffersOriginalRecording(const aRecord: Int64): boolean;
 
 implementation
 
@@ -77,6 +78,8 @@ var
    GSay: TRecordingSay = nil;
    (* What was asked for. *)
    GKind: TRecordingKind = rckQso;
+   (* What qsorder has said of short versions, this session. *)
+   GShortRecordings: TShortRecordings = nil;
 
 procedure Say(const aSay: TRecordingSay; const aText: string);
 begin
@@ -168,7 +171,7 @@ begin
       end;
 end;
 
-function HasShortRecording(const aRecord: Int64): boolean;
+function OffersOriginalRecording(const aRecord: Int64): boolean;
 const
    (* qsorder answered in 1 to 24 ms, measured 2026-12-26. *)
    MENU_WAIT_MS = 100;
@@ -177,9 +180,9 @@ var
    problem: string;
 begin
    Result := ReadRecordedQSO(aRecord, qso, problem) and
-             ShortRecordingExists(Settings.Qsorder.Port, string(qso.id),
-                                  string(qso.Callsign), QSOTimeToUnixUTC(qso.tSysTime),
-                                  MENU_WAIT_MS);
+             (GShortRecordings.Look(Settings.Qsorder.Port, string(qso.id),
+                                    string(qso.Callsign), QSOTimeToUnixUTC(qso.tSysTime),
+                                    MENU_WAIT_MS) <> srNone);
 end;
 
 procedure PlayRecordingOfRecord(const aRecord: Int64; const aKind: TRecordingKind;
@@ -214,5 +217,11 @@ begin
    AskForRecordingAsync(Settings.Qsorder.Port, string(qso.id), call,
                         QSOTimeToUnixUTC(qso.tSysTime), RecordingAnswered);
 end;
+
+initialization
+   GShortRecordings := TShortRecordings.Create(AskForRecording);
+
+finalization
+   GShortRecordings.Free;
 
 end.

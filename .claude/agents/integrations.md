@@ -293,6 +293,10 @@ the call window is emptied. A spot click always sends.
 opened, and never while either radio transmits or CW is being sent; that is checked again when the
 answer comes, up to 30 s later. Same computer only. Rows that share an id share a recording.
 
+**A menu asks `TShortRecordings.Look`, never qsorder itself.** Not known is an answer: Play original
+recording is hidden only when qsorder has said there is no short version, or there is no qsorder. One
+question is out at a time, however often menus open; a late answer is kept for the next opening.
+
 ## A WSJT-X grid names a state only when it lies in ONE (issue 52, 2026-11-22)
 
 `uGridLookup` holds the ARRL's `vuccgrids.dat` (v1.6, from TrustedQSL) COMPILED IN as a
