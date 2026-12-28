@@ -844,16 +844,18 @@ UX", so stage 2 (lcl-ui) is not built. Detail: `uLogRestore`'s header and
 The two columns were always in the schema; nothing used them since the `.TRW`
 resend died. Now (design and threading: the `multi-op-network` agent):
 
-- **Owed rows** = `TLogRepository.CollectUnsentToServer`: `(sent_to_server = 0 OR
+- **Owed rows** = `TLogRepository.ReadUnsentKeys`: `(sent_to_server = 0 OR
   server_dirty = 1) AND NOT (session_id = 0 AND session_seq = 0)`, oldest first,
-  through `OpenQsoReader(q, True)` like the cursor. The first term is
+  as KEYS (row id, the pair, guid, the two flags); no record is read. The first term is
   `idx_qso_unsent`'s predicate verbatim, so SQLite uses the partial index
   (EXPLAIN QUERY PLAN: `SCAN qso USING INDEX idx_qso_unsent`, also for the two
   UPDATEs and both counts). **Both ids 0 means NOT OWED**: that is every import's
   pair (1,314 of winter_fd's 1,316 rows) and it cannot be addressed by its ids.
 - **`MarkServerProgress(aSent, aEditsDone)` writes the two flags and nothing else**,
-  each only where it is not already in the wanted state, addressed by the network
-  key. It is a per-call statement (prepares each time, so it begins its own
+  each only where it is not already in the wanted state, addressed by ROW ID and
+  checked against the network key (`TQsoSessionKey.RowId`; issue 381: no index
+  carries the key, so a mark by the pair walked every owed row). Its UPDATEs are
+  per-call statements (prepare each time, so it begins its own
   transaction) and is the **17th write path** in `TestEveryWriteWaitsForItsCommit`
   (whose fingerprint now includes the two flags). `LogStoreMarkServerProgress` runs
   a whole batch in ONE transaction and commits. A key that matches no row is not
@@ -883,16 +885,15 @@ log lacks (design, contest rule and threading: the `multi-op-network` agent and
   it scans the table (1.7 ms a miss on 11,800 rows) on the main thread. A read
   that fails returns False and the merge does not run -- a plan made without the
   keys would add what is already there.
-- **`TLogRepository.CollectForServerRestock` / `LogStoreCollectForServerRestock`
-  (2026-10-28, the OTHER direction)**: every row, oldest first, EXCEPT those whose
-  network key a caller-supplied `TQsoKeyTest` (method pointer) says the server already
-  holds -- asked from the two key columns BEFORE `ReadRecord`, so a log the server
-  already has costs a pass over two integers a row and not a parse of every record.
-  Imports (0, 0) and owed rows are returned too: `uNetCatchUp.TPushPlan` judges and
-  counts them. A READ: it adds no write path (the pin stays 17), it uses
-  `NewReadQuery` and `OpenQsoReader`, and a failure returns False and the store
-  stays enabled. The pushed rows' flags are NOT written: they are already
-  `sent_to_server = 1`, and the send is untagged so nothing settles.
+- **`TLogRepository.CollectRowKeysForServer` / `LogStoreCollectRowKeysForServer`
+  (the OTHER direction)**: the row id, guid and owed flag of every row logged at
+  this station, oldest first, EXCEPT those whose guid a caller-supplied
+  `TGuidTest` says the server holds. One statement, no record read (issue 381).
+  A READ: it adds no write path (the pin stays 17). The pushed rows' flags are
+  NOT written: they are already `sent_to_server = 1`, and the send is untagged.
+- **`TLogRepository.ReadWireValuesBatch`**: several rows' wire values in one
+  statement, what the multi-op outbox posts from. Opening a statement costs
+  about 6 ms and a row about 35 us; one row at a time cost about 1.8 ms.
 - **The write is `LogStoreAppendQSOs` -> `AppendBatch`, the ADIF import's path**:
   one transaction, all or none (a refused record rolls everything back and the
   store stays enabled -- the fault is the file's). It is NOT a new write path, so

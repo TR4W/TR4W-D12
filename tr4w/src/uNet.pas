@@ -395,12 +395,12 @@ function ConsumeNetBuffer(const i: integer; out aDesync: boolean): integer;
 
   THE ROWS ARE THE LOG'S. sent_to_server = 0 marks a QSO the server has not been
   given and server_dirty = 1 one it holds an older version of; the repository
-  answers which rows (uLogStore.LogStoreCollectUnsentToServer). A row owing a QSO
+  answers which rows (uLogStore.LogStoreReadUnsentKeys). A row owing a QSO
   goes as NET_WIRE_QSO_ID -- NOT NET_WIRE_OFFLINE_ID, which both servers store and
   never relay, so the other stations would not get it. A row owing an edit goes
-  as NET_WIRE_EDIT_ID. Both are posted from the MAIN thread to the send queue in
-  one go, with no wait for an answer per record (the old loop waited a second
-  for each).
+  as NET_WIRE_EDIT_ID. Both are posted from the MAIN thread to the send queue,
+  in slices when there are many (NetServiceOutbox), with no wait for an answer
+  per record (the old loop waited a second for each).
 
   WHEN. Once per link, after the SERVER'S OWN HELLO has arrived (it proves the
   server speaks this protocol; a link that is merely connected proves nothing),
@@ -417,7 +417,8 @@ function ConsumeNetBuffer(const i: integer; out aDesync: boolean): integer;
   whose (ceQSOID1, ceQSOID2) they already hold (ReceivedQsoIsKnown). *)
 type
    TResendResult = record
-      (* QSO packets and edit packets posted. *)
+      (* QSO packets and edit packets queued to go: all of them are posted
+        before the function returns unless there are many (NetOutboxPending). *)
       Qsos: integer;
       Edits: integer;
    end;
@@ -425,8 +426,28 @@ type
 function ResendOfflineWork: TResendResult;
 procedure NetServiceResend;
 
-(* HOW MANY QSOs ResendOfflineWork has posted on THIS link (0 when none, and again
-  0 when a new link comes up), so the restock notice can state the whole count. *)
+(* A LARGE RESEND OR RESTOCK IS POSTED IN SLICES (issue 381), so the operator
+  can type and log while it goes. ResendOfflineWork and RestockServer queue the
+  rows and post the first slice at once; the atNetOutbox timer posts the rest.
+  NetServiceOutbox is one slice (the timer's procedure); NetOutboxPending is
+  how many rows are still to be posted, 0 when idle. Main thread. A new link
+  drops what the last one had not posted: owed rows are resent, and a restock
+  is planned again from the server's log. NetForgetOutbox drops it now (the log
+  was cleared, or the program is leaving). *)
+procedure NetServiceOutbox;
+function NetOutboxPending: integer;
+procedure NetForgetOutbox;
+(* Ends a backlog part way and SAYS so (the link went down, or the contest
+  changed); NetForgetOutbox says nothing. *)
+procedure NetCutOutbox;
+
+(* Tells every station and the server to clear their logs, after dropping what
+  this station had not posted yet. *)
+procedure NetSendClearAllLogs;
+
+(* HOW MANY QSOs the resend posted on THIS link, set when its last row has gone
+  (0 until then, and again 0 when a new link comes up), so the restock notice can
+  state the whole count. *)
 function NetResentQsoCount: integer;
 
 (* THE OTHER HALF OF CATCHING UP: WHAT THE OTHER STATIONS LOGGED WHILE THIS ONE
@@ -449,10 +470,14 @@ procedure NetServiceCatchUp;
   from the server's log on the next link.
 
   The same guards as ResendOfflineWork, checked NOW because the fetch is
-  asynchronous and the link may have changed since it was asked for. aPosted is
-  how many were posted. True when the whole plan was posted; False when a guard
-  refused or the link went down part way (aPosted says how far). *)
-function RestockServer(aPlan: TPushPlan; out aPosted: integer): boolean;
+  asynchronous and the link may have changed since it was asked for. The plan's
+  rows are copied into the outbox (the caller may free the plan) and posted in
+  slices (issue 381); the notice is shown when the last has gone, or says how
+  many were not sent if it is cut short. Rows of an earlier plan still waiting
+  on this link stay, and this plan's others are appended. aQueued is this
+  plan's row count. False when a guard refused, or when the first slice failed
+  with nothing sent. *)
+function RestockServer(aPlan: TPushPlan; out aQueued: integer): boolean;
 
 (* CAN A RESTOCK GO DOWN THE LINK RIGHT NOW? The link is up, the server has said
   HELLO (it speaks this protocol) and has not refused this station's computer id
@@ -715,6 +740,15 @@ var
   GNetDelivery:      TNetDelivery = nil;
   (* The guids ResendOfflineWork posted on this link. Main thread. *)
   GResentKeys:       TGuidSet = nil;
+  (* What is still to be posted: the resend's rows first, then the restock's.
+    Main thread. GLinkSession numbers the links (NetBeginLinkSession, which the
+    connect thread calls, only counts it up); an outbox filled for another
+    number is dropped by the next slice. *)
+  GResendBox:        TNetOutbox = nil;
+  GRestockBox:       TNetOutbox = nil;
+  (* FinishRestock: it was cut short before one row had gone. *)
+  GRestockNothingSent: boolean = False;
+  GLinkSession:      integer = 0;
   GDuplicateQsos:    integer = 0;
   (* Which refused outbound packets (SendToNet's guard) have been reported on
     this link. Thread-safe; reset when a link comes up. *)
@@ -1496,7 +1530,13 @@ var
               ServerMessagePtr := @NetBuffer[Bufindex];
               case ServerMessagePtr.smMessage of
 
-                SM_CLEARALLLOGS_MESSAGE: ClearLog;
+                SM_CLEARALLLOGS_MESSAGE:
+                  begin
+                  (* The server's log is already empty: nothing waiting here may
+                    follow, whether or not this station's clear succeeds. *)
+                  NetForgetOutbox;
+                  ClearLog;
+                  end;
 
                 SM_CLEAR_DUPESHEET_MESSAGE: tClearDupesheet;
 
@@ -1937,12 +1977,16 @@ begin
    (* AND NOTHING HAS BEEN CAUGHT UP YET: the QSOs logged while the last link
      was down go once the server's HELLO has come on THIS one. These are the
      main thread's variables, written by the connect thread before the HELLO is
-     sent -- nothing can be reading them until the server has answered it. *)
+     sent. Their readers are the drain, which needs the server's answer, and
+     the outbox slices and the push plan (GResentKeys): NetLinkWentDown emptied
+     the outbox when the last link went, and a plan is made only from a fetch
+     that the server's HELLO started. *)
    GResendDue := False;
    GResentThisLink := False;
    GResentQsoCount := 0;
    GCatchUpDue := False;
    GResentKeys.Clear;
+   Inc(GLinkSession);
    (* NOTHING POSTED ON THE LAST LINK WILL BE ANSWERED ON THIS ONE. Without this
      one lost edit would leave its row dirty for ever. *)
    GNetDelivery.ForgetInFlight;
@@ -3001,6 +3045,9 @@ var
    i: integer;
 begin
    NetDisconnect;
+   (* NOW, ON THE MAIN THREAD: no slice may run against the next link while it
+     is half made, with this link's HELLO flag and session number still up. *)
+   NetCutOutbox;
    FillChar(StatusArray, SizeOf(StatusArray), 0);
    for i := 1 to 26 do
       begin
@@ -3158,6 +3205,9 @@ procedure NetLinkShutdown;
 begin
    GLinkWanted := False;
    StopAppTimer(atNetReconnect);
+   (* A resend or restock still going stops here: the log closes next, and the
+     rows are found again on the next link. *)
+   NetForgetOutbox;
    if ThreadStarted(NetThreadID) then
       begin
       logger.Info('[Net] exiting while a connect is in flight; the link is left to the process end');
@@ -3461,6 +3511,9 @@ begin
    (* NOTHING IS REFUSED ANY MORE (protocol 2): every contest travels this
      link. The others only need to be told which one this station is on now,
      because they judge each QSO by what its sender last announced. *)
+   (* WHAT IS STILL WAITING DOES NOT FOLLOW THE NEW HELLO: it was queued under
+     the old contest. Owed rows stay owed, a restock is planned again. *)
+   NetCutOutbox;
    SendHello;
 end;
 
@@ -3603,31 +3656,286 @@ begin
    GPeers.ForgetNotices;
 end;
 
-(* WHAT THE SERVER STILL HAS TO HEAR ABOUT, POSTED. See the declaration for the
-  design; this is the work.
+(* WHAT THE SERVER STILL HAS TO HEAR ABOUT, AND WHAT IT LACKS, POSTED. See the
+  declarations for the design; this is the work.
 
   THE GUARDS ARE THE POINT. Posting to a link that is not up posts nothing; one
   whose server has not yet said HELLO may be a server that will close it; and a
   station refused for its computer id must not push its QSOs through a link the
-  server has disowned. Once per link, because the server's HELLO comes once and
-  a second would otherwise send everything twice.
+  server has disowned. The resend is once per link, because the server's HELLO
+  comes once and a second would otherwise send everything twice.
 
-  THE ROWS ARE READ INTO MEMORY FIRST and the cursor is closed before anything
-  is posted: a burst of a few hundred 376-byte records is under 200 KB, and it
-  keeps the store from being read while the main thread is busy writing. Nothing
-  is written to the log here -- the flags change when the packets are WRITTEN
+  KEYS ARE QUEUED, ROWS ARE READ WHEN THEY ARE POSTED (issue 381). Nothing is
+  written to the log here -- a row's flags change when the server CONFIRMS it
   (SettleServerProgress). *)
-function PostWireRow(aRecordType: Word; aRowId: Int64; aTag: Int64;
-                     out aGuid: string): boolean; forward;
+function PostWireValues(aRecordType: Word; aRowId: Int64;
+                        const aValues: TWireValues; aTag: Int64;
+                        out aGuid: string): boolean; forward;
+
+const
+   (* HOW LONG ONE SLICE MAY HOLD THE MAIN THREAD, checked after each batch.
+     The tick count moves in steps of about 16 ms on Windows, so a slice is
+     nearer 30 ms than 25. *)
+   NET_OUTBOX_SLICE_MS = 25;
+   (* Rows read by one statement. A statement costs about 6 ms to open and a
+     row about 35 us to read and build (bench_restock), so a small batch would
+     spend the slice opening statements. *)
+   NET_OUTBOX_BATCH = 128;
+   (* THE PAUSE AFTER EACH SLICE, at least as long as the slice: on gtk2 a timer
+     outranks a repaint, so a short one could starve the screen. The timer is
+     re-armed when a slice ends, so the pause is measured from there. A TIMER
+     and not a queued call, so keystrokes waiting are served first. *)
+   NET_OUTBOX_PAUSE_MS = 30;
+
+function NetOutboxPending: integer;
+begin
+   Result := GResendBox.Pending + GRestockBox.Pending;
+end;
+
+procedure NetForgetOutbox;
+begin
+   GResendBox.Clear;
+   GRestockBox.Clear;
+   StopAppTimer(atNetOutbox);
+end;
+
+(* POSTS FROM aBox UNTIL IT IS EMPTY OR THE SLICE IS USED UP. False when it
+  cannot go on: the log could not be read, or a row could not be posted. *)
+function PostFromOutbox(aBox: TNetOutbox; aStarted: QWord): boolean;
+var
+   ids: array of Int64;
+   values: TWireValuesList;
+   item: TNetOutboxItem;
+   guidTag, n, i: integer;
+   guid: string;
+begin
+   Result := True;
+   guidTag := QsoWireColumns.IndexOfName('guid');
+   while aBox.Pending > 0 do
+      begin
+      n := aBox.Pending;
+      if n > NET_OUTBOX_BATCH then
+         begin
+         n := NET_OUTBOX_BATCH;
+         end;
+      SetLength(ids, n);
+      for i := 0 to n - 1 do
+         begin
+         ids[i] := aBox.Item(i).RowId;
+         end;
+
+      (* READ NOW, NOT WHEN THE ROW WAS QUEUED: what goes is what is stored. *)
+      if not LogStoreReadWireValuesBatch(ids, values) then
+         begin
+         Result := False;
+         Exit;
+         end;
+
+      for i := 0 to n - 1 do
+         begin
+         item := aBox.Item(0);
+         if (Length(values[i]) = 0) or
+            ((item.Guid <> '') and (values[i][guidTag] <> item.Guid)) then
+            begin
+            (* The log no longer has this row under this number. *)
+            logger.Warn('[Net] row %d left the log before it was sent', [item.RowId]);
+            aBox.Advance(False);
+            end
+         else
+            begin
+            if not PostWireValues(item.RecordType, item.RowId, values[i],
+                                  item.Tag, guid) then
+               begin
+               Result := False;
+               Exit;
+               end;
+            if aBox = GResendBox then
+               begin
+               GResentKeys.Add(guid);
+               end;
+            aBox.Advance(True);
+            end;
+         end;
+
+      if GetTickCount64 - aStarted >= NET_OUTBOX_SLICE_MS then
+         begin
+         Exit;
+         end;
+      end;
+end;
+
+procedure ShowNetNotice(const aNotice: string);
+begin
+   if Assigned(ResendNoticeSink) then
+      begin
+      ResendNoticeSink(aNotice);
+      end
+   else
+      begin
+      QuickDisplay(aNotice);
+      end;
+end;
+
+(* The resend's last row has gone, or it cannot go on (aComplete False). *)
+procedure FinishResend(aComplete: boolean);
+var
+   qsos, edits: integer;
+begin
+   qsos := GResendBox.PostedCount(NET_WIRE_QSO_ID);
+   edits := GResendBox.PostedCount(NET_WIRE_EDIT_ID);
+   GResendBox.Clear;
+
+   if not aComplete then
+      begin
+      logger.Warn('[Net] sending what was logged while disconnected stopped ' +
+                  '(the link went down, or a row could not be read or sent): ' +
+                  '%d QSO(s) and %d edit(s) were posted, the rest stay unsent',
+                  [qsos, edits]);
+      end;
+
+   if (qsos = 0) and (edits = 0) then
+      begin
+      Exit;
+      end;
+
+   logger.Info('[Net] resending what was logged while disconnected: %d QSO(s), ' +
+               '%d edit(s)', [qsos, edits]);
+
+   (* THE OTHER STATIONS ARE TOLD A BATCH ARRIVED, as the D7 resend did: the
+     server relays this message and each station shows the count. *)
+   if qsos > 0 then
+      begin
+      ServerMessage.smMessage := SM_SERVERLOG_CHANGED_MESSAGE;
+      ServerMessage.smParam := qsos;
+      SendToNet(ServerMessage, SizeOf(ServerMessage));
+      end;
+
+   GResentQsoCount := qsos;
+   ShowNetNotice(SysUtils.Format(SNetResent, [qsos, edits]));
+end;
+
+procedure FinishRestock(aComplete: boolean);
+var
+   sent, notSent: integer;
+begin
+   sent := GRestockBox.PostedCount(NET_WIRE_OFFLINE_ID);
+   notSent := GRestockBox.Pending;
+   GRestockBox.Clear;
+
+   if not aComplete then
+      begin
+      logger.Warn('[Net] restock stopped (the link went down, the contest changed, ' +
+                  'or a row could not be read or sent) after %d QSO(s), %d not ' +
+                  'sent; the rest are planned again from the server''s log on the ' +
+                  'next link', [sent, notSent]);
+      GRestockNothingSent := sent = 0;
+      ShowNetNotice(SysUtils.Format(SNetRestockCutShort, [sent, notSent]));
+      Exit;
+      end;
+
+   if sent = 0 then
+      begin
+      Exit;
+      end;
+
+   logger.Info('[Net] restock: %d QSO(s) the server did not have were posted ' +
+               '(OFFLINE: stored, acknowledged, not relayed)', [sent]);
+
+   (* THE WHOLE COUNT (NY4I, 2026-11-22): the QSOs logged while disconnected
+     went out by the resend on this link, the rest by this push; saying only the
+     push said 5 when 25 had gone. *)
+   if GResentQsoCount > 0 then
+      begin
+      ShowNetNotice(SysUtils.Format(SNetPushedToServerTotal,
+                                    [GResentQsoCount + sent, GResentQsoCount, sent]));
+      end
+   else
+      begin
+      ShowNetNotice(SysUtils.Format(SNetPushedToServer, [sent]));
+      end;
+end;
+
+procedure NetCutOutbox;
+begin
+   if GResendBox.Pending > 0 then
+      begin
+      FinishResend(False);
+      end;
+   if GRestockBox.Pending > 0 then
+      begin
+      FinishRestock(False);
+      end;
+   StopAppTimer(atNetOutbox);
+end;
+
+procedure NetSendClearAllLogs;
+begin
+   (* BEFORE THE MESSAGE: it would overtake a backlog not yet posted, and those
+     rows would land in the cleared server log and come back to everyone. *)
+   NetForgetOutbox;
+   ServerMessage.smMessage := SM_CLEARALLLOGS_MESSAGE;
+   SendToNet(ServerMessage, SizeOf(ServerMessage));
+end;
+
+procedure NetServiceOutbox;
+var
+   started: QWord;
+   usable: boolean;
+begin
+   started := GetTickCount64;
+
+   (* AN OUTBOX OF AN EARLIER LINK IS DROPPED, not sent: this link plans its
+     own. One whose link has gone is finished off as cut short. *)
+   if (GResendBox.Pending > 0) and (GResendBox.Session <> GLinkSession) then
+      begin
+      GResendBox.Clear;
+      end;
+   if (GRestockBox.Pending > 0) and (GRestockBox.Session <> GLinkSession) then
+      begin
+      GRestockBox.Clear;
+      end;
+
+   usable := NetCanRestock;
+
+   if GResendBox.Pending > 0 then
+      begin
+      if (not usable) or (not PostFromOutbox(GResendBox, started)) then
+         begin
+         FinishResend(False);
+         end
+      else if GResendBox.Pending = 0 then
+         begin
+         FinishResend(True);
+         end;
+      end;
+
+   (* THE RESTOCK AFTER THE RESEND, so its notice can count both. *)
+   if (GResendBox.Pending = 0) and (GRestockBox.Pending > 0) and
+      (GetTickCount64 - started < NET_OUTBOX_SLICE_MS) then
+      begin
+      if (not usable) or (not PostFromOutbox(GRestockBox, started)) then
+         begin
+         FinishRestock(False);
+         end
+      else if GRestockBox.Pending = 0 then
+         begin
+         FinishRestock(True);
+         end;
+      end;
+
+   (* Re-armed, not left running: the pause starts when the slice ends. *)
+   StopAppTimer(atNetOutbox);
+   if NetOutboxPending > 0 then
+      begin
+      StartAppTimer(atNetOutbox, NET_OUTBOX_PAUSE_MS, @NetServiceOutbox);
+      end;
+end;
 
 function ResendOfflineWork: TResendResult;
 var
-   rows: TLogRowUpdates;
+   owed: TUnsentKeys;
    i: integer;
-   needs: TResendNeeds;
-   rec: ContestExchange;
-   posted: boolean;
-   notice, guid: string;
+   tag: Int64;
 begin
    Result.Qsos := 0;
    Result.Edits := 0;
@@ -3650,86 +3958,34 @@ begin
       end;
    GResentThisLink := True;
 
-   rows := TLogRowUpdates.Create;
-   try
-      if not LogStoreCollectUnsentToServer(rows) then
-         begin
-         logger.Error('[Net] could not read the log to find the QSOs logged ' +
-                      'while the link was down; nothing was resent. They stay ' +
-                      'unsent and go on the next link.');
-         Exit;
-         end;
-
-      posted := True;
-      for i := 0 to rows.Count - 1 do
-         begin
-         rec := rows.Row(i);
-         needs := ResendNeedsOf(rec);
-
-         if needs.NeedsQso then
-            begin
-            (* A QSO the server has never been given goes whole, with whatever
-              edits it has had: the packet is the record as it stands. *)
-            posted := PostWireRow(NET_WIRE_QSO_ID, rows.RowId(i),
-                                  NetQsoTag(rec.ceQSOID1, rec.ceQSOID2), guid);
-            if not posted then
-               begin
-               Break;
-               end;
-            GResentKeys.Add(guid);
-            Inc(Result.Qsos);
-            end;
-
-         if needs.NeedsEdit then
-            begin
-            posted := PostWireRow(NET_WIRE_EDIT_ID, rows.RowId(i),
-                                  NetQsoTag(rec.ceQSOID1, rec.ceQSOID2), guid);
-            if not posted then
-               begin
-               Break;
-               end;
-            GResentKeys.Add(guid);
-            Inc(Result.Edits);
-            end;
-         end;
-
-      if not posted then
-         begin
-         logger.Warn('[Net] the link went down while the QSOs logged ' +
-                     'meanwhile were being sent; %d QSO(s) and %d edit(s) were ' +
-                     'posted, the rest stay unsent', [Result.Qsos, Result.Edits]);
-         end;
-   finally
-      rows.Free;
-   end;
-
-   if (Result.Qsos = 0) and (Result.Edits = 0) then
+   GResendBox.Start(GLinkSession);
+   if not LogStoreReadUnsentKeys(owed) then
       begin
+      logger.Error('[Net] could not read the log to find the QSOs logged ' +
+                   'while the link was down; nothing was resent. They stay ' +
+                   'unsent and go on the next link.');
       Exit;
       end;
 
-   logger.Info('[Net] resending what was logged while disconnected: %d QSO(s), ' +
-               '%d edit(s)', [Result.Qsos, Result.Edits]);
-
-   (* THE OTHER STATIONS ARE TOLD A BATCH ARRIVED, as the D7 resend did: the
-     server relays this message and each station shows the count. *)
-   if Result.Qsos > 0 then
+   for i := 0 to High(owed) do
       begin
-      ServerMessage.smMessage := SM_SERVERLOG_CHANGED_MESSAGE;
-      ServerMessage.smParam := Result.Qsos;
-      SendToNet(ServerMessage, SizeOf(ServerMessage));
+      tag := NetQsoTag(Cardinal(owed[i].SessionId), Cardinal(owed[i].SessionSeq));
+      if owed[i].NeedsQso then
+         begin
+         (* A QSO the server has never been given goes whole, with whatever
+           edits it has had: the packet is the row as it stands when it goes. *)
+         GResendBox.Add(NET_WIRE_QSO_ID, owed[i].RowId, tag, owed[i].Guid);
+         Inc(Result.Qsos);
+         end;
+      if owed[i].NeedsEdit then
+         begin
+         GResendBox.Add(NET_WIRE_EDIT_ID, owed[i].RowId, tag, owed[i].Guid);
+         Inc(Result.Edits);
+         end;
       end;
 
-   GResentQsoCount := Result.Qsos;
-   notice := SysUtils.Format(SNetResent, [Result.Qsos, Result.Edits]);
-   if Assigned(ResendNoticeSink) then
-      begin
-      ResendNoticeSink(notice);
-      end
-   else
-      begin
-      QuickDisplay(notice);
-      end;
+   (* The first slice now: a short outage is resent whole before this returns. *)
+   NetServiceOutbox;
 end;
 
 function NetResentQsoCount: integer;
@@ -3774,7 +4030,7 @@ end;
   was -- owing. A written packet changes no flag; it starts the reply clock. *)
 procedure SettleServerProgress;
 var
-   sent, edited: TNetTags;
+   sent, edited: TNetMarks;
    sentKeys, editKeys: TQsoSessionKeys;
    lost, i: integer;
    written: boolean;
@@ -3792,16 +4048,18 @@ begin
    SetLength(sentKeys, Length(sent));
    for i := 0 to High(sent) do
       begin
-      NetTagIds(sent[i], id1, id2);
+      NetTagIds(sent[i].Tag, id1, id2);
       sentKeys[i].SessionId := id1;
       sentKeys[i].SessionSeq := id2;
+      sentKeys[i].RowId := sent[i].RowId;
       end;
    SetLength(editKeys, Length(edited));
    for i := 0 to High(edited) do
       begin
-      NetTagIds(edited[i], id1, id2);
+      NetTagIds(edited[i].Tag, id1, id2);
       editKeys[i].SessionId := id1;
       editKeys[i].SessionSeq := id2;
+      editKeys[i].RowId := edited[i].RowId;
       end;
 
    if (Length(sentKeys) > 0) or (Length(editKeys) > 0) then
@@ -3851,28 +4109,29 @@ end;
 
 (* THE ONE PLACE A QSO, EDIT OR OFFLINE MESSAGE IS BUILT AND POSTED (protocol 5).
 
-  THE ROW IS THE SOURCE. The values are read from the COMMITTED row
-  (LogStoreReadWireValues -> ReadWireValues) and made a wire message by
-  BuildWireMessage: header, this station's computer id as the sender byte, the
-  UTF-8 JSON with defaults omitted and the record checksum. Nothing is built from
-  a ContestExchange, so the message carries the stored guid and every on-wire
-  column, my_* and my_source included. The packet says nothing about "sent" or
-  "dirty": those are this database's own columns and never travel.
+  THE ROW IS THE SOURCE. aValues are a COMMITTED row's wire values
+  (ReadWireValues for one row, ReadWireValuesBatch for the outbox), made a wire
+  message by BuildWireMessage: header, this station's computer id as the sender
+  byte, the UTF-8 JSON with defaults omitted and the record checksum. Nothing is
+  built from a ContestExchange, so the message carries the stored guid and every
+  on-wire column, my_* and my_source included. The packet says nothing about
+  "sent" or "dirty": those are this database's own columns and never travel.
 
   THE TAG is the row's local network pair (uNetResend.NetQsoTag), handed back by
   the writer when the bytes are written so the right row is marked sent or clean.
   0 = nothing to settle (the restock sends rows that are already marked sent).
 
-  A row that cannot be read, a message over the wire's limit, or a refusal at
-  SendToNet posts nothing and answers False (the first two are logged here).
-  aGuid is the row's guid for the caller's ledger ('' when nothing was built).
-  True means POSTED, not delivered. A posted row with a tag then AWAITS the
-  server's reply (the ledger). An EDIT that cannot be posted is told to the
-  ledger too, so that no earlier edit's reply clears the row's dirty flag. *)
-function TryPostWireRow(aRecordType: Word; aRowId: Int64; aTag: Int64;
-                        out aGuid: string): boolean;
+  A message over the wire's limit or a refusal at SendToNet posts nothing and
+  answers False (the first is logged here). aRowId is for that log line. aGuid
+  is the row's guid for the caller's ledger ('' when nothing was built). True
+  means POSTED, not delivered. A posted row with a tag then AWAITS the server's
+  reply (the ledger). An EDIT that cannot be posted is told to the ledger too
+  (PostWireValues, PostWireRow), so that no earlier edit's reply clears the
+  row's dirty flag. *)
+function TryPostWireValues(aRecordType: Word; aRowId: Int64;
+                           const aValues: TWireValues; aTag: Int64;
+                           out aGuid: string): boolean;
 var
-   values: TWireValues;
    packet: TBytes;
 begin
    Result := False;
@@ -3881,25 +4140,14 @@ begin
       begin
       Exit;
       end;
-   if aRowId = 0 then
-      begin
-      Exit;
-      end;
-
-   if not LogStoreReadWireValues(aRowId, values) then
-      begin
-      logger.Error('[Net] row %d could not be read for the server; nothing was sent',
-                   [aRowId]);
-      Exit;
-      end;
-   aGuid := values[QsoWireColumns.IndexOfName('guid')];
+   aGuid := aValues[QsoWireColumns.IndexOfName('guid')];
 
    try
       (* WHO PUT THIS ON THE WIRE: this station's ordinal 1..26. The receivers
         judge the row's contest by what THIS station announced; the server
         re-stamps the byte from the accepted HELLO. *)
       packet := BuildWireMessage(aRecordType, Byte(Ord(WireComputerID)),
-                                 QsoWireColumns, values);
+                                 QsoWireColumns, aValues);
    except
       on E: EWireQsoError do
          begin
@@ -3916,16 +4164,41 @@ begin
 
    if GNetDelivery <> nil then
       begin
-      GNetDelivery.Posted(aRecordType, aGuid, aTag);
+      GNetDelivery.Posted(aRecordType, aGuid, aTag, aRowId);
       end;
    Result := True;
 end;
 
+function PostWireValues(aRecordType: Word; aRowId: Int64;
+                        const aValues: TWireValues; aTag: Int64;
+                        out aGuid: string): boolean;
+begin
+   Result := TryPostWireValues(aRecordType, aRowId, aValues, aTag, aGuid);
+   if (not Result) and (aRecordType = NET_WIRE_EDIT_ID) and (GNetDelivery <> nil) then
+      begin
+      GNetDelivery.EditNotPosted;
+      end;
+end;
+
+(* ONE ROW, READ AND POSTED: what a QSO being logged or edited uses. *)
 function PostWireRow(aRecordType: Word; aRowId: Int64; aTag: Int64;
                      out aGuid: string): boolean;
+var
+   values: TWireValues;
 begin
-   Result := TryPostWireRow(aRecordType, aRowId, aTag, aGuid);
-   if (not Result) and (aRecordType = NET_WIRE_EDIT_ID) and (GNetDelivery <> nil) then
+   Result := False;
+   aGuid := '';
+   if NetIsConnected and (aRowId <> 0) then
+      begin
+      if LogStoreReadWireValues(aRowId, values) then
+         begin
+         Result := PostWireValues(aRecordType, aRowId, values, aTag, aGuid);
+         Exit;
+         end;
+      logger.Error('[Net] row %d could not be read for the server; nothing was sent',
+                   [aRowId]);
+      end;
+   if (aRecordType = NET_WIRE_EDIT_ID) and (GNetDelivery <> nil) then
       begin
       GNetDelivery.EditNotPosted;
       end;
@@ -3971,13 +4244,13 @@ begin
    Result := NetIsConnected and FServerHelloSeen and (FRefusedComputerID = #0);
 end;
 
-function RestockServer(aPlan: TPushPlan; out aPosted: integer): boolean;
+function RestockServer(aPlan: TPushPlan; out aQueued: integer): boolean;
 var
    i: integer;
-   guid: string;
+   waiting: TGuidSet;
 begin
    Result := False;
-   aPosted := 0;
+   aQueued := 0;
 
    if not NetCanRestock then
       begin
@@ -3985,27 +4258,39 @@ begin
       Exit;
       end;
 
-   Result := True;
-   for i := 0 to aPlan.Count - 1 do
+   (* ROWS ALREADY WAITING STAY (issue 381). The new plan leaves out a waiting
+     row that has been edited since (it is owed), and the edit is answered
+     "stored" by a server that lacks the row: dropped from the box, it would be
+     in neither log until a later link. The plan's other rows are appended. *)
+   if (GRestockBox.Pending = 0) or (GRestockBox.Session <> GLinkSession) then
       begin
-      (* AS AN OFFLINE ROW: stored by the server, acknowledged, not relayed. The
-        row is read AGAIN from the log (the plan holds its id), so what goes is
-        what is stored now. *)
-      if not PostWireRow(NET_WIRE_OFFLINE_ID, aPlan.RowId(i), 0, guid) then
-         begin
-         Result := False;
-         logger.Warn('[Net] restock: the link went down after %d of %d QSO(s); ' +
-                     'the rest are planned again from the server''s log on the ' +
-                     'next link', [aPosted, aPlan.Count]);
-         Break;
-         end;
-      Inc(aPosted);
+      GRestockBox.Start(GLinkSession);
       end;
+   waiting := TGuidSet.Create;
+   try
+      for i := 0 to GRestockBox.Pending - 1 do
+         begin
+         waiting.Add(GRestockBox.Item(i).Guid);
+         end;
+      for i := 0 to aPlan.Count - 1 do
+         begin
+         (* AS AN OFFLINE ROW: stored by the server, acknowledged, not relayed. *)
+         if not waiting.Contains(aPlan.Guid(i)) then
+            begin
+            GRestockBox.Add(NET_WIRE_OFFLINE_ID, aPlan.RowId(i), 0, aPlan.Guid(i));
+            end;
+         end;
+   finally
+      waiting.Free;
+   end;
+   aQueued := aPlan.Count;
 
-   if aPosted > 0 then
+   GRestockNothingSent := False;
+   NetServiceOutbox;
+   Result := not GRestockNothingSent;
+   if not Result then
       begin
-      logger.Info('[Net] restock: %d QSO(s) the server did not have were posted ' +
-                  '(OFFLINE: stored, acknowledged, not relayed)', [aPosted]);
+      aQueued := 0;
       end;
 end;
 
@@ -4087,6 +4372,8 @@ initialization
   GSendRefusals := TNetSendRefusals.Create;
   GNetDelivery := TNetDelivery.Create;
   GResentKeys := TGuidSet.Create;
+  GResendBox := TNetOutbox.Create;
+  GRestockBox := TNetOutbox.Create;
 
 finalization
   (* SAFE BY ORDER, not by a lock. Unit finalization runs after the program
@@ -4100,6 +4387,8 @@ finalization
   FreeAndNil(GSendRefusals);
   FreeAndNil(GNetDelivery);
   FreeAndNil(GResentKeys);
+  FreeAndNil(GResendBox);
+  FreeAndNil(GRestockBox);
   FreeAndNil(GNetLock);
   FreeAndNil(GStationStateLock);
 

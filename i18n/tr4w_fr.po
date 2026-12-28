@@ -16936,3 +16936,8 @@ msgstr "%s kHz ne peut pas être atteint avec le décalage du transverter config
 #, fuzzy
 msgid "The transverter offset must be a whole number of Hz from %d to %d, with no separators. Leave it empty for no transverter."
 msgstr "Le décalage du transverter doit être un nombre entier de Hz de %d à %d, sans séparateurs. Laissez vide sans transverter."
+
+#: uappstrings.snetrestockcutshort
+#, fuzzy
+msgid "Stopped sending to the server: %d QSO(s) sent, %d not sent."
+msgstr "Arrêt de l'envoi au serveur : %d QSO envoyé(s), %d non envoyé(s)."

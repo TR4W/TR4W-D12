@@ -786,6 +786,10 @@ resourcestring
       'Sent to the server: %d QSO(s) -- %d logged while disconnected, ' +
       '%d it did not have.';
 
+   (* A send of the QSOs the server lacks that ended part way (issue 381). *)
+   SNetRestockCutShort =
+      'Stopped sending to the server: %d QSO(s) sent, %d not sent.';
+
    (* The question when only this log has something to give and SERVER AUTO
      SYNCHRONIZE LOG ON CONNECT is off. %d: how many QSOs. *)
    SPushAsk =

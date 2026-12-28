@@ -2197,6 +2197,7 @@ begin
                   SetLength(marks, 1);
                   marks[0].SessionId := seed.ceQSOID1;
                   marks[0].SessionSeq := seed.ceQSOID2;
+                  marks[0].RowId := seedId;
                   repo.MarkServerProgress(marks, marks);
                   end;
                17:
@@ -3570,7 +3571,7 @@ var
    repo: TLogRepository;
    qso: ContestExchange;
    expected: array of ContestExchange;
-   owed: TLogRowUpdates;
+   owed: TUnsentKeys;
    fn: string;
    unsent, dirty, i: integer;
 
@@ -3612,18 +3613,20 @@ begin
          Add(8, False, False, 0, 8, True);
          repo.Commit;
 
-         owed := TLogRowUpdates.Create;
-         try
-            CheckEquals(5, repo.CollectUnsentToServer(owed), 'five rows are owed');
-            CheckEquals(5, owed.Count, 'and five were collected');
-            for i := 0 to owed.Count - 1 do
-               begin
-               CompareQSO(expected[i], owed.Row(i), 'owed row ' + IntToStr(i));
-               end;
-            CheckTrue(owed.RowId(0) < owed.RowId(4), 'oldest first');
-         finally
-            owed.Free;
-         end;
+         owed := repo.ReadUnsentKeys;
+         CheckEquals(5, Length(owed), 'five rows are owed');
+         for i := 0 to High(owed) do
+            begin
+            CheckEquals(Int64(expected[i].ceQSOID1), owed[i].SessionId,
+                        'owed row ' + IntToStr(i) + ' first half');
+            CheckEquals(Int64(expected[i].ceQSOID2), owed[i].SessionSeq,
+                        'owed row ' + IntToStr(i) + ' second half');
+            CheckTrue(owed[i].NeedsQso = (not expected[i].ceSendToServer),
+                      'owed row ' + IntToStr(i) + ' needs its QSO');
+            CheckTrue(owed[i].NeedsEdit = expected[i].ceNeedSendToServerAE,
+                      'owed row ' + IntToStr(i) + ' needs its edit');
+            end;
+         CheckTrue(owed[0].RowId < owed[4].RowId, 'oldest first');
 
          repo.CountUnsentToServer(unsent, dirty);
          CheckEquals(4, unsent, 'four networked rows were never sent');
@@ -3657,8 +3660,9 @@ var
    unsent, dirty: integer;
    fn: string;
 
-   function Key(const aQso: ContestExchange): TQsoSessionKey;
+   function Key(const aQso: ContestExchange; aRowId: Int64): TQsoSessionKey;
    begin
+      Result.RowId := aRowId;
       Result.SessionId := aQso.ceQSOID1;
       Result.SessionSeq := aQso.ceQSOID2;
    end;
@@ -3690,7 +3694,7 @@ begin
 
          (* A is sent; its edit is still owed. B and C are untouched. *)
          SetLength(sent, 1);
-         sent[0] := Key(a);
+         sent[0] := Key(a, idA);
          CheckEquals(1, repo.MarkServerProgress(sent, none), 'one row changed');
          repo.Commit;
          want := a;
@@ -3700,6 +3704,12 @@ begin
          CheckTrue(repo.LoadQSO(idB, back), 'B reads');
          CompareQSO(b, back, 'B is untouched');
 
+         (* THE PAIR MUST STILL MATCH THE ROW: B's id under A's pair marks
+           neither. *)
+         sent[0] := Key(a, idB);
+         CheckEquals(0, repo.MarkServerProgress(sent, none), 'a row id with another pair');
+         sent[0] := Key(a, idA);
+
          (* Marking it again changes nothing: the flag is already set. *)
          CheckEquals(0, repo.MarkServerProgress(sent, none), 'a flag already set is left alone');
          repo.Commit;
@@ -3707,8 +3717,8 @@ begin
          (* A's edit is done; C was not dirty and stays as it is. A key that
            matches no row is not an error. *)
          SetLength(edits, 3);
-         edits[0] := Key(a);
-         edits[1] := Key(c);
+         edits[0] := Key(a, idA);
+         edits[1] := Key(c, idC);
          edits[2].SessionId := 999;
          edits[2].SessionSeq := 999;
          CheckEquals(1, repo.MarkServerProgress(none, edits), 'only A was dirty');

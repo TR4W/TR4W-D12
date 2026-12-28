@@ -717,6 +717,16 @@ checked run are run once per batch.
 | **W4: the outbox sender** | The main thread signals; a sender thread reads the committed row and sends it, using the existing `sent_to_server` / `server_dirty` marking; the writer queue stays. | `bench_enter_latency` with the link up versus down: commit-to-ready unchanged; a link that drops mid-contest resends every owed row |
 | **W5: catch-up and retirement** | Catch-up by per-row identity (`(ceQSOID1, ceQSOID2)` and the row's `guid`) in place of the whole-log CRC32; `SERVERLOG.TRW`, the sync-port stream and the `CE_*` offsets deleted; Clear-all-logs backs up first (D9). | a station joins late and receives the log; both servers; the old code paths are gone, not dormant |
 
+**W4 is not built; its main-thread aim is met without a thread (issue 381,
+2026-12-28).** A large resend or restock is planned from keys alone and posted
+from the main thread in slices of about 30 ms (`uNet.NetServiceOutbox`, a
+timer), each row read at the moment it is posted, 128 rows to a statement.
+Measured for 5,000 QSOs: before, about 12 s in one stretch (each row read by its
+own statement, about 1.8 ms); after, plan 30 ms and about 0.6 s of posting in
+slices of at most 50 ms, about 0.85 s end to end with the 30 ms pause
+between slices. A sender thread with its own connection remains the way
+to take that 0.6 s off the main thread altogether, if it is ever wanted.
+
 ### 13.4 Tests and benches
 
 - **Golden vectors** shared by Pascal and Python: rows with NULL, 0, defaults,

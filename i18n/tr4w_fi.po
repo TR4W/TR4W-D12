@@ -16168,3 +16168,8 @@ msgstr "Taajuutta %s kHz ei voi saavuttaa asetetulla transvertterin siirtymäll�
 #, fuzzy
 msgid "The transverter offset must be a whole number of Hz from %d to %d, with no separators. Leave it empty for no transverter."
 msgstr "Transvertterin siirtymän on oltava kokonaisluku hertseinä välillä %d - %d, ilman erottimia. Jätä tyhjäksi, jos transvertteriä ei ole."
+
+#: uappstrings.snetrestockcutshort
+#, fuzzy
+msgid "Stopped sending to the server: %d QSO(s) sent, %d not sent."
+msgstr "Lähetys palvelimelle keskeytyi: %d QSO:ta lähetetty, %d lähettämättä."

@@ -318,12 +318,13 @@ type
    (* Re-exported, as TLogRowUpdates is, so a caller needs no uLogRepository. *)
    TQsoSessionKey = uLogRepository.TQsoSessionKey;
    TQsoSessionKeys = uLogRepository.TQsoSessionKeys;
+   TUnsentKeys = uLogRepository.TUnsentKeys;
 
 (* THE MULTI-OP SERVER'S BOOKKEEPING -- Phase 1, C5 (2026-10-27). See
-  TLogRepository.CollectUnsentToServer for what "owed" means.
+  TLogRepository.ReadUnsentKeys for what "owed" means.
 
-  LogStoreCollectUnsentToServer appends every row the server still has to hear
-  about to aInto, oldest first. False when the log cannot be read; a READ, so a
+  LogStoreReadUnsentKeys answers every row the server still has to hear
+  about, as keys, oldest first. False when the log cannot be read; a READ, so a
   failure is reported and the store stays enabled. It leaves the log as it was.
 
   LogStoreMarkServerProgress writes sent_to_server = 1 for aSent and
@@ -334,12 +335,13 @@ type
 
   LogStoreCountUnsentToServer: how many networked rows the server has never been
   given, and how many it holds an older version of. *)
-function LogStoreCollectUnsentToServer(aInto: TLogRowUpdates): boolean;
+function LogStoreReadUnsentKeys(out aKeys: TUnsentKeys): boolean;
 
 type
    (* Re-exported, as TLogRowUpdates is, so a caller needs no uLogRepository. *)
    TWireSave = uLogRepository.TWireSave;
-   TWireRows = uLogRepository.TWireRows;
+   TServerRowKeys = uLogRepository.TServerRowKeys;
+   TWireValuesList = uLogRepository.TWireValuesList;
    TGuidArray = uLogRepository.TGuidArray;
    TGuidTest = uLogRepository.TGuidTest;
 
@@ -360,9 +362,14 @@ type
   LogStoreUpdateWireRow replaces the on-wire columns of the row holding that
   guid and commits; aFound False (and True returned) when no row holds it.
 
-  LogStoreCollectGuids and LogStoreCollectWireRowsForServer are the catch-up's
+  LogStoreCollectGuids and LogStoreCollectRowKeysForServer are the catch-up's
   reads (TLogRepository). *)
 function LogStoreReadWireValues(aRowId: Int64; out aValues: TWireValues): boolean;
+(* Several rows in one statement (TLogRepository.ReadWireValuesBatch): aValues[i]
+  belongs to aRowIds[i] and is empty when there is no such row. False when the
+  log could not be read. *)
+function LogStoreReadWireValuesBatch(const aRowIds: array of Int64;
+                                     out aValues: TWireValuesList): boolean;
 function LogStoreRowIdBySessionIds(aSessionId, aSessionSeq: Int64): Int64;
 function LogStoreRowIdByGuid(const aGuid: string): Int64;
 function LogStoreNewestRowId: Int64;
@@ -378,8 +385,8 @@ function LogStoreSaveWireRows(const aRows: array of TWireValues;
                               const aKeys: TQsoSessionKeys;
                               out aAdded: integer): boolean;
 function LogStoreCollectGuids(out aGuids: TGuidArray): boolean;
-function LogStoreCollectWireRowsForServer(aInto: TWireRows; const aComputerId: string;
-                                          aServerHolds: TGuidTest): boolean;
+function LogStoreCollectRowKeysForServer(aInto: TServerRowKeys; const aComputerId: string;
+                                         aServerHolds: TGuidTest): boolean;
 
 function LogStoreMarkServerProgress(const aSent, aEditsDone: TQsoSessionKeys): boolean;
 function LogStoreCountUnsentToServer(out aUnsent, aDirty: integer): boolean;
@@ -5304,11 +5311,12 @@ begin
    end;
 end;
 
-function LogStoreCollectUnsentToServer(aInto: TLogRowUpdates): boolean;
+function LogStoreReadUnsentKeys(out aKeys: TUnsentKeys): boolean;
 var
    rebuilt: boolean;
 begin
    Result := False;
+   aKeys := nil;
    if GDisabled then
       begin
       Exit;
@@ -5319,7 +5327,7 @@ begin
          begin
          Exit;
          end;
-      GRepository.CollectUnsentToServer(aInto);
+      aKeys := GRepository.ReadUnsentKeys;
       Result := True;
    except
       on E: Exception do
@@ -5365,6 +5373,44 @@ begin
             begin
             logger.Error('[LogStore] could not read row %d as wire values: %s',
                          [aRowId, E.Message]);
+            end;
+         end;
+   end;
+end;
+
+function LogStoreReadWireValuesBatch(const aRowIds: array of Int64;
+                                     out aValues: TWireValuesList): boolean;
+var
+   rebuilt: boolean;
+   stripped: integer;
+begin
+   Result := False;
+   aValues := nil;
+   if GDisabled then
+      begin
+      Exit;
+      end;
+
+   try
+      if not EnsureOpen(rebuilt) then
+         begin
+         Exit;
+         end;
+      GRepository.ReadWireValuesBatch(aRowIds, aValues, stripped);
+      Result := True;
+      if (stripped > 0) and (logger <> nil) then
+         begin
+         logger.Warn('[LogStore] %d NUL byte(s) were left out of the text columns ' +
+                     'being sent', [stripped]);
+         end;
+   except
+      on E: Exception do
+         begin
+         aValues := nil;
+         if logger <> nil then
+            begin
+            logger.Error('[LogStore] could not read %d row(s) as wire values: %s',
+                         [Length(aRowIds), E.Message]);
             end;
          end;
    end;
@@ -5693,8 +5739,8 @@ begin
    end;
 end;
 
-function LogStoreCollectWireRowsForServer(aInto: TWireRows; const aComputerId: string;
-                                          aServerHolds: TGuidTest): boolean;
+function LogStoreCollectRowKeysForServer(aInto: TServerRowKeys; const aComputerId: string;
+                                         aServerHolds: TGuidTest): boolean;
 var
    rebuilt: boolean;
 begin
@@ -5709,7 +5755,7 @@ begin
          begin
          Exit;
          end;
-      GRepository.CollectWireRowsForServer(aInto, aComputerId, aServerHolds);
+      GRepository.CollectRowKeysForServer(aInto, aComputerId, aServerHolds);
       Result := True;
    except
       on E: Exception do

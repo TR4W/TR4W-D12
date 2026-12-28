@@ -14282,3 +14282,8 @@ msgstr "%s kHz kan inte nås med den inställda transverterförskjutningen."
 #, fuzzy
 msgid "The transverter offset must be a whole number of Hz from %d to %d, with no separators. Leave it empty for no transverter."
 msgstr "Transverterförskjutningen måste vara ett heltal i Hz från %d till %d, utan avgränsare. Lämna tomt utan transverter."
+
+#: uappstrings.snetrestockcutshort
+#, fuzzy
+msgid "Stopped sending to the server: %d QSO(s) sent, %d not sent."
+msgstr "Sändningen till servern avbröts: %d QSO skickade, %d inte skickade."

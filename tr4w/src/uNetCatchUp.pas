@@ -50,7 +50,9 @@ unit uNetCatchUp;
       peer by an older build carries a local guid unlike the original, so pushing
       it would DUPLICATE it on the server: only rows logged here are pushed. A
       row still owed (the resend sends it as a new QSO) and a row with no guid
-      are left out and counted.
+      are left out and counted. THE PLAN HOLDS KEYS ONLY (row id and guid): a
+      row is read when it is posted, in slices (uNet.NetServiceOutbox, issue
+      381), so it goes as it is then.
 
   There is no "is this station behind" test to get wrong: the fetch IS the
   comparison, and the answer is the number of server rows this log lacks.
@@ -186,10 +188,9 @@ type
       FResentThisLink: TGuidSet;
       FComputerId: string;
       FRowIds: array of Int64;
-      FRows: array of TWireValues;
+      FGuids: array of string;
       FCount: integer;
       FVerdicts: array[TPushVerdict] of integer;
-      FGuidTag, FComputerTag: integer;
    public
       (* aImage is the server's log; its guids are read now and the image is not
         kept (it may be nil). aComputerId is THIS station's computer id letter:
@@ -202,19 +203,20 @@ type
                          aResentThisLink: TGuidSet = nil);
       destructor Destroy; override;
 
-      (* Does the server's log hold this guid? The repository asks it before it
-        reads a row's other columns. *)
+      (* Does the server's log hold this guid? The repository asks it and leaves
+        such a row out. *)
       function ServerHolds(const aGuid: string): boolean;
 
       (* Judge one row of this log, and keep it when the server lacks it. aOwed is
-        True for a row whose flags say the resend still owes it. *)
-      function Consider(aRowId: Int64; const aValues: TWireValues;
+        True for a row whose flags say the resend still owes it. The plan holds
+        keys only: the row is read when it is sent. *)
+      function Consider(aRowId: Int64; const aGuid, aComputerId: string;
                         aOwed: boolean = False): TPushVerdict;
 
       (* Rows to send, and row aN of them (0-based). *)
       function Count: integer;
       function RowId(aN: integer): Int64;
-      function Row(aN: integer): TWireValues;
+      function Guid(aN: integer): string;
 
       (* How many rows got each verdict. *)
       function Verdicts(aVerdict: TPushVerdict): integer;
@@ -464,20 +466,19 @@ end;
 constructor TPushPlan.Create(aImage: TServerLogImage; const aComputerId: string;
                              aResentThisLink: TGuidSet);
 var
-   i: integer;
+   i, guidTag: integer;
 begin
    inherited Create;
    FResentThisLink := aResentThisLink;
    FComputerId := aComputerId;
    FServer := TGuidSet.Create;
    FTaken := TGuidSet.Create;
-   FGuidTag := QsoWireColumns.IndexOfName('guid');
-   FComputerTag := QsoWireColumns.IndexOfName('computer_id');
+   guidTag := QsoWireColumns.IndexOfName('guid');
    if aImage <> nil then
       begin
       for i := 0 to aImage.Count - 1 do
          begin
-         FServer.Add(aImage.Row(i)[FGuidTag]);
+         FServer.Add(aImage.Row(i)[guidTag]);
          end;
       end;
 end;
@@ -494,18 +495,14 @@ begin
    Result := FServer.Contains(aGuid);
 end;
 
-function TPushPlan.Consider(aRowId: Int64; const aValues: TWireValues;
+function TPushPlan.Consider(aRowId: Int64; const aGuid, aComputerId: string;
                             aOwed: boolean): TPushVerdict;
-var
-   guid: string;
 begin
-   guid := aValues[FGuidTag];
-
-   if guid = '' then
+   if aGuid = '' then
       begin
       Result := pvNoIdentity;
       end
-   else if aValues[FComputerTag] <> FComputerId then
+   else if aComputerId <> FComputerId then
       begin
       Result := pvNotLoggedHere;
       end
@@ -513,29 +510,29 @@ begin
       begin
       Result := pvOwed;
       end
-   else if (FResentThisLink <> nil) and FResentThisLink.Contains(guid) then
+   else if (FResentThisLink <> nil) and FResentThisLink.Contains(aGuid) then
       begin
       Result := pvOwed;
       end
-   else if FServer.Contains(guid) then
+   else if FServer.Contains(aGuid) then
       begin
       Result := pvServerHas;
       end
-   else if FTaken.Contains(guid) then
+   else if FTaken.Contains(aGuid) then
       begin
       Result := pvRepeated;
       end
    else
       begin
       Result := pvSend;
-      FTaken.Add(guid);
-      if FCount = Length(FRows) then
+      FTaken.Add(aGuid);
+      if FCount = Length(FRowIds) then
          begin
-         SetLength(FRows, (FCount * 2) + 64);
-         SetLength(FRowIds, Length(FRows));
+         SetLength(FRowIds, (FCount * 2) + 64);
+         SetLength(FGuids, Length(FRowIds));
          end;
-      FRows[FCount] := aValues;
       FRowIds[FCount] := aRowId;
+      FGuids[FCount] := aGuid;
       Inc(FCount);
       end;
 
@@ -556,12 +553,12 @@ begin
       end;
 end;
 
-function TPushPlan.Row(aN: integer): TWireValues;
+function TPushPlan.Guid(aN: integer): string;
 begin
-   Result := nil;
+   Result := '';
    if (aN >= 0) and (aN < FCount) then
       begin
-      Result := FRows[aN];
+      Result := FGuids[aN];
       end;
 end;
 

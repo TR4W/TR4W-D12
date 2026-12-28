@@ -16394,3 +16394,8 @@ msgstr "Frekvence %s kHz není s nastaveným posunem transvertoru dosažitelná.
 #, fuzzy
 msgid "The transverter offset must be a whole number of Hz from %d to %d, with no separators. Leave it empty for no transverter."
 msgstr "Posun transvertoru musí být celé číslo v Hz od %d do %d, bez oddělovačů. Bez transvertoru nechte pole prázdné."
+
+#: uappstrings.snetrestockcutshort
+#, fuzzy
+msgid "Stopped sending to the server: %d QSO(s) sent, %d not sent."
+msgstr "Odesílání na server se zastavilo: odesláno %d QSO, neodesláno %d."

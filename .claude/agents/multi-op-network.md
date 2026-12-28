@@ -32,6 +32,55 @@ You own the link between stations at a multi-op.
 against this tree and **do not hold**, and the V2 design in it is TR4QT's, not a
 plan for this repo.
 
+## A LARGE RESEND OR RESTOCK IS POSTED IN SLICES (issue 381, 2026-12-28)
+
+**This supersedes every statement below that the resend or the restock is posted
+in one main-thread pass, or that either reads its rows as it plans.**
+
+- **Keys first, values at send.** `ResendOfflineWork` asks
+  `LogStoreReadUnsentKeys` and the push plan `LogStoreCollectRowKeysForServer`:
+  one statement each, no record read. `TPushPlan` holds row id and guid only.
+- **`TNetOutbox`** (`uNetResend`, a leaf) holds what is still to be posted;
+  `uNet` has two, the resend's drained first. `NetServiceOutbox` is one slice:
+  batches of `NET_OUTBOX_BATCH` (128) rows read by ONE statement
+  (`ReadWireValuesBatch`), posted in order, until `NET_OUTBOX_SLICE_MS` (25) has
+  passed. `ResendOfflineWork` and `RestockServer` run the first slice
+  themselves, so a small backlog is gone when they return; the `atNetOutbox`
+  timer runs the rest. A TIMER, not `QueueAsyncCall`: a queued call that queues
+  itself can be served before waiting keystrokes.
+- **A row is read when it is posted**, so an edit made while it waits goes with
+  it (the live edit packet goes too; the server answers "stored" for a guid it
+  lacks). The guid is checked against the queued one: a row that has left the
+  log is skipped.
+- **What ends a box.** Silently (`NetForgetOutbox`): Clear Log, this station's
+  or a peer's clear-all (`NetSendClearAllLogs` drops BEFORE the message, or the
+  backlog lands in the cleared server log), `NetLinkShutdown`. With the operator
+  told (`NetCutOutbox`): `NetLinkWentDown` (main thread, so no slice runs against
+  a half-made link) and `NetContestChanged` (rows must not follow a new HELLO);
+  a row that cannot be read or posted ends it the same way. A restock cut short
+  says how many were sent and how many not (`SNetRestockCutShort`);
+  `RestockServer` answers False when not one went. Nothing is lost: owed rows
+  stay owed, a restock is planned again.
+- **A newer restock plan on the same link APPENDS; it never replaces.** A waiting
+  row edited since is owed, so the new plan leaves it out, and a server answers
+  "stored" for an edit of a row it lacks: dropping it lost it until a later link.
+- **The pause after a slice is 30 ms, re-armed when the slice ends** (at least
+  the slice: on gtk2 a timer outranks a repaint). 5,000 rows take about 0.85 s
+  by the timer on Windows.
+- **Only rows that were posted are counted** (`TNetOutbox.PostedCount`).
+- **A statement costs about 6 ms to open and a row about 35 us to read and
+  build; read one at a time a row cost about 1.8 ms** (`bench_restock`,
+  5,000 rows). Do not post a backlog with `PostWireRow`.
+- **A mark is one UPDATE by primary key**, checked against the network pair:
+  the ledger entry carries the row id (`TNetDelivery.Posted(.., aRowTag, aRowId)`,
+  `TNetMark`, `TQsoSessionKey.RowId`). No index carries the pair. Measured with
+  5,000 owed, 1 / 10 / 100 marks: by the pair alone 0.9 / 10 / 81 ms; reading
+  the owed keys first 13 / 15 / 16 ms; by row id under 1 ms for a few
+  (`bench_restock`). A key with no row id marks nothing.
+- Stage W4 (a sender thread with its own connection) is NOT built.
+- Still on the main thread and unsliced: the catch-up's merge of a large PULL.
+- A test turns no message loop: `uTestNetSupport.RunOutbox` pumps the slices.
+
 ## Protocols 8 and 9: two received columns, last on the row (2026-12-16)
 
 `NET_PROTOCOL_VERSION` = **9** (`uNetHello`). Protocol 8 added
@@ -577,8 +626,8 @@ The QSOs and edits made while the link was down are rows in the SQLite log
 `RunSyncThread` called it. `uNetResend.pas` (a leaf: no socket, no store, no
 widget set; `uTestNetResend`) holds the decisions; `uNet` does the work.
 
-- **Selection is the repository's** (`TLogRepository.CollectUnsentToServer`, store
-  `LogStoreCollectUnsentToServer`): rows with `(sent_to_server = 0 OR server_dirty
+- **Selection is the repository's** (`TLogRepository.ReadUnsentKeys`, store
+  `LogStoreReadUnsentKeys`): rows with `(sent_to_server = 0 OR server_dirty
   = 1)` that have a network identity, oldest first. The WHERE reuses
   `idx_qso_unsent`'s own predicate, so SQLite reads the partial index (checked
   with EXPLAIN QUERY PLAN). **A row with ceQSOID1 = ceQSOID2 = 0 is never owed**:
@@ -595,8 +644,8 @@ widget set; `uTestNetResend`) holds the decisions; `uNet` does the work.
 - **What goes: a row owing a QSO goes as `NET_QSOINFO_ID`, NOT `NET_OFFLINEQSO_ID`.**
   Both servers STORE an OFFLINEQSO and ACK it (8300) but never RELAY it, so the
   other stations would never see it. A row owing an edit goes as
-  `NET_EDITEDQSO_ID` (a row owing both sends both, QSO first). One main-thread
-  pass, no per-record wait (the old loop waited 1 s each: 200 QSOs = 200 s).
+  `NET_EDITEDQSO_ID` (a row owing both sends both, QSO first). Posted in slices
+  (above), no per-record wait (the old loop waited 1 s each: 200 QSOs = 200 s).
   Then `SM_SERVERLOG_CHANGED` with the QSO count (as D7 did), and ONE notice
   (`SNetResent`, via `QuickDisplay` / `ResendNoticeSink`).
 - **When a QSO counts as SENT: when the writer thread has handed its bytes to the
@@ -817,8 +866,8 @@ state follows the server's Clear-server-log or any restart that lost `SERVERLOG.
   them sent: counted), `pvServerHas`, `pvRepeated` (a pair twice in this log: once),
   else `pvSend`. A QSO this station RECEIVED from another station is pushed like its
   own -- any station can restock the server; the key is the pair, not the author.
-  `uGetServerLog.MakePushPlan` feeds it from `LogStoreCollectForServerRestock` (the
-  repository skips rows the image holds before parsing them -- see log-database).
+  `uGetServerLog.MakePushPlan` feeds it from `LogStoreCollectRowKeysForServer` (the
+  repository leaves out rows the image holds).
   **So the "still owed" count is only the owed rows the server LACKS**: an owed row the
   server holds an older copy of (edited offline) is skipped by the repository and never
   reaches the judge; the resend sends its edit as before.
@@ -828,12 +877,10 @@ state follows the server's Clear-server-log or any restart that lost `SERVERLOG.
   `NET_OFFLINEQSO_ID` arm never calls `broadcast_to_clients`; `netprobe --case restock`
   asserts a second connected probe receives nothing), and a pair already held is not
   stored (still ACKed). So restocking never floods the connected stations; one that
-  lacks some catches up from the server's log on its next link. `RestockServer` posts
-  through the ONE packet builder (`PostQsoPacket`, the same as `SendRecordToServer`,
-  qiSenderID and the `SendToNet` guard included) with tag 0, re-checking the guards
-  (`NetIsConnected`, server HELLO seen, no refused id) at send time because the fetch is
-  asynchronous. **No flag is written and nothing is queued for the main thread:**
-  `ReportPacketOutcome` skips a WRITTEN tag-0 QSO packet (a failure is still reported).
+  lacks some catches up from the server's log on its next link. `RestockServer` queues
+  the plan and the outbox posts it through the ONE message builder (`PostWireValues`)
+  with tag 0, re-checking the guards (`NetIsConnected`, server HELLO seen, no refused
+  id) at each slice. **No flag is written and nothing is queued for the main thread.**
   A link that drops half way needs no repair: the plan is made again from the server's
   log on the next link.
 - **One decision, one question.** `uNetCatchUp.SyncOnConnect(pull, push, auto)` ->

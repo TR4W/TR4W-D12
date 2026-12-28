@@ -215,16 +215,16 @@ end;
 procedure TNetResendTests.Test_AWrittenQsoIsStillOwedAndAConfirmedOneIsSent;
 var
    d: TNetDelivery;
-   sent, done: TNetTags;
+   sent, done: TNetMarks;
    lost: integer;
 begin
    BeginTest('written is still owed, confirmed is sent, and only for the row named');
    d := TNetDelivery.Create;
    try
-      d.Posted(NET_WIRE_QSO_ID, 'g10', 10);
-      d.Posted(NET_WIRE_QSO_ID, 'g11', 11);
-      d.Posted(NET_WIRE_QSO_ID, 'g12', 12);
-      d.Posted(NET_WIRE_OFFLINE_ID, 'restock', 0);
+      d.Posted(NET_WIRE_QSO_ID, 'g10', 10, 10);
+      d.Posted(NET_WIRE_QSO_ID, 'g11', 11, 11);
+      d.Posted(NET_WIRE_QSO_ID, 'g12', 12, 12);
+      d.Posted(NET_WIRE_OFFLINE_ID, 'restock', 0, 0);
       CheckEquals(3, d.Awaiting, 'a restock row (tag 0) is not awaited');
 
       CheckTrue(d.Report(NET_KIND_QSOINFO, 10, True),
@@ -246,7 +246,7 @@ begin
       CheckEquals(1, d.Awaiting, 'and the late report adds nothing back');
       d.TakeMarks(sent, done);
       CheckEquals(1, Length(sent), 'already held is sent');
-      CheckTrue(sent[0] = 12, 'that row only');
+      CheckTrue(sent[0].Tag = 12, 'that row only');
 
       CheckFalse(d.Confirm(NET_WIRE_EDIT_ID, 'g10', nroStored, 1300),
                  'an edit reply does not answer a new QSO');
@@ -255,10 +255,10 @@ begin
       CheckTrue(d.Confirm(NET_WIRE_QSO_ID, 'g10', nroStored, 1400), 'its own does');
       d.TakeMarks(sent, done);
       CheckEquals(1, Length(sent), 'one row');
-      CheckTrue(sent[0] = 10, 'the one named');
+      CheckTrue(sent[0].Tag = 10, 'the one named');
       CheckEquals(0, d.Awaiting, 'nothing is awaited');
 
-      d.Posted(NET_WIRE_QSO_ID, 'g13', 13);
+      d.Posted(NET_WIRE_QSO_ID, 'g13', 13, 13);
       CheckTrue(d.Confirm(NET_WIRE_QSO_ID, 'g13', nroNotStored, 1500), 'not stored is an answer');
       d.TakeMarks(sent, done);
       CheckEquals(0, Length(sent), 'that marks nothing');
@@ -271,14 +271,14 @@ end;
 procedure TNetResendTests.Test_AnEditIsDoneOnlyWhenEveryEditPostedForItWasConfirmed;
 var
    d: TNetDelivery;
-   sent, done: TNetTags;
+   sent, done: TNetMarks;
    lost: integer;
 begin
    BeginTest('an edit is done only when every edit posted for that QSO was confirmed');
    d := TNetDelivery.Create;
    try
-      d.Posted(NET_WIRE_EDIT_ID, 'g7', 7);
-      d.Posted(NET_WIRE_EDIT_ID, 'g7', 7);
+      d.Posted(NET_WIRE_EDIT_ID, 'g7', 7, 7);
+      d.Posted(NET_WIRE_EDIT_ID, 'g7', 7, 7);
       CheckEquals(2, d.EditsInFlight, 'two edits are in flight for one QSO');
       d.Report(NET_KIND_EDITEDQSO, 7, True);
       d.Report(NET_KIND_EDITEDQSO, 7, True);
@@ -294,13 +294,13 @@ begin
       d.Confirm(NET_WIRE_EDIT_ID, 'g7', nroStored, 2);
       d.TakeMarks(sent, done);
       CheckEquals(1, Length(done), 'the second does');
-      CheckTrue(done[0] = 7, 'for that QSO');
+      CheckTrue(done[0].Tag = 7, 'for that QSO');
       CheckEquals(0, Length(sent), 'an edit marks nothing sent');
 
       (* A newer edit posted before an older confirmation was written down. *)
-      d.Posted(NET_WIRE_EDIT_ID, 'g6', 6);
+      d.Posted(NET_WIRE_EDIT_ID, 'g6', 6, 6);
       d.Confirm(NET_WIRE_EDIT_ID, 'g6', nroStored, 2);
-      d.Posted(NET_WIRE_EDIT_ID, 'g6', 6);
+      d.Posted(NET_WIRE_EDIT_ID, 'g6', 6, 6);
       d.TakeMarks(sent, done);
       CheckEquals(0, Length(done), 'the older confirmation does not clear the newer edit');
       d.Confirm(NET_WIRE_EDIT_ID, 'g6', nroStored, 2);
@@ -308,10 +308,10 @@ begin
       CheckEquals(1, Length(done), 'its own does');
 
       (* A LOST EDIT MUST NOT LEAVE THE ROW DIRTY FOR EVER. *)
-      d.Posted(NET_WIRE_EDIT_ID, 'g8', 8);
+      d.Posted(NET_WIRE_EDIT_ID, 'g8', 8, 8);
       d.ForgetInFlight;                       (* a new link session *)
       CheckEquals(0, d.EditsInFlight, 'a new link awaits nothing from the last');
-      d.Posted(NET_WIRE_EDIT_ID, 'g8', 8);
+      d.Posted(NET_WIRE_EDIT_ID, 'g8', 8, 8);
       d.Confirm(NET_WIRE_EDIT_ID, 'g8', nroStored, 3);
       d.TakeMarks(sent, done);
       CheckEquals(1, Length(done), 'the resent edit, confirmed, is done');
@@ -323,15 +323,15 @@ end;
 procedure TNetResendTests.Test_AFailedOrRefusedEditIsNeverDoneByTheOnesAroundIt;
 var
    d: TNetDelivery;
-   sent, done: TNetTags;
+   sent, done: TNetMarks;
    lost: integer;
 begin
    BeginTest('a failed or refused edit keeps the flag, whatever else was confirmed');
    d := TNetDelivery.Create;
    try
       (* The second of two writes fails. *)
-      d.Posted(NET_WIRE_EDIT_ID, 'g7', 7);
-      d.Posted(NET_WIRE_EDIT_ID, 'g7', 7);
+      d.Posted(NET_WIRE_EDIT_ID, 'g7', 7, 7);
+      d.Posted(NET_WIRE_EDIT_ID, 'g7', 7, 7);
       d.Report(NET_KIND_EDITEDQSO, 7, True);
       d.Report(NET_KIND_EDITEDQSO, 7, False);
       d.Settle(0, lost);
@@ -341,15 +341,15 @@ begin
       CheckEquals(0, Length(done), 'not done');
       CheckEquals(0, d.EditsInFlight, 'and the ledger is clear for the next edit');
 
-      d.Posted(NET_WIRE_EDIT_ID, 'g7', 7);
+      d.Posted(NET_WIRE_EDIT_ID, 'g7', 7, 7);
       d.Confirm(NET_WIRE_EDIT_ID, 'g7', nroStored, 2);
       d.TakeMarks(sent, done);
       CheckEquals(1, Length(done),
                   'a later edit, confirmed, carries the whole record and is done');
 
       (* The server could not store the first of two. *)
-      d.Posted(NET_WIRE_EDIT_ID, 'g8', 8);
-      d.Posted(NET_WIRE_EDIT_ID, 'g8', 8);
+      d.Posted(NET_WIRE_EDIT_ID, 'g8', 8, 8);
+      d.Posted(NET_WIRE_EDIT_ID, 'g8', 8, 8);
       d.Confirm(NET_WIRE_EDIT_ID, 'g8', nroNotStored, 3);
       d.Confirm(NET_WIRE_EDIT_ID, 'g8', nroStored, 4);
       d.TakeMarks(sent, done);
@@ -357,12 +357,12 @@ begin
 
       (* A newer edit that could not be posted: an older reply, even one taken
         in and not yet written down, clears nothing. *)
-      d.Posted(NET_WIRE_EDIT_ID, 'g9', 9);
+      d.Posted(NET_WIRE_EDIT_ID, 'g9', 9, 9);
       d.Confirm(NET_WIRE_EDIT_ID, 'g9', nroStored, 5);
       d.EditNotPosted;
       d.TakeMarks(sent, done);
       CheckEquals(0, Length(done), 'the held clear is dropped');
-      d.Posted(NET_WIRE_EDIT_ID, 'g9', 9);
+      d.Posted(NET_WIRE_EDIT_ID, 'g9', 9, 9);
       d.EditNotPosted;
       CheckFalse(d.Confirm(NET_WIRE_EDIT_ID, 'g9', nroStored, 6),
                  'and an edit still in flight is no longer awaited');
@@ -384,7 +384,7 @@ var
 
    procedure PostAndWrite(const aGuid: string; aTag: Int64; aAt: QWord);
    begin
-      d.Posted(NET_WIRE_QSO_ID, aGuid, aTag);
+      d.Posted(NET_WIRE_QSO_ID, aGuid, aTag, aTag);
       d.Report(NET_KIND_QSOINFO, aTag, True);
       d.Settle(aAt, lost);
    end;
@@ -395,7 +395,7 @@ begin
              'above the 7.0 s a delivered QSO was late, at most the 10 s a real stall began at');
    d := TNetDelivery.Create;
    try
-      d.Posted(NET_WIRE_QSO_ID, 'a', 1);
+      d.Posted(NET_WIRE_QSO_ID, 'a', 1, 1);
       CheckFalse(d.CheckStall(100000000, LIMIT, silent, gaveUp),
                  'posted and not written starts no clock');
       d.ForgetInFlight;
@@ -412,7 +412,7 @@ begin
       (* A LARGE RESEND ANSWERS FOR MINUTES and must not time out. *)
       for i := 1 to 300 do
          begin
-         d.Posted(NET_WIRE_QSO_ID, 'r' + IntToStr(i), 1000 + i);
+         d.Posted(NET_WIRE_QSO_ID, 'r' + IntToStr(i), 1000 + i, 1000 + i);
          d.Report(NET_KIND_QSOINFO, 1000 + i, True);
          end;
       d.Settle(200000, lost);
@@ -440,7 +440,7 @@ const
    LIMIT = NET_CONFIRM_TIMEOUT_MS;
 var
    d: TNetDelivery;
-   sent, done: TNetTags;
+   sent, done: TNetMarks;
    lost, silent, link: integer;
    gaveUp: string;
    at: QWord;
@@ -450,8 +450,8 @@ var
    begin
       Inc(at, 1000000);
       d.ForgetInFlight;
-      d.Posted(NET_WIRE_QSO_ID, 'bad', 1);
-      d.Posted(NET_WIRE_QSO_ID, 'good', 2);
+      d.Posted(NET_WIRE_QSO_ID, 'bad', 1, 1);
+      d.Posted(NET_WIRE_QSO_ID, 'good', 2, 2);
       d.Report(NET_KIND_QSOINFO, 1, True);
       d.Report(NET_KIND_QSOINFO, 2, True);
       d.Settle(at, lost);
@@ -1083,14 +1083,16 @@ begin
          FeedHello(0, '');
          started := GetTickCount64;
          res := ResendOfflineWork;
+         RunOutbox;
          elapsed := GetTickCount64 - started;
          CheckEquals(BURST, res.Qsos, 'all two hundred were posted');
-         (* 10 SECONDS, NOT 3: each record is now read from its committed row and
-           built as a wire row (a SQLite read, JSON and a CRC), and the CHECKED
-           run (heaptrc, -gt) is about twelve times slower than a normal one; it
-           took 3.2 s there against a few hundred ms normally. The guard is the
-           old one-second wait per record, 200 s, which 10 s is still far under. *)
-         Check(elapsed < 10000,
+         WriteLn('[MEASURE] resend of 200 posted in ', elapsed, ' ms');
+         (* 2 SECONDS (issue 381). Measured 2026-12-28: 32 ms in a normal build,
+           390 ms in the checked one (heaptrc, -gt), 3,156 ms there when each row
+           was read by its own statement. About 5 times the checked number, for a
+           slower or busy CI machine; the old one-second wait per record would be
+           200 s. *)
+         Check(elapsed < 2000,
                'in well under the 200 seconds the old one-second wait per record cost: ' +
                IntToStr(Integer(elapsed)) + ' ms');
          CheckTrue(WaitWrites(link, BURST + 1), 'and all were written, with the note');

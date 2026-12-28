@@ -43,6 +43,7 @@ type
       atAutoCQ,            (* the auto-CQ repeat, one shot per CQ *)
       atNetCWStatus,       (* tell the multi-op network what CW is sending *)
       atNetReconnect,      (* retry the multi-op link while one is wanted and it is down *)
+      atNetOutbox,         (* the next slice of a large resend or restock (uNet) *)
       atOneSecond,         (* the clock and rate displays *)
       atTourMarquee);      (* the minitour bar's sweep in a tour's first minute (issue 484) *)
 

@@ -45,6 +45,11 @@
   is an OFFLINEQSO (not QSOINFO), no row's flag is written, nothing is queued
   for the main thread to settle, and a link that is not usable is refused.
 
+  A LARGE BACKLOG (issue 381): a restock and a resend of thousands return
+  before they are all posted and go in slices (NetServiceOutbox); a row edited
+  while it waits goes as edited, order is kept, a QSO logged meanwhile goes
+  live, and what was not posted is dropped with its link.
+
   THE WINDOW: the Send button's states, and its layout read from the .lfm.
 
   WHAT IT CANNOT REACH: a real server's sync port and what it does with an
@@ -76,7 +81,7 @@ type
       function SourceOf(const aRelative: string): string;
       (* aCount networked rows (STATION_START, aFirst .. aFirst + aCount - 1), all
         sent and clean, in ONE transaction -- the way a long log is made. *)
-      procedure SeedBulk(aFirst, aCount: integer);
+      procedure SeedBulk(aFirst, aCount: integer; aSent: boolean = True);
       (* A server image holding the guids of the log's rows aSkip .. aSkip +
         aCount - 1 (in storage order). *)
       function ImageHolding(aSkip, aCount: integer): TServerLogImage;
@@ -96,13 +101,77 @@ type
       procedure Test_TheWindowOffersSendOnlyWhenThereIsSomething;
       procedure Test_TheWindowsControlsFitInsideIt;
       procedure Test_TheWiringIsWhatTheDesignSays;
+      procedure Test_ALargeRestockLeavesTheStationWorking;
+      procedure Test_WhatWasNotPostedIsDroppedWithItsLink;
+      procedure Test_ALargeResendIsPostedInOrderWithTheRowAsItIs;
+      procedure Test_TheTimerPostsTheBacklog;
+      procedure Test_ASecondPlanKeepsWhatIsStillWaiting;
+      procedure Test_AnEditAndADeleteOfAWaitingRow;
+      procedure Test_ARowThatLeftTheLogIsNotCounted;
+      procedure Test_ARestockThatCannotStartSaysSo;
+      procedure Test_ClearingAndContestChangeDropTheBacklog;
+      (* Queues the plan against an empty server. *)
+      procedure QueueRestock(out aQueued: integer);
+      (* One column of a logged row, by row id. *)
+      function LoggedValue(aRowId: Int64; const aColumn: string): string;
+      (* What Enter waits for: the commit, then the send (nothing with no link). *)
+      function EnterMs(aId2: integer): double;
    end;
 
 implementation
 
 uses
    PostUnit, uContestRegistry, uNet, uNetClient, uNetLink, uLogStore, uLogRepository, uQsoMyFacts,
-   uGetServerLog, uAppStrings, uServerLogForm, uSettingsModel;
+   uGetServerLog, uAppStrings, uServerLogForm, uSettingsModel, Forms, uAppTimers;
+
+var
+   (* The notices uNet showed while a test held ResendNoticeSink. *)
+   GNotices: string = '';
+
+procedure KeepNotice(const aText: string);
+begin
+   GNotices := GNotices + aText + '|';
+end;
+
+(* The written packets of one kind, in order, as 'S1,S2,...' without the kind. *)
+function WrittenRows(aLink: TStubLink; aKind: Char): string;
+var
+   all: TStringList;
+   i: integer;
+begin
+   Result := '';
+   all := TStringList.Create;
+   try
+      all.CommaText := aLink.WrittenText;
+      for i := 0 to all.Count - 1 do
+         begin
+         if (all[i] <> '') and (all[i][1] = AnsiChar(aKind)) then
+            begin
+            Result := Result + Copy(all[i], 2, MaxInt) + ',';
+            end;
+         end;
+   finally
+      all.Free;
+   end;
+end;
+
+(* 'S<first>,...,S<last>,' *)
+function Calls(aFirst, aLast: integer): string;
+var
+   i: integer;
+   text: TStringBuilder;
+begin
+   text := TStringBuilder.Create;
+   try
+      for i := aFirst to aLast do
+         begin
+         text.Append('S').Append(i).Append(',');
+         end;
+      Result := text.ToString;
+   finally
+      text.Free;
+   end;
+end;
 
 const
    (* The first half of the network key of every row of NY4I's log. *)
@@ -132,6 +201,36 @@ begin
    Result.tSysTime.qtHour := 12;
    Result.tSysTime.qtMinute := 30;
    Result.tSysTime.qtSecond := 15;
+end;
+
+function TNetRestockTests.LoggedValue(aRowId: Int64; const aColumn: string): string;
+var
+   values: TWireValues;
+begin
+   CheckTrue(LogStoreReadWireValues(aRowId, values), 'the row is read');
+   Result := WireValue(values, aColumn);
+end;
+
+function TNetRestockTests.EnterMs(aId2: integer): double;
+var
+   rec: ContestExchange;
+   facts: TLiveQsoFacts;
+   ids: TLiveQsoRowIds;
+   started: QWord;
+   i: integer;
+const
+   (* Twenty of them, because the tick count moves in steps of about 16 ms. *)
+   TIMES = 20;
+begin
+   started := GetTickCount64;
+   for i := 0 to TIMES - 1 do
+      begin
+      rec := ServerRec(STATION_START + 1, aId2 + i);
+      rec.ceSendToServer := False;
+      CheckTrue(LogStoreAppendLiveQSOs([rec], facts, ids), 'the QSO is logged');
+      SendRecordToServer(NET_WIRE_QSO_ID, rec);
+      end;
+   Result := (GetTickCount64 - started) / TIMES;
 end;
 
 (* THIS STATION IS 'A' for the length of a test, and the rows AppendRow stores are
@@ -189,8 +288,9 @@ begin
    end;
 end;
 
-procedure TNetRestockTests.SeedBulk(aFirst, aCount: integer);
+procedure TNetRestockTests.SeedBulk(aFirst, aCount: integer; aSent: boolean);
 var
+   rec: ContestExchange;
    appends: TLogQsoAppends;
    facts: TQsoMyFacts;
    i, failedIndex: integer;
@@ -202,7 +302,9 @@ begin
    try
       for i := aFirst to aFirst + aCount - 1 do
          begin
-         appends.Add(ServerRec(STATION_START, i), facts, '');
+         rec := ServerRec(STATION_START, i);
+         rec.ceSendToServer := aSent;
+         appends.Add(rec, facts, '');
          end;
       CheckTrue(LogStoreAppendQSOs(appends, failedIndex, failure),
                 'the bulk rows are stored: ' + failure);
@@ -255,7 +357,7 @@ begin
             CheckEquals(83, plan.Count, 'the 83 are pushed');
             for i := 0 to plan.Count - 1 do
                begin
-               CheckEquals('K' + IntToStr(i + 1), WireValue(plan.Row(i), 'callsign'),
+               CheckEquals('K' + IntToStr(i + 1), LoggedValue(plan.RowId(i), 'callsign'),
                            'row ' + IntToStr(i) + ' is this station''s, in log order');
                end;
             CheckEquals(0, plan.Verdicts(pvNoIdentity),
@@ -328,8 +430,8 @@ begin
          plan := MakePlan(image);
          try
             CheckEquals(53, plan.Count, 'the rest');
-            CheckEquals('K31', WireValue(plan.Row(0), 'callsign'), 'starting where the server stopped');
-            CheckEquals('K83', WireValue(plan.Row(52), 'callsign'), 'and ending at the last');
+            CheckEquals('K31', LoggedValue(plan.RowId(0), 'callsign'), 'starting where the server stopped');
+            CheckEquals('K83', LoggedValue(plan.RowId(52), 'callsign'), 'and ending at the last');
          finally
             plan.Free;
          end;
@@ -370,7 +472,7 @@ begin
          plan := MakePlan(image);
          try
             CheckEquals(1, plan.Count, 'only its own');
-            CheckEquals('K1OWN', WireValue(plan.Row(0), 'callsign'), 'and it is the one');
+            CheckEquals('K1OWN', LoggedValue(plan.RowId(0), 'callsign'), 'and it is the one');
          finally
             plan.Free;
          end;
@@ -405,7 +507,7 @@ begin
                after.StartImage(ContestId(Contest), plan.Count);
                for i := 0 to plan.Count - 1 do
                   begin
-                  after.AddRow(plan.Row(i));
+                  after.AddRow(MakeWireRow(plan.Guid(i), 'S' + IntToStr(i), 'A'));
                   end;
                second := MakePlan(after);
                try
@@ -502,7 +604,7 @@ begin
          plan := MakePlan(image);
          try
             CheckEquals(2, plan.Count, 'the deleted one and the other');
-            CheckEquals('1', WireValue(plan.Row(0), 'deleted'), 'and it still says deleted');
+            CheckEquals('1', LoggedValue(plan.RowId(0), 'deleted'), 'and it still says deleted');
          finally
             plan.Free;
          end;
@@ -587,7 +689,9 @@ begin
 
       WriteLn('[MEASURE] restock plan, server holds all: 10,000 rows ', took10,
               ' ms, 20,000 rows ', took20, ' ms (image index included)');
-      CheckTrue(took20 < 20000, 'the plan over 20,000 rows is not a main-thread stall: ' +
+      (* 187 ms normal, 1,469 ms checked (2026-12-28): about 4 times the
+        latter. *)
+      CheckTrue(took20 < 6000, 'the plan over 20,000 rows is not a main-thread stall: ' +
                 IntToStr(took20) + ' ms');
    finally
       EndStation;
@@ -604,6 +708,7 @@ var
    tookPlan, tookPost, tookWrite: QWord;
    heapBefore, heapPlan: PtrUInt;
    posted: integer;
+   longest, slice: integer;
 begin
    BeginTest('a push of 5,000 QSOs: planned, posted and written, and what it holds');
    OpenScratchStore;
@@ -627,9 +732,16 @@ begin
                CheckEquals(5000, plan.Count, 'five thousand to send');
 
                started := GetTickCount64;
-               CheckTrue(RestockServer(plan, posted), 'all posted');
-               tookPost := GetTickCount64 - started;
+               CheckTrue(RestockServer(plan, posted), 'all queued');
+               longest := integer(GetTickCount64 - started);
                CheckEquals(5000, posted, 'five thousand');
+               CheckTrue(NetOutboxPending > 0, 'the first slice does not take them all');
+               slice := RunOutbox;
+               if slice > longest then
+                  begin
+                  longest := slice;
+                  end;
+               tookPost := GetTickCount64 - started;
                started := GetTickCount64;
                CheckTrue(WaitWrites(link, 5000), 'and written');
                tookWrite := GetTickCount64 - started;
@@ -644,14 +756,17 @@ begin
 
          WriteLn('[MEASURE] restock of 5,000: plan ', tookPlan, ' ms (retained heap ',
                  (heapPlan - heapBefore) div 1024, ' KB), post ', tookPost,
-                 ' ms, drained by the writer ', tookWrite, ' ms');
-         (* TEN MINUTES, NOT 20 SECONDS: a normal run measures about 12 s (plan
-           6.0 s, post 6.4 s: each row is read and built as a wire row), and the
-           checked run (heaptrc, -gt) took well over 90 s. 12 s on the main thread
-           is itself the thing to fix (issue 381: measure it, then the outbox
-           sender thread). This guard only catches a STALL: the old one-second wait
-           per record would take 5,000 s here, which ten minutes still catches. *)
-         CheckTrue(tookPlan + tookPost < 600000, 'planning and posting 5,000 is not a stall');
+                 ' ms in slices of at most ', longest, ' ms, drained by the writer ',
+                 tookWrite, ' ms');
+         (* HOW THE TWO LIMITS WERE CHOSEN (issue 381). Measured 2026-12-28:
+           plan 32 ms and longest slice 47 ms in a normal build; 391 ms and
+           281 ms in the checked one (heaptrc, -gt). The limits are about 4 and
+           5 times the CHECKED numbers, for a slower or busy CI machine. A plan
+           that reads each row by its own statement again (about 9 s normal) or
+           a posting that is not sliced fails them. The total posting time is
+           not limited: it does not hold the operator. *)
+         CheckTrue(tookPlan < 2000, 'the plan reads keys only: ' + IntToStr(tookPlan) + ' ms');
+         CheckTrue(longest < 1000, 'no slice holds the main thread: ' + IntToStr(longest) + ' ms');
       finally
          NetClient.Free;
          NetClient := nil;
@@ -998,9 +1113,577 @@ end;
 (* the wiring, by source                                                        *)
 (* --------------------------------------------------------------------------- *)
 
+procedure TNetRestockTests.QueueRestock(out aQueued: integer);
+var
+   image: TServerLogImage;
+   plan: TPushPlan;
+begin
+   image := NewImage([]);
+   try
+      plan := MakePlan(image);
+      try
+         CheckTrue(RestockServer(plan, aQueued), 'queued');
+      finally
+         plan.Free;
+      end;
+   finally
+      image.Free;
+   end;
+end;
+
+(* The atNetOutbox timer itself, with the message loop turning. *)
+procedure TNetRestockTests.Test_TheTimerPostsTheBacklog;
+const
+   ROWS = 5000;
+var
+   link: TStubLink;
+   queued: integer;
+   started, took: QWord;
+begin
+   BeginTest('the timer posts the backlog, runs while there is one and stops after it');
+   OpenScratchStore;
+   BeginStation;
+   link := TStubLink.Create;
+   try
+      SeedBulk(1, ROWS);
+      NetClient := TNetClient.CreateWithWriter(link.Write);
+      AttachNetClient(NetClient);
+      try
+         NetBeginLinkSession;
+         FeedHello(0, '');
+         started := GetTickCount64;
+         QueueRestock(queued);
+         CheckTrue(AppTimerRunning(atNetOutbox), 'the timer runs while rows wait');
+         while (NetOutboxPending > 0) and (GetTickCount64 - started < 60000) do
+            begin
+            Application.ProcessMessages;
+            Sleep(1);
+            end;
+         took := GetTickCount64 - started;
+         CheckEquals(0, NetOutboxPending, 'and it posts them all');
+         CheckFalse(AppTimerRunning(atNetOutbox), 'and then stops');
+         WriteLn('[MEASURE] restock of 5,000 posted by the timer in ', took, ' ms');
+
+         QueueRestock(queued);
+         CheckTrue(AppTimerRunning(atNetOutbox), 'running again');
+         NetForgetOutbox;
+         CheckFalse(AppTimerRunning(atNetOutbox), 'forgetting the backlog stops it');
+      finally
+         NetClient.Free;
+         NetClient := nil;
+      end;
+   finally
+      link.Free;
+      EndStation;
+      CloseScratchStore;
+   end;
+end;
+
+procedure TNetRestockTests.Test_ASecondPlanKeepsWhatIsStillWaiting;
+const
+   ROWS = 3000;
+var
+   link: TStubLink;
+   edited: ContestExchange;
+   queued, left, posted: integer;
+begin
+   BeginTest('a second plan keeps the rows still waiting and adds only the others');
+   OpenScratchStore;
+   BeginStation;
+   link := TStubLink.Create;
+   try
+      SeedBulk(1, ROWS);
+      NetClient := TNetClient.CreateWithWriter(link.Write);
+      AttachNetClient(NetClient);
+      try
+         NetBeginLinkSession;
+         FeedHello(0, '');
+         QueueRestock(queued);
+         left := NetOutboxPending;
+         posted := ROWS - left;
+         CheckTrue(left > 0, 'some are still waiting');
+
+         (* The operator edits a waiting row, so it is now owed and the next
+           plan leaves it out; and one more QSO is in the log. *)
+         edited := ServerRec(STATION_START, ROWS);
+         edited.Callsign := 'W1EDITED';
+         CheckTrue(LogStoreUpdateQSOAtIndex(ROWS - 1, edited), 'the last row is edited');
+         SeedBulk(ROWS + 1, 1);
+
+         QueueRestock(queued);
+         RunOutbox;
+         (* The second plan's first rows were no longer waiting, so they go
+           again; the server ignores a guid it holds. *)
+         CheckTrue(WaitWrites(link, ROWS + posted + 1), 'all written');
+         CheckEquals(ROWS + posted + 1, link.CountOf('O'),
+                     'every waiting row once, the new one once');
+         CheckTrue(Pos('OW1EDITED,', link.WrittenText + ',') > 0,
+                   'the edited row is still sent');
+         CheckEquals(Pos('OW1EDITED', link.WrittenText),
+                     LastDelimiter('O', Copy(link.WrittenText, 1,
+                                   Pos('OW1EDITED', link.WrittenText))),
+                     'once');
+      finally
+         NetClient.Free;
+         NetClient := nil;
+      end;
+   finally
+      link.Free;
+      EndStation;
+      CloseScratchStore;
+   end;
+end;
+
+(* The sequence of a live edit and of a delete of a row the resend has not
+  reached: the EDIT goes first, the server answers "stored" for a guid it does
+  not hold, and the row follows. *)
+procedure TNetRestockTests.Test_AnEditAndADeleteOfAWaitingRow;
+const
+   ROWS = 3000;
+var
+   link: TStubLink;
+   edited, gone: ContestExchange;
+   res: TResendResult;
+begin
+   BeginTest('a waiting row edited or deleted: the edit is answered, then the row goes');
+   OpenScratchStore;
+   BeginStation;
+   link := TStubLink.Create;
+   try
+      SeedBulk(1, ROWS, False);
+      NetClient := TNetClient.CreateWithWriter(link.Write);
+      AttachNetClient(NetClient);
+      try
+         NetBeginLinkSession;
+         FeedHello(0, '');
+         res := ResendOfflineWork;
+         CheckEquals(ROWS, res.Qsos, 'all are owed');
+
+         (* Replies arrive between slices. *)
+         CheckTrue(WaitWrites(link, ROWS - NetOutboxPending), 'the first slice is written');
+         ConfirmWritten(link);
+         CheckTrue(NetOutboxPending > 0, 'and rows are still waiting');
+         CheckTrue(RowSent(STATION_START, 1), 'a confirmed row is marked');
+         CheckFalse(RowSent(STATION_START, ROWS), 'a waiting one is not');
+
+         edited := ServerRec(STATION_START, ROWS - 1);
+         edited.Callsign := 'W1EDITED';
+         edited.ceSendToServer := False;
+         CheckTrue(LogStoreUpdateQSOAtIndex(ROWS - 2, edited), 'edited');
+         CheckTrue(SendRecordToServer(NET_WIRE_EDIT_ID, edited), 'the edit is posted');
+         gone := ServerRec(STATION_START, ROWS);
+         gone.ceSendToServer := False;
+         gone.ceQSO_Deleted := True;
+         CheckTrue(LogStoreUpdateQSOAtIndex(ROWS - 1, gone), 'deleted');
+         CheckTrue(SendRecordToServer(NET_WIRE_EDIT_ID, gone), 'the delete is posted');
+
+         CheckTrue(WaitWrites(link, ROWS - NetOutboxPending + 2), 'both written');
+         CheckEquals(2, ConfirmWritten(link), 'the server says stored');
+         CheckFalse(RowDirty(STATION_START, ROWS - 1), 'the edit is no longer owed');
+         CheckFalse(RowDirty(STATION_START, ROWS), 'nor the delete');
+         CheckFalse(RowSent(STATION_START, ROWS - 1), 'the row itself still is');
+         CheckFalse(RowSent(STATION_START, ROWS), 'and the deleted one');
+
+         RunOutbox;
+         CheckTrue(WaitWrites(link, ROWS + 3), 'all written, with the note');
+         (* The last row written is the deleted one; the note follows it and is
+           not a row. *)
+         CheckEquals('1', link.LastValue('deleted'), 'it goes marked deleted');
+         ConfirmWritten(link);
+         CheckTrue(RowSent(STATION_START, ROWS - 1), 'the edited row is sent');
+         CheckTrue(RowSent(STATION_START, ROWS), 'and the deleted one');
+         CheckTrue(WrittenRows(link, 'Q') = Calls(1, ROWS - 2) + 'W1EDITED,S' +
+                   IntToStr(ROWS) + ',', 'every row once, in order, as it then was');
+      finally
+         NetClient.Free;
+         NetClient := nil;
+      end;
+   finally
+      link.Free;
+      EndStation;
+      CloseScratchStore;
+   end;
+end;
+
+procedure TNetRestockTests.Test_ARowThatLeftTheLogIsNotCounted;
+const
+   ROWS = 3000;
+var
+   link: TStubLink;
+   queued, posted: integer;
+begin
+   BeginTest('a row that left the log is skipped and not counted as sent');
+   OpenScratchStore;
+   BeginStation;
+   link := TStubLink.Create;
+   ResendNoticeSink := KeepNotice;
+   try
+      SeedBulk(1, ROWS);
+      NetClient := TNetClient.CreateWithWriter(link.Write);
+      AttachNetClient(NetClient);
+      try
+         NetBeginLinkSession;
+         FeedHello(0, '');
+         GNotices := '';
+         QueueRestock(queued);
+         posted := ROWS - NetOutboxPending;
+         CheckTrue(LogStoreClearAllQSOs, 'the rows go');
+         RunOutbox;
+         CheckEquals(0, NetOutboxPending, 'the box is worked off');
+         CheckTrue(WaitWrites(link, posted), 'written');
+         CheckEquals(posted, link.CountOf('O'), 'nothing more was posted');
+         CheckEquals(SysUtils.Format(SNetPushedToServer, [posted]) + '|', GNotices,
+                     'and the notice counts what was posted');
+      finally
+         NetClient.Free;
+         NetClient := nil;
+      end;
+   finally
+      ResendNoticeSink := nil;
+      link.Free;
+      EndStation;
+      CloseScratchStore;
+   end;
+end;
+
+procedure TNetRestockTests.Test_ARestockThatCannotStartSaysSo;
+var
+   link: TStubLink;
+   image: TServerLogImage;
+   plan: TPushPlan;
+   values: TWireValues;
+   rowId: Int64;
+   save: TWireSave;
+   queued: integer;
+begin
+   BeginTest('a restock whose first row cannot be sent answers False and says how many');
+   OpenScratchStore;
+   BeginStation;
+   link := TStubLink.Create;
+   ResendNoticeSink := KeepNotice;
+   image := NewImage([]);
+   try
+      (* A row too long for a wire message, so it cannot be posted. *)
+      values := MakeWireRow('0000000000000000000000000000beef', 'K1LONG', 'A');
+      SetWireValue(values, 'rcvd_name', StringOfChar('x', 70000));
+      CheckTrue(LogStoreSaveWireRow(values, STATION_START, 1, rowId, save), 'stored');
+      SeedBulk(2, 2);
+      NetClient := TNetClient.CreateWithWriter(link.Write);
+      AttachNetClient(NetClient);
+      try
+         NetBeginLinkSession;
+         FeedHello(0, '');
+         plan := MakePlan(image);
+         try
+            CheckEquals(3, plan.Count, 'three to send');
+            GNotices := '';
+            CheckFalse(RestockServer(plan, queued), 'nothing could be sent');
+         finally
+            plan.Free;
+         end;
+         CheckEquals(0, queued, 'none queued');
+         CheckEquals(0, NetOutboxPending, 'and nothing left');
+         CheckEquals(SysUtils.Format(SNetRestockCutShort, [0, 3]) + '|', GNotices,
+                     'the operator is told');
+      finally
+         NetClient.Free;
+         NetClient := nil;
+      end;
+   finally
+      image.Free;
+      ResendNoticeSink := nil;
+      link.Free;
+      EndStation;
+      CloseScratchStore;
+   end;
+end;
+
+procedure TNetRestockTests.Test_ClearingAndContestChangeDropTheBacklog;
+var
+   link: TStubLink;
+   queued, posted: integer;
+
+   procedure Queue;
+   begin
+      NetBeginLinkSession;
+      FeedHello(0, '');
+      GNotices := '';
+      QueueRestock(queued);
+      CheckTrue(NetOutboxPending > 0, 'some are still waiting');
+      posted := queued - NetOutboxPending;
+   end;
+
+   procedure CheckCutShort(const aWhen: string);
+   begin
+      CheckEquals(0, NetOutboxPending, aWhen + ': dropped');
+      CheckFalse(AppTimerRunning(atNetOutbox), aWhen + ': the timer is stopped');
+      CheckEquals(SysUtils.Format(SNetRestockCutShort, [posted, queued - posted]) + '|',
+                  GNotices, aWhen + ': and the operator is told');
+   end;
+
+begin
+   BeginTest('a clear, a contest change, a lost link and exit all drop the backlog');
+   OpenScratchStore;
+   BeginStation;
+   link := TStubLink.Create;
+   ResendNoticeSink := KeepNotice;
+   try
+      SeedBulk(1, 3000);
+      NetClient := TNetClient.CreateWithWriter(link.Write);
+      AttachNetClient(NetClient);
+      try
+         Queue;
+         NetSendClearAllLogs;
+         CheckEquals(0, NetOutboxPending, 'clear all logs: dropped');
+         CheckEquals('', GNotices, 'silently, the operator asked for it');
+         CheckTrue(WaitWrites(link, posted + 1), 'the clear is written');
+         CheckEquals(posted, link.CountOf('O'), 'and no row after it');
+
+         Queue;
+         NetContestChanged;
+         CheckCutShort('contest change');
+
+         Queue;
+         NetLinkWentDown;
+         CheckCutShort('link down');
+
+         NetClient.Free;
+         NetClient := TNetClient.CreateWithWriter(link.Write);
+         AttachNetClient(NetClient);
+         Queue;
+         NetLinkShutdown;
+         CheckEquals(0, NetOutboxPending, 'exit: dropped');
+      finally
+         NetClient.Free;
+         NetClient := nil;
+      end;
+   finally
+      ResendNoticeSink := nil;
+      link.Free;
+      EndStation;
+      CloseScratchStore;
+   end;
+end;
+
+(* THE STATION GOES ON LOGGING WHILE A LARGE RESTOCK IS POSTED (issue 381), and a
+  row edited while it waits goes as it now is. *)
+procedure TNetRestockTests.Test_ALargeRestockLeavesTheStationWorking;
+const
+   ROWS = 3000;
+var
+   link: TStubLink;
+   image: TServerLogImage;
+   plan: TPushPlan;
+   edited: ContestExchange;
+   queued, slice, longest, written: integer;
+   enterDown, enterUp, enterDuring: double;
+   started: QWord;
+begin
+   BeginTest('a large restock is posted in slices; logging and editing go on meanwhile');
+   OpenScratchStore;
+   BeginStation;
+   link := TStubLink.Create;
+   try
+      SeedBulk(1, ROWS);
+      (* No link yet: what Enter costs on its own. *)
+      enterDown := EnterMs(100);
+
+      NetClient := TNetClient.CreateWithWriter(link.Write);
+      AttachNetClient(NetClient);
+      try
+         NetBeginLinkSession;
+         FeedHello(0, '');
+         enterUp := EnterMs(200);
+
+         image := NewImage([]);
+         try
+            plan := MakePlan(image);
+            try
+               (* The forty just logged are owed, so they are not pushed. *)
+               CheckEquals(ROWS, plan.Count, 'the backlog to send');
+               CheckTrue(RestockServer(plan, queued), 'queued');
+            finally
+               plan.Free;
+            end;
+         finally
+            image.Free;
+         end;
+         CheckTrue(NetOutboxPending > 0, 'RestockServer returns before it has posted them all');
+
+         (* AN EDIT OF A ROW STILL WAITING. *)
+         edited := ServerRec(STATION_START, ROWS);
+         edited.Callsign := 'W1EDITED';
+         CheckTrue(LogStoreUpdateQSOBySessionIds(edited), 'the last row is edited');
+
+         written := link.CountOf('Q');
+         longest := 0;
+         enterDuring := 0;
+         while NetOutboxPending > 0 do
+            begin
+            (* Between two slices: the operator presses Enter. *)
+            if enterDuring = 0 then
+               begin
+               enterDuring := EnterMs(300);
+               end;
+            started := GetTickCount64;
+            NetServiceOutbox;
+            slice := integer(GetTickCount64 - started);
+            if slice > longest then
+               begin
+               longest := slice;
+               end;
+            end;
+
+         CheckTrue(WaitWrites(link, ROWS + written + 20), 'all written');
+         CheckEquals(ROWS, link.CountOf('O'), 'every row once');
+         CheckEquals(written + 20, link.CountOf('Q'), 'and the QSOs logged meanwhile went live');
+         CheckTrue(WrittenRows(link, 'O') = Calls(1, ROWS - 1) + 'W1EDITED,',
+                   'every row, in log order, and the edited one AS EDITED');
+         (* 3 ms normal and 26 ms checked, plus one slice (47 ms and 281 ms),
+           measured 2026-12-28. *)
+         CheckTrue(enterDuring + longest < 1500,
+                   'Enter waits for one slice at most, then logs: ' +
+                   IntToStr(Round(enterDuring) + longest) + ' ms');
+         CheckTrue(enterUp < 500, 'and costs little with the link up');
+
+         WriteLn('[MEASURE] Enter to ready: link down ', enterDown:0:1, ' ms, link up ',
+                 enterUp:0:1, ' ms, during a restock ', enterDuring:0:1,
+                 ' ms after waiting out a slice of at most ', longest, ' ms');
+         (* The writes of the QSOs logged live are reported, so no later suite
+           finds them waiting. *)
+         SettleServerProgress;
+      finally
+         NetClient.Free;
+         NetClient := nil;
+      end;
+   finally
+      link.Free;
+      EndStation;
+      CloseScratchStore;
+   end;
+end;
+
+procedure TNetRestockTests.Test_WhatWasNotPostedIsDroppedWithItsLink;
+var
+   link: TStubLink;
+   image: TServerLogImage;
+   plan: TPushPlan;
+   queued, left: integer;
+
+   procedure Queue;
+   begin
+      plan := MakePlan(image);
+      try
+         CheckTrue(RestockServer(plan, queued), 'queued');
+      finally
+         plan.Free;
+      end;
+      CheckTrue(NetOutboxPending > 0, 'some are still to be posted');
+      left := NetOutboxPending;
+   end;
+
+begin
+   BeginTest('what a restock has not posted is dropped with its link, a clear or a disconnect');
+   OpenScratchStore;
+   BeginStation;
+   link := TStubLink.Create;
+   image := nil;
+   try
+      SeedBulk(1, 3000);
+      image := NewImage([]);
+      NetClient := TNetClient.CreateWithWriter(link.Write);
+      AttachNetClient(NetClient);
+      try
+         NetBeginLinkSession;
+         FeedHello(0, '');
+
+         (* A NEW LINK plans its own. *)
+         Queue;
+         NetBeginLinkSession;
+         FeedHello(0, '');
+         NetServiceOutbox;
+         CheckEquals(0, NetOutboxPending, 'the older link''s rows are dropped');
+         CheckTrue(WaitWrites(link, queued - left), 'what was posted is written');
+         CheckEquals(queued - left, link.CountOf('O'), 'and nothing more');
+
+         (* THE LOG CLEARED, or the program leaving. *)
+         Queue;
+         NetForgetOutbox;
+         CheckEquals(0, NetOutboxPending, 'forgotten');
+
+         (* THE LINK CLOSED in the middle. *)
+         Queue;
+         NetDisconnect;
+         NetServiceOutbox;
+         CheckEquals(0, NetOutboxPending, 'a closed link ends it');
+
+         CheckEquals(0, NetDeliveryLedger.Unsettled, 'no flag waits to be written');
+      finally
+         NetClient.Free;
+         NetClient := nil;
+      end;
+   finally
+      image.Free;
+      link.Free;
+      EndStation;
+      CloseScratchStore;
+   end;
+end;
+
+(* THE RESEND OF A LONG OUTAGE goes in the same slices: order kept, a row edited
+  while it waits sent as edited, and the batch note after the last of them. *)
+procedure TNetRestockTests.Test_ALargeResendIsPostedInOrderWithTheRowAsItIs;
+const
+   ROWS = 3000;
+var
+   link: TStubLink;
+   edited: ContestExchange;
+   res: TResendResult;
+   text: string;
+begin
+   BeginTest('a large resend is posted in slices, in order, with each row as it is then');
+   OpenScratchStore;
+   BeginStation;
+   link := TStubLink.Create;
+   try
+      SeedBulk(1, ROWS, False);
+      NetClient := TNetClient.CreateWithWriter(link.Write);
+      AttachNetClient(NetClient);
+      try
+         NetBeginLinkSession;
+         FeedHello(0, '');
+         res := ResendOfflineWork;
+         CheckEquals(ROWS, res.Qsos, 'all are owed');
+         CheckTrue(NetOutboxPending > 0, 'it returns before it has posted them all');
+         CheckEquals(0, NetResentQsoCount, 'and the batch is not reported yet');
+
+         edited := ServerRec(STATION_START, ROWS);
+         edited.Callsign := 'W1EDITED';
+         edited.ceSendToServer := False;
+         CheckTrue(LogStoreUpdateQSOBySessionIds(edited), 'the last row is edited');
+
+         RunOutbox;
+         CheckEquals(ROWS, NetResentQsoCount, 'reported when the last one is posted');
+         CheckTrue(WaitWrites(link, ROWS + 1), 'all written, with the note');
+         CheckEquals(ROWS, link.CountOf('Q'), 'each once');
+         CheckTrue(WrittenRows(link, 'Q') = Calls(1, ROWS - 1) + 'W1EDITED,',
+                   'every row, oldest first, the edited one as edited');
+         text := link.WrittenText;
+         CheckTrue(Pos('QW1EDITED,S', text) > 0, 'and the batch note after the last');
+      finally
+         NetClient.Free;
+         NetClient := nil;
+      end;
+   finally
+      link.Free;
+      EndStation;
+      CloseScratchStore;
+   end;
+end;
+
 procedure TNetRestockTests.Test_TheWiringIsWhatTheDesignSays;
 var
-   net, sync, form, strings, catchUp, restockBody, canBody: string;
+   net, sync, form, strings, catchUp, restockBody, canBody, resendBody, postBody: string;
 
    (* From a routine's header to the next "end;" at the start of a line. *)
    function BodyOf(const aText, aHeader: string): string;
@@ -1033,8 +1716,15 @@ var
 begin
    BeginTest('the restock is wired as designed: OFFLINEQSO, no tag, the guards, one question');
    net := SourceOf('uNet.pas');
-   restockBody := BodyOf(net, 'function RestockServer(aPlan: TPushPlan; out aPosted: integer): ' +
+   (* ClearLog cannot run here (it backs up and repaints the program), so its
+     call is read. *)
+   CheckTrue(Pos('NetForgetOutbox;', BodyOf(SourceOf('MainUnit.pas'),
+             'procedure ClearLog;' + LineEnding + 'var')) > 0,
+             'Clear Log drops the backlog');
+   restockBody := BodyOf(net, 'function RestockServer(aPlan: TPushPlan; out aQueued: integer): ' +
                               'boolean;' + LineEnding + 'var');
+   resendBody := BodyOf(net, 'function ResendOfflineWork: TResendResult;' + LineEnding + 'var');
+   postBody := BodyOf(net, 'function PostFromOutbox(aBox: TNetOutbox; aStarted: QWord): boolean;');
    sync := SourceOf('uGetServerLog.pas');
    form := SourceOf('ui' + PathDelim + 'lcl' + PathDelim + 'uServerLogForm.pas');
    strings := SourceOf('uAppStrings.pas');
@@ -1045,13 +1735,14 @@ begin
              'the restock sends OFFLINE rows');
    CheckEquals(0, Pos('NET_WIRE_QSO_ID', restockBody),
                'never a new-QSO message: the server would relay it to every station');
-   CheckTrue(Pos('PostWireRow(NET_WIRE_OFFLINE_ID, aPlan.RowId(i), 0, guid)',
+   CheckTrue(Pos('GRestockBox.Add(NET_WIRE_OFFLINE_ID, aPlan.RowId(i), 0, aPlan.Guid(i))',
                  restockBody) > 0,
-             'through the one message builder, with no tag');
+             'queued with no tag');
+   CheckTrue(Pos('PostWireValues(', postBody) > 0, 'and posted through the one message builder');
    CheckEquals(0, Pos('IOHandler', restockBody),
                'and never the socket directly');
-   CheckEquals(0, Pos('LogStoreMark', restockBody + BodyOf(sync, 'function SendLogToServer(aImage: ' +
-                      'TServerLogImage; out aSent: integer): boolean;' + LineEnding + 'var')),
+   CheckEquals(0, Pos('LogStoreMark', restockBody + postBody + BodyOf(sync, 'function SendLogToServer(aImage: ' +
+                      'TServerLogImage; out aQueued: integer): boolean;' + LineEnding + 'var')),
                'no flag is written by the restock path');
    CheckTrue(Pos('NetCanRestock', restockBody) > 0,
              'the guards are checked at send time');
@@ -1071,10 +1762,9 @@ begin
              'and in its destructor');
 
    (* THE RESEND IS UNCHANGED: it still sends QSOINFO and remembers what it posted. *)
-   CheckTrue(Pos('PostWireRow(NET_WIRE_QSO_ID, rows.RowId(i)',
-                 BodyOf(net, 'function ResendOfflineWork: TResendResult;' + LineEnding + 'var')) > 0,
+   CheckTrue(Pos('GResendBox.Add(NET_WIRE_QSO_ID, owed[i].RowId', resendBody) > 0,
              'the resend still sends new-QSO messages, from the owed rows');
-   CheckTrue(Pos('GResentKeys.Add', BodyOf(net, 'function ResendOfflineWork: TResendResult;' + LineEnding + 'var')) > 0,
+   CheckTrue(Pos('GResentKeys.Add', postBody) > 0,
              'and remembers its keys for the plan');
    CheckTrue(Pos('GResentKeys.Clear', BodyOf(net, 'procedure NetBeginLinkSession;' + LineEnding + 'begin')) > 0,
              'forgotten when a link comes up');
@@ -1094,7 +1784,7 @@ begin
              'the Send button sends');
    CheckEquals(0, Pos('Close', BodyOf(form, 'procedure TfrmServerLog.btnSendMissingClick(')),
                'without closing the window');
-   CheckTrue(Pos('SendLogToServer', BodyOf(sync, 'function SendLogToServer(aImage: TServerLogImage; out aSent: integer): ' +
+   CheckTrue(Pos('SendLogToServer', BodyOf(sync, 'function SendLogToServer(aImage: TServerLogImage; out aQueued: integer): ' +
                        'boolean;' + LineEnding + 'var')) > 0,
              'and the plan is made again at click time');
 
@@ -1110,7 +1800,7 @@ begin
    (* THE PLAN IS THE LEAF'S. *)
    CheckTrue(Pos('aOwed', BodyOf(catchUp, 'function TPushPlan.Consider(')) > 0,
              'owed is what the repository says the row''s flags are');
-   CheckTrue(Pos('FComputerTag', BodyOf(catchUp, 'function TPushPlan.Consider(')) > 0,
+   CheckTrue(Pos('aComputerId <> FComputerId', BodyOf(catchUp, 'function TPushPlan.Consider(')) > 0,
              'and only rows logged here are sent');
 end;
 
@@ -1131,6 +1821,15 @@ begin
    Test_TheWindowOffersSendOnlyWhenThereIsSomething;
    Test_TheWindowsControlsFitInsideIt;
    Test_TheWiringIsWhatTheDesignSays;
+   Test_ALargeRestockLeavesTheStationWorking;
+   Test_WhatWasNotPostedIsDroppedWithItsLink;
+   Test_ALargeResendIsPostedInOrderWithTheRowAsItIs;
+   Test_TheTimerPostsTheBacklog;
+   Test_ASecondPlanKeepsWhatIsStillWaiting;
+   Test_AnEditAndADeleteOfAWaitingRow;
+   Test_ARowThatLeftTheLogIsNotCounted;
+   Test_ARestockThatCannotStartSaysSo;
+   Test_ClearingAndContestChangeDropTheBacklog;
 end;
 
 end.

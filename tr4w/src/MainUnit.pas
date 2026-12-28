@@ -7255,8 +7255,7 @@ begin
 {$IFEND}
 
         begin
-          ServerMessage.smMessage := SM_CLEARALLLOGS_MESSAGE;
-          SendToNet(ServerMessage, SizeOf(ServerMessage));
+          NetSendClearAllLogs;
         end;
       end;
 
@@ -11428,6 +11427,10 @@ begin
      Exit;
      end;
   clearMs := MsSince(stepTick);
+  (* A resend or restock still going names rows that are gone. (qso.id is
+    AUTOINCREMENT, so no later QSO could be taken for one of them; each would
+    be skipped with a warning.) *)
+  NetForgetOutbox;
 
   stepTick := GetTickCount64;
   FillChar(tRestartInfo, SizeOf(tRestartInfo), 0);

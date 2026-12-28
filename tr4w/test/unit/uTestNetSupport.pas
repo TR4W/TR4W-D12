@@ -152,6 +152,11 @@ function FeedWireMessage(aId: Word; aSender: Byte; const aValues: TWireValues;
   in. *)
 function WaitWrites(aLink: TStubLink; aCount: integer): boolean;
 
+(* WHAT THE atNetOutbox TIMER DOES, for a test that turns no message loop: slices
+  of a large resend or restock until nothing is left to post. Answers the longest
+  slice in milliseconds. *)
+function RunOutbox: integer;
+
 (* ONE NUMBER FROM ONE SQL STATEMENT, read from a log FILE on a connection of its
   own, read-only: how many rows a backup holds, what a row's my_source is. The
   live log is not asked, so what it says is what a second reader would see. *)
@@ -414,6 +419,24 @@ end;
   any kind. A QSO packet's outcome is reported before the next write begins, so
   when the LAST packet is not a QSO or an edit this also means every outcome is
   in. *)
+function RunOutbox: integer;
+var
+   started: QWord;
+   took: integer;
+begin
+   Result := 0;
+   while NetOutboxPending > 0 do
+      begin
+      started := GetTickCount64;
+      NetServiceOutbox;
+      took := integer(GetTickCount64 - started);
+      if took > Result then
+         begin
+         Result := took;
+         end;
+      end;
+end;
+
 function WaitWrites(aLink: TStubLink; aCount: integer): boolean;
 var
    started: QWord;

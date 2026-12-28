@@ -141,6 +141,49 @@ function NextQsoSequence(aTick: Cardinal): Cardinal;
 procedure ResetQsoSequence;
 
 type
+   (* ONE ROW WAITING TO BE POSTED. aGuid '' means "whatever the row holds". *)
+   TNetOutboxItem = record
+      RecordType: Word;
+      RowId: Int64;
+      Tag: Int64;
+      Guid: string;
+      (* Set by Advance: False for a row that was skipped. *)
+      Posted: boolean;
+   end;
+
+   (* A CONFIRMED MESSAGE: the row's network pair and the row itself. *)
+   TNetMark = record
+      Tag: Int64;
+      RowId: Int64;
+   end;
+
+   TNetMarks = array of TNetMark;
+
+   (* THE ROWS A LARGE RESEND OR RESTOCK STILL HAS TO POST (issue 381). Keys
+     only, in the order they are to go: a row is read when it is posted, so an
+     edit made while it waits goes with it. Filled for ONE link (aSession);
+     rows of an older link are dropped by the owner. MAIN THREAD. *)
+   TNetOutbox = class(TObject)
+   private
+      FItems: array of TNetOutboxItem;
+      FCount: integer;
+      FNext: integer;
+      FSession: integer;
+   public
+      (* Empties it and records which link it is filled for. *)
+      procedure Start(aSession: integer);
+      procedure Clear;
+      procedure Add(aRecordType: Word; aRowId, aTag: Int64; const aGuid: string);
+      (* How many are still to be posted, and the aOffset'th of them (0 is next). *)
+      function Pending: integer;
+      function Item(aOffset: integer): TNetOutboxItem;
+      (* The next one has been dealt with: posted, or skipped. *)
+      procedure Advance(aPosted: boolean);
+      (* How many of aRecordType have been posted. *)
+      function PostedCount(aRecordType: Word): integer;
+      property Session: integer read FSession;
+   end;
+
    TNetWriteOutcome = record
       Kind: string;
       Tag: Int64;
@@ -164,8 +207,8 @@ type
         confirmation of another edit of the same row must not clear it. *)
       FBadEdits: TNetTags;
       (* Confirmed, not yet taken by TakeMarks. *)
-      FSent: TNetTags;
-      FEditsDone: TNetTags;
+      FSent: TNetMarks;
+      FEditsDone: TNetMarks;
       (* When the last reply of any kind arrived on this link. 0 = none. *)
       FLastReplyAt: QWord;
       (* Strikes by kind and guid: one sorted line each, with its count. KEPT
@@ -188,7 +231,8 @@ type
         or _OFFLINE_ID) naming aGuid was handed to the send queue for the row
         whose tag is aRowTag. Call it right after the post succeeds. A restock
         row (tag 0) owes nothing and is not awaited. *)
-      procedure Posted(aKindId: Word; const aGuid: string; aRowTag: Int64);
+      procedure Posted(aKindId: Word; const aGuid: string;
+                       aRowTag, aRowId: Int64);
 
       (* MAIN THREAD. An edit was committed to the log but could not be posted.
         No confirmation of an earlier edit may clear a dirty flag now: every
@@ -216,11 +260,10 @@ type
                        aOutcome: TNetReplyOutcome; aNow: QWord): boolean;
 
       (* What the replies since the last call allow the log to record:
-          aSent         tags of QSOs the server holds (sent_to_server may
-                        become 1);
-          aEditsDone    tags whose edits are ALL confirmed (server_dirty may
+          aSent         QSOs the server holds (sent_to_server may become 1);
+          aEditsDone    rows whose edits are ALL confirmed (server_dirty may
                         become 0). *)
-      procedure TakeMarks(out aSent, aEditsDone: TNetTags);
+      procedure TakeMarks(out aSent, aEditsDone: TNetMarks);
 
       (* IS THE LINK SILENT? True when a written message is awaited and nothing
         has been heard for aLimitMs (unit header, 2b). Then every written,
@@ -256,6 +299,7 @@ type
       KindId: Word;
       Guid: string;
       Tag: Int64;
+      RowId: Int64;
       Written: boolean;
       WrittenAt: QWord;
    end;
@@ -263,6 +307,66 @@ type
 var
    GSeqLast: Cardinal = 0;
    GSeqStarted: boolean = False;
+
+procedure TNetOutbox.Start(aSession: integer);
+begin
+   Clear;
+   FSession := aSession;
+end;
+
+procedure TNetOutbox.Clear;
+begin
+   FItems := nil;
+   FCount := 0;
+   FNext := 0;
+end;
+
+procedure TNetOutbox.Add(aRecordType: Word; aRowId, aTag: Int64; const aGuid: string);
+begin
+   if FCount = Length(FItems) then
+      begin
+      SetLength(FItems, (FCount * 2) + 64);
+      end;
+   FItems[FCount].RecordType := aRecordType;
+   FItems[FCount].RowId := aRowId;
+   FItems[FCount].Tag := aTag;
+   FItems[FCount].Guid := aGuid;
+   FItems[FCount].Posted := False;
+   Inc(FCount);
+end;
+
+function TNetOutbox.Pending: integer;
+begin
+   Result := FCount - FNext;
+end;
+
+function TNetOutbox.Item(aOffset: integer): TNetOutboxItem;
+begin
+   Result := FItems[FNext + aOffset];
+end;
+
+procedure TNetOutbox.Advance(aPosted: boolean);
+begin
+   if FNext < FCount then
+      begin
+      FItems[FNext].Posted := aPosted;
+      Inc(FNext);
+      end;
+end;
+
+function TNetOutbox.PostedCount(aRecordType: Word): integer;
+var
+   i: integer;
+begin
+   Result := 0;
+   for i := 0 to FNext - 1 do
+      begin
+      if (FItems[i].RecordType = aRecordType) and FItems[i].Posted then
+         begin
+         Inc(Result);
+         end;
+      end;
+end;
 
 function NetQsoTag(aId1, aId2: Cardinal): Int64;
 begin
@@ -313,7 +417,7 @@ end;
 
 { ---------------------------------------------------------------- TNetDelivery -- }
 
-(* Small list helpers for the three tag lists. *)
+(* Small list helpers. *)
 procedure AddTag(var aList: TNetTags; aTag: Int64);
 begin
    SetLength(aList, Length(aList) + 1);
@@ -349,6 +453,30 @@ begin
       aList[i] := aList[i + 1];
       end;
    SetLength(aList, Length(aList) - 1);
+end;
+
+procedure AddMark(var aList: TNetMarks; aTag, aRowId: Int64);
+begin
+   SetLength(aList, Length(aList) + 1);
+   aList[High(aList)].Tag := aTag;
+   aList[High(aList)].RowId := aRowId;
+end;
+
+(* Every mark of aTag: a newer edit of the row is on its way. *)
+procedure RemoveMarks(var aList: TNetMarks; aTag: Int64);
+var
+   i, n: integer;
+begin
+   n := 0;
+   for i := 0 to High(aList) do
+      begin
+      if aList[i].Tag <> aTag then
+         begin
+         aList[n] := aList[i];
+         Inc(n);
+         end;
+      end;
+   SetLength(aList, n);
 end;
 
 (* The wire message a packet kind of the send queue is. 0 = not a QSO packet. *)
@@ -468,7 +596,8 @@ begin
       end;
 end;
 
-procedure TNetDelivery.Posted(aKindId: Word; const aGuid: string; aRowTag: Int64);
+procedure TNetDelivery.Posted(aKindId: Word; const aGuid: string;
+                              aRowTag, aRowId: Int64);
 var
    entry: TAwaitedReply;
 begin
@@ -482,12 +611,13 @@ begin
       entry.KindId := aKindId;
       entry.Guid := aGuid;
       entry.Tag := aRowTag;
+      entry.RowId := aRowId;
       FAwaited.Add(entry);
       (* A NEWER EDIT OF THIS ROW IS ON ITS WAY: an older one confirmed but not
         yet written down must not clear its flag. *)
       if aKindId = NET_WIRE_EDIT_ID then
          begin
-         RemoveTag(FEditsDone, aRowTag);
+         RemoveMarks(FEditsDone, aRowTag);
          end;
    finally
       FLock.Leave;
@@ -614,7 +744,7 @@ function TNetDelivery.Confirm(aKindId: Word; const aGuid: string;
 var
    i: integer;
    entry: TAwaitedReply;
-   tag: Int64;
+   tag, rowId: Int64;
 begin
    Result := False;
    FLock.Enter;
@@ -631,6 +761,7 @@ begin
             end;
          Result := True;
          tag := entry.Tag;
+         rowId := entry.RowId;
          DeleteAwaited(i);
 
          if aKindId = NET_WIRE_EDIT_ID then
@@ -643,7 +774,7 @@ begin
                begin
                if TagAt(FBadEdits, tag) < 0 then
                   begin
-                  AddTag(FEditsDone, tag);
+                  AddMark(FEditsDone, tag, rowId);
                   end;
                while TagAt(FBadEdits, tag) >= 0 do
                   begin
@@ -653,7 +784,7 @@ begin
             end
          else if aOutcome <> nroNotStored then
             begin
-            AddTag(FSent, tag);
+            AddMark(FSent, tag, rowId);
             end;
          Break;
          end;
@@ -662,7 +793,7 @@ begin
    end;
 end;
 
-procedure TNetDelivery.TakeMarks(out aSent, aEditsDone: TNetTags);
+procedure TNetDelivery.TakeMarks(out aSent, aEditsDone: TNetMarks);
 begin
    FLock.Enter;
    try

@@ -16873,3 +16873,8 @@ msgstr "설정된 트랜스버터 오프셋으로는 %s kHz에 맞출 수 없습
 #, fuzzy
 msgid "The transverter offset must be a whole number of Hz from %d to %d, with no separators. Leave it empty for no transverter."
 msgstr "트랜스버터 오프셋은 %d에서 %d까지의 정수(Hz)여야 하며 구분 기호를 쓰지 않습니다. 트랜스버터가 없으면 비워 두십시오."
+
+#: uappstrings.snetrestockcutshort
+#, fuzzy
+msgid "Stopped sending to the server: %d QSO(s) sent, %d not sent."
+msgstr "서버로 전송이 중지됨: QSO %d개 전송, %d개 미전송."

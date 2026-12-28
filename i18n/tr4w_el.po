@@ -16168,3 +16168,8 @@ msgstr "Η συχνότητα %s kHz δεν είναι προσβάσιμη με
 #, fuzzy
 msgid "The transverter offset must be a whole number of Hz from %d to %d, with no separators. Leave it empty for no transverter."
 msgstr "Η μετατόπιση του transverter πρέπει να είναι ακέραιος αριθμός Hz από %d έως %d, χωρίς διαχωριστικά. Αφήστε το κενό αν δεν υπάρχει transverter."
+
+#: uappstrings.snetrestockcutshort
+#, fuzzy
+msgid "Stopped sending to the server: %d QSO(s) sent, %d not sent."
+msgstr "Η αποστολή στον διακομιστή σταμάτησε: %d QSO στάλθηκαν, %d δεν στάλθηκαν."

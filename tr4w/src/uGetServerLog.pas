@@ -120,13 +120,13 @@ function CountMissingFromServer(aImage: TServerLogImage; out aMissing: integer):
   CountPushableToServer is the count alone.
 
   SendLogToServer makes the plan AGAIN from the log as it is now (an image shown
-  in a window can be minutes old), posts it as OFFLINEQSO (uNet.RestockServer: no
-  flag is written, the server does not relay it) and says so with ONE notice.
-  aSent is how many were posted. False when a guard refused or the link dropped
-  part way. MAIN THREAD. *)
+  in a window can be minutes old) and hands it to uNet.RestockServer, which
+  posts it as OFFLINEQSO (no flag is written, the server does not relay it), in
+  slices when it is large, and says so with ONE notice when the last has gone.
+  aQueued is how many will be sent. False when a guard refused. MAIN THREAD. *)
 function MakePushPlan(aImage: TServerLogImage; out aPlan: TPushPlan): boolean;
 function CountPushableToServer(aImage: TServerLogImage; out aPush: integer): boolean;
-function SendLogToServer(aImage: TServerLogImage; out aSent: integer): boolean;
+function SendLogToServer(aImage: TServerLogImage; out aQueued: integer): boolean;
 
 (* HOW THE DOWNLOAD THREAD TALKS TO THE WINDOW.
 
@@ -623,19 +623,19 @@ end;
   rest. *)
 function MakePushPlan(aImage: TServerLogImage; out aPlan: TPushPlan): boolean;
 var
-   rows: TWireRows;
+   rows: TServerRowKeys;
    i: integer;
    computerId: string;
 begin
    Result := False;
    computerId := string(Settings.Computer.Id);
    aPlan := TPushPlan.Create(aImage, computerId, NetResentThisLink);
-   rows := TWireRows.Create;
+   rows := TServerRowKeys.Create;
    try
       (* ONLY ROWS LOGGED HERE (the wire computer_id is this station's) whose
-        guid the server lacks: the repository asks the plan before it reads a
-        row's other columns. *)
-      if not LogStoreCollectWireRowsForServer(rows, computerId, aPlan.ServerHolds) then
+        guid the server lacks. KEYS ONLY, in one statement: a row's values are
+        read when it is sent (issue 381). *)
+      if not LogStoreCollectRowKeysForServer(rows, computerId, aPlan.ServerHolds) then
          begin
          FreeAndNil(aPlan);
          Exit;
@@ -643,7 +643,7 @@ begin
 
       for i := 0 to rows.Count - 1 do
          begin
-         aPlan.Consider(rows.RowId(i), rows.Values(i), rows.Owed(i));
+         aPlan.Consider(rows.RowId(i), rows.Guid(i), computerId, rows.Owed(i));
          end;
       Result := True;
    finally
@@ -668,11 +668,11 @@ begin
       end;
 end;
 
-function SendLogToServer(aImage: TServerLogImage; out aSent: integer): boolean;
+function SendLogToServer(aImage: TServerLogImage; out aQueued: integer): boolean;
 var
    plan: TPushPlan;
 begin
-   aSent := 0;
+   aQueued := 0;
    Result := False;
 
    if not MakePushPlan(aImage, plan) then
@@ -689,22 +689,7 @@ begin
          Exit;
          end;
 
-      Result := RestockServer(plan, aSent);
-      if aSent > 0 then
-         begin
-         (* THE WHOLE COUNT (NY4I, 2026-11-22): the QSOs logged while disconnected
-           went out by the resend on this link, the rest by this push; saying
-           only the push said 5 when 25 had gone. *)
-         if NetResentQsoCount > 0 then
-            begin
-            QuickDisplay(SysUtils.Format(SNetPushedToServerTotal,
-                                         [NetResentQsoCount + aSent, NetResentQsoCount, aSent]));
-            end
-         else
-            begin
-            QuickDisplay(SysUtils.Format(SNetPushedToServer, [aSent]));
-            end;
-         end;
+      Result := RestockServer(plan, aQueued);
    finally
       plan.Free;
    end;

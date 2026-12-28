@@ -226,22 +226,44 @@ type
 
    TGuidArray = array of string;
 
-   (* ROWS READ AS WIRE VALUES, WITH THEIR ROW IDS -- what a resend or a restock
-     posts. The values are in QsoWireColumns' order. *)
-   TWireRows = class(TObject)
+   (* THE ROWS A RESTOCK MAY SEND, AS KEYS ONLY: row id, guid and whether the
+     row still owes the server. Planning needs nothing else, and the values are
+     read when the row is sent (issue 381). *)
+   TServerRowKeys = class(TObject)
    private
       FRowIds: array of Int64;
-      FRows: array of TWireValues;
+      FGuids: array of string;
       FOwed: array of boolean;
+      FCount: integer;
    public
       (* aOwed: the row still owes the server a QSO (sent_to_server = 0) or an
         edit (server_dirty = 1): the resend sends it. *)
-      procedure Add(aRowId: Int64; const aValues: TWireValues; aOwed: boolean = False);
+      procedure Add(aRowId: Int64; const aGuid: string; aOwed: boolean);
       function Count: integer;
       function RowId(aIndex: integer): Int64;
-      function Values(aIndex: integer): TWireValues;
+      function Guid(aIndex: integer): string;
       function Owed(aIndex: integer): boolean;
    end;
+
+   (* Wire values of several rows, one element per row asked for. *)
+   TWireValuesList = array of TWireValues;
+
+   (* A ROW THE SERVER STILL HAS TO HEAR ABOUT, as keys: no record is read to
+     find it (issue 381). *)
+   TUnsentKey = record
+      RowId: Int64;
+      SessionId: Int64;
+      SessionSeq: Int64;
+      (* The row's identity: what a sender checks before it posts the row it
+        reads later under RowId. *)
+      Guid: string;
+      (* sent_to_server = 0 *)
+      NeedsQso: boolean;
+      (* server_dirty = 1 *)
+      NeedsEdit: boolean;
+   end;
+
+   TUnsentKeys = array of TUnsentKey;
 
    (* A QSO'S NETWORK KEY: ceQSOID1 and ceQSOID2, which are session_id and
      session_seq. Wide enough for both Cardinals, so a stored value is never
@@ -249,6 +271,10 @@ type
    TQsoSessionKey = record
       SessionId: Int64;
       SessionSeq: Int64;
+      (* The row itself. MarkServerProgress marks the row under this id, and
+        only if it still carries the pair above; the other users of the pair
+        leave it 0. *)
+      RowId: Int64;
    end;
 
    TQsoSessionKeys = array of TQsoSessionKey;
@@ -934,6 +960,14 @@ type
       function ReadWireValues(aRowId: Int64; out aValues: TWireValues;
                               out aNulStripped: integer): boolean;
 
+      (* THE SAME FOR SEVERAL ROWS, IN ONE STATEMENT (issue 381). Opening a
+        statement costs far more than stepping it: about 1.2 ms a row read one
+        at a time. aValues[i] belongs to aRowIds[i] and is empty (length 0) when
+        there is no such row. aNulStripped counts over all of them. *)
+      procedure ReadWireValuesBatch(const aRowIds: array of Int64;
+                                    out aValues: TWireValuesList;
+                                    out aNulStripped: integer);
+
       (* THE WRITER FROM WIRE VALUES INTO A qso ROW (protocol 5, 2026-11-22; NY4I
         ruling 2: a receiver stores the SENDER's facts verbatim).
 
@@ -982,9 +1016,10 @@ type
         equals aComputerId -- NY4I ruling 3, so a row copied from a peer by an
         older build, which carries a local guid, is never duplicated onto the
         server), whose guid aServerHolds says the server lacks. Imports without
-        a guid are left out. Oldest first, as wire values. Only reads. *)
-      function CollectWireRowsForServer(aInto: TWireRows; const aComputerId: string;
-                                        aServerHolds: TGuidTest): integer;
+        a guid are left out. Oldest first, keys only, in one statement. Only
+        reads. *)
+      function CollectRowKeysForServer(aInto: TServerRowKeys; const aComputerId: string;
+                                       aServerHolds: TGuidTest): integer;
 
       (* A RUN OF RECORDS IN LOG ORDER, starting at aFirstIndex, in ONE
         statement. Fills aRows from its low bound and returns how many were
@@ -1019,9 +1054,9 @@ type
         winter_fd's 1,316 rows), so it identifies nothing on the wire and cannot
         be marked afterwards by its ids.
 
-        CollectUnsentToServer appends the owed rows to aInto, oldest first, with
+        ReadUnsentKeys answers the owed rows, oldest first, with
         their row ids, and answers how many. It only reads. *)
-      function CollectUnsentToServer(aInto: TLogRowUpdates): integer;
+      function ReadUnsentKeys: TUnsentKeys;
 
       (* Does the log already hold a QSO with this network key? False for the
         pair (0, 0), which is every unnetworked row's. *)
@@ -2030,7 +2065,7 @@ const
      spells it, which is what lets SQLite read the index and not the table
      (measured with EXPLAIN QUERY PLAN: SCAN qso USING INDEX idx_qso_unsent). The
      second leaves out a row with no network identity -- see
-     CollectUnsentToServer. *)
+     ReadUnsentKeys. *)
    UNSENT_TO_SERVER_WHERE =
       '(sent_to_server = 0 OR server_dirty = 1) ' +
       'AND NOT (session_id = 0 AND session_seq = 0)';
@@ -4414,23 +4449,32 @@ begin
    Result := UpdateQSO(rowId, aQso);
 end;
 
-function TLogRepository.CollectUnsentToServer(aInto: TLogRowUpdates): integer;
+function TLogRepository.ReadUnsentKeys: TUnsentKeys;
 var
    q: TSQLQuery;
-   qso: ContestExchange;
+   n: integer;
 begin
-   Result := 0;
+   Result := nil;
+   n := 0;
    q := NewReadQuery;
    try
-      q.SQL.Text := 'SELECT ' + QSO_COLUMNS + ', ' + ROW_ID_COLUMN +
-                    ' FROM qso WHERE ' + UNSENT_TO_SERVER_WHERE + ' ORDER BY id';
-      OpenQsoReader(q, True);
+      q.SQL.Text := 'SELECT id, session_id, session_seq, sent_to_server, server_dirty, ' +
+                    'guid FROM qso WHERE ' + UNSENT_TO_SERVER_WHERE + ' ORDER BY id';
+      q.Open;
       try
          while not q.EOF do
             begin
-            ReadRecord(q, qso);
-            aInto.Add(q.Fields[QSO_COLUMN_COUNT].AsLargeInt, qso);
-            Inc(Result);
+            if n = Length(Result) then
+               begin
+               SetLength(Result, (n * 2) + 256);
+               end;
+            Result[n].RowId := q.Fields[0].AsLargeInt;
+            Result[n].SessionId := q.Fields[1].AsLargeInt;
+            Result[n].SessionSeq := q.Fields[2].AsLargeInt;
+            Result[n].NeedsQso := q.Fields[3].AsLargeInt = 0;
+            Result[n].NeedsEdit := q.Fields[4].AsLargeInt <> 0;
+            Result[n].Guid := UTF8Decode(AnsiString(q.Fields[5].AsString));
+            Inc(n);
             q.Next;
             end;
       finally
@@ -4439,6 +4483,7 @@ begin
    finally
       q.Free;
    end;
+   SetLength(Result, n);
 end;
 
 function TLogRepository.HasQSOBySessionIds(aSessionId, aSessionSeq: Int64): boolean;
@@ -4469,53 +4514,44 @@ end;
 
 function TLogRepository.MarkServerProgress(const aSent,
                                            aEditsDone: TQsoSessionKeys): integer;
-var
-   q: TSQLQuery;
-   i: integer;
-begin
-   Result := 0;
 
-   if Length(aSent) > 0 then
-      begin
+   (* ONE UPDATE BY PRIMARY KEY PER MARK, so a mark costs the same whatever the
+     backlog (issue 381). No index carries the network key: an UPDATE by the pair
+     alone walked every owed row, and reading the owed keys first cost a full
+     read for one reply. The pair is still required to match. *)
+   procedure Mark(const aSet: string; const aKeys: TQsoSessionKeys);
+   var
+      q: TSQLQuery;
+      i: integer;
+   begin
+      if Length(aKeys) = 0 then
+         begin
+         Exit;
+         end;
       q := TSQLQuery.Create(nil);
       try
          q.DataBase := FDatabase.Connection;
          (* THE FLAG AND NOTHING BESIDE IT, and only where it is not already
-           set. The partial index serves the lookup. *)
-         q.SQL.Text := 'UPDATE qso SET sent_to_server = 1 ' +
-                       'WHERE sent_to_server = 0 AND session_id = :sid ' +
-                       'AND session_seq = :sseq';
-         for i := 0 to High(aSent) do
+           set. *)
+         q.SQL.Text := AnsiString('UPDATE qso SET ' + aSet + ' AND id = :row_id ' +
+                       'AND session_id = :sid AND session_seq = :sseq');
+         for i := 0 to High(aKeys) do
             begin
-            q.ParamByName('sid').AsLargeInt := aSent[i].SessionId;
-            q.ParamByName('sseq').AsLargeInt := aSent[i].SessionSeq;
+            q.ParamByName('row_id').AsLargeInt := aKeys[i].RowId;
+            q.ParamByName('sid').AsLargeInt := aKeys[i].SessionId;
+            q.ParamByName('sseq').AsLargeInt := aKeys[i].SessionSeq;
             q.ExecSQL;
             Inc(Result, q.RowsAffected);
             end;
       finally
          q.Free;
       end;
-      end;
+   end;
 
-   if Length(aEditsDone) > 0 then
-      begin
-      q := TSQLQuery.Create(nil);
-      try
-         q.DataBase := FDatabase.Connection;
-         q.SQL.Text := 'UPDATE qso SET server_dirty = 0 ' +
-                       'WHERE server_dirty = 1 AND session_id = :sid ' +
-                       'AND session_seq = :sseq';
-         for i := 0 to High(aEditsDone) do
-            begin
-            q.ParamByName('sid').AsLargeInt := aEditsDone[i].SessionId;
-            q.ParamByName('sseq').AsLargeInt := aEditsDone[i].SessionSeq;
-            q.ExecSQL;
-            Inc(Result, q.RowsAffected);
-            end;
-      finally
-         q.Free;
-      end;
-      end;
+begin
+   Result := 0;
+   Mark('sent_to_server = 1 WHERE sent_to_server = 0', aSent);
+   Mark('server_dirty = 0 WHERE server_dirty = 1', aEditsDone);
 end;
 
 procedure TLogRepository.CountUnsentToServer(out aUnsent, aDirty: integer);
@@ -5129,37 +5165,38 @@ begin
    Result := FRowIds[aIndex];
 end;
 
-procedure TWireRows.Add(aRowId: Int64; const aValues: TWireValues; aOwed: boolean);
-var
-   n: integer;
+procedure TServerRowKeys.Add(aRowId: Int64; const aGuid: string; aOwed: boolean);
 begin
-   n := Length(FRows);
-   SetLength(FRows, n + 1);
-   SetLength(FRowIds, n + 1);
-   SetLength(FOwed, n + 1);
-   FRows[n] := aValues;
-   FRowIds[n] := aRowId;
-   FOwed[n] := aOwed;
+   if FCount = Length(FRowIds) then
+      begin
+      SetLength(FRowIds, (FCount * 2) + 256);
+      SetLength(FGuids, Length(FRowIds));
+      SetLength(FOwed, Length(FRowIds));
+      end;
+   FRowIds[FCount] := aRowId;
+   FGuids[FCount] := aGuid;
+   FOwed[FCount] := aOwed;
+   Inc(FCount);
 end;
 
-function TWireRows.Owed(aIndex: integer): boolean;
+function TServerRowKeys.Owed(aIndex: integer): boolean;
 begin
    Result := FOwed[aIndex];
 end;
 
-function TWireRows.Count: integer;
+function TServerRowKeys.Count: integer;
 begin
-   Result := Length(FRows);
+   Result := FCount;
 end;
 
-function TWireRows.RowId(aIndex: integer): Int64;
+function TServerRowKeys.RowId(aIndex: integer): Int64;
 begin
    Result := FRowIds[aIndex];
 end;
 
-function TWireRows.Values(aIndex: integer): TWireValues;
+function TServerRowKeys.Guid(aIndex: integer): string;
 begin
-   Result := FRows[aIndex];
+   Result := FGuids[aIndex];
 end;
 
 procedure TLogQsoAppends.Add(const aQso: ContestExchange);
@@ -5333,12 +5370,44 @@ begin
    FDatabase.Transaction.Commit;
 end;
 
-function TLogRepository.ReadWireValues(aRowId: Int64; out aValues: TWireValues;
-                                       out aNulStripped: integer): boolean;
+(* THE CURRENT ROW of a wire reader's statement, as wire values. Adds to
+  aNulStripped the text values that held a NUL. *)
+procedure WireValuesOfRow(aQuery: TSQLQuery; var aValues: TWireValues;
+                          var aNulStripped: integer);
 var
    tag: integer;
    field: TField;
    text: string;
+begin
+   SetLength(aValues, QsoWireColumns.Count);
+   for tag := 0 to QsoWireColumns.Count - 1 do
+      begin
+      field := aQuery.Fields[GWireReadPosition[tag]];
+      if field.IsNull then
+         begin
+         aValues[tag] := '';
+         end
+      else if QsoWireColumns.Numeric[tag] then
+         begin
+         aValues[tag] := IntToStr(field.AsLargeInt);
+         end
+      else
+         begin
+         (* The repository's own read of a text column (AnsiString of the
+           field, see ReadRecord), then decoded: SQLite text is UTF-8, and
+           UTF8Decode takes the bytes as they are (RawByteString). *)
+         text := UTF8Decode(AnsiString(field.AsString));
+         aValues[tag] := WireText(text);
+         if Length(aValues[tag]) <> Length(text) then
+            begin
+            Inc(aNulStripped);
+            end;
+         end;
+      end;
+end;
+
+function TLogRepository.ReadWireValues(aRowId: Int64; out aValues: TWireValues;
+                                       out aNulStripped: integer): boolean;
 begin
    Result := False;
    aNulStripped := 0;
@@ -5356,34 +5425,67 @@ begin
          begin
          Exit;
          end;
-      SetLength(aValues, QsoWireColumns.Count);
-      for tag := 0 to QsoWireColumns.Count - 1 do
-         begin
-         field := FSelectWire.Fields[GWireReadPosition[tag]];
-         if field.IsNull then
-            begin
-            aValues[tag] := '';
-            end
-         else if QsoWireColumns.Numeric[tag] then
-            begin
-            aValues[tag] := IntToStr(field.AsLargeInt);
-            end
-         else
-            begin
-            (* The repository's own read of a text column (AnsiString of the
-              field, see ReadRecord), then decoded: SQLite text is UTF-8, and
-              UTF8Decode takes the bytes as they are (RawByteString). *)
-            text := UTF8Decode(AnsiString(field.AsString));
-            aValues[tag] := WireText(text);
-            if Length(aValues[tag]) <> Length(text) then
-               begin
-               Inc(aNulStripped);
-               end;
-            end;
-         end;
+      WireValuesOfRow(FSelectWire, aValues, aNulStripped);
       Result := True;
    finally
       FSelectWire.Close;
+   end;
+end;
+
+procedure TLogRepository.ReadWireValuesBatch(const aRowIds: array of Int64;
+                                             out aValues: TWireValuesList;
+                                             out aNulStripped: integer);
+var
+   q: TSQLQuery;
+   list: string;
+   i: integer;
+   rowId: Int64;
+begin
+   aNulStripped := 0;
+   aValues := nil;
+   SetLength(aValues, Length(aRowIds));
+   if Length(aRowIds) = 0 then
+      begin
+      Exit;
+      end;
+   if Length(GWireTableProblem) > 0 then
+      begin
+      raise ELogRepositoryError.Create(GWireTableProblem);
+      end;
+
+   (* The ids are integers of this log's own, so writing them into the text
+     injects nothing; a parameter list would need a statement per count. *)
+   list := IntToStr(aRowIds[0]);
+   for i := 1 to High(aRowIds) do
+      begin
+      list := list + ',' + IntToStr(aRowIds[i]);
+      end;
+
+   q := NewReadQuery;
+   try
+      q.SQL.Text := AnsiString('SELECT ' + QSO_COLUMNS + ', ' + ROW_ID_COLUMN + ', ' +
+                               WIRE_EXTRA_COLUMNS + ' FROM qso WHERE id IN (' +
+                               UTF8Encode(list) + ')');
+      q.Open;
+      try
+         VerifyQsoColumnsWith(q, True, GWireExtras);
+         while not q.EOF do
+            begin
+            rowId := q.Fields[QSO_COLUMN_COUNT].AsLargeInt;
+            for i := 0 to High(aRowIds) do
+               begin
+               if aRowIds[i] = rowId then
+                  begin
+                  WireValuesOfRow(q, aValues[i], aNulStripped);
+                  end;
+               end;
+            q.Next;
+            end;
+      finally
+         q.Close;
+      end;
+   finally
+      q.Free;
    end;
 end;
 
@@ -5678,21 +5780,14 @@ begin
    SetLength(Result, n);
 end;
 
-function TLogRepository.CollectWireRowsForServer(aInto: TWireRows;
-                                                 const aComputerId: string;
-                                                 aServerHolds: TGuidTest): integer;
+function TLogRepository.CollectRowKeysForServer(aInto: TServerRowKeys;
+                                                const aComputerId: string;
+                                                aServerHolds: TGuidTest): integer;
 var
    q: TSQLQuery;
-   ids: array of Int64;
-   owed: array of boolean;
-   n, i: integer;
    guid: string;
-   values: TWireValues;
-   stripped: integer;
 begin
    Result := 0;
-   n := 0;
-   ids := nil;
    q := NewReadQuery;
    try
       (* An IMPORT (both session columns 0) is never pushed, as it is never owed:
@@ -5712,14 +5807,8 @@ begin
             if (guid <> '') and
                ((not Assigned(aServerHolds)) or (not aServerHolds(guid))) then
                begin
-               if n = Length(ids) then
-                  begin
-                  SetLength(ids, (n * 2) + 256);
-                  SetLength(owed, Length(ids));
-                  end;
-               ids[n] := q.Fields[0].AsLargeInt;
-               owed[n] := q.Fields[2].AsLargeInt <> 0;
-               Inc(n);
+               aInto.Add(q.Fields[0].AsLargeInt, guid, q.Fields[2].AsLargeInt <> 0);
+               Inc(Result);
                end;
             q.Next;
             end;
@@ -5729,16 +5818,6 @@ begin
    finally
       q.Free;
    end;
-
-   (* The cursor is closed before the rows are read one by one. *)
-   for i := 0 to n - 1 do
-      begin
-      if ReadWireValues(ids[i], values, stripped) then
-         begin
-         aInto.Add(ids[i], values, owed[i]);
-         Inc(Result);
-         end;
-      end;
 end;
 
 initialization

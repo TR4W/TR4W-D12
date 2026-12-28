@@ -1,5 +1,10 @@
 # Bench queue — what is waiting for a real run
 
+## Added 2026-12-28 -- A LARGE RESTOCK NO LONGER STOPS THE KEYBOARD (issue 381; multi-op-network)
+
+- [ ] **Two machines, a log of a few thousand QSOs, a server with no log** (move SERVERLOG.tr4wsrv aside), then connect and accept the send. EXPECT: you can type and log while it goes; one notice with the whole count when the last row has gone; the server holds every QSO once.
+- [ ] **The same, and pull the network half way, then reconnect.** EXPECT: what was left is offered or sent again, and the server ends with every QSO once.
+
 ## Added 2026-12-28 -- THE TRANSVERTER OFFSET REACHES THE RADIO (issue 345; radio-factory)
 
 - [ ] **A radio with offset 116000000** (a dummy load will do; no transverter is needed): on 28.200 TR4W shows 144200.00 on 2 m; a 2 m spot click tunes 28 MHz; a 20 m spot is refused with "cannot be reached" and nothing else changes: the radio, a typed exchange, split; a contact is logged on 2 m. With the box empty everything is as before.

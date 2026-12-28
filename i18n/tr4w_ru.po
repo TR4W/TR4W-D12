@@ -16508,3 +16508,8 @@ msgstr "Частота %s кГц недостижима с заданным см
 #, fuzzy
 msgid "The transverter offset must be a whole number of Hz from %d to %d, with no separators. Leave it empty for no transverter."
 msgstr "Смещение трансвертера должно быть целым числом в Гц от %d до %d, без разделителей. Если трансвертера нет, оставьте поле пустым."
+
+#: uappstrings.snetrestockcutshort
+#, fuzzy
+msgid "Stopped sending to the server: %d QSO(s) sent, %d not sent."
+msgstr "Отправка на сервер остановлена: отправлено QSO: %d, не отправлено: %d."

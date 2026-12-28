@@ -405,7 +405,7 @@ begin
       Exit;
       end;
 
-   if SendLogToServer(ServerLogWindowImage, sent) or (sent > 0) then
+   if SendLogToServer(ServerLogWindowImage, sent) then
       begin
       FPushCount := 0;
       end;

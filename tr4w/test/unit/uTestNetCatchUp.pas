@@ -277,7 +277,6 @@ var
    image: TServerLogImage;
    plan: TPushPlan;
    resent: TGuidSet;
-   noGuid: TWireValues;
 begin
    BeginTest('a push plan sends only rows logged here that the server lacks');
    resent := TGuidSet.Create;
@@ -286,23 +285,20 @@ begin
       resent.Add(Guid(5));
       plan := TPushPlan.Create(image, 'A', resent);
       try
-         noGuid := Row(9, 'A');
-         SetWireValue(noGuid, 'guid', '');
-
-         CheckTrue(plan.Consider(101, Row(1, 'A')) = pvServerHas, 'the server holds it');
-         CheckTrue(plan.Consider(102, Row(2, 'A')) = pvSend, 'logged here, the server lacks it');
-         CheckTrue(plan.Consider(103, Row(3, 'B')) = pvNotLoggedHere,
+         CheckTrue(plan.Consider(101, Guid(1), 'A') = pvServerHas, 'the server holds it');
+         CheckTrue(plan.Consider(102, Guid(2), 'A') = pvSend, 'logged here, the server lacks it');
+         CheckTrue(plan.Consider(103, Guid(3), 'B') = pvNotLoggedHere,
                    'LOGGED AT ANOTHER STATION: never pushed from here');
-         CheckTrue(plan.Consider(104, Row(4, 'A'), True) = pvOwed, 'still owed: the resend sends it');
-         CheckTrue(plan.Consider(105, Row(5, 'A')) = pvOwed, 'posted by the resend on this link');
-         CheckTrue(plan.Consider(106, noGuid) = pvNoIdentity, 'no guid names nothing');
-         CheckTrue(plan.Consider(107, Row(2, 'A')) = pvRepeated, 'this log''s own repeat: once');
-         CheckTrue(plan.Consider(108, Row(6, 'A')) = pvSend, 'another to send');
+         CheckTrue(plan.Consider(104, Guid(4), 'A', True) = pvOwed, 'still owed: the resend sends it');
+         CheckTrue(plan.Consider(105, Guid(5), 'A') = pvOwed, 'posted by the resend on this link');
+         CheckTrue(plan.Consider(106, '', 'A') = pvNoIdentity, 'no guid names nothing');
+         CheckTrue(plan.Consider(107, Guid(2), 'A') = pvRepeated, 'this log''s own repeat: once');
+         CheckTrue(plan.Consider(108, Guid(6), 'A') = pvSend, 'another to send');
 
          CheckEquals(2, plan.Count, 'two rows to send');
          CheckEquals(102, integer(plan.RowId(0)), 'the row ids go with them, in order');
          CheckEquals(108, integer(plan.RowId(1)), 'both');
-         CheckEquals('K6', WireValue(plan.Row(1), 'callsign'), 'and the values');
+         CheckEquals(Guid(6), plan.Guid(1), 'and the guids');
          CheckEquals(1, plan.Verdicts(pvNotLoggedHere), 'the other station''s row is counted');
          CheckTrue(plan.ServerHolds(Guid(1)) and (not plan.ServerHolds(Guid(2))),
                    'the repository asks the plan what the server holds');
