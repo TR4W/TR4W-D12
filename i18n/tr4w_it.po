@@ -14718,3 +14718,13 @@ msgstr ""
 msgid "The search for radios could not be run: %s"
 msgstr ""
 
+#: uappstrings.sradiolinkbusy
+#, fuzzy
+msgid "Radio busy"
+msgstr "Radio occupato"
+
+#: uappstrings.sradiolinkbusywhy
+#, fuzzy
+msgid "in use, or holding an old connection for up to 90 seconds. TR4W keeps trying."
+msgstr "in uso, o tenendo una vecchia connessione fino a 90 secondi. TR4W continua a provare."
+

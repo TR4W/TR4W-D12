@@ -317,6 +317,23 @@ predicted. Renewals were answered `$00000000` throughout, so an accepted renewal
 does not mean the session is safe. A TR4W that is killed cannot log out: expect
 one drop within 90 s of the next start.
 
+**A HELD ICOM TAKES THE LOGIN AND REFUSES THE STREAM** (status packet, error
+`$FFFFFFFF`), for up to 90 s after its last program was killed and for as long
+as another program has it: 43 tries in 78 s on the IC-7110, 2026-12-28. The
+transport raises `OnStreamRefused` BEFORE the teardown and the driver calls
+`NoteLinkRefusal`. **Or it takes the stream too and ANSWERS NOTHING**: same day,
+62 s of silence to TR4W while 30 scope frames a second went to the killed
+program's address ($E1). So `IsOperational` also needs ONE answer since this
+Connect (`IsAnswer`: a frame to TR4W's own CI-V address, not scope data). One
+only: asking for an answer every 3 s was tried the same day and turned the
+frequency red on a WiFi link that was up, where they came 3.3 to 4.5 s apart.
+After 8 s without, the polling thread calls the virtual `NoteLinkStuck` and
+drops the link; the Icom notes the same refusal if the session never had an
+answer. What a refusal is called and how often it is tried again are
+the RADIO's: the virtuals `LinkRefusalCondition` (panel), `LinkRefusalNotice`
+(notice) and `LinkRefusalRetryMs` (base 15 s, Icom 5 s). `uRadioPolling` words
+nothing itself.
+
 **A PULLED CABLE DOES NOT BREAK A TCP SOCKET** (issue #455, 2026-12-12,
 measured). `SocketIsConnected` stays True and a blocked `ReadLn` waits; the
 link only dies when the OS gives up retransmitting something WE wrote and

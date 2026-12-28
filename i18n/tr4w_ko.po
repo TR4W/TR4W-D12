@@ -16844,3 +16844,13 @@ msgstr ""
 msgid "The search for radios could not be run: %s"
 msgstr ""
 
+#: uappstrings.sradiolinkbusy
+#, fuzzy
+msgid "Radio busy"
+msgstr "무전기 사용 중"
+
+#: uappstrings.sradiolinkbusywhy
+#, fuzzy
+msgid "in use, or holding an old connection for up to 90 seconds. TR4W keeps trying."
+msgstr "사용 중, 또는 최대 90 초 동안 오래된 연결 유지. TR4W는 시도합니다."
+

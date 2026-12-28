@@ -30,6 +30,7 @@ type
       procedure Test_SplitKeyDownLeavesVFOAsFrequency;
       procedure Test_AModePushOutOfSplitIsVFOAs;
       procedure Test_SubReceiverNeverReachesTheVFOs;
+      procedure Test_OnlyAFrameForTR4WIsAnAnswer;
       procedure Test_VFOAIsSetOnMainByName;
       procedure Test_TheFilterChoiceGoesWithTheMode;
       procedure Test_EveryStoredFilterChoiceReachesTheRadio;
@@ -52,6 +53,9 @@ type
       procedure SendToRadio(s: string); overload; override;
       (* A frame from the radio, to everyone as a push is. *)
       procedure Push(const aBody: string);
+      (* A frame from the radio to one address. *)
+      procedure PushTo(aAddress: Byte; const aBody: string);
+      function Answers: boolean;
    end;
 
    (* Takes a pushed frequency straight into the active VFO out of split. *)
@@ -82,6 +86,16 @@ end;
 procedure TIcom7110Probe.Push(const aBody: string);
 begin
    ProcessMsg(CivBytes([$FE, $FE, $00, $BA]) + aBody + CivBytes([$FD]));
+end;
+
+procedure TIcom7110Probe.PushTo(aAddress: Byte; const aBody: string);
+begin
+   ProcessMsg(CivBytes([$FE, $FE, aAddress, $BA]) + aBody + CivBytes([$FD]));
+end;
+
+function TIcom7110Probe.Answers: boolean;
+begin
+   Result := HasAnswered;
 end;
 
 procedure TIcom7100Probe.SendToRadio(s: string);
@@ -343,8 +357,36 @@ begin
    end;
 end;
 
+(* The IC-7110 of 2026-12-28 sent a killed program's scope for 62 s and answered
+  TR4W nothing, and TR4W called that connected. *)
+procedure TIcomSplitFilterRITTests.Test_OnlyAFrameForTR4WIsAnAnswer;
+var
+   r: TIcom7110Probe;
+begin
+   BeginTest('Icom: only a frame sent to TR4W''s own address is an answer');
+   r := TIcom7110Probe.Create;
+   try
+      CheckFalse(r.Answers, 'nothing heard yet');
+      r.PushTo($E1, CivBytes([$27, $00, $00, $01, $01]));
+      CheckFalse(r.Answers, 'another program''s scope');
+      r.PushTo($E1, CivBytes([$0F, $00]));
+      CheckFalse(r.Answers, 'another program''s answer');
+      r.Push(CivBytes([$0F, $00]));
+      CheckFalse(r.Answers, 'a push to everyone');
+      r.PushTo($BA, CivBytes([$0F, $00]));
+      CheckFalse(r.Answers, 'an echo of our own command');
+      r.PushTo($E0, CivBytes([$27, $00, $00, $01, $01]));
+      CheckFalse(r.Answers, 'a scope frame, whoever it is for');
+      r.PushTo($E0, CivBytes([$0F, $00]));
+      CheckTrue(r.Answers, 'an answer to TR4W');
+   finally
+      r.Free;
+   end;
+end;
+
 procedure TIcomSplitFilterRITTests.RunAllTests;
 begin
+   Test_OnlyAFrameForTR4WIsAnAnswer;
    Test_SplitKeyDownLeavesVFOAsMode;
    Test_SplitKeyDownLeavesVFOAsFrequency;
    Test_AModePushOutOfSplitIsVFOAs;

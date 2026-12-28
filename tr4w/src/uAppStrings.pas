@@ -3525,6 +3525,10 @@ resourcestring
      text, as sent. *)
    SRadioLinkClosedByServer    = 'Closed by server';
    SRadioLinkClosedByServerWhy = 'the server closed the connection: %s';
+   (* The same two for a network Icom that takes the login and refuses the
+     connection: another program has it, or one that was killed did. *)
+   SRadioLinkBusy              = 'Radio busy';
+   SRadioLinkBusyWhy           = 'in use, or holding an old connection for up to 90 seconds. TR4W keeps trying.';
 
    (* THE TOOLTIPS OF THE MAIN WINDOW'S BOXES, and the radio window's TX box
      (issue 549). The boxes not named here use a string that was there already:

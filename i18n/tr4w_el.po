@@ -16139,3 +16139,13 @@ msgstr ""
 msgid "The search for radios could not be run: %s"
 msgstr ""
 
+#: uappstrings.sradiolinkbusy
+#, fuzzy
+msgid "Radio busy"
+msgstr "Ο πομποδέκτης είναι απασχολημένος"
+
+#: uappstrings.sradiolinkbusywhy
+#, fuzzy
+msgid "in use, or holding an old connection for up to 90 seconds. TR4W keeps trying."
+msgstr "σε χρήση, ή κρατώντας μια παλιά σύνδεση για έως 90 δευτερόλεπτα. Το TR4W συνεχίζει να προσπαθεί."
+

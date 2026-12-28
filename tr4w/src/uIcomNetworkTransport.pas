@@ -258,6 +258,7 @@ type
     // Callbacks
     FOnCivData: TProcessMsgRef;
     FOnStateChange: TNotifyEvent;
+    FOnStreamRefused: TNotifyEvent;
 
     // Internal - packet building and sending
     procedure SendControlPacket(PktType: Word; Socket: TIdUDPServer;
@@ -357,14 +358,18 @@ type
     // Properties
     property State: TIcomConnectionState read FState;
     property IsConnected: Boolean read GetIsConnected;
-    // True while inbound CI-V data has been seen recently (the radio is actually
-    // answering).  Goes False when the radio stops responding -- the liveness
-    // signal the connectionless UDP transport otherwise lacks.  Issue #1062.
+    // True while inbound CI-V data has been seen recently.  Goes False when the
+    // radio stops responding -- the liveness signal the connectionless UDP
+    // transport otherwise lacks.  Issue #1062.  It does not say that the data
+    // is for US: the driver asks that (TIcomRadio.IsAnswer).
     property CivDataFresh: Boolean read GetCivDataFresh;
     property RadioName: string read FRadioName write FRadioName;
     property CivAddress: Byte read FCivAddress;
     property OnCivData: TProcessMsgRef read FOnCivData write FOnCivData;
     property OnStateChange: TNotifyEvent read FOnStateChange write FOnStateChange;
+    (* The login was accepted and the CI-V stream refused. Raised on a reader
+      thread BEFORE the teardown, so the reason is known when the link is down. *)
+    property OnStreamRefused: TNotifyEvent read FOnStreamRefused write FOnStreamRefused;
     property AuthFailed: Boolean read FAuthFailed;
   end;
 
@@ -1794,6 +1799,10 @@ begin
      (* REQUESTED, NEVER PERFORMED HERE -- Indy listener thread; see
        FTeardownRequested. *)
      logger.Error(LogPrefix + ' Stream request failed (error=$FFFFFFFF)');
+     if Assigned(FOnStreamRefused) then
+        begin
+        FOnStreamRefused(Self);
+        end;
      RequestTeardown('the radio refused the stream request (error=$FFFFFFFF)');
      Exit;
      end;
@@ -2461,7 +2470,7 @@ begin
   Result := (FState = icsConnected) and FCivStreamOpen;
 end;
 
-// CI-V data is the heartbeat for "the radio is actually answering".  FLastCivData
+// CI-V data is the heartbeat for "the radio is still there".  FLastCivData
 // is stamped only by real CI-V data frames (HandleDataPacket), not by pings or
 // keepalives, so it goes stale the moment the radio stops responding (e.g. powered
 // off) even though the connectionless UDP session lingers in icsConnected.  Read

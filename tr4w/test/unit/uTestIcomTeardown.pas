@@ -95,6 +95,7 @@ type
       procedure ReplyIAmHere;
       procedure ReplyReady;
       procedure AcceptLogin;
+      procedure RefuseStream;
       procedure SendDisconnect;
    end;
 
@@ -105,6 +106,7 @@ type
       procedure Test_OneCallerGoesOnAskingUntilAnswered;
       procedure Test_ARadioStillBeingAskedIsNotStuck;
       procedure Test_DisconnectLogsOutFirst;
+      procedure Test_ARefusedStreamIsReportedAsBusy;
    public
       procedure RunAllTests; override;
    end;
@@ -331,6 +333,25 @@ end;
 procedure TFakeIcomRadio.SendDisconnect;
 begin
    SendControl(ICOM_PKT_DISCONNECT, FAKE_RADIO_ID, 0);
+end;
+
+(* What a radio that is held by another session sends after the login: its
+  capabilities, then a status with an error in place of the CI-V port. *)
+procedure TFakeIcomRadio.RefuseStream;
+var
+   caps:   TCapabilitiesPacket;
+   status: TStatusPacket;
+begin
+   caps := Default(TCapabilitiesPacket);
+   caps.Len     := SizeOf(TCapabilitiesPacket);
+   caps.PktType := ICOM_PKT_DATA;
+   SendBytes(RawToBytes(caps, SizeOf(caps)));
+
+   status := Default(TStatusPacket);
+   status.Len     := SizeOf(TStatusPacket);
+   status.PktType := ICOM_PKT_DATA;
+   status.Error   := $FFFFFFFF;
+   SendBytes(RawToBytes(status, SizeOf(status)));
 end;
 
 // ============================================================================
@@ -561,6 +582,52 @@ begin
    end;
 end;
 
+(* A radio that takes the login and refuses the stream is "busy", not merely
+  gone: the operator is told, and it is asked again every 5 s at most. *)
+procedure TIcomTeardownTests.Test_ARefusedStreamIsReportedAsBusy;
+var
+   fake:      TFakeIcomRadio;
+   ro:        TFactoryRadioBase;
+   transport: TIcomNetworkTransport;
+begin
+   BeginTest('Test_ARefusedStreamIsReportedAsBusy');
+
+   ro := nil;
+   fake := TFakeIcomRadio.Create;
+   try
+      ro := uRadioRegistry.CreateInstanceForLink(IC7610, rlNetwork);
+      ro.radioAddress := '127.0.0.1';
+      ro.radioPort := fake.Port;
+      ro.ApplyNetworkCredentials('tr4wtest', 'tr4wtest');
+
+      ro.Connect;
+      transport := TIcomRadio(ro).NetworkTransport;
+      Check(WaitForAYT(fake, 3000), 'it asks');
+      fake.ReplyIAmHere;
+      Check(WaitForState(transport, icsWaitingForReady, 3000), 'answered');
+      fake.ReplyReady;
+      Check(WaitForState(transport, icsWaitingForLogin, 3000), 'the login is sent');
+      fake.AcceptLogin;
+      Check(WaitForState(transport, icsAuthenticated, 3000), 'the login is accepted');
+      CheckEquals('', ro.TakeLinkRefusal, 'nothing is refused yet');
+
+      fake.RefuseStream;
+      Check(WaitForState(transport, icsDisconnected, 5000), 'the try is over');
+      Check(ro.TakeLinkRefusal <> '', 'and it is a refusal');
+      CheckEquals('', ro.TakeLinkRefusal, 'told once');
+      CheckEquals('Radio busy', ro.LinkRefusalCondition, 'the panel');
+      Check(Pos('90 seconds', ro.LinkRefusalNotice('')) > 0, 'the notice says how long');
+      CheckEquals(5000, ro.LinkRefusalRetryMs, 'the longest wait between tries');
+   finally
+      if ro <> nil then
+         begin
+         ro.Disconnect;
+         end;
+      FreeAndNil(ro);
+      FreeAndNil(fake);
+   end;
+end;
+
 procedure TIcomTeardownTests.RunAllTests;
 begin
    Test_FreeWithoutConnectingIsClean;
@@ -568,6 +635,7 @@ begin
    Test_ARadioStillBeingAskedIsNotStuck;
    Test_RadioDisconnectTearsTheTransportDown;
    Test_DisconnectLogsOutFirst;
+   Test_ARefusedStreamIsReportedAsBusy;
 end;
 
 initialization

@@ -55,7 +55,8 @@ interface
 uses
   uFactoryRadioBase, uRadioSendQueue, uRadioBand, uIcomNetworkTransport, uIcomNetworkTypes, SysUtils, StrUtils, VC, Log4D,
   uIcomCIV, Classes, SyncObjs, uCWFraming,
-  uSpectrumTypes, uIcomScope;   // the panadapter seam and the $27 bandscope decoder
+  uSpectrumTypes, uIcomScope,   // the panadapter seam and the $27 bandscope decoder
+  uAppStrings;
 
 const
   // CI-V Sub-commands for TX/RX
@@ -115,6 +116,7 @@ type
     FLastBaseMode: TRadioMode;    // Base mode before data mode overlay (restored when data mode goes off)
     FActiveVFO: TVFO;             // Which VFO is currently active (main); updated via $07 $D2 query/push
     FInitialQueryPending: Boolean; // True after $19 sent; triggers $03/$04 on $19 response
+    FHasAnswered: Boolean;         // the radio has answered TR4W since Connect (IsAnswer)
     FFirstMessage: Boolean;        // True until first valid frame received; triggers initial VFO/mode queries
     FTransceiverIDQueried: Boolean; // True once $19 $00 has been sent for this connection (see QueryTransceiverIDOnce)
     FBandEdgesQueried: Boolean;    // True once $02 has been sent for this connection (see QueryBandEdgesOnce)
@@ -165,6 +167,7 @@ type
     procedure ProcessCIVMessage(msg: string);
     procedure ProcessNetworkCivData(msg: string);
     procedure OnNetworkStateChange(Sender: TObject);
+    procedure OnNetworkStreamRefused(Sender: TObject);
 
   protected
     (* The network CI-V stream has just opened -- on the first connect and on
@@ -207,6 +210,8 @@ type
     (* SendToRadio(s) is overridden here -- network frames go to the UDP
       transport, serial ones to the base's port -- so this says which is open. *)
     function LinkIsOpen: boolean; override;
+    function IsAnswer(const aFrame: string): boolean;
+    property HasAnswered: boolean read FHasAnswered;
     function GetIsOperational: boolean; override;             // Strict: true only when handshake fully complete
     function GetCanRecycleOnStuckHandshake: boolean; override; // True for network -- fresh AYH is the recovery
     function GetAuthFailed: boolean; override;
@@ -371,6 +376,10 @@ type
     procedure ApplyNetworkCredentials(const user, pass: string); override;
     procedure ApplyDataModeID(id: integer); override;
     procedure ApplyFilterNumber(aNumber: integer); override;
+    function LinkRefusalCondition: string; override;
+    function LinkRefusalNotice(const aReason: string): string; override;
+    function LinkRefusalRetryMs: integer; override;
+    procedure NoteLinkStuck; override;
     property NetworkTransport: TIcomNetworkTransport read FNetworkTransport;
 
     // Capture hook for tr4w/test/bench/bench_icomscope.lpr.  See
@@ -1091,6 +1100,7 @@ begin
         FNetworkTransport := TIcomNetworkTransport.Create;
         FNetworkTransport.OnCivData := ProcessNetworkCivData;
         FNetworkTransport.OnStateChange := OnNetworkStateChange;
+        FNetworkTransport.OnStreamRefused := OnNetworkStreamRefused;
         if rigLabel <> '' then
            begin
            FNetworkTransport.RadioName := rigLabel + ' ' + radioModel
@@ -1106,6 +1116,7 @@ begin
      requiresPolling := True;
      pollingInterval := 1000;  // Poll every 1s; PollRadioState queries RIT/XIT/split/TX only
      FTransceiveChecked := False;
+     FHasAnswered := False;
 
      Result := FNetworkTransport.Connect(TFactoryRadioBase(Self).radioAddress,
                                           radioPort,
@@ -1238,6 +1249,19 @@ begin
      end;
 end;
 
+(* AN ANSWER IS A FRAME SENT TO TR4W'S OWN ADDRESS. Not a broadcast, and not a
+  frame for another program: an IC-7110 whose last program was killed took
+  TR4W's session, answered none of its commands for 62 s, and all the while sent
+  30 scope frames a second to that program's address (2026-12-28). A scope frame
+  ($27 $00) is never one, since wfview's address is also the one TR4W uses on an
+  IC-7760. *)
+function TIcomRadio.IsAnswer(const aFrame: string): boolean;
+begin
+  Result := (Length(aFrame) >= 6) and
+            (Ord(aFrame[3]) = FControllerAddress) and
+            (not ((Ord(aFrame[5]) = $27) and (Ord(aFrame[6]) = $00)));
+end;
+
 // "Operational" is the strict counterpart to IsConnected: True only once the
 // transport has finished its full handshake and reached icsConnected.
 // Distinct from IsConnected (which stays True during the WaitingForHere /
@@ -1253,7 +1277,9 @@ function TIcomRadio.GetIsOperational: boolean;
 begin
   if IsNetworkConnection then
     // Operational requires BOTH a completed handshake (state = icsConnected)
-    // AND fresh inbound CI-V data.  Neither transport reports a pulled cable
+    // AND one answer to TR4W since Connect (IsAnswer) AND fresh CI-V data.
+    // Only ONE answer: over WiFi they came 3.3 to 4.5 s apart on a link that
+    // was up (IC-7110, 2026-12-28).  Neither transport reports a pulled cable
     // by itself.  Icom's UDP session is ended by the transport's own ping
     // watchdog (ICOM_PING_DEAD_TIMEOUT_MS, about 3 s).  This CI-V freshness
     // gate also catches a radio whose pings continue after its CI-V has
@@ -1265,7 +1291,8 @@ begin
      begin
      Result := (FNetworkTransport <> nil) and
                (FNetworkTransport.State = icsConnected) and
-               FNetworkTransport.CivDataFresh
+               FHasAnswered and
+               FNetworkTransport.CivDataFresh;
      end
   else
      begin
@@ -1307,6 +1334,47 @@ begin
   // Forward to CI-V message parser
   logger.Trace('[TIcomRadio.ProcessNetworkCivData] Received CI-V data, length: %d', [Length(msg)]);
   ProcessCIVMessage(msg);
+end;
+
+(* A radio holds a session that was never closed (its program was killed) until
+  90 s after the last login or renewal, and meanwhile takes a login and refuses
+  the stream: 43 tries in 78 s on an IC-7110, 2026-12-28. Or it takes the stream
+  too and answers nothing (NoteLinkStuck). Another program that has the radio
+  open looks the same from here. Both give the SAME reason, because the operator
+  is told once per reason and one wait can meet both. *)
+const
+  ICOM_BUSY_REASON = 'the radio is in use or holds an earlier session';
+
+procedure TIcomRadio.OnNetworkStreamRefused(Sender: TObject);
+begin
+  NoteLinkRefusal(ICOM_BUSY_REASON);
+end;
+
+(* Only a session in which the radio never answered. One that worked and then
+  stopped is a different fault, and "busy" would be a guess. *)
+procedure TIcomRadio.NoteLinkStuck;
+begin
+  if IsNetworkConnection and (FNetworkTransport <> nil) and
+     (FNetworkTransport.State = icsConnected) and (not FHasAnswered) then
+     begin
+     logger.Warn('[%s] the session is open and the radio has answered nothing', [radioModel]);
+     NoteLinkRefusal(ICOM_BUSY_REASON);
+     end;
+end;
+
+function TIcomRadio.LinkRefusalCondition: string;
+begin
+  Result := SRadioLinkBusy;
+end;
+
+function TIcomRadio.LinkRefusalNotice(const aReason: string): string;
+begin
+  Result := SRadioLinkBusyWhy;
+end;
+
+function TIcomRadio.LinkRefusalRetryMs: integer;
+begin
+  Result := 5000;
 end;
 
 procedure TIcomRadio.OnNetworkStateChange(Sender: TObject);
@@ -1645,6 +1713,10 @@ begin
 
   // Valid frame received - update timestamp for disconnect detection
   UpdateLastValidResponse;
+  if IsAnswer(frame) then
+     begin
+     FHasAnswered := True;
+     end;
 
   // On first valid frame from the radio, query current VFO/mode state.
   // This covers the case where CI-V transceive is enabled but no $00/$01 push

@@ -11,7 +11,7 @@ unit uTestTCIRefusal;
      close frame -> WSParseClosePayload -> TWebSocketClient.OnPeerClose
         -> TTCIRadio -> TFactoryRadioBase.TakeLinkRefusal
         -> TRadioLinkRetry (once per reason, a growing wait)
-        -> RadioLinkRefusalNotice (the text the operator reads)
+        -> LinkRefusalNotice (the text the operator reads)
 
   NO TEST HERE SLEEPS FOR A SET TIME. Everything on a socket is waited for with
   a deadline (the loopback suite's pattern): a slow machine takes longer, it
@@ -22,7 +22,7 @@ interface
 
 uses
    SysUtils, Classes, uTR4WTestFramework, uWebSocketFraming, uWebSocketClient,
-   uWebSocketServer, uRadioLinkRetry, uRadioTCI, uRadioPolling;
+   uWebSocketServer, uRadioLinkRetry, uRadioTCI;
 
 type
    TTCIRefusalTests = class(TTestCase)
@@ -656,11 +656,19 @@ end;
 procedure TTCIRefusalTests.Test_NoticeNamesTheRadioAndTheServersText;
 var
    r: TRadioLinkRetry;
+   tci: TTCIRadio;
 begin
    BeginTest('Test_NoticeNamesTheRadioAndTheServersText');
-   CheckEquals('TCI: the server closed the connection: no active session',
-               RadioLinkRefusalNotice('TCI', 'no active session'),
-               'the radio, then the server''s text, as sent');
+   tci := TTCIRadio.Create;
+   try
+      CheckEquals('the server closed the connection: no active session',
+                  tci.LinkRefusalNotice('no active session'),
+                  'the server''s text, as sent');
+      CheckEquals('Closed by server', tci.LinkRefusalCondition, 'the panel');
+      CheckEquals(15000, tci.LinkRefusalRetryMs, 'the longest wait');
+   finally
+      tci.Free;
+   end;
    (* "Goes away when the link works": the panel is cleared by
      ClearRadioLinkFailure at link up, which is gated on the retry object's
      run ending. The run ending is what is asserted here. *)

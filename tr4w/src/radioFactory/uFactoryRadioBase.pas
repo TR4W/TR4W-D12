@@ -1461,6 +1461,18 @@ Type TFactoryRadioBase = class(TObject)
         reason (a link that simply dropped, a server that is down). No model
         is named here: any radio whose transport hears a reason may report one. *)
       function TakeLinkRefusal: string;
+      (* What a refusal is called: the CONDITION that stands in the radio's
+        status panel, and the NOTICE shown once, "<radio>: " in front. The
+        base answers for a server that gave its reason in words. *)
+      function LinkRefusalCondition: string; virtual;
+      function LinkRefusalNotice(const aReason: string): string; virtual;
+      (* The longest wait between tries while it is refused. It is short: a
+        session may start, or the radio be released, at any moment. *)
+      function LinkRefusalRetryMs: integer; virtual;
+      (* The polling thread is about to drop a link that is connected and has not
+        been operational for too long. A radio that knows this for a refusal
+        says so with NoteLinkRefusal. The base knows nothing of the kind. *)
+      procedure NoteLinkStuck; virtual;
       property IsTransmitting: boolean read GetIsTransmitting;
       property IsReceiving: boolean read GetIsReceiving;
       property IsConnected: boolean read GetIsConnected;
@@ -1650,6 +1662,7 @@ implementation
 // something from LogRadio, that is the signal the concept belongs ON THE RADIO,
 // not that this uses clause should come back.
 Uses uBandLookup,   // CalculateBandMode, for ModeStaysSetAt
+     uAppStrings,   // what a refused link is called
      TypInfo,   // TypInfo: GetEnumName, for CapabilitiesAsText
      uIndyLink;   // IndyLinkIsOpen and IndyLinkOwnHandler: the two rules for a shared Indy link
 
@@ -3566,6 +3579,26 @@ begin
    finally
       FLinkRefusalLock.Leave;
    end;
+end;
+
+function TFactoryRadioBase.LinkRefusalCondition: string;
+begin
+   Result := SRadioLinkClosedByServer;
+end;
+
+function TFactoryRadioBase.LinkRefusalNotice(const aReason: string): string;
+begin
+   Result := Format(SRadioLinkClosedByServerWhy, [aReason]);
+end;
+
+function TFactoryRadioBase.LinkRefusalRetryMs: integer;
+begin
+   Result := 15000;
+end;
+
+procedure TFactoryRadioBase.NoteLinkStuck;
+begin
+   (* Nothing: see the declaration. *)
 end;
 
 function TFactoryRadioBase.GetFrequency(whichVFO: TVFO) : integer;

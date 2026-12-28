@@ -55,7 +55,6 @@ uses
    DateUtils,
    uFactoryRadioBase,
    uRadioLinkRetry,     (* TRadioLinkRetry -- the reconnect/auth back-off policy *)
-   uAppStrings,         (* SRadioLinkClosedByServer -- a server's refusal, issue 539 *)
    uRadioElecraftK4,
    uRadioHamLibDirect,
   uTR4WStrings;
@@ -136,9 +135,6 @@ const
 procedure ShowRadioLinkFailure(rig: RadioPtr; const aCondition: string;
                                const aRemedy: string);
 function  ClearRadioLinkFailure(rig: RadioPtr): boolean;
-(* The notice a server's refusal puts up (issue 539): "<radio>: the server closed
-  the connection: <the server's text>". Pure, so a test can assert it. *)
-function  RadioLinkRefusalNotice(const aRadioName, aReason: string): string;
 
 implementation
 
@@ -362,19 +358,13 @@ end;
 (* A SERVER THAT ACCEPTED THE CONNECTION AND CLOSED IT WITH A REASON (issue 539),
   shown the way the authentication refusal is: the radio's own status panel
   holds the bounded CONDITION until the link works (ClearRadioLinkFailure), and
-  the server's own text, which has no length this panel can promise, goes once
-  to the notice channel as "<radio>: the server closed the connection: <text>".
+  the longer text goes once to the notice channel. The radio words both.
   Called once per DISTINCT reason, so a refusal every 15 s beeps once. *)
-function RadioLinkRefusalNotice(const aRadioName, aReason: string): string;
+procedure ShowRadioLinkRefusal(rig: RadioPtr; ro: TFactoryRadioBase; const aReason: string);
 begin
-   Result := aRadioName + ': ' + Format(SRadioLinkClosedByServerWhy, [aReason]);
-end;
-
-procedure ShowRadioLinkRefusal(rig: RadioPtr; const aReason: string);
-begin
-   SetRadioStatus(rig, SRadioLinkClosedByServer);
+   SetRadioStatus(rig, ro.LinkRefusalCondition);
    DoABeep(Warning);
-   QuickDisplay(RadioLinkRefusalNotice(string(rig^.RadioName), aReason));
+   QuickDisplay(string(rig^.RadioName) + ': ' + ro.LinkRefusalNotice(aReason));
 end;
 
 procedure pFactoryRadio(rig: RadioPtr); // Network classes (K4 network, Flex 6000 series network, etc)
@@ -430,11 +420,6 @@ const
      the floor under "keep trying anyway" for the cases nobody is watching --
      a radio whose server was down, an account unlocked from elsewhere. *)
    AUTH_RETRY_DELAY = 60000;          // 60 seconds between retries after an auth rejection
-   (* THE CEILING A SERVER'S REFUSAL GROWS THE WAIT TO (issue 539). A server with
-     no session closes every try with a reason, and a session may start at any
-     time, so this stays short: an operator who starts one waits at most this
-     long for the radio to appear. The wait doubles 1, 2, 4, 8 s up to it. *)
-   REFUSED_RETRY_MAX_DELAY = 15000;
    HANDSHAKE_STUCK_MS = 8000;         // Force a Disconnect+Connect cycle if the transport has been mid-handshake (IsConnected but not IsOperational) for this long.  Covers a handshake that stalls after the radio's first answer (before it, the Icom transport goes on asking by itself) -- without this the polling thread spins forever in the connected branch sending CI-V commands that fail with "stream not open".
 
    // SetRadioAlertState � set or clear RadioDisconnected flag and repaint freq/name
@@ -499,12 +484,12 @@ const
          end;
       if endedTries > 0 then
          begin
-         logger.Info('[pFactoryRadio] %s: the server''s reason "%s" ended after %d refused tries; a different one follows',
+         logger.Info('[pFactoryRadio] %s: the refusal "%s" ended after %d refused tries; a different one follows',
                      [rig^.RadioName, endedReason, endedTries]);
          end;
-      logger.Warn('[pFactoryRadio] %s: the server closed the connection: "%s"; trying again, with up to %d ms between tries',
-                  [rig^.RadioName, aReason, REFUSED_RETRY_MAX_DELAY]);
-      ShowRadioLinkRefusal(rig, aReason);
+      logger.Warn('[pFactoryRadio] %s: the connection was refused: "%s"; trying again, with up to %d ms between tries',
+                  [rig^.RadioName, aReason, ro.LinkRefusalRetryMs]);
+      ShowRadioLinkRefusal(rig, ro, aReason);
    end;
 
 begin
@@ -524,7 +509,7 @@ begin
    lastHeartbeatTick := 0;
    lastRITXITTick := 0;
    retry := TRadioLinkRetry.Create(RECONNECT_INITIAL_DELAY, RECONNECT_MAX_DELAY,
-                                  AUTH_RETRY_DELAY, REFUSED_RETRY_MAX_DELAY);
+                                  AUTH_RETRY_DELAY, ro.LinkRefusalRetryMs);
    loggedNoConnInfo := False;
 
    // Keep polling thread alive until stop is requested (e.g. on Reset Radio Ports)
@@ -558,6 +543,7 @@ begin
                begin
                logger.Warn('[pFactoryRadio] %s handshake stuck (IsConnected but not IsOperational) for >%d ms; forcing Disconnect for retry',
                   [rig^.RadioName, HANDSHAKE_STUCK_MS]);
+               ro.NoteLinkStuck;
                try
                   ro.Disconnect;
                except
@@ -610,7 +596,7 @@ begin
                  not be asked; a per-owner panel can be asked. *)
                if retry.RefusalTries > 0 then
                   begin
-                  logger.Info('[pFactoryRadio] %s: the server now accepts the connection; it had refused %d tries with "%s"',
+                  logger.Info('[pFactoryRadio] %s: the connection is accepted now; %d tries were refused with "%s"',
                               [rig^.RadioName, retry.RefusalTries, retry.RefusalReason]);
                   end;
                retry.NoteLinkUp;

@@ -97,7 +97,7 @@ and the unit-test `.lpr` (verified 2026-08-02, no shared-file change).
   at Info is `NoteServerTalking`, on the first text the server sends. A refusal is
   one Warn per distinct reason, an Info with the count of refused tries when the
   reason changes or the link works.
-- **Waits:** 1 s, then 2, 4, 8, 15 s (`REFUSED_RETRY_MAX_DELAY`), back to 1 s at
+- **Waits:** 1 s, then 2, 4, 8, 15 s (`LinkRefusalRetryMs`), back to 1 s at
   the next good session; never below an authentication wait.
 - **Operator:** the radio's status panel shows `Closed by server` (bounded, holds
   until the link works, cleared by `ClearRadioLinkFailure`); the notice channel
