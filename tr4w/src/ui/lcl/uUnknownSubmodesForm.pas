@@ -73,6 +73,8 @@ uses
    Log4D,
    MainUnit,          (* ShowMessage, logger *)
    uAppStrings,
+   uCrashLog,         (* LogCaughtException *)
+   LogWind,           (* QuickDisplayError *)
    uTR4WStrings,      (* RC_CALLSIGN, RC_BAND, RC_MODE *)
    uLCLFormHelpers,
    uLogStore,         (* LogStoreIsReadOnly *)
@@ -99,6 +101,7 @@ begin
 
    contacts := TUnknownSubmodeList.Create;
    try
+   try
       if (not contacts.ReadLog) or (contacts.Count = 0) then
          begin
          Exit;
@@ -121,6 +124,14 @@ begin
          begin
          ShowMessage(LclText(reason));
          end;
+   except
+      (* THE EXPORT GOES ON WHATEVER HAPPENS HERE. *)
+      on E: Exception do
+         begin
+         LogCaughtException('AskAboutUnknownSubmodes', E);
+         QuickDisplayError(SStationCorrectionFailed);
+         end;
+   end;
    finally
       contacts.Free;
    end;

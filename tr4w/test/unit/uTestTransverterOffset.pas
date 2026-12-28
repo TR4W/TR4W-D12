@@ -33,6 +33,7 @@ type
       procedure Test_RoundTripThroughTheRadio;
       procedure Test_EveryOffsetTheEditorTakesIsApplied;
       procedure Test_TheRadioIsToldItsOwnFrequency;
+      procedure Test_ASplitSpotNeedsBothFrequencies;
       procedure Test_CoverageAndBandAreAskedThroughTheOffset;
    public
       procedure RunAllTests; override;
@@ -44,7 +45,7 @@ uses
    Classes, Forms,
    LogRadio,
    uRadioConfigApply, uRadioConfigStore, uRadioEditForm,
-   uAppStrings;
+   uAppStrings, uBandmap, uSettingsModel, uSpots;
 
 type
    { The driver-facing VFO state is PROTECTED, which is right -- nothing outside
@@ -246,13 +247,70 @@ type
    public
       told: LongInt;
       calls: integer;
+      splits: integer;
       procedure SetFrequency(freq: longint; vfo: TVFO; mode: TRadioMode); override;
+      procedure Split(splitOn: boolean); override;
    end;
 
 procedure TToldRadio.SetFrequency(freq: longint; vfo: TVFO; mode: TRadioMode);
 begin
    told := freq;
    Inc(calls);
+end;
+
+procedure TToldRadio.Split(splitOn: boolean);
+begin
+   Inc(splits);
+end;
+
+(* Codex on issue 345: a refused VFO B kept its old frequency, and split was
+   turned on over it. *)
+procedure TTransverterOffsetTests.Test_ASplitSpotNeedsBothFrequencies;
+var
+   r: TToldRadio;
+   savedFactory: TFactoryRadioBase;
+   savedCommanded: integer;
+   savedDisplay, savedQsy, savedLockout: boolean;
+   spot: TSpotRecord;
+   refused: boolean;
+begin
+   BeginTest('Test_ASplitSpotNeedsBothFrequencies');
+   CheckEquals(0, SpotTransmitFrequency(0, 25), 'no QSX is no split, whatever the offset');
+   CheckEquals(0, SpotTransmitFrequency(20, -29), 'nor is a sum below zero');
+   CheckEquals(14199971, SpotTransmitFrequency(14200000, -29), 'the offset moves the transmitter');
+
+   savedFactory := Radio1.tFactoryObject;
+   savedCommanded := Radio1.tCommandedQSYFreq;
+   savedDisplay := Settings.BandMap.So2rDisplay;
+   savedQsy := Settings.So2r.QsyInactiveRadio;
+   savedLockout := Settings.So2r.InBandLockout;
+   r := TToldRadio.Create(nil);
+   try
+      Radio1.tFactoryObject := r;
+      r.FrequencyOffset := OFFSET_10M_TO_2M;
+      CheckFalse(Radio1.RefusesFrequency(SpotTransmitFrequency(OFFSET_10M_TO_2M + 10, 0)),
+                 'just reachable');
+      CheckTrue(Radio1.RefusesFrequency(SpotTransmitFrequency(OFFSET_10M_TO_2M + 10, -29)),
+                'and not with the random offset');
+
+      Settings.BandMap.So2rDisplay := False;
+      Settings.So2r.InBandLockout := False;
+      spot := Default(TSpotRecord);
+      spot.FCall := 'W1AW';
+      spot.FFrequency := REALLY_ON;
+      spot.FQSXFrequency := 14025000;
+      CheckFalse(TuneToSpot(spot, RadioOne, strNamed, refused), 'no call is placed');
+      CheckTrue(refused, 'the caller is told');
+      CheckEquals(0, r.calls, 'neither VFO moved');
+      CheckEquals(0, r.splits, 'and split was not touched');
+   finally
+      Radio1.tFactoryObject := savedFactory;
+      Radio1.tCommandedQSYFreq := savedCommanded;
+      Settings.BandMap.So2rDisplay := savedDisplay;
+      Settings.So2r.QsyInactiveRadio := savedQsy;
+      Settings.So2r.InBandLockout := savedLockout;
+      r.Free;
+   end;
 end;
 
 procedure TTransverterOffsetTests.Test_TheRadioIsToldItsOwnFrequency;
@@ -332,6 +390,7 @@ begin
    Test_RoundTripThroughTheRadio;
    Test_EveryOffsetTheEditorTakesIsApplied;
    Test_TheRadioIsToldItsOwnFrequency;
+   Test_ASplitSpotNeedsBothFrequencies;
    Test_CoverageAndBandAreAskedThroughTheOffset;
 end;
 

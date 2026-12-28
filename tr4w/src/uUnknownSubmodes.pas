@@ -41,6 +41,7 @@ type
       RecordIndex: Int64;   (* its place in the log, notes and deleted counted *)
       Qso: ContestExchange;
       Chosen: ExtendedModeType;
+      Written: boolean;     (* the answer is in the log *)
    end;
 
    (* Owns its contacts. *)
@@ -56,8 +57,12 @@ type
       function ChosenCount: integer;
       (* The first few, each a call and a UTC date and time. *)
       function Sample: string;
-      (* Saves every answered contact, then rescores and tells the server and
-        the other programs. False, with the reason, when nothing changed. *)
+      (* Writes the answers to the log, and marks each contact that took its
+        answer. One that was deleted, or changed, since the question was asked
+        does not. False, with the reason, when nothing changed. *)
+      function WriteAnswers(const aBackupDir: string; out aReason: string): boolean;
+      (* WriteAnswers, then rescores and tells the server and the other programs
+        about the contacts that changed. *)
       function Save(out aReason: string): boolean;
       property Items[aIndex: integer]: TUnknownSubmode read GetItem; default;
    end;
@@ -135,9 +140,7 @@ begin
       index := 0;
       while LogSourceNextWithRowId(rowId, qso) do
          begin
-         if (qso.ceRecordKind = rkQSO) and
-            (not qso.ceQSO_Deleted)    and
-            SubmodeIsUnknown(ContestIdentity(qso.ceContest), qso) then
+         if SubmodeIsUnknown(ContestIdentity(qso.ceContest), qso) then
             begin
             item := TUnknownSubmode.Create;
             item.RowId := rowId;
@@ -183,39 +186,78 @@ begin
       end;
 end;
 
-function TUnknownSubmodeList.Save(out aReason: string): boolean;
+function TUnknownSubmodeList.WriteAnswers(const aBackupDir: string;
+                                          out aReason: string): boolean;
 var
    i, n: integer;
-   rowIds, indexes: array of Int64;
+   rowIds: array of Int64;
    submodes: array of ExtendedModeType;
-   peers: array of boolean;
+   written: array of boolean;
 begin
-   n := 0;
    SetLength(rowIds, ChosenCount);
-   SetLength(indexes, Length(rowIds));
    SetLength(submodes, Length(rowIds));
-   SetLength(peers, Length(rowIds));
+   SetLength(written, Length(rowIds));
+   n := 0;
    for i := 0 to High(FItems) do
       begin
       if FItems[i].Chosen <> eNoMode then
          begin
          rowIds[n] := FItems[i].RowId;
-         indexes[n] := FItems[i].RecordIndex;
          submodes[n] := FItems[i].Chosen;
-         (* The operator's own edit, whichever station logged the contact --
-           as it is in Edit QSO. *)
-         peers[n] := False;
          Inc(n);
          end;
       end;
 
-   Result := LogStoreSetSubmodes(rowIds, submodes, BackupDir, aReason);
-   if Result and (n > 0) then
+   Result := LogStoreSetSubmodes(rowIds, submodes, aBackupDir, written, aReason);
+
+   n := 0;
+   for i := 0 to High(FItems) do
       begin
-      (* The submode decides whether the contest credits the contact, so the
-        rescore comes first, and then the edits are announced. *)
-      AnnounceStationCorrection(rowIds, indexes, peers, True);
+      FItems[i].Written := False;
+      if FItems[i].Chosen <> eNoMode then
+         begin
+         FItems[i].Written := written[n];
+         Inc(n);
+         end;
       end;
+end;
+
+function TUnknownSubmodeList.Save(out aReason: string): boolean;
+var
+   i, n: integer;
+   rowIds, indexes: array of Int64;
+   peers: array of boolean;
+begin
+   Result := WriteAnswers(BackupDir, aReason);
+   if not Result then
+      begin
+      Exit;
+      end;
+
+   n := 0;
+   SetLength(rowIds, Length(FItems));
+   SetLength(indexes, Length(FItems));
+   for i := 0 to High(FItems) do
+      begin
+      if FItems[i].Written then
+         begin
+         rowIds[n] := FItems[i].RowId;
+         indexes[n] := FItems[i].RecordIndex;
+         Inc(n);
+         end;
+      end;
+   SetLength(rowIds, n);
+   SetLength(indexes, n);
+   SetLength(peers, n);
+   for i := 0 to High(peers) do
+      begin
+      (* The operator's own edit, whichever station logged the contact -- as it
+        is in Edit QSO. *)
+      peers[i] := False;
+      end;
+   (* The submode decides whether the contest credits the contact, so the
+     rescore comes first, and then the edits are announced. *)
+   AnnounceStationCorrection(rowIds, indexes, peers, True);
 end;
 
 function CheckSubmodesKnown(out aDetail: string): boolean;

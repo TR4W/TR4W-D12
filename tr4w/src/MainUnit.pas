@@ -809,6 +809,12 @@ function IsCWByCATActive: boolean; overload; // ny4i Issue # 111
 function DigitsIn(n: smallInt): byte;
 function GetModeFromExtendedMode(extMode: ExtendedModeType): ModeType;
 
+(* The submode of a contact being logged, unless it has one (WSJT-X states its
+  own): the radio's, when the radio is in the contact's mode, and otherwise the
+  answer for the mode the program shows (issue 582). A radio that has gone
+  keeps its last mode, so that one is not taken for a mode set by hand since. *)
+procedure StateSubmode(var aQso: ContestExchange; aRadioSubmode: ExtendedModeType);
+
 (* aPreParsed (2026-11-25, NY4I: "we should parse the adif record into the qso
    record properly regardless of the contest"): RData was already filled from
    an ADIF record by MainUnit.ReadADIFRecord and the contest's ApplyADIFImport
@@ -4578,6 +4584,12 @@ begin
          Band15: Freq := Freq + 21000000;
          Band10: Freq := Freq + 28000000;
          end;
+       end;
+    (* Refused, the transmit VFO stays where it was, and split would transmit
+      there (issue 345). Nothing is changed. *)
+    if (Freq > 1000000) and RadioToSet.RefusesFrequency(Freq) then
+       begin
+       exit;
        end;
     // Same rule as the exit branch: a reporting radio's split state comes
     // from the radio, so do not shadow it here either.
@@ -8934,10 +8946,7 @@ begin
      begin
      RData.Band := Band;
      RData.Mode := Mode;
-     FillMissingSubmode(ContestIdentity(Contest), RData);
-
-     // Not the way to do this as the radio does not know the extendedMode--just Mode. NY4I
-     //RData.ExtMode := ActiveRadioptr.CurrentStatus.ExtendedMode; // 4.93.3
+     StateSubmode(RData, ActiveRadioPtr^.CurrentStatus.ExtendedMode);
      RData.NumberSent := NextSerialToSend;  // Issue #954: highest sent serial + 1, not a QSO count
      RData.Frequency := Freq;
 
@@ -9020,20 +9029,7 @@ begin
 
   RData.Band := Band;
   RData.Mode := Mode;
-  if RData.ExtMode = eNoMode then
-    // if ExtMode was already set, no reason to look to the radio for it. WSJT-X sets it for example ny4i Issue 658
-     begin
-     if ActiveRadioPtr^.CurrentStatus.ExtendedMode = eNoMode then
-       (* No radio, or one that does not say: the program's own mode, which
-         the operator set or the radio last reported (NY4I, issue 582). *)
-        begin
-        FillMissingSubmode(ContestIdentity(Contest), RData);
-        end
-     else
-        begin
-        Rdata.ExtMode := ActiveRadioPtr^.CurrentStatus.ExtendedMode;
-        end;
-     end;
+  StateSubmode(RData, ActiveRadioPtr^.CurrentStatus.ExtendedMode);
   // ny4i Don't do this please - Issue 466 -=> Rdata.ExtMode := ActiveRadioptr^.CurrentStatus.ExtendedMode ; // 4.93.3
   RData.NumberSent := NextSerialToSend;  // Issue #954: highest sent serial + 1, not a QSO count
   RData.Frequency := Freq;
@@ -13810,6 +13806,24 @@ begin
       logger.Warn('[GetTRModeAndExtendedModeFromNetworkMode] Unhandled netMode from Net Object - Ord = %d', [Ord(netMode)]);
     end;
   end; // of case
+end;
+
+procedure StateSubmode(var aQso: ContestExchange; aRadioSubmode: ExtendedModeType);
+const
+  VOICE = [Phone, FM];
+var
+  radioMode: ModeType;
+begin
+  if (aQso.ExtMode = eNoMode) and (aRadioSubmode <> eNoMode) then
+     begin
+     radioMode := GetModeFromExtendedMode(aRadioSubmode);
+     if (radioMode = aQso.Mode) or
+        ((radioMode in VOICE) and (aQso.Mode in VOICE)) then
+        begin
+        aQso.ExtMode := aRadioSubmode;
+        end;
+     end;
+  FillMissingSubmode(ContestIdentity(Contest), aQso);
 end;
 
 function GetModeFromExtendedMode(extMode: ExtendedModeType): ModeType;

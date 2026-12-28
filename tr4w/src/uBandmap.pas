@@ -88,6 +88,10 @@ type
      operator's settings are not changed to get that. *)
    TSpotTuneRadio = (strBySettings, strNamed);
 
+(* Where to transmit for a spot heard at aQsxHz, moved by aQzbOffset. 0 when the
+  spot gives no other frequency: no split. *)
+function SpotTransmitFrequency(aQsxHz, aQzbOffset: integer): integer;
+
 (* Tunes to the spot and, unless the spot is a CQ/NEW marker or goes to the
   inactive radio, puts its call in the call window. TRUE when it put the call
   there -- the one case BAND MAP CLICK GOES TO EXCHANGE acts on (issue 185).
@@ -285,6 +289,15 @@ begin
               aRadio^.tFactoryObject.VFOsAddressable);
 end;
 
+function SpotTransmitFrequency(aQsxHz, aQzbOffset: integer): integer;
+begin
+  Result := 0;
+  if (aQsxHz > 0) and (aQsxHz + aQzbOffset > 0) then
+     begin
+     Result := aQsxHz + aQzbOffset;
+     end;
+end;
+
 function TuneRadioToSpot(Spot: TSpotRecord; Radio: RadioType;
                          aChoice: TSpotTuneRadio): boolean;
 var
@@ -302,6 +315,7 @@ var
   otherBand: BandType;
   //  Index                                 : integer;
   QZBOffset: integer;
+  splitTX: integer;
   named: boolean;
   forInactive: boolean;
   heldCheckIsInactive: boolean;
@@ -312,7 +326,6 @@ const
 begin
   Result := False;
   aRefused := False;
-  QZBOffset := 0; // 4.92.4
   if (OpMode = SearchAndPounceOpMode) then
      begin
      LastSPFrequency := ActiveRadioPtr^.LastDisplayedFreq;
@@ -415,17 +428,6 @@ begin
      begin
      tuned := @Radio2;
      end;
-  if tuned^.RefusesFrequency(Spot.FFrequency) then
-     begin
-     aRefused := True;
-     exit;
-     end;
-
-  // Sleep(100);  4.92.4
-  logger.trace('[TuneRadioToSpot] Calling SetRadioFreq %d', [(Spot.FFrequency +
-    QZBOffset)]);
-  SetRadioFreq(Radio, Spot.FFrequency + QZBOffset, EntryMode, 'A');
-  PutRadioOutOfSplit(Radio);
   if (Settings.Qzb.RandomOffsetEnable and (EntryMode = CW)) then
      begin
      { GetTickCount64: this wants a varying number, so which 32 bits it
@@ -440,18 +442,32 @@ begin
      begin
      QZBOffset := 0;
      end;
+  splitTX := SpotTransmitFrequency(Spot.FQSXFrequency, QZBOffset);
+  (* BOTH OF A SPLIT SPOT'S FREQUENCIES. One the radio refuses would leave
+    VFO B where it was, and split would then transmit there (issue 345). *)
+  if tuned^.RefusesFrequency(Spot.FFrequency) or
+     tuned^.RefusesFrequency(splitTX) then
+     begin
+     aRefused := True;
+     exit;
+     end;
 
-  if Spot.FQSXFrequency <> 0 then
+  // Sleep(100);  4.92.4
+  logger.trace('[TuneRadioToSpot] Calling SetRadioFreq %d', [Spot.FFrequency]);
+  SetRadioFreq(Radio, Spot.FFrequency, EntryMode, 'A');
+  PutRadioOutOfSplit(Radio);
+
+  if splitTX > 0 then
      begin
      case Settings.BandMap.SplitMode of
        ByCutoffFrequency:
          begin
-           SetRadioFreq(Radio, Spot.FQSXFrequency + QZBOffset, EntryMode, 'B');
+           SetRadioFreq(Radio, splitTX, EntryMode, 'B');
            SetRadioFreq(Radio, Spot.FFrequency, EntryMode, 'A');
          end;
        AlwaysPhone:
          begin
-           SetRadioFreq(Radio, Spot.FQSXFrequency + QZBOffset, Phone, 'B');
+           SetRadioFreq(Radio, splitTX, Phone, 'B');
            SetRadioFreq(Radio, Spot.FFrequency, Phone, 'A');
          end;
      end;

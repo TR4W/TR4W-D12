@@ -62,9 +62,10 @@ function SubmodeForMode(aContest: TContestBase; aMode: ModeType): ExtendedModeTy
 (* Fills aQso.ExtMode from its mode; a submode already there is kept. *)
 procedure FillMissingSubmode(aContest: TContestBase; var aQso: ContestExchange);
 
-(* Must the operator be asked what this contact was? A digital contact with no
-  submode in a contest that takes more than RTTY, or one the radio called
-  only DATA, in any contest. *)
+(* Must the operator be asked what this contact was? A logged contact, not
+  deleted, that is digital and has no submode in a contest that takes more than
+  RTTY, or that the radio called only DATA, in any contest. Asked again when the
+  answer is written: the log can change while the question is on the screen. *)
 function SubmodeIsUnknown(aContest: TContestBase; const aQso: ContestExchange): boolean;
 
 implementation
@@ -125,7 +126,9 @@ end;
 
 function SubmodeIsUnknown(aContest: TContestBase; const aQso: ContestExchange): boolean;
 begin
-   Result := (aQso.Mode = Digital) and
+   Result := (aQso.ceRecordKind = rkQSO) and
+             (not aQso.ceQSO_Deleted)    and
+             (aQso.Mode = Digital)       and
              (IsGenericDataMode(aQso.ExtMode) or
               ((aQso.ExtMode = eNoMode) and (not DigitalIsRTTYOnly(aContest))));
 end;

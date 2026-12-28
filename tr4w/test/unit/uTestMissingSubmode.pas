@@ -41,6 +41,8 @@ type
       procedure Test_WhatTheOperatorIsAsked;
       procedure Test_EveryOfferIsADigitalMode;
       procedure Test_TheLogsContactsAreFoundAndSaved;
+      procedure Test_ALogThatChangedMeanwhile;
+      procedure Test_TheRadiosSubmodeWhenItFits;
    public
       procedure RunAllTests; override;
    end;
@@ -52,10 +54,12 @@ uses
    VC,
    MainUnit,            (* GetModeFromExtendedMode *)
    uADIF,               (* IsGenericDataMode *)
+   uAppStrings,
    uContestBase,
    uContestRegistry,
    uLogRepository,      (* TLogRepository, LogStoreRepository's type *)
    uLogStore,
+   PostUnit,            (* Contest *)
    uMissingSubmode,
    uTestContestValues,  (* TScratchLog *)
    uUnknownSubmodes;
@@ -180,6 +184,7 @@ var
    rec: ContestExchange;
    reason: string;
    tmp: string;
+   written: array[0..0] of boolean;
 
    procedure Append(const aCall: CallString; aMode: ModeType; aExt: ExtendedModeType);
    begin
@@ -215,27 +220,134 @@ begin
 
          (* A backup that cannot be made means no change. *)
          CheckFalse(LogStoreSetSubmodes([list[0].RowId], [eRTTY],
-                                        tmp + 'no' + #1 + 'such', reason),
+                                        tmp + 'no' + #1 + 'such', written, reason),
                     'no backup, no change');
          CheckTrue(reason <> '', 'and the reason is given');
          CheckTrue(LogStoreRepository.LoadQSO(list[0].RowId, rec), 'read back');
          CheckTrue(rec.ExtMode = eNoMode, 'as it was');
+         CheckFalse(written[0], 'and not said to be written');
 
-         CheckTrue(LogStoreSetSubmodes([list[0].RowId, list[1].RowId], [eRTTY, ePSK31],
-                                       tmp, reason), 'saved: ' + reason);
+         list[0].Chosen := eRTTY;
+         list[1].Chosen := ePSK31;
+         CheckTrue(list.WriteAnswers(tmp, reason), 'saved: ' + reason);
+         CheckTrue(list[0].Written and list[1].Written, 'both are written');
          CheckTrue(LogStoreRepository.LoadQSO(list[0].RowId, rec), 'read back');
          CheckTrue(rec.ExtMode = eRTTY, 'RTTY');
          CheckTrue(rec.ceNeedSendToServerAE, 'and owed to the multi-op server');
          CheckTrue(LogStoreRepository.LoadQSO(list[1].RowId, rec), 'read back');
          CheckTrue(rec.ExtMode = ePSK31, 'PSK31');
 
-         CheckTrue(LogStoreSetSubmodes([list[0].RowId], [eFT4], tmp, reason), 'asked again');
+         list[0].Chosen := eFT4;
+         CheckFalse(list.WriteAnswers(tmp, reason), 'all have a submode now: no change');
+         CheckEquals(SStationCorrectionNothing, reason, 'and it says so');
+         CheckFalse(list[0].Written or list[1].Written, 'nothing to announce');
          CheckTrue(LogStoreRepository.LoadQSO(list[0].RowId, rec), 'read back');
          CheckTrue(rec.ExtMode = eRTTY, 'a submode set since the question is not replaced');
          end;
    finally
       list.Free;
       log.Free;
+   end;
+end;
+
+(* The window is open while the log changes under it: other stations' edits and
+   deletes arrive (Codex, issue 582). *)
+procedure TMissingSubmodeTests.Test_ALogThatChangedMeanwhile;
+const
+   CALLS: array[0..3] of CallString = ('K1TTT', 'K2TTT', 'K3TTT', 'K4TTT');
+var
+   log: TScratchLog;
+   list: TUnknownSubmodeList;
+   rec: ContestExchange;
+   reason: string;
+   i: integer;
+begin
+   BeginTest('Test_ALogThatChangedMeanwhile');
+   log := TScratchLog.Create(ARRLFIELDDAY);
+   list := TUnknownSubmodeList.Create;
+   try
+      for i := 0 to High(CALLS) do
+         begin
+         rec := QSO(Digital, eNoMode);
+         rec.Callsign := CALLS[i];
+         rec.ceRecordKind := rkQSO;
+         rec.ceContest := ContestHandleOf(ARRLFIELDDAY);
+         rec.tSysTime.qtYear := 26;
+         rec.tSysTime.qtMonth := 12;
+         rec.tSysTime.qtDay := 28;
+         CheckTrue(LogStoreAppendQSO(rec), 'logged ' + string(CALLS[i]));
+         end;
+      CheckTrue(list.ReadLog, 'the log is read');
+      CheckEquals(4, list.Count, 'all four are asked about');
+      if list.Count = 4 then
+         begin
+         for i := 0 to 3 do
+            begin
+            list[i].Chosen := eFT8;
+            end;
+
+         rec := list[0].Qso;              (* it was CW after all *)
+         rec.Mode := CW;
+         rec.ExtMode := eCW;
+         CheckTrue(LogStoreUpdateQSOAtIndex(list[0].RecordIndex, rec), 'changed to CW');
+         rec := list[1].Qso;
+         rec.ceQSO_Deleted := True;
+         CheckTrue(LogStoreUpdateQSOAtIndex(list[1].RecordIndex, rec), 'deleted');
+         rec := list[2].Qso;
+         rec.ExtMode := eRTTY;
+         CheckTrue(LogStoreUpdateQSOAtIndex(list[2].RecordIndex, rec), 'given a submode');
+
+         CheckTrue(list.WriteAnswers(GetTempDir, reason), 'the fourth is saved: ' + reason);
+         CheckFalse(list[0].Written, 'the CW contact is not announced');
+         CheckFalse(list[1].Written, 'nor the deleted one');
+         CheckFalse(list[2].Written, 'nor the answered one');
+         CheckTrue(list[3].Written, 'the fourth is');
+
+         CheckTrue(LogStoreRepository.LoadQSO(list[0].RowId, rec), 'read back');
+         CheckTrue((rec.Mode = CW) and (rec.ExtMode = eCW), 'still CW');
+         CheckTrue(LogStoreRepository.LoadQSO(list[1].RowId, rec), 'read back');
+         CheckTrue(rec.ceQSO_Deleted and (rec.ExtMode = eNoMode), 'still deleted, untouched');
+         CheckTrue(LogStoreRepository.LoadQSO(list[2].RowId, rec), 'read back');
+         CheckTrue(rec.ExtMode = eRTTY, 'still RTTY');
+         CheckTrue(LogStoreRepository.LoadQSO(list[3].RowId, rec), 'read back');
+         CheckTrue(rec.ExtMode = eFT8, 'FT8');
+         end;
+   finally
+      list.Free;
+      log.Free;
+   end;
+end;
+
+(* The radio's submode is taken only when it is one of the contact's mode: a
+   radio that has gone keeps its last one. *)
+procedure TMissingSubmodeTests.Test_TheRadiosSubmodeWhenItFits;
+
+   function Stated(aMode: ModeType; aHas, aRadio: ExtendedModeType): ExtendedModeType;
+   var
+      rec: ContestExchange;
+   begin
+      rec := QSO(aMode, aHas);
+      StateSubmode(rec, aRadio);
+      Result := rec.ExtMode;
+   end;
+
+var
+   saved: TContestHandle;
+begin
+   BeginTest('Test_TheRadiosSubmodeWhenItFits');
+   saved := Contest;
+   try
+      Contest := ContestHandleOf(ARRLFIELDDAY);
+      CheckTrue(Stated(Phone, eNoMode, eUSB) = eUSB, 'the radio is in USB');
+      CheckTrue(Stated(Digital, eNoMode, eRTTY) = eRTTY, 'the radio is in RTTY');
+      CheckTrue(Stated(Digital, eNoMode, eData) = eData, 'the radio says only DATA');
+      CheckTrue(Stated(Phone, eNoMode, eFM) = eFM, 'phone and FM are both voice');
+      CheckTrue(Stated(CW, eNoMode, eUSB) = eCW, 'CW set by hand after the radio went');
+      CheckTrue(Stated(Digital, eNoMode, eUSB) = eNoMode, 'digital set by hand: ask');
+      CheckTrue(Stated(CW, eNoMode, eNoMode) = eCW, 'no radio');
+      CheckTrue(Stated(Digital, eFT8, eUSB) = eFT8, 'WSJT-X stated it');
+   finally
+      Contest := saved;
    end;
 end;
 
@@ -248,6 +360,8 @@ begin
    Test_WhatTheOperatorIsAsked;
    Test_EveryOfferIsADigitalMode;
    Test_TheLogsContactsAreFoundAndSaved;
+   Test_ALogThatChangedMeanwhile;
+   Test_TheRadiosSubmodeWhenItFits;
 end;
 
 end.

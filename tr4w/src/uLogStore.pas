@@ -235,13 +235,18 @@ function LogStoreUpdateQSOsByRowId(aUpdates: TLogRowUpdates): boolean;
 (* THE SUBMODES THE OPERATOR GAVE FOR CONTACTS THAT HAD NONE (issue 582),
   aSubmodes[i] for aRowIds[i]. As a station correction: a dated, verified
   backup first, and no backup means no change; then one transaction, each row
-  owed to the multi-op server and captured for the durable external loggers. A
-  row that has a submode by now (a peer's edit arrived) keeps it. False, with
-  aReason in the operator's words, when nothing was changed. The rescore and
-  the edit events are the caller's. Never raises. *)
+  owed to the multi-op server and captured for the durable external loggers.
+
+  EACH ROW IS READ AGAIN HERE, and written only while SubmodeIsUnknown still says
+  so: a peer's edit or delete can arrive while the operator is being asked.
+  aWritten[i] says whether aRowIds[i] was written. False, with aReason in the
+  operator's words, when no row was; no backup is made when none can be. The
+  rescore and the edit events, for the written rows, are the caller's. Never
+  raises. *)
 function LogStoreSetSubmodes(const aRowIds: array of Int64;
                              const aSubmodes: array of ExtendedModeType;
                              const aBackupDir: string;
+                             var aWritten: array of boolean;
                              out aReason: string): boolean;
 
 (* MARKS THE QSOS OF A WAE QTC BOOK "SENT IN A QTC", BY ROW ID, IN ONE
@@ -1185,7 +1190,7 @@ uses
    uLogBinaryFile,
    (* TLogBackup -- the ORDER of a backup's file operations, which is a leaf so
       the unit tests can hold it. LogStoreBackup supplies the live database. *)
-   uADIF,              (* IsGenericDataMode *)
+   uMissingSubmode,    (* SubmodeIsUnknown *)
    uLogBackup,
    (* PeriodicBackupInFlight -- LogStoreRestoreLog refuses while a periodic
      backup reads the log. *)
@@ -5200,6 +5205,7 @@ end;
 function LogStoreSetSubmodes(const aRowIds: array of Int64;
                              const aSubmodes: array of ExtendedModeType;
                              const aBackupDir: string;
+                             var aWritten: array of boolean;
                              out aReason: string): boolean;
 const
    WHAT = 'setting the submode of logged QSOs';
@@ -5209,12 +5215,26 @@ var
    report: string;
    rec: ContestExchange;
    i: integer;
-   written: integer;
+   unknown: integer;
+   written: array of boolean;
+
+   (* Reads row aRowId into rec: does it still need the operator's answer? *)
+   function StillUnknown(aRowId: Int64): boolean;
+   begin
+      Result := GRepository.LoadQSO(aRowId, rec) and
+                SubmodeIsUnknown(ContestIdentity(rec.ceContest), rec);
+   end;
+
 begin
    (* FALSE UNTIL A COMMIT SAYS OTHERWISE -- AppendLiveQSOsOnce's rule. *)
    Result := False;
    aReason := SStationCorrectionFailed;
-   if GDisabled or (Length(aRowIds) <> Length(aSubmodes)) then
+   for i := 0 to High(aWritten) do
+      begin
+      aWritten[i] := False;
+      end;
+   if GDisabled or (Length(aRowIds) <> Length(aSubmodes)) or
+      (Length(aRowIds) <> Length(aWritten)) then
       begin
       Exit;
       end;
@@ -5230,6 +5250,21 @@ begin
          Exit;
          end;
       BeginMainWrite;
+
+      unknown := 0;
+      for i := 0 to High(aRowIds) do
+         begin
+         if StillUnknown(aRowIds[i]) then
+            begin
+            Inc(unknown);
+            end;
+         end;
+      if unknown = 0 then
+         begin
+         aReason := SStationCorrectionNothing;
+         Exit;
+         end;
+
       if not LogStoreBackupBefore(CORRECTION_BACKUP_INFIX, aBackupDir,
                                   backupPath, report) then
          begin
@@ -5237,44 +5272,40 @@ begin
          Exit;
          end;
 
-      written := 0;
+      SetLength(written, Length(aRowIds));
       for i := 0 to High(aRowIds) do
          begin
-         if (not GRepository.LoadQSO(aRowIds[i], rec)) or
-            ((rec.ExtMode <> eNoMode) and (not IsGenericDataMode(rec.ExtMode))) then
+         written[i] := StillUnknown(aRowIds[i]);
+         if written[i] then
             begin
-            Continue;
+            rec.ExtMode := aSubmodes[i];
+            if not GRepository.UpdateQSO(aRowIds[i], OwedToTheServer(rec)) then
+               begin
+               (* Rolls back the rows before it too: one transaction. *)
+               AbandonUnchangedUpdate(WHAT, aRowIds[i]);
+               Exit;
+               end;
+            if externalLogger <> nil then
+               begin
+               externalLogger.CaptureSavedQso(GDatabase, GRepository, aRowIds[i], False);
+               end;
             end;
-         rec.ExtMode := aSubmodes[i];
-         if not GRepository.UpdateQSO(aRowIds[i], OwedToTheServer(rec)) then
-            begin
-            (* Rolls back the rows before it too: one transaction. *)
-            AbandonUnchangedUpdate(WHAT, aRowIds[i]);
-            Exit;
-            end;
-         if externalLogger <> nil then
-            begin
-            externalLogger.CaptureSavedQso(GDatabase, GRepository, aRowIds[i], False);
-            end;
-         Inc(written);
          end;
-      if written > 0 then
-         begin
-         GRepository.Commit;
-         end;
+      GRepository.Commit;
 
       (* AND ONLY NOW. *)
+      for i := 0 to High(aRowIds) do
+         begin
+         aWritten[i] := written[i];
+         end;
       Result := True;
       aReason := '';
       if logger <> nil then
          begin
          logger.Info('[LogStore] the operator gave %d of %d QSO(s) a submode; backup %s',
-                     [written, Length(aRowIds), backupPath]);
+                     [unknown, Length(aRowIds), backupPath]);
          end;
-      if written > 0 then
-         begin
-         LogStoreStartExternalDelivery;
-         end;
+      LogStoreStartExternalDelivery;
    except
       on E: Exception do
          begin

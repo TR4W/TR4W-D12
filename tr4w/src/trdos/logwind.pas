@@ -3327,6 +3327,8 @@ var
   i: integer;
   listKey: integer;
   Spot: TSpotRecord;
+  choice: TSpotTuneRadio;
+  refused: boolean;
 begin
   TempSpot.FBand := NoBand;
   BMp := 0;
@@ -3418,17 +3420,16 @@ begin
               [string(Spot.FCall), Spot.FFrequency, next + 1, count, Ord(band),
                Ord(mode), Ord(toInactive)]);
 
-  if toInactive then
-     begin
-     PutCallToCallWindow(OnDeckCall);
-     end;
+  choice := strNamed;
   if aChoice = neAsConfigured then
      begin
-     TuneRadioToSpot(Spot, radio);
-     end
-  else
+     choice := strBySettings;
+     end;
+  TuneToSpot(Spot, radio, choice, refused);
+  (* A refused tune changes nothing, the call being typed included. *)
+  if toInactive and (not refused) then
      begin
-     TuneRadioToSpot(Spot, radio, strNamed);
+     PutCallToCallWindow(OnDeckCall);
      end;
 end;
 
