@@ -651,6 +651,17 @@ function ProcessClassAndDomesticOrDXQTHExchange(Exchange: string {Str80}; var
   RXData: ContestExchange): boolean;
 function ProcessExchange(ExchangeString: Str160; var RData: ContestExchange):
   boolean;
+
+(* THE EXCHANGE OF A LOGGED CONTACT, READ AGAIN BY THE CONTEST'S OWN PARSER
+  (issue 580). The one ProcessExchange runs, with two differences: the band
+  and the mode are aQso's, not the radio's, and nothing of the entry in
+  progress moves -- not its error text, its caret or its queued counties.
+  aQso holds the call, its country, the band and the mode. aPlaces is how many
+  places the text names: more than one for a county line. What the exchange
+  only implies (a park's state) is not filled in. *)
+function ReadLoggedExchange(const aText: string; var aQso: ContestExchange;
+                            out aPlaces: integer;
+                            out aRefusal: string): boolean;
 (* RST and zone (CQ WW, IARU...). In the interface for uTestZoneEntryRefusal
   (issue 267): a refused entry must leave RXData.Zone as it found it. *)
 function ProcessRSTAndZoneExchange(Exchange: ShortString; var RXData:
@@ -921,6 +932,33 @@ uses uNet,
   uWSJTXReport,
   uADIF,
   Classes; // TStringList — used by ProcessRSTAndDomesticQTHExchange
+
+(* THE BAND AND MODE AN EXCHANGE IS READ UNDER: the radio's as it is typed, the
+  contact's own while Edit QSO reads a logged one (ReadLoggedExchange). Not
+  done by setting ActiveMode for the time of the read: the radio's polling
+  thread reads and writes that. *)
+var
+  LoggedExchangeIsRead: boolean = False;
+  LoggedExchangeMode: ModeType;
+  LoggedExchangeBand: BandType;
+
+function ExchangeMode: ModeType;
+begin
+  Result := ActiveMode;
+  if LoggedExchangeIsRead then
+     begin
+     Result := LoggedExchangeMode;
+     end;
+end;
+
+function ExchangeBand: BandType;
+begin
+  Result := ActiveBand;
+  if LoggedExchangeIsRead then
+     begin
+     Result := LoggedExchangeBand;
+     end;
+end;
 
 (* THE CONTEST THAT PARSES AND VALIDATES AN EXCHANGE -- M5b, 2026-10-02.
 
@@ -3102,7 +3140,7 @@ begin
   {ua4wli}
   if (RXData.DomesticQTH <> '') and (RXData.RSTReceived = 0) then
      begin
-     case ActiveMode of
+     case ExchangeMode of
        Phone: RXData.RSTReceived := 59;
      else
        RXData.RSTReceived := 599;
@@ -3197,7 +3235,7 @@ begin
 
   if (RXData.DomesticQTH <> '') and (RXData.RSTReceived = 0) then
      begin
-     case ActiveMode of
+     case ExchangeMode of
        Phone: RXData.RSTReceived := 59;
      else
        RXData.RSTReceived := 599;
@@ -3842,7 +3880,7 @@ begin
 
        3:
          if UpperCase(Copy(Ex, length(Ex), 1)) = 'A' then
-           if (ActiveBand = Band6) or (ActiveBand = Band2) then
+           if (ExchangeBand = Band6) or (ExchangeBand = Band2) then
              if (Ex[1] >= '1') and (Ex[1] <= '5') and
                (Ex[2] >= '1') and (Ex[2] <= '9') then
                 begin
@@ -3958,7 +3996,7 @@ begin
 
   if NumberEntries = 1 then { Everything as one entry }
      begin
-     if ActiveMode = CW then
+     if ExchangeMode = CW then
         begin
         case length(Entries[0]) of
           2, 3:
@@ -4148,11 +4186,11 @@ begin
 
   if NumberEntries = 2 then
      begin
-     if LooksLikeRST(Entries[0], RXData.RSTReceived, ActiveMode) then
+     if LooksLikeRST(Entries[0], RXData.RSTReceived, ExchangeMode) then
         begin
         RXData.Age := StrToIntDef(Entries[1], 0)
         end
-     else if LooksLikeRST(Entries[1], RXData.RSTReceived, ActiveMode) then
+     else if LooksLikeRST(Entries[1], RXData.RSTReceived, ExchangeMode) then
         begin
         RXData.Age := StrToIntDef(Entries[0], 0)
         end
@@ -4167,11 +4205,11 @@ begin
 
   if NumberEntries = 3 then
      begin
-     if LooksLikeRST(Entries[1], RXData.RSTReceived, ActiveMode) then
+     if LooksLikeRST(Entries[1], RXData.RSTReceived, ExchangeMode) then
         begin
         RXData.Age := StrToIntDef(Entries[2], 0)
         end
-     else if LooksLikeRST(Entries[2], RXData.RSTReceived, ActiveMode) then
+     else if LooksLikeRST(Entries[2], RXData.RSTReceived, ExchangeMode) then
         begin
         RXData.Age := StrToIntDef(Entries[1], 0)
         end
@@ -4203,7 +4241,7 @@ begin
 
     4:
       begin
-        if ActiveMode <> Phone then
+        if ExchangeMode <> Phone then
            begin
            Exit;
            end;
@@ -4214,7 +4252,7 @@ begin
 
     5:
       begin
-        if ActiveMode <> CW then
+        if ExchangeMode <> CW then
            begin
            Exit;
            end;
@@ -4273,11 +4311,11 @@ begin
 
   if NumberEntries = 2 then
      begin
-     if LooksLikeRST(Entries[0], RXData.RSTReceived, ActiveMode) then
+     if LooksLikeRST(Entries[0], RXData.RSTReceived, ExchangeMode) then
         begin
         RXData.QTHString := Entries[1]
         end
-     else if LooksLikeRST(Entries[1], RXData.RSTReceived, ActiveMode) then
+     else if LooksLikeRST(Entries[1], RXData.RSTReceived, ExchangeMode) then
         begin
         RXData.QTHString := Entries[0]
         end
@@ -4293,10 +4331,10 @@ begin
   {
     if NumberEntries = 3 then
     begin
-      if LooksLikeRST(Entries[1], RXData.RSTReceived, ActiveMode) then
+      if LooksLikeRST(Entries[1], RXData.RSTReceived, ExchangeMode) then
         RXData.QTHString := 'p' + Entries[2]
       else
-        if LooksLikeRST(Entries[2], RXData.RSTReceived, ActiveMode) then
+        if LooksLikeRST(Entries[2], RXData.RSTReceived, ExchangeMode) then
           RXData.QTHString := 'p' + Entries[1]
         else
           RXData.QTHString := 'p' + Entries[2];
@@ -4327,7 +4365,7 @@ begin
     4:
       begin
         {
-                if ActiveMode <> Phone then Exit;
+                if ExchangeMode <> Phone then Exit;
                 RXData.RSTReceived := Copy(Exchange, 1, 2);
                 RXData.QTHString := 'p' + Copy(Exchange, 3, 2);
                 ProcessRSTAndPrefectureExchange := FoundDomesticQTH(RXData);
@@ -4337,7 +4375,7 @@ begin
     5:
       begin
         {
-                if ActiveMode <> CW then Exit;
+                if ExchangeMode <> CW then Exit;
                 RXData.RSTReceived := Copy(Exchange, 1, 3);
                 RXData.QTHString := 'p' + Copy(Exchange, 4, 2);
                 ProcessRSTAndPrefectureExchange := FoundDomesticQTH(RXData);
@@ -4728,7 +4766,7 @@ var
 begin
    Result := True;
    aHandled := False;
-   if (ActiveMode <> Digital) or (aWords[0] = '') then
+   if (ExchangeMode <> Digital) or (aWords[0] = '') then
       begin
       Exit;
       end;
@@ -4988,7 +5026,7 @@ begin
         rstIndex := i;
         end
      else if (rstIndex < 0)                 and
-             (ActiveMode = Digital)         and
+             (ExchangeMode = Digital)         and
              WSJTXReadDBReport(words[i], db) then
         begin
         parsed.RSTReceived := smallInt(db);
@@ -5113,7 +5151,7 @@ begin
      RXData.RSTReceived := DefaultRST;
      ProcessRSTAndQSONumberExchange := True;
      end
-  else if ValidRST(Exchange, RXData.RSTReceived, ActiveMode) then
+  else if ValidRST(Exchange, RXData.RSTReceived, ExchangeMode) then
      begin
      Exchange := RemoveFirstString(Exchange);
      ValChecked(Exchange, RXData.NumberReceived, code);
@@ -5181,7 +5219,7 @@ begin
   if StringIsAllNumbers(ThirdString) and (length(ThirdString) <= 3) then
      begin
      ThirdStringRST := ThirdString;
-     if not ValidRST(ThirdStringRST, RXData.RSTReceived, ActiveMode) then
+     if not ValidRST(ThirdStringRST, RXData.RSTReceived, ExchangeMode) then
         begin
         Exit;
         end;
@@ -5189,7 +5227,7 @@ begin
   else if StringIsAllNumbers(SecondString) and (length(SecondString) <= 3) then
      begin
      SecondStringRST := SecondString;
-     if not ValidRST(SecondStringRST, RXData.RSTReceived, ActiveMode) then
+     if not ValidRST(SecondStringRST, RXData.RSTReceived, ExchangeMode) then
         begin
         Exit;
         end;
@@ -5197,12 +5235,12 @@ begin
   else if StringIsAllNumbers(FirstString) and (length(FirstString) <= 3) then
      begin
      FirstStringRST := FirstString;
-     if not ValidRST(FirstStringRST, RXData.RSTReceived, ActiveMode) then
+     if not ValidRST(FirstStringRST, RXData.RSTReceived, ExchangeMode) then
         begin
         Exit;
         end;
      end
-  else if ActiveMode = CW then
+  else if ExchangeMode = CW then
      begin
      RXData.RSTReceived := 599
      end
@@ -5928,7 +5966,7 @@ begin
      StringIsAllNumbers(string(aWord))     then
      begin
      probe := aWord;
-     Result := ValidRST(probe, aRST, ActiveMode);
+     Result := ValidRST(probe, aRST, ExchangeMode);
      end;
 end;
 
@@ -6403,7 +6441,7 @@ var
   shapeLength: integer;
 begin
   aRST := 0;
-  if ActiveMode in [CW, Digital] then
+  if ExchangeMode in [CW, Digital] then
      begin
      shapeLength := 3;
      end
@@ -6588,7 +6626,7 @@ begin
      begin
      RSTWord := FirstString;
      FirstWordRST := 0;
-     if not ValidRST(RSTWord, FirstWordRST, ActiveMode) then
+     if not ValidRST(RSTWord, FirstWordRST, ExchangeMode) then
         begin
         Refuse(TC_INVALID);
         Exit;
@@ -6667,7 +6705,7 @@ begin
 
   if StringHas(Exchange, ' ') then
      begin
-     if not ValidRST(Exchange, RXData.RSTReceived, ActiveMode) then
+     if not ValidRST(Exchange, RXData.RSTReceived, ExchangeMode) then
         begin
         Exit;
         end;
@@ -6739,7 +6777,7 @@ begin
 
   if StringHas(Exchange, ' ') then
      begin
-     if ActiveMode = CW then
+     if ExchangeMode = CW then
         begin
         ParseExchange(Exchange, FirstString, SecondString, ThirdString);
 
@@ -6766,7 +6804,7 @@ begin
            end;
         end;
 
-     if not ValidRST(Exchange, RXData.RSTReceived, ActiveMode) then
+     if not ValidRST(Exchange, RXData.RSTReceived, ExchangeMode) then
         begin
         Exit;
         end;
@@ -8425,16 +8463,15 @@ end;
   data. A refusal it names goes where every exchange error goes,
   ExchangeErrorMessage, which ParametersOkay shows exactly as it shows an
   improper county. *)
-function ProcessExchange(ExchangeString: Str160; var RData: ContestExchange):
-  boolean;
+function ReadExchangeText(aContest: TContestBase; const aText: string;
+                          aCallIsKnown: boolean; var RData: ContestExchange;
+                          out aRefusal: string): boolean;
 var
   session: TReceivedExchangeSession;
-  refusal: string;
-  contestRules: TContestBase;
 begin
   Result := False;
-  contestRules := ExchangeContest;
-  if (ExchangeString = '') and (not contestRules.AcceptsBlankExchange) then
+  aRefusal := '';
+  if (aText = '') and (not aContest.AcceptsBlankExchange) then
      begin
      Exit;
      end;
@@ -8445,7 +8482,7 @@ begin
   (* LOGDUPE's, shared with the station context so scoring asks the same
     table (Q107). *)
   session.IsDomesticQTH := @DomesticTableKnowsQTH;
-  session.CallWindowHasCall := CallWindowString <> '';
+  session.CallWindowHasCall := aCallIsKnown;
   session.MarkRefusedWord := @ParseSessionMarkRefusedWord;
   session.RefuseDomesticQTH := @ParseSessionRefuseDomesticQTH;
   (* LOGDUPE's, the lookup typed entry runs -- IN7QPNE's county line asks
@@ -8454,8 +8491,18 @@ begin
   (* CTY.DAT's: is the word a DX station sent a country's prefix (issue 481)? *)
   session.CountryOfPrefix := @ctyCountryOfPrefix;
 
-  Result := contestRules.ParseReceivedExchange(string(ExchangeString),
-                                               session, RData, refusal);
+  Result := aContest.ParseReceivedExchange(aText, session, RData, aRefusal);
+end;
+
+function ProcessExchange(ExchangeString: Str160; var RData: ContestExchange):
+  boolean;
+var
+  refusal: string;
+  contestRules: TContestBase;
+begin
+  contestRules := ExchangeContest;
+  Result := ReadExchangeText(contestRules, string(ExchangeString),
+                             CallWindowString <> '', RData, refusal);
   if Result then
      begin
      CompleteReceivedContact(contestRules, RData);
@@ -8464,6 +8511,71 @@ begin
      begin
      ExchangeErrorMessage := refusal;
      end;
+end;
+
+function ReadLoggedExchange(const aText: string; var aQso: ContestExchange;
+                            out aPlaces: integer;
+                            out aRefusal: string): boolean;
+var
+  entryMessage: string;
+  entryToken: Str40;
+  entryRST: Word;
+  entryCounties: TArray<string>;
+  i: integer;
+begin
+  aPlaces := 0;
+  entryMessage := ExchangeErrorMessage;
+  entryToken := ExchangeErrorToken;
+  entryRST := DefaultRST;
+  SetLength(entryCounties, PendingCountiesCount);
+  for i := 0 to High(entryCounties) do
+     begin
+     entryCounties[i] := DequeuePendingCounty;
+     end;
+  try
+     ExchangeErrorMessage := '';
+     ExchangeErrorToken := '';
+     LoggedExchangeIsRead := True;
+     LoggedExchangeMode := aQso.Mode;
+     LoggedExchangeBand := aQso.Band;
+     DefaultRST := 599;
+     if aQso.Mode in [Phone, FM] then
+        begin
+        DefaultRST := 59;
+        end;
+     try
+        Result := ReadExchangeText(ExchangeContest, aText, True, aQso, aRefusal);
+     finally
+        LoggedExchangeIsRead := False;
+     end;
+
+     if Result then
+        begin
+        aRefusal := '';
+        aPlaces := 1 + PendingCountiesCount;
+        end
+     else if aRefusal = '' then
+        begin
+        aRefusal := ExchangeErrorMessage;
+        if aText = '' then
+           begin
+           aRefusal := TC_NOTENOUGHINFOINEXCHANGE;
+           end
+        else if aRefusal = '' then
+           begin
+           aRefusal := UnicodeFormat(SExchangeNotUnderstood, [aText]);
+           end;
+        end;
+  finally
+     ExchangeErrorMessage := entryMessage;
+     ExchangeErrorToken := entryToken;
+     DefaultRST := entryRST;
+     ClearPendingCounties;
+     for i := 0 to High(entryCounties) do
+        begin
+        QueuePendingCounty(entryCounties[i]);
+        end;
+  end;
 end;
 
 

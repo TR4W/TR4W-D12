@@ -8602,6 +8602,7 @@ msgstr "交換メモリ 有効"
 
 # 2026-10-19: term from the EU DX Contest rules, Japanese edition (EUDXCC, https://www.eudx-contest.com/rules-3/): '株式の受入' -> '受信コンテストナンバー', s.4 'コンテストナンバー' (株式 = company shares). Previous text: "株式の受入"
 #: usettingscaptions.rs_contest_exchangereceived
+#: uappstrings.seditqsoreceivedexchange
 #, fuzzy
 msgid "Exchange Received"
 msgstr "受信コンテストナンバー"
@@ -16885,5 +16886,15 @@ msgstr ""
 #: uappstrings.smenuplayqso
 #, fuzzy
 msgid "&Play QSO"
+msgstr ""
+
+#: uappstrings.scwsplittransmitvfonotcw
+#, fuzzy
+msgid "Split is on and VFO %0:s is in %1:s, not CW: the radio may not send this message."
+msgstr ""
+
+#: uappstrings.seditqsoexchangenamesmore
+#, fuzzy
+msgid "One contact holds one place, and this exchange names more of them: %s"
 msgstr ""
 

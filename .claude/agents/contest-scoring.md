@@ -270,8 +270,8 @@ inherited parse so `aExch` is filled as before (QSL MODE = QSL AND LOG logs
 whatever the parse wrote, ignoring the answer). **QSL AND LOG KEEPS THE TYPED
 TEXT (issue 274 item 7, NY4I option (b), 2026-11-19):** that branch of
 `ParametersOkay` writes `ExchString` from the entry, accepted or refused, so
-the raw text survives in the row's `exchange_received` (Edit QSO has no field
-for it) -- and a parser that refuses must write
+the raw text survives in the row's `exchange_received` (Edit QSO shows it and
+reads it again, issue 580) -- and a parser that refuses must write
 NOTHING into the QSO ("never write suspect data"), which is why the parsers
 parse on a copy. Pinned by `uTestQSLAndLogEntry`. Still writing before a
 refusal: the licence-year parser's and CQ WW RTTY's RS(T).
@@ -958,15 +958,9 @@ ActiveContest(Contest))` once, as before; the matrix prints it through
 (every ContestType at seven stations, and a frozen copy of the machine as
 the cross-check until S9's deletion stage). **S9b IS DONE (2026-10-14): THE
 ADIF `STX_STRING`.** `uADIFExchange.FormatADIFExchangeOfKind` is DELETED;
-every registered contest states `GetADIFSentExchange` (public non-virtual
-caller `FormatADIFSentExchange(aMy, aQso)` -- the kind parameter is gone from
-it and from `EmitADIFExchangeFields`), calling one of 24 `uADIFExchange`
-helpers named for what they print (one per OUTPUT: the RST-and-state layout
-served five arms). The base RAISES (no placeholder string exists any more), so
-a new contest that forgets it exports NO `STX_STRING` and logs an Error per QSO
-plus one warning per export (F25 fixed, F26 reported, 2026-10-14; the Cup RF x3,
-CQ WW RTTY and the Youth Championship RF now export what their Cabrillo sent
-column prints). The ADIF import's kind test became the open
+since issue 577 (2026-12-27) `uADIFExchange` is gone too, and the text is the
+exchange each contest states in `DescribeSentExchange` (public caller
+`FormatADIFSentExchange(aMy, aQso)`). The ADIF import's kind test became the open
 contest's `ReceivesGridSquareExchange`. Pinned by `uTestADIFSentExchange`.
 **S9c IS DONE (2026-10-14): THE CABRILLO COLUMNS** -- each contest states
 `GetCabrilloSentExchange` / `GetCabrilloReceivedExchange`, calling
@@ -1443,3 +1437,17 @@ category or overlay value, its class states it (`CabrilloOverlayCategories`).
 `contest-factory` (behaviour is migrating there — check which side you are on) ·
 `file-formats` (Cabrillo/ADIF are your output) · `log-database` (QSOs land in
 SQLite) · `multi-op-network` (dupes and mults cross the network).
+
+## The exchange of a logged contact is read again by the contest's parser (issue 580, 2026-12-27)
+
+Edit QSO shows the exchange as copied and corrects the contact FROM it. `LOGSTUFF.ReadLoggedExchange` runs the
+same reading as typed entry (`ReadExchangeText`), with the contact's own band and mode, and moves nothing of the
+entry in progress. `uEditedExchange` has no parsing rules: it reads the old text and the new one onto blank
+records and changes only what the two readings tell differently, so a value corrected by hand survives.
+
+- Refused text changes nothing; the reason is shown and Save says it. So does a text that names more places than
+  the old one (a county line is several contacts).
+- A box is gray when the text gives the value it holds. A value that disagrees with the text stays editable.
+- Points are computed after every box is read, on one scratch copy.
+- A contact of another contest than the open one is not read: the domestic list is the session's.
+- A new received field goes into `TExchangeField`, `FieldText` and `CopyField`. Pins: `uTestEditedExchange`.

@@ -398,8 +398,8 @@ var
 begin
    BeginTest('Test_EditQSOSaveAsksTheRefusalFirst');
    text := SourceText('uEditQSO.pas');
-   save := Pos('function SaveQSOToEditableLog: boolean;' + sLineBreak + 'label', text);
-   CheckTrue(save > 0, 'SaveQSOToEditableLog is found');
+   save := Pos('function SaveEditedQSO: boolean;', text);
+   CheckTrue(save > 0, 'SaveEditedQSO is found');
    ask := PosEx('TempString := ContestLoggedQSORefusal(ContestIdentity(EditableQSORXData.ceContest),',
                 text, save);
    CheckTrue(ask > save, 'the save asks the record''s contest');

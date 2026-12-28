@@ -139,6 +139,7 @@ uses
   uPOTAActivation in 'src\uPOTAActivation.pas',
   uPOTAListOffer in 'src\uPOTAListOffer.pas',
   uReceivedParks in 'src\uReceivedParks.pas',
+  uEditedExchange in 'src\uEditedExchange.pas',
   uParksWorked in 'src\uParksWorked.pas',
   uParkStateRow in 'src\uParkStateRow.pas',
   uAlertNote in 'src\ui\lcl\uAlertNote.pas',

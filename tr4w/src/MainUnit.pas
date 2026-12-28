@@ -9114,8 +9114,8 @@ begin
         to the qso table". This mode logs whatever the parse left, and a
         refusing parser writes nothing (an invalid zone stays out of the
         QSO), so the raw entry is what survives for a later correction --
-        stored as the row's exchange_received (Edit QSO has no field for
-        it). Until
+        stored as the row's exchange_received, which Edit QSO shows and reads
+        again when it is corrected (issue 580). Until
         then this branch never wrote ExchString at all; the Standard path
         below writes it only after an accepted parse. *)
      RData.ExchString := ExchangeString;

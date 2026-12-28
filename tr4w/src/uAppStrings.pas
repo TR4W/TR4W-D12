@@ -2263,6 +2263,12 @@ resourcestring
    (* THE WORKED STATION'S STATE OR PROVINCE, under QTH in Edit QSO, and the
      refusal of anything that is not one. *)
    SEditQSOWorkedState          = 'State/Prov';
+   (* The exchange as the operator copied it (issue 580): correcting it
+      corrects the boxes it fills. The refusal is for an edit that would make
+      one contact name a further county. *)
+   SEditQSOReceivedExchange     = 'Exchange Received';
+   SEditQSOExchangeNamesMore    =
+      'One contact holds one place, and this exchange names more of them: %s';
    (* The worked station's ARRL section, under State/Prov in Edit QSO. *)
    SEditQSOWorkedSection        = 'ARRL Section';
    SEditQSOImproperWorkedState  = 'Improper state or province: two letters, such as WI or ON, or empty for none!!';
@@ -2711,6 +2717,11 @@ resourcestring
       the Alt-R notice (TC_ALTRCOMMANDDISABLED). *)
    SMessageNeedsTwoRadioMode =
       'Message not sent: the inactive radio needs two radio mode: Preferences > Operating > Two Radio Mode';
+   (* On the status line when CW is sent through the radio in split and the
+      VFO that transmits is not in CW. %0:s is the VFO's letter, %1:s its mode
+      as the radio names it (USB). *)
+   SCWSplitTransmitVFONotCW =
+      'Split is on and VFO %0:s is in %1:s, not CW: the radio may not send this message.';
    (* $ (a greeting and the name) and % (the name) in a CW message send the
       other station's name only when Say Hi is on (Preferences). Shown in a
       box when a message holding one is SAVED while Say Hi is off; the message

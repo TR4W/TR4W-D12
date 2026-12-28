@@ -87,6 +87,7 @@ uses
   uTR4WStrings,
   uQsoMyFacts,   // TQsoMyFacts -- our station as recorded for the QSO
   uExternalDelivery,  // TDeliveryStatusList -- the deliveries btnDeliveries shows
+  uEditedExchange,    // TExchangeFields -- the boxes the exchange fills (issue 580)
   uContestBase;  // TContestBase -- ShowZoneBoxFor asks the QSO's contest (issue 298)
 
 type
@@ -185,6 +186,14 @@ type
     lblWorkedState: TLabel;
     edtWorkedState: TEdit;
 
+    // THE EXCHANGE AS COPIED, under the call (issue 580): the one place to
+    // correct what was copied. Leaving the box has the contest read it and the
+    // boxes it fills show the result; those are gray. A text the contest
+    // cannot read changes nothing, and lblExchangeRefused says why.
+    lblReceivedExchange: TLabel;
+    edtReceivedExchange: TEdit;
+    lblExchangeRefused: TLabel;
+
     // ITS ARRL SECTION, under the state (NY4I, 2026-12-26: "common enough
     // across contests to get its own field"). Shown, not typed in, until the
     // section has a log column of its own (issue 382); the QTH box is where it
@@ -217,6 +226,7 @@ type
     function  ConfirmSave: boolean;
     procedure FieldChanged(Sender: TObject);
     procedure ParksChanged(Sender: TObject);
+    procedure ReceivedExchangeLeft(Sender: TObject);
     procedure CallsignChanged(Sender: TObject);
     procedure btnSaveClick(Sender: TObject);
     procedure btnCancelClick(Sender: TObject);
@@ -277,7 +287,11 @@ type
     (* THE PARKS WORKED, shown, and the QTH box emptied and greyed beside
        them; '' empties the box and gives the QTH box back. Every load. *)
     procedure ShowReceivedParks(const aParks: string);
+    (* The boxes aGiven names are gray, the rest may be typed in. *)
+    procedure GrayExchangeFields(const aGiven: TExchangeFields);
   private
+    FGivenByExchange: TExchangeFields;
+    FWorkedStateIsTyped: boolean;    (* the contest lets it be typed *)
     (* The .lfm's label (as translated) and length of the zone box, taken the
        first time ShowZoneBoxFor runs, before anything changed them. *)
     FZoneDesignCaptured: boolean;
@@ -442,6 +456,15 @@ function  EditQSOReadWorkedState(const aShown: string): string;
 // THE WORKED STATION'S ARRL SECTION, '' for none. Every load.
 procedure EditQSOShowWorkedSection(const aSection: string);
 
+// THE EXCHANGE AS COPIED (issue 580). Show: every load. Read: the box as
+// typed. Refused: why the contest could not read it, '' to clear it. Gray: the
+// boxes the exchange fills.
+procedure EditQSOShowReceivedExchange(const aText: string; const aMayBeTyped: boolean);
+function  EditQSOReceivedExchangeText: string;
+procedure EditQSOSayExchangeRefused(const aRefusal: string);
+procedure EditQSOFocusReceivedExchange;
+procedure EditQSOGrayExchangeFields(const aGiven: TExchangeFields);
+
 // THE CONTEST SPECIFIC BOXES FOR THE QSO'S OWN CONTEST (issue 486) --
 // TfrmEditQSO.ShowContestSpecificFor on the open form; a no-op when the form
 // is not up. The load passes nil for a QSO whose contest has no class.
@@ -520,6 +543,7 @@ uses
   MainUnit,           // logger
   uSettingsModel,     // Settings.Log.ConfirmEditChanges
   uDialogs,           // YesOrNo
+  uDrawnColors,       // RoleColor(crErrorText) -- why the exchange was refused
   VC,                 // TC_SAVECHANGES
   utils_text,         // LclText -- the year heading, converted for the LCL once
   uStationFactRecord, // StationFactCaption -- the schema-9 labels
@@ -1119,7 +1143,7 @@ begin
       begin
       edtQTHString.Text := '';
       end;
-   edtQTHString.Enabled := not parks;
+   edtQTHString.Enabled := (not parks) and (not (xfQTH in FGivenByExchange));
    FieldChanged(Sender);
 end;
 
@@ -1148,8 +1172,82 @@ begin
          a section ('EMA'), which the exchange can also put here, is three
          letters and must be shown whole. *)
       LoadEditText(frmEditQSO.edtWorkedState, aState);
+      frmEditQSO.FWorkedStateIsTyped := aMayBeTyped;
       frmEditQSO.edtWorkedState.Enabled := aMayBeTyped;
       end;
+end;
+
+procedure EditQSOShowReceivedExchange(const aText: string; const aMayBeTyped: boolean);
+begin
+   if frmEditQSO <> nil then
+      begin
+      LoadEditText(frmEditQSO.edtReceivedExchange, aText);
+      frmEditQSO.edtReceivedExchange.Enabled := aMayBeTyped;
+      EditQSOSayExchangeRefused('');
+      end;
+end;
+
+function EditQSOReceivedExchangeText: string;
+begin
+   Result := '';
+   if frmEditQSO <> nil then
+      begin
+      Result := Trim(frmEditQSO.edtReceivedExchange.Text);
+      end;
+end;
+
+procedure EditQSOSayExchangeRefused(const aRefusal: string);
+begin
+   if frmEditQSO <> nil then
+      begin
+      frmEditQSO.lblExchangeRefused.Caption := LclText(aRefusal);
+      (* The whole of a reason longer than the row. *)
+      frmEditQSO.lblExchangeRefused.Hint := LclText(aRefusal);
+      end;
+end;
+
+procedure EditQSOFocusReceivedExchange;
+begin
+   if (frmEditQSO <> nil) and frmEditQSO.edtReceivedExchange.CanFocus then
+      begin
+      frmEditQSO.edtReceivedExchange.SetFocus;
+      end;
+end;
+
+procedure EditQSOGrayExchangeFields(const aGiven: TExchangeFields);
+begin
+   if frmEditQSO <> nil then
+      begin
+      frmEditQSO.GrayExchangeFields(aGiven);
+      end;
+end;
+
+procedure TfrmEditQSO.GrayExchangeFields(const aGiven: TExchangeFields);
+begin
+   FGivenByExchange := aGiven;
+   edtAge.Enabled := not (xfAge in aGiven);
+   edtChapter.Enabled := not (xfChapter in aGiven);
+   edtCheck.Enabled := not (xfCheck in aGiven);
+   edtClass.Enabled := not (xfClass in aGiven);
+   edtTenTen.Enabled := not (xfMemberNumber in aGiven);
+   edtName.Enabled := not (xfName in aGiven);
+   edtNumberReceived.Enabled := not (xfNumber in aGiven);
+   edtPower.Enabled := not (xfPower in aGiven);
+   edtPrecedence.Enabled := not (xfPrecedence in aGiven);
+   edtPrefecture.Enabled := not (xfPrefecture in aGiven);
+   edtITURegion.Enabled := not (xfRegion in aGiven);
+   edtRSTReceived.Enabled := not (xfReport in aGiven);
+   chkRcvdIsClubMember.Enabled := not (xfClubMember in aGiven);
+   edtZone.Enabled := not (xfZone in aGiven);
+   edtReceivedParks.Enabled := not (xfQTH in aGiven);
+   edtQTHString.Enabled := (not (xfQTH in aGiven)) and
+                           (Trim(edtReceivedParks.Text) = '');
+   edtWorkedState.Enabled := FWorkedStateIsTyped and (not (xfState in aGiven));
+end;
+
+procedure TfrmEditQSO.ReceivedExchangeLeft(Sender: TObject);
+begin
+   ExchangeTakenFromForm;
 end;
 
 procedure EditQSOShowWorkedSection(const aSection: string);
@@ -1644,6 +1742,11 @@ begin
       (* label, field, label, field, indicator -- the designed rows, in order.
          The first row's middle is the country name, which spans both. *)
       fields.AddRow([lblCallsign,   edtCallsign,       nil,            nil,              lblRadio]);
+      (* The exchange, widened below to the end of the fourth column, and an
+         empty row that why it was refused is written in. *)
+      edtReceivedExchange.Constraints.MinWidth := 0;
+      fields.AddRow([lblReceivedExchange, edtReceivedExchange]);
+      fields.AddRow([nil]);
       fields.AddRow([lblBand,       cboBand,           lblDX,          edtDXQTH,         chkDXMult]);
       fields.AddRow([lblMode,       cboMode,           lblDomestic,    edtDomMultQTH,    chkDomesticMult]);
       fields.AddRow([lblFrequency,  edtFrequency,      lblPrefix,      edtPrefix,        chkPrefixMult]);
@@ -1667,6 +1770,11 @@ begin
       lblCountryName.SetBounds(fields.ColLeft[2], fields.RowTop[0],
                                fields.ColLeft[3] + fields.ColWidth[3] - fields.ColLeft[2],
                                fields.RowHeight[0]);
+      edtReceivedExchange.Width := fields.ColLeft[3] + fields.ColWidth[3] -
+                                   edtReceivedExchange.Left;
+      lblExchangeRefused.SetBounds(fields.ColLeft[1], fields.RowTop[2],
+                                   fields.Right - fields.ColLeft[1],
+                                   fields.RowHeight[2]);
 
       mine.AddRow([lblMyCall,    edtMyCall,    lblMyGrid, edtMyGrid,
                    lblMyState,   edtMyState,   lblMyCounty, edtMyCounty]);
@@ -1848,6 +1956,8 @@ begin
    lblTenTen.Caption := SEditQSOMemberNumber;
    chkRcvdIsClubMember.Caption := SEditQSORcvdIsClubMember;
    lblReceivedParks.Caption := SEditQSOParksWorked;
+   lblReceivedExchange.Caption := SEditQSOReceivedExchange;
+   lblExchangeRefused.Font.Color := RoleColor(crErrorText);
    lblWorkedState.Caption := SEditQSOWorkedState;
    lblWorkedSection.Caption := SEditQSOWorkedSection;
 end;
@@ -1876,7 +1986,8 @@ begin
       Exit;
       end;
 
-   (* Without a short version Play QSO plays the original, so one button does. *)
+   (* Known to have no short version: Play QSO plays the original, so one
+      button does. *)
    btnPlayRecording.Visible := OffersOriginalRecording(IndexOfItemInLogForEdit);
 
    (* AFTER the load, which fills the drop-downs, the radio label and the

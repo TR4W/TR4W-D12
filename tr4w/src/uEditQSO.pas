@@ -64,6 +64,11 @@ function  LoadQSOIntoEditForm: boolean;
 procedure CallsignChangedInEditForm;
 procedure AfterEditQSOClosed;
 function SaveQSOToEditableLog: boolean;
+(* THE EXCHANGE BOX WAS LEFT (issue 580): what the operator corrected in it is
+  read by the contest and shown in the boxes it fills. False when the contest
+  refused it: the contact and the other boxes stand as they were, and the
+  reason is shown under the box. True also when the text was not changed. *)
+function ExchangeTakenFromForm: boolean;
 // TRUE WHEN THE LOG CANNOT TAKE AN EDIT -- it is read-only (a full disk, a
 // write error, or a locked log opened read-only) -- and the status line and a
 // beep have said so. SaveQSOToEditableLog asks it first; the form asks it
@@ -187,6 +192,7 @@ uses
   uAppStrings,
   uLogNote,         // NoteText -- the note's text
   uReceivedParks,   // the parks worked, one or a list (issue 399)
+  uEditedExchange,  // the exchange corrected, and what it fills (issue 580)
   uPOTAReference,   // LooksLikeAState
   uADIF,            // GetADIFStateForQSO
   uExternalLogger,  // ExternalLoggerARRLSection
@@ -205,6 +211,10 @@ var
     state into ceXQSO, or a rule that changes later could not release the
     QSO. *)
   XQSOIsAutomatic: boolean;
+
+  (* THE EXCHANGE TEXT THE BOXES AGREE WITH: as loaded, then as last taken. *)
+  ExchangeShown: string;
+  ExchangeRefusal: string;
 
 (* OUR STATION AS THE SAVE WILL LEAVE IT: the form's values over the recorded
   ones -- marked edited when the operator changed any, and otherwise exactly
@@ -290,6 +300,193 @@ begin
   scratch := EditableMyFacts;
   Result := ApplyEditedSentYear(ContestIdentity(EditableQSORXData.ceContest).ReceivedYearKind,
                                 EditQSOSentYearText, EditableQSORXData, scratch);
+end;
+
+(* THE BOXES OF THE RECEIVED VALUES aFields NAMES, filled from the contact --
+  all of them when it is loaded, the changed ones when the exchange is
+  corrected. *)
+procedure ShowReceivedValues(const aFields: TExchangeFields);
+var
+  qsoContest: TContestBase;
+begin
+   qsoContest := ContestIdentity(EditableQSORXData.ceContest);
+
+   (* EVERY NUMBER BOX IS WRITTEN ON EVERY LOAD, EMPTY FOR NONE (issue 475).
+     These were written only when the QSO had a value, and the form is hidden
+     and reused: the box kept the previous QSO's number, and the save read it
+     back as typed into THIS QSO. The rule is
+     uEditQSOForm.EditQSOOptionalNumberText; the save reads an empty box as the
+     same "none" it was emptied for. *)
+   if xfAge in aFields then
+      begin
+      EditQSOSetText(FLD_AGE, EditQSOOptionalNumberText(EditableQSORXData.Age, 0));
+      end;
+   if xfCheck in aFields then
+      begin
+      EditQSOSetText(FLD_CHECK, EditQSOOptionalNumberText(EditableQSORXData.Check, 0));
+      end;
+   if xfChapter in aFields then
+      begin
+      EditQSOSetText(FLD_CHAPTER, string(EditableQSORXData.Chapter));
+      end;
+   if xfClass in aFields then
+      begin
+      EditQSOSetText(FLD_CLASS, string(EditableQSORXData.ceClass));
+      end;
+
+   (* THE RECEIVED NUMBER. The rule is uContestBase.ReceivedNumberTextOf, which
+     the log grid's cell asks too: '' for a QSO with no number (-1) and for one
+     that carries an ITU region (ARRL 10 Meter's maritime mobile, interim until
+     issue 468), the number otherwise, 0 included. The save reads an empty box
+     as "not typed" and keeps the loaded value. *)
+   if (xfNumber in aFields) or (xfRegion in aFields) then
+      begin
+      EditQSOSetText(FLD_NUMBERRECEIVED, ReceivedNumberTextOf(EditableQSORXData));
+      end;
+
+   (* THE ZONE BOX SHOWS THE RECEIVED YEAR in a contest that receives one
+     (issue 298, stage 2): the record's own field, as the operator types it
+     ('05'), asked of the record's own contest. Everywhere else, the zone.
+     The box's label and length follow the contest first (stage 3: 'Year',
+     four digits for a four-digit year), so the text is never cut to the
+     designed two. *)
+   if xfZone in aFields then
+      begin
+      EditQSOShowZoneBox(qsoContest);
+      if qsoContest.ReceivedYearKind <> rykNone then
+         begin
+         EditQSOSetText(FLD_ZONE,
+                        ReceivedYearTextOf(qsoContest.ReceivedYearKind, EditableQSORXData));
+         end
+      else
+         begin
+         EditQSOSetText(FLD_ZONE, EditQSOOptionalNumberText(EditableQSORXData.Zone, DUMMYZONE));
+         end;
+      end;
+
+   if xfName in aFields then
+      begin
+      EditQSOSetText(FLD_NAME, string(EditableQSORXData.Name));
+      end;
+   if xfPower in aFields then
+      begin
+      EditQSOSetText(FLD_POWER, string(EditableQSORXData.Power));
+      end;
+   if xfPrecedence in aFields then
+      begin
+      EditQSOSetText(FLD_PRECEDENCE, string(EditableQSORXData.Precedence));
+      end;
+   if xfPrefecture in aFields then
+      begin
+      EditQSOSetText(FLD_PREFECTURE, EditQSOOptionalNumberText(EditableQSORXData.Prefecture, MAXBYTE));
+      end;
+   if xfMemberNumber in aFields then
+      begin
+      EditQSOSetText(FLD_TENTENNUM, EditQSOOptionalNumberText(EditableQSORXData.TenTenNum, MAXWORD));
+      end;
+   if xfClubMember in aFields then
+      begin
+      EditQSOShowClubMember(EditableQSORXData.RcvdIsClubMember);
+      end;
+   (* THE ITU REGION, its own field, never the Prefix or the number. 0 (none)
+     must empty a box the last QSO filled. *)
+   if xfRegion in aFields then
+      begin
+      EditQSOShowITURegion(EditableQSORXData.RcvdITURegion);
+      end;
+
+   (* THE QTH, THEN THE PARKS (issue 399): the parks have their own box, and
+     the QTH box is then empty and grayed. *)
+   if xfQTH in aFields then
+      begin
+      EditQSOSetText(FLD_QTHSTRING, string(EditableQSORXData.QTHString));
+      EditQSOShowReceivedParks(ReceivedParkList(EditableQSORXData));
+      end;
+
+   if xfReport in aFields then
+      begin
+      EditQSOSetInt(FLD_RSTRECEIVED, EditableQSORXData.RSTReceived);
+      end;
+   if xfReportSent in aFields then
+      begin
+      EditQSOSetInt(FLD_RSTSEND, EditableQSORXData.RSTSent);
+      end;
+
+   (* THE WORKED STATION'S STATE: the field itself where it may be typed, else
+     what the ADIF STATE says -- DomesticQTH may be a county or a section
+     there. *)
+   if (xfState in aFields) or (xfQTH in aFields) then
+      begin
+      EditQSOSetText(FLD_DOMMULTQTH, string(EditableQSORXData.DomMultQTH));
+      if qsoContest.EditsWorkedState then
+         begin
+         EditQSOShowWorkedState(string(EditableQSORXData.DomesticQTH), True);
+         end
+      else
+         begin
+         EditQSOShowWorkedState(GetADIFStateForQSO(EditableQSORXData), False);
+         end;
+      (* ITS ARRL SECTION, only where the contest's exchange is one: a state
+        party's OH is Ohio, not a section. *)
+      EditQSOShowWorkedSection(ExternalLoggerARRLSection(EditableQSORXData));
+      end;
+end;
+
+(* aChanged shown again, and every box the exchange fills shown and grayed: the
+  exchange is where those are corrected. Shown even when unchanged, so that
+  something typed in the box before it went gray does not stay in it. *)
+procedure ShowWhatTheExchangeGives(const aChanged: TExchangeFields);
+var
+  given: TExchangeFields;
+begin
+   given := FieldsReadFromExchange(EditableQSORXData, ExchangeShown);
+   ShowReceivedValues(aChanged + given);
+   EditQSOGrayExchangeFields(given);
+end;
+
+function ExchangeTakenFromForm: boolean;
+var
+  typed: string;
+  before: ContestExchange;
+  corrected: ContestExchange;
+  refusal: string;
+  changed: TExchangeFields;
+begin
+   Result := True;
+   typed := EditQSOReceivedExchangeText;
+   (* The box shows capitals: a name stored as Tom is not a correction. *)
+   if UnicodeSameText(typed, ExchangeShown) then
+      begin
+      ExchangeRefusal := '';
+      EditQSOSayExchangeRefused('');
+      Exit;
+      end;
+
+   before := EditableQSORXData;
+   corrected := before;
+   (* Read for the call, band and mode as they are on the screen now. *)
+   corrected.Callsign := CallString(AnsiString(EditQSOGetText(FLD_CALLSIGN)));
+   corrected.ExtMode := ExtendedModeType(EditQSOGetItemIndex(FLD_MODE));
+   corrected.Mode := GetModeFromExtendedMode(corrected.ExtMode);
+   if not So2R_Swap then
+      begin
+      corrected.Band := BandType(EditQSOGetItemIndex(FLD_BAND));
+      end;
+
+   Result := ApplyEditedExchange(corrected, ExchangeShown, typed, refusal);
+   ExchangeRefusal := refusal;
+   if not Result then
+      begin
+      EditQSOSayExchangeRefused(refusal);
+      Exit;
+      end;
+
+   ExchangeRefusal := '';
+   EditQSOSayExchangeRefused('');
+   changed := ExchangeFieldsThatDiffer(before, corrected);
+   EditableQSORXData := corrected;
+   ExchangeShown := typed;
+   ShowWhatTheExchangeGives(changed);
 end;
 
 // Fills the form from the log record under the edit cursor.
@@ -443,18 +640,6 @@ begin
    EditQSOSetText(FLD_COMPUTERID, string(EditableQSORXData.ceComputerID));
    EditQSOSetInt(FLD_QSOPOINTS, EditableQSORXData.QSOPoints);
 
-   (* EVERY NUMBER BOX IS WRITTEN ON EVERY LOAD, EMPTY FOR NONE (issue 475).
-     These were written only when the QSO had a value, and the form is hidden
-     and reused: the box kept the previous QSO's number, and the save read it
-     back as typed into THIS QSO. The rule is
-     uEditQSOForm.EditQSOOptionalNumberText; each save below reads an empty
-     box as the same "none" the load emptied it for. *)
-   EditQSOSetText(FLD_AGE,   EditQSOOptionalNumberText(EditableQSORXData.Age, 0));
-   EditQSOSetText(FLD_CHECK, EditQSOOptionalNumberText(EditableQSORXData.Check, 0));
-
-   EditQSOSetText(FLD_CHAPTER, string(EditableQSORXData.Chapter));
-   EditQSOSetText(FLD_CLASS,   string(EditableQSORXData.ceClass));
-
    EditQSOSetCheck(FLD_SAP,     EditableQSORXData.ceSearchAndPounce);
    EditQSOSetCheck(FLD_DELETED, EditableQSORXData.ceQSO_Deleted);
    EditQSOSetCheck(FLD_DUPE,    EditableQSORXData.ceDupe);
@@ -472,50 +657,8 @@ begin
 
    EditQSOSetInt(FLD_NUMBERSEND, EditableQSORXData.NumberSent);
 
-   (* THE RECEIVED NUMBER, WRITTEN ON EVERY LOAD (issue 475). The rule is
-     uContestBase.ReceivedNumberTextOf, which the log grid's cell asks too:
-     '' for a QSO with no number (-1) and for one that carries an ITU region
-     (ARRL 10 Meter's maritime mobile, interim until issue 468), the number
-     otherwise, 0 included. This box was written only when there was a
-     number, so a QSO with none kept the previous QSO's -- and the save read
-     that back as typed. The save reads an empty box as "not typed" and keeps
-     the loaded value (-1, or a region QSO's 0, which the contest's
-     LoggedQSORefusal accepts). *)
-   EditQSOSetText(FLD_NUMBERRECEIVED, ReceivedNumberTextOf(EditableQSORXData));
-
    EditQSOSetText(FLD_DXQTH,      string(EditableQSORXData.DXQTH));
-   EditQSOSetText(FLD_DOMMULTQTH, string(EditableQSORXData.DomMultQTH));
    EditQSOSetText(FLD_PREFIX,     string(EditableQSORXData.Prefix));
-
-   (* THE ZONE BOX SHOWS THE RECEIVED YEAR in a contest that receives one
-     (issue 298, stage 2): the record's own field, as the operator types it
-     ('05'), asked of the record's own contest. Everywhere else, the zone.
-     The box's label and length follow the contest first (stage 3: 'Year',
-     four digits for a four-digit year), so the text is never cut to the
-     designed two. *)
-   EditQSOShowZoneBox(ContestIdentity(EditableQSORXData.ceContest));
-   if ContestIdentity(EditableQSORXData.ceContest).ReceivedYearKind <> rykNone then
-      begin
-      EditQSOSetText(FLD_ZONE,
-                     ReceivedYearTextOf(ContestIdentity(EditableQSORXData.ceContest).ReceivedYearKind,
-                                        EditableQSORXData));
-      end
-   else
-      begin
-      (* Empty for none (issue 475); the save turns an empty box back into
-         DUMMYZONE. *)
-      EditQSOSetText(FLD_ZONE, EditQSOOptionalNumberText(EditableQSORXData.Zone, DUMMYZONE));
-      end;
-
-   EditQSOSetText(FLD_NAME,      string(EditableQSORXData.Name));
-   EditQSOSetText(FLD_QTHSTRING, string(EditableQSORXData.QTHString));
-   EditQSOSetText(FLD_POWER,     string(EditableQSORXData.Power));
-   EditQSOSetText(FLD_PRECEDENCE, string(EditableQSORXData.Precedence));
-
-   (* Empty for none (issue 475); the save keeps the loaded value for an
-      empty box. *)
-   EditQSOSetText(FLD_PREFECTURE, EditQSOOptionalNumberText(EditableQSORXData.Prefecture, MAXBYTE));
-   EditQSOSetText(FLD_TENTENNUM,  EditQSOOptionalNumberText(EditableQSORXData.TenTenNum, MAXWORD));
 
    (* THE CONTEST SPECIFIC BOXES (issue 486, NY4I's reading (a)): the member
      number, the club member's mark and the region are shown only where the
@@ -536,38 +679,9 @@ begin
       EditQSOShowContestSpecific(nil, SpecificValuesHeld(EditableQSORXData));
       end;
 
-   (* THE CLUB MEMBER'S MARK (log schema 17, issue 486), in the Contest
-     Specific group. Set both ways: the form is reused. *)
-   EditQSOShowClubMember(EditableQSORXData.RcvdIsClubMember);
-
-   (* THE ITU REGION, in the Contest Specific group (2026-12-16): its own
-     field, never the Prefix or the number. Set both ways: the form is
-     reused, and 0 (none) must empty a box the last QSO filled. *)
-   EditQSOShowITURegion(EditableQSORXData.RcvdITURegion);
-
-   (* THE PARKS WORKED (issue 399): all of them, in their own box, and the QTH
-     box then empty and greyed. After the QTH box is filled and after the
-     boxes are chosen for the contest, on which both depend. *)
-   EditQSOShowReceivedParks(ReceivedParkList(EditableQSORXData));
-
-   (* THE WORKED STATION'S STATE: the field itself where it may be typed, else
-     what the ADIF STATE says -- DomesticQTH may be a county or a section
-     there. *)
-   if ContestIdentity(EditableQSORXData.ceContest).EditsWorkedState then
-      begin
-      EditQSOShowWorkedState(string(EditableQSORXData.DomesticQTH), True);
-      end
-   else
-      begin
-      EditQSOShowWorkedState(GetADIFStateForQSO(EditableQSORXData), False);
-      end;
-
-   (* ITS ARRL SECTION, only where the contest's exchange is one: a state
-     party's OH is Ohio, not a section. *)
-   EditQSOShowWorkedSection(ExternalLoggerARRLSection(EditableQSORXData));
-
-   EditQSOSetInt(FLD_RSTSEND,     EditableQSORXData.RSTSent);
-   EditQSOSetInt(FLD_RSTRECEIVED, EditableQSORXData.RSTReceived);
+   (* THE RECEIVED VALUES, after the boxes are chosen for the contest, on which
+     the parks and the QTH depend. *)
+   ShowReceivedValues([Low(TExchangeField)..High(TExchangeField)]);
 
    // The five mult flags and Inhibit Mults are DISPLAY ONLY -- the save path
    // never reads them back, which is exactly what BS_CHECKBOX (rather than
@@ -604,6 +718,13 @@ begin
    LogStoreReadDeliveriesAtIndex(IndexOfItemInLogForEdit, deliveries);
    EditQSOShowDeliveries(deliveries,
       (externalLogger <> nil) and (externalLogger.ConfiguredCount > 0));
+
+   (* THE EXCHANGE AS COPIED, where the contact is corrected (issue 580).
+     Editable where its contest can read it. *)
+   ExchangeShown := ExchangeTextFor(EditableQSORXData);
+   ExchangeRefusal := '';
+   EditQSOShowReceivedExchange(ExchangeShown, ExchangeCanBeEdited(EditableQSORXData));
+   ShowWhatTheExchangeGives([]);
 
    Result := True;
 end;
@@ -673,9 +794,9 @@ begin
      end;
 end;
 
-function SaveQSOToEditableLog: boolean;
-label
-  1, 2;
+(* THE SAVE ITSELF, on EditableQSORXData. SaveQSOToEditableLog below puts the
+  record back when this answers False. *)
+function SaveEditedQSO: boolean;
 var
   //  TCE                                   : ContestExchange;
   IndexInMap: integer;
@@ -692,6 +813,7 @@ var
   storedFacts: TQsoMyFacts;
   storedSent: AnsiString;
   editedSecondKey: integer;
+  qthBefore: Str10;
   saved: boolean;
 begin
   Result := True;
@@ -705,6 +827,16 @@ begin
      close without asking again). *)
   if EditRefusedByReadOnlyLog then
      begin
+     Result := False;
+     Exit;
+     end;
+
+  (* THE EXCHANGE FIRST: Save can be reached with the box still holding the
+    focus, and the boxes read below must show what it gives. *)
+  if not ExchangeTakenFromForm then
+     begin
+     showwarning(ExchangeRefusal);
+     EditQSOFocusReceivedExchange;
      Result := False;
      Exit;
      end;
@@ -830,11 +962,6 @@ begin
      EditableQSORXData.DXQTH := EditableQSORXData.QTH.CountryID;
      end;
 
-  //   Sheet.SetMultFlags(EditableQSORXData);
-  (* BY THE STATION THIS QSO WILL HAVE ONCE SAVED (log schema 3, stage 3) --
-    its recorded one, or the operator's correction of it in this dialog. *)
-  CalculateQSOPoints(EditableQSORXData, MyFactsAsSaved);
-
   {Band}
   if SO2R_Swap then
      begin
@@ -901,20 +1028,6 @@ begin
      EditableQSORXData.NumberReceived := TempInteger;
      end;
 
-  (* THE CONTEST MAY REFUSE THE RECORD OUTRIGHT -- TContestBase.
-    LoggedQSORefusal (2026-10-23; RTC's serial 0: "should have never made it
-    past input editing"). Shown and refused exactly as the bad call above:
-    nothing is written and the form stays open. Asked of the record's own
-    contest, station-less -- the rule is about the record. *)
-  TempString := ContestLoggedQSORefusal(ContestIdentity(EditableQSORXData.ceContest),
-                                        EditableQSORXData);
-  if TempString <> '' then
-     begin
-     showwarning(TempString);
-     Result := False;
-     Exit;
-     end;
-
   (* DomMultQTH is not read back: TR4W works it out, and its box is grayed. *)
 
   {Prefix}
@@ -972,6 +1085,7 @@ begin
 
   {QTHString}
   (* Only where the parks box did not state it, above. *)
+  qthBefore := EditableQSORXData.QTHString;
   if EditQSOReceivedParksText = '' then
      begin
      SetReceivedQTHText(EditableQSORXData, AnsiString(EditQSOGetText(FLD_QTHSTRING)));
@@ -982,7 +1096,9 @@ begin
         QTHFollowsEditedState(LoadedQSORXData, EditableQSORXData);
         end;
      end;
-  if DoingDomesticMults then
+  (* The multiplier is looked up again only for a QTH typed in its box: the
+    exchange above, or the log, already gave the one that goes with it. *)
+  if DoingDomesticMults and (EditableQSORXData.QTHString <> qthBefore) then
      begin
      FoundDomesticQTH(EditableQSORXData);
        {then showwarning(TC_IMPROPERDOMESITCQTH)}
@@ -1100,6 +1216,27 @@ begin
   (* WHAT ELSE THE EDITED EXCHANGE TELLS ABOUT THE STATION, by its contest. *)
   RecompleteReceivedContact(ContestIdentity(EditableQSORXData.ceContest),
                             LoadedQSORXData, EditableQSORXData);
+
+  (* THE CONTEST MAY REFUSE THE RECORD OUTRIGHT -- TContestBase.
+    LoggedQSORefusal (2026-10-23; RTC's serial 0: "should have never made it
+    past input editing"). Shown and refused exactly as the bad call above:
+    nothing is written and the form stays open. Asked of the record's own
+    contest, station-less -- the rule is about the record. *)
+  TempString := ContestLoggedQSORefusal(ContestIdentity(EditableQSORXData.ceContest),
+                                        EditableQSORXData);
+  if TempString <> '' then
+     begin
+     showwarning(TempString);
+     Result := False;
+     Exit;
+     end;
+
+  (* THE POINTS, WHEN EVERY FIELD HAS ITS FINAL VALUE (issue 580). They were
+    worked out before the band, the mode and most of the exchange were read, so
+    the row and the external loggers got the points of the QSO as it was.
+    BY THE STATION THIS QSO WILL HAVE ONCE SAVED (log schema 3, stage 3) --
+    its recorded one, or the operator's correction of it in this dialog. *)
+  CalculateQSOPoints(EditableQSORXData, MyFactsAsSaved);
 
   (* WHAT THE EDIT EVENT CARRIES IS READ NOW, BEFORE THE WRITE, and the event
      is posted only AFTER THE COMMIT (issue 349). This posted to the external
@@ -1234,6 +1371,19 @@ begin
   UpdateAllStationsList;
   So2R_Swap := False;
  end;
+
+function SaveQSOToEditableLog: boolean;
+var
+  before: ContestExchange;
+begin
+  before := EditableQSORXData;
+  Result := SaveEditedQSO;
+  if not Result then
+     begin
+     (* A REFUSED SAVE CHANGES NOTHING. What was typed is still in the boxes. *)
+     EditableQSORXData := before;
+     end;
+end;
 
 procedure AnnounceStationCorrection(const aRowIds, aRecordIndexes: array of Int64;
                                     const aPeer: array of boolean;

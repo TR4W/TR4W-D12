@@ -311,6 +311,14 @@ begin
    last := Pos('procedure CallsignChangedInEditForm;' + LineEnding + 'var', text);
    CheckTrue((first > 0) and (last > first), 'the load is found in uEditQSO.pas');
    load := Copy(text, first, last - first);
+   (* The load writes them through ShowReceivedValues, which writes the boxes it
+      is asked for (issue 580): the load must ask for every one. *)
+   CheckTrue(Pos('ShowReceivedValues([Low(TExchangeField)..High(TExchangeField)]);', load) > 0,
+             'the load asks for every received value');
+   first := Pos('procedure ShowReceivedValues(', text);
+   last := Pos('procedure ShowWhatTheExchangeGives(', text);
+   CheckTrue((first > 0) and (last > first), 'the routine that writes them is found');
+   load := load + Copy(text, first, last - first);
 
    CheckTrue(Pos('EditQSOSetText(FLD_NUMBERRECEIVED, ReceivedNumberTextOf(EditableQSORXData));', load) > 0,
              'the received number is written through its rule');

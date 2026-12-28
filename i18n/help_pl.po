@@ -1066,23 +1066,26 @@ msgctxt "TC_HELP_POSSIBLE_CALL_LEFT_KEY"
 msgid "Values: Any character."
 msgstr "Wartości: Każdy znak."
 
+# mt-seed: skip
 #. Config command: POSSIBLE CALL MODE   (default: NAMES)
 #, fuzzy
 msgctxt "TC_HELP_POSSIBLE_CALL_MODE"
-msgid "Values: NAMES or ALL. The possible calls that come from the TRMASTER.DTA file can either come from all of the calls or only those with names associated with them. When set to NAMES, the operation is identical to older versions of TR4W which used the name database for possible calls."
-msgstr "Wartości: nazwy lub wszystkie. Możliwe połączenia, które pochodzą z pliku TRMASTER.DTA mogą pochodzić ze wszystkich połączeń lub tylko te z nazwami z nimi powiązanymi. Po ustawieniu na NAMES operacja jest identyczna ze starszymi wersjami TR4W, które używały bazy nazw dla możliwych połączeń."
+msgid "Values: ALL, NAMES or LOG ONLY. Chooses which similar calls from the TRMASTER.DTA file are offered after Enter. ALL offers every similar call. NAMES offers only the calls that have a name in the file. LOG ONLY does not use the TRMASTER.DTA file at all: no similar calls are offered after Enter, and Super Check Partial shows no calls from the file."
+msgstr ""
 
+# mt-seed: skip
 #. Config command: POSSIBLE CALL RIGHT KEY   (default: .)
 #, fuzzy
 msgctxt "TC_HELP_POSSIBLE_CALL_RIGHT_KEY"
 msgid "Values: Any character. When you are using the POSSIBLE CALLS feature, you are shown a list of calls in the bottom of the operating screen. The first call shown is the selected one and has an outline around it. You can transfer the selected callsign to the Call Window with the POSSIBLE CALL ACCEPT KEY. You can move the selection to the left and the right with the POSSIBLE CALL LEFT KEY and the POSSIBLE CALL RIGHT KEY."
-msgstr "Wartości: Każdy znak. Podczas stosowania PARTIAL CALL ENABLE lub POSSIBLE CALLS funkcja, pokazano listę połączeń na dole ekranu operacyjnego. Pierwsze wywołanie będzie miało wokół niego kursor (w ten sposób: < G4AMJ >). Możesz przenieść sygnał wywoławczy z kursorem wokół niego do okna wywołania z POSSIBLE CALL ACCEPT KEY. Możesz przesunąć kursor w lewo i w prawo z POSSIBLE CALL LEFT KEY oraz POSSIBLE CALL RIGHT KEY."
+msgstr ""
 
+# mt-seed: skip
 #. Config command: POSSIBLE CALLS   (default: TRUE)
 #, fuzzy
 msgctxt "TC_HELP_POSSIBLE_CALLS"
-msgid "Values: TRUE or FALSE. When TRUE, the strip at the bottom of the main window offers callsigns. While you type a call, it shows the calls in your log that contain what you typed, with dupes in red. After Enter, it shows similar calls from the TRMASTER.DTA file instead, whether you have worked them or not, and does not mark dupes. In S&P, this happens only when the exchange was already filled in for this call. When you call CQ, General QSO does not do this. When you change the call, the calls from your log come back."
-msgstr "Kiedy ten parametr jest TRUE, możliwa funkcja wywołania jest włączona. Powoduje to, że TR4W wyświetla podobne połączenia z bazy danych TRMASTER.DTA i z kopii dupesheet podczas pracy nowej stacji."
+msgid "Values: TRUE or FALSE. When TRUE, the strip at the bottom of the main window offers callsigns. While you type a call, it shows known calls that contain what you typed, with dupes in red. These are the calls in your log, in the initial exchange file and in the call history file. After Enter, it shows similar calls from the TRMASTER.DTA file instead, whether you have worked them or not, and does not mark dupes. In S&P, this happens only when the exchange was already filled in for this call. When you call CQ, General QSO does not do this. When you change the call, the first list comes back."
+msgstr ""
 
 #. Config command: PREFIX MULTIPLIER   (default: NONE)
 #, fuzzy
@@ -2757,8 +2760,9 @@ msgid "Which Icom data mode TR4W selects when it puts the radio into a data mode
 msgstr "Który tryb danych Icom TR4W wybiera, gdy włącza radio w tryb danych: 1, 2 lub 3 dla D1, D2 lub D3 (na przykład USB- D1). Puste oznacza 1. Oferowane tylko dla radiotelefonów Icom."
 
 #. Config command: RADIO EDITOR ICOM FILTER BYTE
+#, fuzzy
 msgctxt "TC_HELP_RADIO_EDITOR_ICOM_FILTER_BYTE"
-msgid "An Icom filter choice: 1, 2 or 3 for the wide, normal or narrow filter, empty or 0 for none. Offered for Icom radios only. At present nothing in TR4W reads this value, so it has no effect: the code that used it is commented out."
+msgid "The Icom filter TR4W selects whenever it sets the mode: 1, 2 or 3 for the wide, normal or narrow filter. Empty or 0 is no choice, and TR4W then selects filter 1. Offered for Icom radios only; a radio whose mode command names no filter ignores it."
 msgstr "Wybór filtra Icom: 1, 2 lub 3 dla szerokiego, normalnego lub wąskiego filtra, pusty lub 0 dla żadnego. Oferowane tylko dla radia Icom. Obecnie nic w TR4W nie czyta tej wartości, więc nie ma ona żadnego skutku: kod, który jej użył jest komentowany."
 
 #. Config command: RADIO EDITOR IP ADDRESS

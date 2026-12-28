@@ -8559,6 +8559,7 @@ msgid "Exchange Memory Enable"
 msgstr "Exchange Memory 사용 가능"
 
 #: usettingscaptions.rs_contest_exchangereceived
+#: uappstrings.seditqsoreceivedexchange
 #, fuzzy
 msgid "Exchange Received"
 msgstr "Exchange 수신"
@@ -16826,5 +16827,15 @@ msgstr ""
 #: uappstrings.smenuplayqso
 #, fuzzy
 msgid "&Play QSO"
+msgstr ""
+
+#: uappstrings.scwsplittransmitvfonotcw
+#, fuzzy
+msgid "Split is on and VFO %0:s is in %1:s, not CW: the radio may not send this message."
+msgstr ""
+
+#: uappstrings.seditqsoexchangenamesmore
+#, fuzzy
+msgid "One contact holds one place, and this exchange names more of them: %s"
 msgstr ""
 

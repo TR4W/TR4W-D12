@@ -1130,10 +1130,12 @@ uTestContestFileKind       in 'uTestContestFileKind.pas',
    uTestContestPOTA     in 'uTestContestPOTA.pas',
    (* One contact is one record, however many parks (issue 399). *)
    uTestReceivedParks   in 'uTestReceivedParks.pas',
+   uTestEditedExchange  in 'uTestEditedExchange.pas',
    uTestLogGridWrap   in 'uTestLogGridWrap.pas',
    (* The parks an activator chooses, and their control (issue 398). *)
    uPOTAParkChoice      in '..\..\src\uPOTAParkChoice.pas',
    uReceivedParks       in '..\..\src\uReceivedParks.pas',
+   uEditedExchange      in '..\..\src\uEditedExchange.pas',
    (* The totals grid's Parks row: distinct parks worked per band. *)
    uParksWorked         in '..\..\src\uParksWorked.pas',
    uTestParksWorked     in 'uTestParksWorked.pas',
@@ -1548,6 +1550,7 @@ begin
    RegisterSuite(TContestSpecificStatedTests.Create('ContestSpecificStated'));
    RegisterSuite(TContestPOTATests.Create('ContestPOTA'));
    RegisterSuite(TReceivedParksTests.Create('ReceivedParks'));
+   RegisterSuite(TEditedExchangeTests.Create('EditedExchange'));
    RegisterSuite(TLogGridWrapTests.Create('LogGridWrap'));
    RegisterSuite(TPOTAParkChoiceTests.Create('POTAParkChoice'));
    RegisterSuite(TParkListFrameTests.Create('ParkListFrame'));

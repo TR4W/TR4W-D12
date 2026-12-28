@@ -1197,10 +1197,10 @@ var
 begin
    BeginTest('Test_AChangeIsAnnouncedOnlyAfterItsCommit');
 
-   (* UEDITQSO.SaveQSOToEditableLog. *)
+   (* UEDITQSO.SaveEditedQSO, the save itself. *)
    text := SourceText('uEditQSO.pas');
-   p := Pos('function SaveQSOToEditableLog: boolean;' + sLineBreak + 'label', text);
-   CheckTrue(p > 0, 'SaveQSOToEditableLog is found');
+   p := Pos('function SaveEditedQSO: boolean;', text);
+   CheckTrue(p > 0, 'SaveEditedQSO is found');
    e := PosEx('function CheckSystemTimeRecord(', text, p);
    CheckTrue(e > p, 'and its end');
    body := Copy(text, p, e - p);

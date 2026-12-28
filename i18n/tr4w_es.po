@@ -7653,6 +7653,7 @@ msgstr "Intercambio de memoria"
 
 # 2026-10-19: term from the CQWS 2026 bulletin (Escoteiros do Brasil), Spanish edition Boletim_CQWS_2026_espanhol.pdf: 'Cambio recibido' -> 'Intercambio recibido', p.5 'INTERCAMBIO enviados y recibidos', p.3 'el intercambio enviado'. Previous text: "Cambio recibido"
 #: usettingscaptions.rs_contest_exchangereceived
+#: uappstrings.seditqsoreceivedexchange
 #, fuzzy
 msgid "Exchange Received"
 msgstr "Intercambio recibido"
@@ -15938,5 +15939,15 @@ msgstr ""
 #: uappstrings.smenuplayqso
 #, fuzzy
 msgid "&Play QSO"
+msgstr ""
+
+#: uappstrings.scwsplittransmitvfonotcw
+#, fuzzy
+msgid "Split is on and VFO %0:s is in %1:s, not CW: the radio may not send this message."
+msgstr ""
+
+#: uappstrings.seditqsoexchangenamesmore
+#, fuzzy
+msgid "One contact holds one place, and this exchange names more of them: %s"
 msgstr ""
 

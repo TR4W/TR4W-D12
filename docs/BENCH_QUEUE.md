@@ -1,5 +1,15 @@
 # Bench queue — what is waiting for a real run
 
+## Added 2026-12-27 -- AN ICOM IN SPLIT, ITS FILTER, THE SHIFT KEYS (IC-7110; radio-factory)
+
+- [x] **IC-7110, serial**: VFO A keeps its mode and frequency while transmitting in split, the warning for a VFO B not in CW, the filter chosen in the radio's settings (FIL3), the Shift keys. "all work" and "FIL3 works" -- NY4I, 2026-12-27.
+- [ ] **IC-7610, IC-7760 and IC-7100, split, VFO B in another mode**: send a CW message. EXPECT: VFO A's box never shows B's mode or frequency. They share the code; what they push at key-down is not measured.
+
+## Added 2026-12-27 -- THE EXCHANGE CORRECTED IN EDIT QSO (issue 580; contest-scoring, lcl-ui)
+
+- [x] **The window on NY4I's screen**: the exchange box, the gray boxes. "all work" -- 2026-12-27.
+- [ ] **GUI suite**: the case `edit-qso-571` was written for the State box, which is gray now when the exchange gives it. It is to be rewritten to correct the exchange, then run.
+
 ## Added 2026-12-24 -- THE WINKEYER'S OWN SIDETONE (issue 560; cw-keying)
 
 - [x] **A keyer with no sidetone chosen.** Done by NY4I the same evening on a WinKeyer 3, version 31: 500 Hz set in WK3Tools, read as 500 Hz (288 bytes), shown as "Keyer's own: 500 Hz", heard. Unplugged at start: a gray WK. Unplugged in use: gray WK and the notice. Plugged in, also after a start without it: connected by itself, and CW went out.
