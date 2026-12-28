@@ -96,13 +96,34 @@ begin
    aControl.GetPreferredSize(Result, h, True, True);
 end;
 
+type
+   (* THE LAYOUT RUNS IN OnShow, WHERE THE PROGRAM RUNS IT (HandleShow). A gtk2
+      window parked off screen and resized AFTER it is shown never settles:
+      its old and new sizes answer each other and ProcessMessages does not
+      return. The Linux build of 2026-12-28 sat in this suite for an hour. *)
+   TLayoutOnShow = class
+      class procedure Fit(Sender: TObject);
+   end;
+
+class procedure TLayoutOnShow.Fit(Sender: TObject);
+begin
+   (Sender as TfrmEditQSO).FitLayout;
+end;
+
+(* The form as another open of it: hidden, laid out in OnShow, shown. *)
+procedure OpenAgain(const aForm: TfrmEditQSO);
+begin
+   aForm.Hide;
+   ShowOffScreen(aForm);
+end;
+
 (* The real form, shown off screen, with the load's drop-down lists in it.
-   OnShow would run the load against a log the test does not have and close
-   the form, so the form's own handlers are taken off first. *)
+   Its own OnShow would run the load against a log the test does not have and
+   close the form, so only that handler's layout is kept. *)
 function MakeForm(const aFontSize: integer): TfrmEditQSO;
 begin
    Result := TfrmEditQSO.Create(nil);
-   Result.OnShow := nil;
+   Result.OnShow := TLayoutOnShow.Fit;
    Result.OnClose := nil;
    Result.OnCloseQuery := nil;
 
@@ -120,8 +141,6 @@ begin
    Result.AssignReceivedCaptions;
 
    ShowOffScreen(Result);
-   Result.FitLayout;
-   Application.ProcessMessages;
 end;
 
 procedure TEditQSOLayoutTests.CheckChildren(const aParent: TWinControl;
@@ -303,8 +322,7 @@ begin
       for k := 0 to SPECIFIC_CASE_COUNT - 1 do
          begin
          ShowSpecificCase(form, k, caseName);
-         form.FitLayout;
-         Application.ProcessMessages;
+         OpenAgain(form);
          where := aWhere + ', ' + caseName;
 
          WriteLn('  [EditQSO] ', where, ': client ', form.ClientWidth, 'x',
