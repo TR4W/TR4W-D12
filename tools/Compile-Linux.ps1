@@ -15,6 +15,7 @@
    See docs/CROSS_COMPILING.md for how the toolchain was built.
 
 .EXAMPLE
+   .\tools\Compile-Linux.ps1 uProgramMain.pas     # the whole application
    .\tools\Compile-Linux.ps1 VC.pas
    .\tools\Compile-Linux.ps1 utils\uAnsiStr.pas -All
 #>
@@ -98,6 +99,21 @@ foreach ($d in @('ui\lcl', 'trdos', 'utils', 'lang', 'domain',
                  'radioFactory', 'contestFactory', 'rotatorFactory')) {
    $fu += (Join-Path $repo "tr4w\src\$d")
 }
+# THE GTK2 WIDGET SET (2026-12-28). Without it every unit above
+# uWidgetSetBoxes stopped at "Can't find unit Gtk2Int", so a Windows-only call
+# in uMainForm (InflateRect) was found by the CI runner after a push. With it,
+# uProgramMain.pas compiles here, and that is the whole application but the
+# .lpr itself (Lazarus's gtk2 `Interfaces` is not in this install).
+$inc = @('-FiC:\Lazarus\lcl\interfaces\gtk2')
+$fu += 'C:\Lazarus\lcl\interfaces\gtk2'
+foreach ($d in @('gtk2', 'cairo', 'x11')) {
+   $base = Join-Path $pkgs "$d\src"
+   $fu += $base
+   Get-ChildItem $base -Directory -Recurse | ForEach-Object {
+      $fu  += $_.FullName
+      $inc += "-Fi$($_.FullName)"
+   }
+}
 # The vendored Indy 10.6.3.3, same three directories the app build uses.
 foreach ($d in @('Core', 'System', 'Protocols')) {
    $fu += (Join-Path $repo "tr4w\include\$d")
@@ -117,6 +133,8 @@ $a = @('-Tlinux', '-Px86_64', '-MObjFPC', '-Sc', '-XPx86_64-linux-', "-FE$out", 
        '-FiC:\Lazarus\lcl\include',
        '-FiC:\Lazarus\components\lazutils',
        "-Fi$(Join-Path $repo 'tr4w\src')")
+$a += $inc
+$a += @('-dgtk2', '-dHasX', '-dLCLgtk2', '-dLCL')
 foreach ($p in $fu) { $a += "-Fu$p" }
 
 # STALE UNITS FROM A DIFFERENT SWITCH SET ARE INDISTINGUISHABLE FROM A DEFECT.

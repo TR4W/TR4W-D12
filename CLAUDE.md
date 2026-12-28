@@ -297,6 +297,7 @@ sh tr4w/build/build-unix.sh --list     # what the stages are, and stop
 
 ```powershell
 .\tools\Compile-Linux.ps1 <unit>.pas   # cross-compile ONE unit from Windows
+.\tools\Compile-Linux.ps1 uProgramMain.pas   # the whole application, no link: run it before a push
 ```
 
 - **One implementation, two wrappers.** `build-unix.sh` is the Unix counterpart of `FullBuild.ps1`;
