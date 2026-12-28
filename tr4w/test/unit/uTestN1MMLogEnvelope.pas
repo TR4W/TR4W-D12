@@ -32,6 +32,8 @@ type
       procedure Test_TcpCoalescedEnvelopesComeOutOneByOne;
       procedure Test_TcpBufferIsBounded;
       procedure Test_DatagramMustBeExactlyOneEnvelope;
+      procedure Test_TheBareAdifThatWSJTXAndJTDXSend;
+      procedure Test_TheEnvelopeAsJTDXWritesIt;
    public
       procedure RunAllTests; override;
    end;
@@ -368,6 +370,73 @@ begin
    CheckFalse(N1MMParseDatagram('not an envelope', adif, why), 'garbage');
 end;
 
+(* The text is put together as the two programs' own source does it:
+  WSJT-X logbook.cpp QSOToADIF, then mainwindow.cpp adds ' <eor>'. *)
+procedure TN1MMLogEnvelopeTests.Test_TheBareAdifThatWSJTXAndJTDXSend;
+const
+   WSJTX_ADIF = '<call:5>M4HXM <gridsquare:4>IO91 <mode:4>MFSK <submode:3>FT4' +
+      ' <rst_sent:3>-07 <rst_rcvd:3>-03 <qso_date:8>20261228' +
+      ' <time_on:6>184000 <qso_date_off:8>20261228 <time_off:6>184030' +
+      ' <band:3>20m <freq:9>14.081500 <station_callsign:4>W1AW';
+   JTDX_ADIF = '<BAND:3>20m <STATION_CALLSIGN:4>W1AW <CALL:5>M4HXM' +
+      ' <FREQ:9>14.075500 <MODE:3>FT8 <QSO_DATE:8>20261228 <TIME_ON:6>184000' +
+      ' <EOR>';
+var
+   adif: string;
+   why: string;
+begin
+   BeginTest('Test_TheBareAdifThatWSJTXAndJTDXSend');
+   CheckTrue(N1MMParseDatagram(WSJTX_ADIF + ' <eor>', adif, why),
+      'WSJT-X: ' + why);
+   CheckEquals(WSJTX_ADIF + ' <eor>', adif, 'the record as it was sent');
+   CheckTrue(N1MMParseDatagram(JTDX_ADIF, adif, why), 'JTDX: ' + why);
+   CheckEquals(JTDX_ADIF, adif, 'the record as it was sent');
+   CheckFalse(N1MMParseDatagram(WSJTX_ADIF, adif, why), 'cut short');
+   CheckEquals('an ADIF record with no <EOR>', why, 'reason: cut short');
+   CheckEquals('', adif, 'nothing is handed over');
+   CheckFalse(N1MMParseDatagram(JTDX_ADIF + JTDX_ADIF, adif, why),
+      'two records');
+   CheckEquals('more than one record in one datagram', why,
+      'reason: two records');
+end;
+
+(* JTDX logqso.cpp: a blank after Log, one after the count, one after <EOR>,
+  and a count of characters, not bytes. The accented letter is built from
+  AnsiChars, as in Test_Utf8CountsBytesNotCharacters. *)
+procedure TN1MMLogEnvelopeTests.Test_TheEnvelopeAsJTDXWritesIt;
+const
+   BODY_ASCII = '<BAND:3>20m <CALL:5>M4HXM <MODE:3>FT8 <NAME:3>Ann <EOR> ';
+var
+   framer: TN1MMLogFramer;
+   accented: RawByteString;
+   adif: string;
+   why: string;
+begin
+   BeginTest('Test_TheEnvelopeAsJTDXWritesIt');
+   framer := TN1MMLogFramer.Create;
+   try
+      framer.Feed('<command:3>Log <parameters:' +
+         RawByteString(IntToStr(Length(BODY_ASCII))) + '> ' + BODY_ASCII);
+      CheckEquals(Ord(esLog), Ord(framer.Next(adif, why)), 'plain: ' + why);
+      CheckTrue(Pos('<NAME:3>Ann <EOR>', adif) > 0, 'the whole record');
+      CheckEquals(Ord(esNeedMore), Ord(framer.Next(adif, why)),
+         'the blank left over is no envelope');
+   finally
+      framer.Free;
+   end;
+   accented := RawByteString('<BAND:3>20m <CALL:5>M4HXM <MODE:3>FT8 <NAME:4>Ren') +
+      AnsiChar(#$C3) + AnsiChar(#$A9) + ' <EOR> ';
+   framer := TN1MMLogFramer.Create;
+   try
+      framer.Feed('<command:3>Log <parameters:' +
+         RawByteString(IntToStr(Length(accented) - 1)) + '> ' + accented);
+      CheckEquals(Ord(esLog), Ord(framer.Next(adif, why)), 'accent: ' + why);
+      CheckTrue(Pos('<MODE:3>FT8', adif) > 0, 'its fields are all there');
+   finally
+      framer.Free;
+   end;
+end;
+
 procedure TN1MMLogEnvelopeTests.RunAllTests;
 begin
    Test_TheDocumentedShapeParses;
@@ -383,6 +452,8 @@ begin
    Test_TcpCoalescedEnvelopesComeOutOneByOne;
    Test_TcpBufferIsBounded;
    Test_DatagramMustBeExactlyOneEnvelope;
+   Test_TheBareAdifThatWSJTXAndJTDXSend;
+   Test_TheEnvelopeAsJTDXWritesIt;
 end;
 
 end.

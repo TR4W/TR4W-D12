@@ -1,9 +1,9 @@
 unit uN1MMLogListener;
 {$I tr4w.inc}
 
-(* The N1MM "Log" listener (issue 45): a QSO from JTDX (TCP 52001) or JTAlert /
-  WSJT-X (UDP 2333), sent as N1MM's byte-counted envelope, becomes a QSO in this
-  log.  The framing is uN1MMLogEnvelope; the ADIF-to-QSO step is uInboundQso,
+(* The N1MM "Log" listener (issue 45): a QSO from JTDX (TCP 52001, in N1MM's
+  counted envelope) or from WSJT-X / JTDX (UDP 2333, a bare ADIF record; issue
+  493) becomes a QSO in this log.  The framing is uN1MMLogEnvelope; the ADIF-to-QSO step is uInboundQso,
   the one path WSJT-X's own logged-ADIF message takes.  This unit owns the two
   sockets and the hand-off between them.
 

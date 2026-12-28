@@ -231,6 +231,11 @@ and flagged, never refused (NY4I: a refusal over UDP only hides a problem).
 ## The N1MM log listener: JTDX (TCP 52001), JTAlert / WSJT-X (UDP 2333) (issue 45, 2026-11-22)
 
 `uN1MMLogEnvelope` is the framing (pure), `uN1MMLogListener` owns the two Indy servers.
+**What the senders send (their source, read 2026-12-28, issue 493):** UDP 2333 from WSJT-X and JTDX is a
+BARE ADIF record ending in `<eor>`, no envelope; TCP 52001 from JTDX is the `<command:3>Log <parameters:n>`
+envelope, its count in characters, not bytes. A datagram may be either; TCP must be the envelope. Not
+established: what JTAlert sends. With the native path (2237) on as well, one QSO arrives twice: the second
+is logged and flagged as a dupe.
 **OFF by default** (`ENABLE N1MM LOG LISTENER`, `Settings.Wsjtx.N1mmListenerEnabled`), bound to
 `N1MM LISTEN ADDRESS` (`N1mmListenAddress`, default 127.0.0.1; a LAN address is an explicit choice).
 Both live in the WSJT-X settings group because the WSJT-X / JTDX Preferences page edits them (placed
