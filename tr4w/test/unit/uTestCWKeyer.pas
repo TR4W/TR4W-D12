@@ -43,6 +43,7 @@ type
       procedure Test_AMessageOnAnInhibitedRadioWarnsAtOnce;
       procedure Test_EachKeyerStatesTheRadioItKeys;
       procedure Test_CATRoutingFollowsTheSwap;
+      procedure Test_SplitWithTheTransmitVFONotInCWIsSaid;
       procedure Test_SendStringAndStopKeysOneRadio;
       procedure Test_NoKeyUpIsNotedWhenCATKeysNothing;
       procedure Test_AFaultInTheReviewNeverReachesKeying;
@@ -77,6 +78,7 @@ uses
    uPortAddress,        (* PortValueFromDeviceName, NoPort *)
    uKeyerState,         (* GetIdentity / SetIdentity -- the WinKeyer's label *)
    uCWKeyerCPU,         (* CPUKeyerMethodLabel *)
+   uCWKeyerCAT,         (* SplitCWWarning *)
    uFactoryRadioBase,   (* TFactoryRadioBase *)
    uRadioElecraftK4,    (* TK4Radio -- the recording radio's base *)
    uSettingsModel,      (* Settings.Ptt *)
@@ -1040,6 +1042,21 @@ begin
    end;
 end;
 
+(* An IC-7110 in split with VFO B in USB sends no CW and says nothing (NY4I,
+  2026-12-27). *)
+procedure TCWKeyerTests.Test_SplitWithTheTransmitVFONotInCWIsSaid;
+var
+   warning: string;
+begin
+   BeginTest('Test_SplitWithTheTransmitVFONotInCWIsSaid');
+   warning := SplitCWWarning(True, 'B', True, False, 'USB');
+   CheckTrue(Pos('B', warning) > 0, 'it names the VFO');
+   CheckTrue(Pos('USB', warning) > 0, 'and its mode');
+   CheckEquals('', SplitCWWarning(True, 'B', True, True, 'CW'), 'nothing when it is in CW');
+   CheckEquals('', SplitCWWarning(False, 'B', True, False, 'USB'), 'nor out of split');
+   CheckEquals('', SplitCWWarning(True, 'B', False, False, ''), 'nor for a mode never reported');
+end;
+
 (* ITEM 3, THE PIN: CW-by-CAT's routing is unchanged by the move onto
   KeyerOutputRadioPtr -- the text lands in the swapped radio's buffer, and only
   there. *)
@@ -1983,6 +2000,7 @@ begin
    Test_AMessageOnAnInhibitedRadioWarnsAtOnce;
    Test_EachKeyerStatesTheRadioItKeys;
    Test_CATRoutingFollowsTheSwap;
+   Test_SplitWithTheTransmitVFONotInCWIsSaid;
    Test_SendStringAndStopKeysOneRadio;
    Test_NoKeyUpIsNotedWhenCATKeysNothing;
    Test_AFaultInTheReviewNeverReachesKeying;

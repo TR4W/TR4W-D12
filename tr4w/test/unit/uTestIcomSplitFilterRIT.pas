@@ -1,0 +1,278 @@
+unit uTestIcomSplitFilterRIT;
+{$I ..\..\src\tr4w.inc}
+
+(*
+  AN ICOM IN SPLIT, ITS FILTER, AND THE SHIFT KEYS (NY4I on an IC-7110,
+  2026-12-27). The frames are the ones the radio sent and accepted that day.
+
+    - key-down in split pushes the TRANSMIT VFO's mode and frequency with
+      nothing to say so; VFO A must keep its own;
+    - the operator's filter choice goes out with every mode set, and reaches
+      the driver from the stored radio definition. Every link of that chain
+      looked right while a global integer named Icom_Filter_Width hid the list
+      of legal values, so 1, 2 and 3 were all refused;
+    - RIT has a sign byte, and without it a negative offset went positive;
+    - the Shift keys step the VFO 20 Hz and RIT 10 Hz.
+
+  NO TRANSPORT: the probe records what the driver emits.
+*)
+
+interface
+
+uses
+   SysUtils, uTR4WTestFramework, uFactoryRadioBase, uRadioIcom7110, uRadioIcom7100,
+   LogRadio;
+
+type
+   TIcomSplitFilterRITTests = class(TTestCase)
+   protected
+      procedure Test_SplitKeyDownLeavesVFOAsMode;
+      procedure Test_SplitKeyDownLeavesVFOAsFrequency;
+      procedure Test_AModePushOutOfSplitIsVFOAs;
+      procedure Test_TheFilterChoiceGoesWithTheMode;
+      procedure Test_EveryStoredFilterChoiceReachesTheRadio;
+      procedure Test_RITCarriesItsSign;
+      procedure Test_ShiftKeysStepTheVFO;
+      procedure Test_ShiftKeysStepRIT;
+   public
+      procedure RunAllTests; override;
+   end;
+
+implementation
+
+uses
+   uRadioConfigApply;   (* ApplyJSONOwnedRadioKey *)
+
+type
+   TIcom7110Probe = class(TIcom7110Radio)
+   public
+      sent: string;
+      procedure SendToRadio(s: string); overload; override;
+      (* A frame from the radio, to everyone as a push is. *)
+      procedure Push(const aBody: string);
+   end;
+
+   (* Takes a pushed frequency straight into the active VFO out of split. *)
+   TIcom7100Probe = class(TIcom7100Radio)
+   public
+      sent: string;
+      procedure SendToRadio(s: string); overload; override;
+      procedure Push(const aBody: string);
+   end;
+
+(* One Char per byte, by codepoint -- see uTestTenTecModeSet.CivBytes. *)
+function CivBytes(const a: array of Byte): string;
+var
+   i: Integer;
+begin
+   Result := '';
+   for i := Low(a) to High(a) do
+      begin
+      Result := Result + Char(a[i]);
+      end;
+end;
+
+procedure TIcom7110Probe.SendToRadio(s: string);
+begin
+   sent := sent + s;
+end;
+
+procedure TIcom7110Probe.Push(const aBody: string);
+begin
+   ProcessMsg(CivBytes([$FE, $FE, $00, $BA]) + aBody + CivBytes([$FD]));
+end;
+
+procedure TIcom7100Probe.SendToRadio(s: string);
+begin
+   sent := sent + s;
+end;
+
+procedure TIcom7100Probe.Push(const aBody: string);
+begin
+   ProcessMsg(CivBytes([$FE, $FE, $00, $88]) + aBody + CivBytes([$FD]));
+end;
+
+procedure TIcomSplitFilterRITTests.Test_SplitKeyDownLeavesVFOAsMode;
+var
+   r: TIcom7110Probe;
+begin
+   BeginTest('IC-7110 in split: the transmit VFO''s mode does not land in VFO A');
+   r := TIcom7110Probe.Create;
+   try
+      r.Push(CivBytes([$0F, $01]));             (* split on *)
+      r.Push(CivBytes([$26, $00, $03, $00, $02]));
+      r.Push(CivBytes([$26, $01, $01, $00, $02]));
+      CheckTrue(r.IsSplitEnabled, 'split is on');
+      CheckTrue(r.mode[nrVFOA] = rmCW, 'A starts in CW');
+      r.sent := '';
+
+      r.Push(CivBytes([$01, $01, $01]));        (* PTT on: VFO B's USB *)
+      CheckTrue(r.mode[nrVFOA] = rmCW, 'A is still CW');
+      CheckTrue(r.mode[nrVFOB] = rmUSB, 'B is still USB');
+      CheckTrue(Pos(CivBytes([$26, $00, $FD]), r.sent) > 0, 'A is asked for by name');
+      CheckTrue(Pos(CivBytes([$26, $01, $FD]), r.sent) > 0, 'and B');
+      CheckEquals(0, Pos(CivBytes([$1A, $06, $FD]), r.sent),
+                  'no $1A $06, whose answer names no VFO either');
+   finally
+      r.Free;
+   end;
+end;
+
+procedure TIcomSplitFilterRITTests.Test_SplitKeyDownLeavesVFOAsFrequency;
+var
+   r: TIcom7100Probe;
+begin
+   BeginTest('An Icom that takes a pushed frequency directly does not in split');
+   r := TIcom7100Probe.Create;
+   try
+      r.Push(CivBytes([$00, $00, $00, $24, $07, $00]));
+      CheckEquals(7240000, Integer(r.vfo[nrVFOA].Frequency), 'out of split the push is VFO A''s');
+      r.Push(CivBytes([$0F, $01]));
+      r.sent := '';
+      r.Push(CivBytes([$00, $00, $00, $10, $14, $00]));
+      CheckEquals(7240000, Integer(r.vfo[nrVFOA].Frequency), 'in split VFO A keeps its own');
+      CheckTrue(Pos(CivBytes([$25, $00, $FD]), r.sent) > 0, 'and is asked for by name');
+   finally
+      r.Free;
+   end;
+end;
+
+procedure TIcomSplitFilterRITTests.Test_AModePushOutOfSplitIsVFOAs;
+var
+   r: TIcom7110Probe;
+begin
+   BeginTest('Out of split a mode push still sets VFO A at once');
+   r := TIcom7110Probe.Create;
+   try
+      r.Push(CivBytes([$0F, $00]));
+      r.Push(CivBytes([$01, $03, $02]));
+      CheckTrue(r.mode[nrVFOA] = rmCW, 'CW');
+   finally
+      r.Free;
+   end;
+end;
+
+procedure TIcomSplitFilterRITTests.Test_TheFilterChoiceGoesWithTheMode;
+var
+   r: TIcom7110Probe;
+begin
+   BeginTest('The filter choice is sent with the mode, to either VFO');
+   r := TIcom7110Probe.Create;
+   try
+      r.SetMode(rmCW, nrVFOA);
+      CheckTrue(Pos(CivBytes([$06, $03, $01, $FD]), r.sent) > 0, 'no choice: FIL1, as before');
+      r.ApplyFilterNumber(0);
+      r.sent := '';
+      r.SetMode(rmCW, nrVFOA);
+      CheckTrue(Pos(CivBytes([$06, $03, $01, $FD]), r.sent) > 0, '0 is no choice');
+
+      r.ApplyFilterNumber(3);
+      r.sent := '';
+      r.SetMode(rmCW, nrVFOA);
+      CheckTrue(Pos(CivBytes([$06, $03, $03, $FD]), r.sent) > 0, 'VFO A: FIL3');
+      r.sent := '';
+      r.SetMode(rmUSB, nrVFOB);
+      CheckTrue(Pos(CivBytes([$26, $01, $01, $00, $03, $FD]), r.sent) > 0, 'VFO B: FIL3');
+   finally
+      r.Free;
+   end;
+end;
+
+procedure TIcomSplitFilterRITTests.Test_EveryStoredFilterChoiceReachesTheRadio;
+var
+   saved: integer;
+   i: integer;
+begin
+   BeginTest('Every legal ICOM FILTER BYTE is accepted from the stored radio');
+   saved := Radio1.tIcomFilterWidth;
+   try
+      for i := 0 to 3 do
+         begin
+         Radio1.tIcomFilterWidth := -1;
+         CheckTrue(ApplyJSONOwnedRadioKey(1, 'ICOM FILTER BYTE', IntToStr(i), False),
+                   IntToStr(i) + ' is accepted');
+         CheckEquals(i, Radio1.tIcomFilterWidth, IntToStr(i) + ' is on the radio');
+         end;
+      CheckFalse(ApplyJSONOwnedRadioKey(1, 'ICOM FILTER BYTE', '4', False), '4 is refused');
+   finally
+      Radio1.tIcomFilterWidth := saved;
+   end;
+end;
+
+procedure TIcomSplitFilterRITTests.Test_RITCarriesItsSign;
+var
+   r: TIcom7110Probe;
+begin
+   BeginTest('RIT and XIT offsets end in their sign byte');
+   r := TIcom7110Probe.Create;
+   try
+      r.SetRITFreq(nrVFOA, 120);
+      CheckTrue(Pos(CivBytes([$21, $00, $20, $01, $00, $FD]), r.sent) > 0, '+120');
+      r.sent := '';
+      r.SetRITFreq(nrVFOA, -120);
+      CheckTrue(Pos(CivBytes([$21, $00, $20, $01, $01, $FD]), r.sent) > 0, '-120');
+      r.sent := '';
+      r.RITClear(nrVFOA);
+      CheckTrue(Pos(CivBytes([$21, $00, $00, $00, $00, $FD]), r.sent) > 0, 'clear');
+   finally
+      r.Free;
+   end;
+end;
+
+procedure TIcomSplitFilterRITTests.Test_ShiftKeysStepTheVFO;
+var
+   r: TIcom7110Probe;
+begin
+   BeginTest('VFOBumpUp / VFOBumpDown: 20 Hz a step, one frame a step');
+   r := TIcom7110Probe.Create;
+   try
+      r.VFOBumpUp(nrVFOA);
+      CheckEquals('', r.sent, 'nothing before the frequency is known');
+      r.vfo[nrVFOA].Frequency := 7240000;
+      r.VFOBumpUp(nrVFOA);
+      r.VFOBumpUp(nrVFOA);
+      CheckTrue(r.sent = CivBytes([$FE, $FE, $BA, $E0, $05, $20, $00, $24, $07, $00, $FD,
+                                   $FE, $FE, $BA, $E0, $05, $40, $00, $24, $07, $00, $FD]),
+                'two steps are two frames, the second from the first');
+      r.VFOBumpDown(nrVFOA);
+      CheckEquals(7240020, Integer(r.vfo[nrVFOA].Frequency), 'and down again');
+   finally
+      r.Free;
+   end;
+end;
+
+procedure TIcomSplitFilterRITTests.Test_ShiftKeysStepRIT;
+var
+   r: TIcom7110Probe;
+begin
+   BeginTest('RITBumpUp / RITBumpDown: 10 Hz from the reported offset, through zero');
+   r := TIcom7110Probe.Create;
+   try
+      r.Push(CivBytes([$21, $00, $10, $00, $00]));
+      r.sent := '';
+      r.RITBumpDown;
+      CheckTrue(Pos(CivBytes([$21, $00, $00, $00, $00, $FD]), r.sent) > 0, '10 to 0');
+      r.RITBumpDown;
+      CheckTrue(Pos(CivBytes([$21, $00, $10, $00, $01, $FD]), r.sent) > 0, '0 to -10');
+      r.Push(CivBytes([$21, $00, $95, $99, $00]));
+      r.sent := '';
+      r.RITBumpUp;
+      CheckEquals('', r.sent, 'not past the four digits the radio takes');
+   finally
+      r.Free;
+   end;
+end;
+
+procedure TIcomSplitFilterRITTests.RunAllTests;
+begin
+   Test_SplitKeyDownLeavesVFOAsMode;
+   Test_SplitKeyDownLeavesVFOAsFrequency;
+   Test_AModePushOutOfSplitIsVFOAs;
+   Test_TheFilterChoiceGoesWithTheMode;
+   Test_EveryStoredFilterChoiceReachesTheRadio;
+   Test_RITCarriesItsSign;
+   Test_ShiftKeysStepTheVFO;
+   Test_ShiftKeysStepRIT;
+end;
+
+end.

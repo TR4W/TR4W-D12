@@ -127,6 +127,7 @@ type
     FPollPhase: Integer;            // Rotates through query groups to avoid flooding radio
     FLastSetCWSpeedTick: QWord;   // GetTickCount64 at last SetCWSpeed call — suppresses stale echoes
     FDataModeID: Byte;            // Icom data sub-mode: $01=D1 (default), $02=D2, $03=D3 — configurable via RADIO x ICOM DATA MODE ID
+    FFilterNumber: Byte;          // FIL1..FIL3, sent with every mode set -- RADIO x ICOM FILTER BYTE
 
     // ---- Bandscope ($27) ----------------------------------------------------
     FScopeGeometry: TIcomScopeGeometry;  // declared by the model -- DeclareScopeGeometry
@@ -256,6 +257,14 @@ type
     // Polling interface implementation
     procedure QueryVFOAFrequency; override;
     procedure QueryVFOBFrequency; override;
+    (* IN SPLIT A PUSH DOES NOT SAY WHICH VFO IT IS ABOUT. At key-down the radio
+      pushes the TRANSMIT VFO's mode ($01) and frequency ($00), and at key-up
+      the receive VFO's again; the frames carry no VFO. Measured on an IC-7110,
+      2026-12-27, A in CW and B in USB: 01 01 01 at PTT on, 01 03 02 at PTT off,
+      while $26 $00 answered CW throughout. So in split the push only prompts
+      the two questions that name their VFO. A radio without $25/$26 has no
+      such question, and keeps the push. *)
+    function PushMayBeTheTransmitVFO: boolean;
     procedure QueryVFOAMode;              // $26 $00 — VFO A mode (when VFO B is active)
     procedure QueryVFOBMode; override;    // $26 $01 — VFO B mode
     procedure QueryActiveVFO; override;   // $07 $D2 — which VFO is active (if FSupportsActiveVFOQuery)
@@ -298,6 +307,10 @@ type
     function  SetFilterHz(hz: integer; vfo: TVFO = nrVFOA): integer; override;
     procedure VFOBumpDown(whichVFO: TVFO); override;
     procedure VFOBumpUp(whichVFO: TVFO); override;
+    // One step of the Shift keys: aHz from where this radio's VFO / RIT is now.
+    procedure StepFrequency(const aVFO: TVFO; const aHz: integer);
+    procedure StepRIT(const aHz: integer);
+    procedure SendRITOffset(const aHz: integer);
 
     property RadioAddress: Byte read FRadioAddress write FRadioAddress;
     property ControllerAddress: Byte read FControllerAddress write FControllerAddress;
@@ -352,6 +365,7 @@ type
     // E-2: LOGRADIO used to type-test this class and poke the properties above.
     procedure ApplyNetworkCredentials(const user, pass: string); override;
     procedure ApplyDataModeID(id: integer); override;
+    procedure ApplyFilterNumber(aNumber: integer); override;
     property NetworkTransport: TIcomNetworkTransport read FNetworkTransport;
 
     // Capture hook for tr4w/test/bench/bench_icomscope.lpr.  See
@@ -422,6 +436,11 @@ end;
 
 // CI-V send queue tuning
 const
+   (* THE SHIFT KEYS: D7's 20 Hz a step for an Icom VFO, and the 10 Hz it meant
+     for RIT and never sent. The offset is four BCD digits. *)
+   ICOM_VFO_STEP_HZ = 20;
+   ICOM_RIT_STEP_HZ = 10;
+   ICOM_RIT_LIMIT_HZ = 9999;
   CIV_INTER_COMMAND_DELAY_MS = 25;  // Minimum gap between outbound CI-V commands (network; serial adds a baud-scaled term).
 
   // Serial CI-V is a shared HALF-DUPLEX bus: transmitting while the radio is
@@ -559,6 +578,7 @@ begin
   FNetworkPassword := '';
   FLastBaseMode := rmNone;
   FDataModeID := $01;  // Default to D1; override via RADIO x ICOM DATA MODE ID config command
+  FFilterNumber := $01;  // FIL1 unless the operator chose one (ApplyFilterNumber)
   FInitialQueryPending := False;
   FFirstMessage        := True;
   FTransceiverIDQueried := False;
@@ -1674,7 +1694,9 @@ begin
            // on the $25 poll reply.  Bench, 2026-08-05: a move to 432.1 MHz arrived
            // as "$00 freq push" and the re-probe hooked only to $25 never fired.
            MaybeReprobeBandEdges(freq);
-           if (FSupportsActiveVFOQuery or FDirectFreqRoute) and not FActiveVFOInverted then
+           if (FSupportsActiveVFOQuery or FDirectFreqRoute) and
+              (not FActiveVFOInverted)                     and
+              (not PushMayBeTheTransmitVFO)                then
               begin
               // Route directly to FActiveVFO — only for radios where FActiveVFO is
               // reliably current and $00 is the best frequency source.
@@ -1752,6 +1774,12 @@ begin
               QueryVFOAFrequency;  // $25 $00 → nrVFOA
               QueryVFOAMode;       // $26 $00 → nrVFOA
               QueryVFOBFrequency;  // $25 $01 → nrVFOB
+              QueryVFOBMode;       // $26 $01 → nrVFOB
+              end
+           else if PushMayBeTheTransmitVFO then
+              begin
+              logger.Debug('[%s] $01 mode push in split → asking $26 for both VFOs', [radioModel]);
+              QueryVFOAMode;       // $26 $00 → nrVFOA, data mode included
               QueryVFOBMode;       // $26 $01 → nrVFOB
               end
            else
@@ -2451,6 +2479,11 @@ begin
   SendToRadio(BuildCIVCommand($25, CIV_SUBCMD_VFO_B));
 end;
 
+function TIcomRadio.PushMayBeTheTransmitVFO: boolean;
+begin
+  Result := localSplitEnabled and FSupportsExtendedVFOBCommands;
+end;
+
 procedure TIcomRadio.QueryVFOAMode;
 begin
   // $26 $00 — reads VFO A mode when VFO B is active (symmetric to $26 $01 for VFO B).
@@ -2667,7 +2700,7 @@ begin
   logger.Debug('[%s.SetMode] Setting VFO %s to TRadioMode=%d', [radioModel, IfThen(vfo = nrVFOA, 'A', 'B'), Ord(mode)]);
 
   // Map TRadioMode to Icom mode numbers
-  filterCmd := $01;  // Default filter
+  filterCmd := FFilterNumber;
   case mode of
     rmLSB:    modeCmd := $00;
     rmUSB:    modeCmd := $01;
@@ -2853,14 +2886,36 @@ end;
 
 procedure TIcomRadio.VFOBumpDown(whichVFO: TVFO);
 begin
-   // TODO: implement VFO bump via CI-V frequency step commands
-   logger.debug('[%s.VFOBumpDown] Not yet implemented', [radioModel]);
+   StepFrequency(whichVFO, -ICOM_VFO_STEP_HZ);
 end;
 
 procedure TIcomRadio.VFOBumpUp(whichVFO: TVFO);
 begin
-   // TODO: implement VFO bump via CI-V frequency step commands
-   logger.debug('[%s.VFOBumpUp] Not yet implemented', [radioModel]);
+   StepFrequency(whichVFO, ICOM_VFO_STEP_HZ);
+end;
+
+procedure TIcomRadio.StepFrequency(const aVFO: TVFO; const aHz: integer);
+var
+   target: longint;
+begin
+   (* CI-V has no step command: the step is a set, from where the VFO is. *)
+   if Self.vfo[aVFO].Frequency = 0 then
+      begin
+      Exit;   // not read yet, so there is nothing to step from
+      end;
+   target := Self.vfo[aVFO].Frequency + aHz;
+   if aVFO = nrVFOB then
+      begin
+      SetFrequency(target, aVFO, rmNone);
+      Exit;
+      end;
+   (* ONE FRAME A STEP, and not SetFrequency's set and read-back: a held Shift
+     key repeats about every 33 ms and the send queue spaces frames 25 ms, so
+     two frames would fall behind and the radio go on tuning after the key is
+     up. *)
+   SendToRadio(BuildCIVCommand($05, FreqToBCD(target)));
+   Self.vfo[aVFO].Frequency := target;
+   Self.vfo[aVFO].Band := FreqToRadioBand(target);
 end;
 
 function TIcomRadio.ToggleMode(vfo: TVFO = nrVFOA): TRadioMode;
@@ -2946,16 +3001,33 @@ end;
 
 procedure TIcomRadio.RITBumpDown;
 begin
-  // Bump RIT down by 10 Hz
-  // Note: Would need to track current RIT offset to implement properly
-  logger.debug('[%s.RITBumpDown] RIT bump down not fully implemented', [radioModel]);
+  StepRIT(-ICOM_RIT_STEP_HZ);
+end;
+
+procedure TIcomRadio.StepRIT(const aHz: integer);
+var
+  offset: integer;
+begin
+  (* From the offset the radio reported, so a radio that cannot report one is
+    not stepped: it would jump to a guess. *)
+  if not Supports(rcReadRIT) then
+     begin
+     Exit;
+     end;
+  offset := localRITOffset + aHz;
+  if Abs(offset) > ICOM_RIT_LIMIT_HZ then
+     begin
+     Exit;
+     end;
+  SetRITFreq(nrVFOA, offset);
+  (* At once, not at the next poll: the next step starts from it. *)
+  localRITOffset := offset;
+  vfo[nrVFOA].RITOffset := offset;
 end;
 
 procedure TIcomRadio.RITBumpUp;
 begin
-  // Bump RIT up by 10 Hz
-  // Note: Would need to track current RIT offset to implement properly
-  logger.debug('[%s.RITBumpUp] RIT bump up not fully implemented', [radioModel]);
+  StepRIT(ICOM_RIT_STEP_HZ);
 end;
 
 procedure TIcomRadio.RITOn(vfo: TVFO);
@@ -3023,18 +3095,29 @@ begin
   logger.debug('[%s.Split] Split %s', [radioModel, IfThen(splitOn, 'enabled', 'disabled')]);
 end;
 
-procedure TIcomRadio.SetRITFreq(vfo: TVFO; hz: integer);
+(* THE SIGN IS A THIRD BYTE, 00 plus and 01 minus. Left out, the radio takes the
+  offset as plus (measured, IC-7110, 2026-12-27), so a RIT below zero went
+  above it. *)
+procedure TIcomRadio.SendRITOffset(const aHz: integer);
 var
-  bcdOffset: string;
+  sign: Byte;
 begin
-  bcdOffset := CivRawToStr(IcomOffsetToBCD(hz));
-  SendToRadio(BuildCIVCommand($21, CIV_SUBCMD_RIT_FREQ + bcdOffset));
+  sign := $00;
+  if aHz < 0 then
+     begin
+     sign := $01;
+     end;
+  SendToRadio(BuildCIVCommand($21, CIV_SUBCMD_RIT_FREQ +
+                                   CivRawToStr(IcomOffsetToBCD(aHz)) + CivChr(sign)));
+end;
+
+procedure TIcomRadio.SetRITFreq(vfo: TVFO; hz: integer);
+begin
+  SendRITOffset(hz);
   logger.debug('[%s.SetRITFreq] Set RIT offset to %d Hz', [radioModel, hz]);
 end;
 
 procedure TIcomRadio.SetXITFreq(vfo: TVFO; hz: integer);
-var
-  bcdOffset: string;
 begin
   // This radio has no XIT -- see TRadioCapabilities.HasXIT.  Guarded at every
   // XIT entry point, not just the poll: where RIT and XIT SHARE one offset
@@ -3046,8 +3129,7 @@ begin
      end;
 
   // RIT/XIT share the same offset register on modern Icom radios ($21 $00)
-  bcdOffset := CivRawToStr(IcomOffsetToBCD(hz));
-  SendToRadio(BuildCIVCommand($21, CIV_SUBCMD_RIT_FREQ + bcdOffset));
+  SendRITOffset(hz);
   logger.debug('[%s.SetXITFreq] Set XIT offset to %d Hz', [radioModel, hz]);
 end;
 
@@ -3144,6 +3226,16 @@ begin
       begin
       FDataModeID := Byte(id);
       logger.Info('[%s] Icom data mode ID set to D%d', [radioModel, id]);
+      end;
+end;
+
+procedure TIcomRadio.ApplyFilterNumber(aNumber: integer);
+begin
+   // 0 is no choice, and leaves the constructor default.
+   if (aNumber >= 1) and (aNumber <= 3) then
+      begin
+      FFilterNumber := Byte(aNumber);
+      logger.Info('[%s] Icom filter set to FIL%d', [radioModel, aNumber]);
       end;
 end;
 

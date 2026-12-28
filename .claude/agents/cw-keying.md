@@ -900,3 +900,9 @@ python tools/gui_test/run_suite.py --exe build-out/app-x86_64-win64/tr4w_fpc.exe
 The cases only OBSERVE. Judge each send and each logged row against what the
 mode and the contest require, written down before reading the run. Results and
 method: `docs/ENTER_BEHAVIOUR_MAP.md`; open design: issue #451.
+
+## CW by CAT in split, with the transmit VFO not in CW (2026-12-27)
+
+An IC-7110 sends nothing then, and tells nobody: it looked like CW by CAT was broken. `CWByCATSend` now says so
+in the quick display (`SplitCWWarning`, pure, pinned in `uTestCWKeyer`) and STILL sends, because some radios key
+CW from another mode. A mode the radio never reported is not judged.

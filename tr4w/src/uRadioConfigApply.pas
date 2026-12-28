@@ -133,6 +133,14 @@ function ApplyProfile(const aStore: TRadioConfigStore;
 function RadioStoreFileName: string;
 function LegacyRadioStoreFileName: string;
 
+(* ONE STORED VALUE ONTO ONE SLOT, checked against its bounds; False when it is
+  refused. Here for the pin of ICOM FILTER BYTE: a name clash once had it refuse
+  every choice but 0, and nothing that could be tested from outside said so. *)
+function ApplyJSONOwnedRadioKey(const aSlot: integer;
+                                const aSuffix: string;
+                                const aValue: string;
+                                const aDelete: boolean): boolean;
+
 (* TWO RADIO MODE AS THE STATION HAS IT, not as the open contest states it. It is
   the value of the profile in use (issue 538). *)
 function StationTwoRadioMode: boolean;

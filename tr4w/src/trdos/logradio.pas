@@ -76,9 +76,6 @@ uses
    uRadioRegistry,
   uTR4WStrings;
 
-var
-   Icom_Filter_Width: integer;     // n4af 4.43.4
-
 const
 
    // The CI-V command vocabulary that used to live here is GONE from the
@@ -451,7 +448,6 @@ type
      }
       function MemoryKeyer(mem: integer): boolean;
      // procedure SendIcomClearRITCommand;
-    //  function CalculateIcomFilterWidth: integer;
       function HasCapability(cap: TRadioCapability): boolean;
       procedure SetRadioCWSpeed(speed: longint);
       procedure SetRadioFreq(Freq: longint; Mode: ModeType; VFO: char); overload;
@@ -2001,6 +1997,10 @@ begin
    // this needs -- the level has to be known before the driver sends AI.
    Self.tFactoryObject.ApplyAutoInfoLevel(Self.AutoInfoLevel);
 
+   // The operator's Icom filter choice, HERE for the same reason: serial and
+   // network radios alike.
+   Self.tFactoryObject.ApplyFilterNumber(Self.tIcomFilterWidth);
+
    // The transverter offset, for the same reason everything else is handed over
    // here rather than at a construction site. Zero for every radio without one.
    Self.tFactoryObject.FrequencyOffset := Self.FrequencyAdder;
@@ -3327,27 +3327,6 @@ begin
 end;
 
 
-//function RadioObject.CalculateIcomFilterWidth: integer;
-//begin
-//   Result := 0;
-//   case tIcomFilterWidth of             // Not set in CFG so send current value
-//      0: begin
-//         if Icom_Filter_Width > 0 then     // this is the module global stored fromthe rig message in uRadioPolling
-//            begin
-//            Result := Icom_Filter_Width;  // n4af 4.43.4    tIcomFilterWidth
-//            end
-//         else
-//            begin
-//            Result := 1;       // Default to 1 if no CFG set and we do not have a value from the radio. We cannot send 0 to some radios as they reject the command. Others handle the zero though.
-//            end;
-//         end;
-//      1..3: Result := tIcomFilterWidth;
-//      else
-//         begin
-//         Result := 0;
-//         end;
-//      end; // case
-//end;
 
 
 procedure InitRadios;
@@ -3396,7 +3375,7 @@ begin
       TempRadio.PollingEnable := True;
       //    TempRadio.ICOM_COMMAND_PTT := #255;
       TempRadio.SpeedMemory := InitialCodeSpeed;
-      TempRadio.tIcomFilterWidth := 2;
+      TempRadio.tIcomFilterWidth := 0;   // no choice made
       { THE RTL'S OWN NAMES, on all platforms. InitializeCriticalSection and
         DeleteCriticalSection are the Win32 spellings and came from the Windows
         unit; InitCriticalSection / DoneCriticalSection are what the RTL calls

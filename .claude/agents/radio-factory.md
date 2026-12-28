@@ -679,3 +679,18 @@ ASCII, HamLib.** Keep `docs/RADIO_BENCH_STATUS.md` current.
 `cw-keying` (the `TKYRadio` hierarchy, `rcCWByCAT`) · `tci-interface` ·
 `serial-port-io` (transports, port identity) · `settings-config` (the radio
 library, define-many/activate-one).
+
+## An Icom in split, its filter, and the Shift keys (IC-7110, measured 2026-12-27)
+
+- **Key-down in split pushes the TRANSMIT VFO's mode and frequency** (`$01`, `$00`), and neither push names a
+  VFO. `PushMayBeTheTransmitVFO` (split on, `$25`/`$26` supported) takes such a push as a hint only and asks
+  both VFOs by name; `$26 00` answers rightly all the while. Written into VFO A, it showed A in B's mode during
+  every message. Measured on the 7110 only: the 7610, 7760 and 7100 share the code and are unmeasured.
+- **The filter is the operator's**: `ICOM FILTER BYTE` -> `tIcomFilterWidth` -> `AdoptFactoryObject` ->
+  `ApplyFilterNumber` -> `FFilterNumber`, sent with every `$06` and `$26` mode set, in every mode. 0 is FIL1.
+- **The name clash that hid it.** A global integer in `logradio` had the same name as uCFG's list of legal
+  values, and an integer passed as an open array compiles as a list of one. So only 0 was legal, and the log
+  said "not one of its allowed values" for 1, 2 and 3. Read `tr4w.log` for `NOT applied` before the driver.
+- **RIT carries a sign byte** (`$21 00 lo hi sign`); without it a negative offset goes positive. All RIT and XIT
+  writes go through `SendRITOffset`.
+- Shift keys: 20 Hz a step for the VFO, 10 Hz for RIT, one frame a step. Pins: `uTestIcomSplitFilterRIT`.

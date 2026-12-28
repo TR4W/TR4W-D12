@@ -926,6 +926,9 @@ Type TFactoryRadioBase = class(TObject)
       // Icom's data sub-mode (D1/D2/D3).  Named for the CONCEPT, not the vendor,
       // so a future radio with the same idea can implement it honestly.
       procedure ApplyDataModeID(id: integer); virtual;
+      // Which of the radio's numbered filters goes with a mode TR4W sets (1
+      // wide, 2 normal, 3 narrow). 0 is no choice: the driver's own default.
+      procedure ApplyFilterNumber(aNumber: integer); virtual;
       // Auto-info: the radio pushes state changes instead of being asked.
       // Named for the CONCEPT, not a vendor -- Elecraft calls it AI, Icom
       // calls it transceive, and a driver that supports neither ignores it.
@@ -1900,6 +1903,11 @@ end;
 procedure TFactoryRadioBase.ApplyDataModeID(id: integer);
 begin
    // Default: this radio has no data sub-mode selector.
+end;
+
+procedure TFactoryRadioBase.ApplyFilterNumber(aNumber: integer);
+begin
+   // Default: this radio's mode command names no filter.
 end;
 
 procedure TFactoryRadioBase.ApplyAutoInfoLevel(level: integer);

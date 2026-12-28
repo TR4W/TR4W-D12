@@ -738,6 +738,7 @@ uses
    uTestKenwoodLANSplit in 'uTestKenwoodLANSplit.pas',
    uTestFlexAPISplit    in 'uTestFlexAPISplit.pas',
    uTestTenTecModeSet   in 'uTestTenTecModeSet.pas',
+   uTestIcomSplitFilterRIT in 'uTestIcomSplitFilterRIT.pas',
    uTestRadioTCI        in 'uTestRadioTCI.pas',
    uTestTCIRefusal      in 'uTestTCIRefusal.pas',
    uTestDXLabCommanderProtocol in 'uTestDXLabCommanderProtocol.pas',
@@ -1710,6 +1711,7 @@ begin
    RegisterSuite(TKenwoodLANSplitTests.Create('KenwoodLANSplit'));
    RegisterSuite(TFlexAPISplitTests.Create('FlexAPISplit'));
    RegisterSuite(TTenTecModeSetTests.Create('TenTecModeSet'));
+   RegisterSuite(TIcomSplitFilterRITTests.Create('IcomSplitFilterRIT'));
    RegisterSuite(TRadioTCITests.Create('RadioTCI'));
    RegisterSuite(TTCIRefusalTests.Create('TCIRefusal'));
    RegisterSuite(TDXLabCommanderProtocolTests.Create('DXLabCommanderProtocol'));

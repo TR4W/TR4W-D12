@@ -61,6 +61,13 @@ procedure CWByCATSend(radio: RadioPtr; const Msg: Str160);
   CWByCATSends own gate, which now asks this, so the two cannot disagree. *)
 function CATCanKey(radio: RadioPtr): boolean;
 
+(* WHY CW MAY NOT GO OUT IN SPLIT -- '' when nothing is wrong. An IC-7110
+  refuses CW while the VFO it transmits on is not in CW, and says so only to
+  the log (NY4I, 2026-12-27). A mode the radio never reported is not judged. *)
+function SplitCWWarning(aSplitOn: boolean; const aTransmitVFO: string;
+                        aModeIsKnown, aModeIsCW: boolean;
+                        const aModeName: string): string;
+
 type
    TCWKeyerCAT = class(TCWKeyer)
    public
@@ -94,7 +101,8 @@ uses
    LogWind,    // DisplayedCodeSpeed -- what the CW timing estimate is based on
    uRadioRegistry,
    uFactoryRadioBase,   // TCWProsign -- the radio answers, so the type is its
-   uCWFraming;
+   uCWFraming,
+   uAppStrings;         // SCWSplitTransmitVFONotCW
 
 { Radios already reported as "configured for CW by CAT but unable to do it".
 
@@ -138,6 +146,38 @@ begin
              radio.CWByCAT and
              radio.HasCapability(rcCWByCAT) and
              (radio.tFactoryObject <> nil);
+end;
+
+function SplitCWWarning(aSplitOn: boolean; const aTransmitVFO: string;
+                        aModeIsKnown, aModeIsCW: boolean;
+                        const aModeName: string): string;
+begin
+   Result := '';
+   if aSplitOn and aModeIsKnown and (not aModeIsCW) then
+      begin
+      Result := UnicodeFormat(SCWSplitTransmitVFONotCW, [aTransmitVFO, aModeName]);
+      end;
+end;
+
+(* Said, not enforced: the message is still sent, because some radios key CW
+  from another mode. *)
+procedure WarnOfSplitTransmitMode(radio: RadioPtr);
+var
+   driver: TFactoryRadioBase;
+   transmitMode: TRadioMode;
+   warning: string;
+begin
+   driver := radio.tFactoryObject;
+   transmitMode := driver.mode[driver.SplitTransmitVFO];
+   warning := SplitCWWarning(driver.IsSplitEnabled,
+                             string(radio.SplitTransmitVFOLetter),
+                             transmitMode <> rmNone,
+                             transmitMode in [rmCW, rmCWRev],
+                             driver.ModeToString(transmitMode));
+   if warning <> '' then
+      begin
+      QuickDisplay(warning);
+      end;
 end;
 
 procedure CWByCATSend(radio: RadioPtr; const Msg: Str160);
@@ -231,6 +271,7 @@ begin
       end;
 
    DebugMsg('Assembling CW message to send');
+   WarnOfSplitTransmitMode(radio);
    // The RADIO states how its CW command must be cut up.  This was a lookup by
    // RadioModel plus a `tCATPortType = Network` test -- the transport test being
    // there only because ONE model enum (FLEX) covered two protocols.  TFlexCAT
