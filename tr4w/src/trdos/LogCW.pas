@@ -3041,6 +3041,9 @@ finalization
   SetDigitalMessageDoneHandler(nil);
   DigitalMessageDoneBinding.Free;
   DigitalMessageDoneBinding := nil;
+  (* CWInit made it. The program has freed it by now (logsubs2); a program that
+    never shuts down that way, as the unit tests, has not. *)
+  FreeAndNil(slElements);
 
 end.
 

@@ -420,6 +420,8 @@ stated here because it grows every commit. Take it from the newest commit messag
 
 Run with `.\tr4w\build\Build-Tests.ps1 -Run`. `FullBuild.ps1` runs them too, **before** it builds
 the app. The exe must land in `tr4w/test/unit/` (several suites resolve data from `ParamStr(0)`).
+`-Run -Suite CTYDAT,LogStore` runs only the named suites and prints `PARTIAL RUN`: for iterating, never
+a result to commit on, and some suites need an earlier one's data (`LogStore` needs `CTYDAT`).
 They build for x86_64 and **stage the DLLs beside the
 exe themselves** (from `redist\`, failing closed on a missing or non-64-bit one); a hand-swapped
 `sqlite3.dll` is no longer needed or wanted.

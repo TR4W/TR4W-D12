@@ -365,6 +365,33 @@ begin
       [TotalMs / 1000.0, Length(Timings), TotalAsrt]));
 end;
 
+(* The registered suites reduced to those named in aNames. None: the run fails. *)
+procedure KeepOnlySuites(const aNames: string);
+var
+   i    : Integer;
+   kept : Integer;
+begin
+   kept := 0;
+   for i := 0 to GSuiteCount - 1 do
+      begin
+      if Pos(UnicodeUpperCase(',' + GSuites[i].Name + ','),
+             UnicodeUpperCase(',' + aNames + ',')) > 0 then
+         begin
+         GSuites[kept] := GSuites[i];
+         Inc(kept);
+         end
+      else
+         begin
+         GSuites[i].Free;
+         end;
+      end;
+   GSuiteCount := kept;
+   if kept = 0 then
+      begin
+      WriteLn('NO SUITE IS NAMED ', aNames);
+      end;
+end;
+
 function RunAllSuites: Boolean;
 var
    i          : Integer;
@@ -373,9 +400,18 @@ var
    suite      : TTestCase;
    timings    : array of TSuiteTiming;
    startMs    : QWord;
+   only       : string;
 begin
    totalPass := 0;
    totalFail := 0;
+   (* ONE SUITE, TO CHASE ONE DEFECT: the name as it prints, or several with
+      commas (a suite can need what an earlier one loaded). Said at the end, so
+      it is never read as the whole run. *)
+   only := ParamStr(1);
+   if only <> '' then
+      begin
+      KeepOnlySuites(only);
+      end;
    SetLength(timings, GSuiteCount);
 
    for i := 0 to GSuiteCount - 1 do
@@ -399,8 +435,12 @@ begin
      visible in the build log instead of hiding inside a total that only ever
      goes up. }
    WriteLn('SUITES: ', GSuiteCount);
+   if only <> '' then
+      begin
+      WriteLn('PARTIAL RUN: only ', only);
+      end;
    WriteLn('PASSED: ', totalPass, '  FAILED: ', totalFail);
-   Result := (totalFail = 0);
+   Result := (totalFail = 0) and (GSuiteCount > 0);
 end;
 
 end.

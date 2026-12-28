@@ -91,6 +91,9 @@ param(
    [switch] $Run,
    [switch] $Checked,
    [switch] $Lines,
+   # One suite by its printed name (with -Run), to chase one defect.
+   # Several with commas: PowerShell makes A,B an array, pwsh -File one string.
+   [string[]] $Suite = @(),
    [string] $Fpc = '',
    [string] $Laz = ''
 )
@@ -137,7 +140,9 @@ catch
 # uTestMenuShortcuts builds for the run and never freed (uMenu cannot unpublish
 # it, so it cannot be freed mid-run). It is freed in that unit's finalization
 # now, when nothing can ask for an item. 57 on four runs.
-$LEAK_CEILING = 54
+# 2026-12-28: 54 -> 12. LogCW frees its list of CW elements at exit (43 blocks).
+# The 12 hold one the DDE thread test leaves when DXLab does not answer in time.
+$LEAK_CEILING = 12
 
 if ($Checked)
    {
@@ -321,7 +326,9 @@ if ($Run)
       $runClock  = [System.Diagnostics.Stopwatch]::StartNew()
       $lastBeat  = 0
       $lineCount = 0
-      $testOut = & $exe 2>&1 | ForEach-Object {
+      $suiteArg = @()
+      if ($Suite.Count -gt 0) { $suiteArg = @($Suite -join ',') }
+      $testOut = & $exe @suiteArg 2>&1 | ForEach-Object {
          $lineCount++
          if ($runClock.Elapsed.TotalSeconds - $lastBeat -ge 60)
             {
