@@ -936,8 +936,7 @@ begin
          end;
 
       (* AN ENTRY IS EITHER A BARE ADDRESS, or '<address>=<text shown>' (a K4
-        carries its hostname: '192.168.73.159=192.168.73.159 (K4Z-SN00199.local)').
-        What the operator sees is the text; what the IP field receives is
+        shows its host name too). What the operator sees is the text; what the IP field receives is
         always the address. *)
       for i := 0 to aFound.Count - 1 do
          begin
