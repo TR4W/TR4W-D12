@@ -2225,6 +2225,8 @@ var
   TempString: Str80;
   QTHFound: boolean;
   ContPrefix: Str20;
+  wordContinent: ContinentType;
+  typedText: ShortString;
 
 begin
   QTHFound := False;
@@ -2233,6 +2235,7 @@ begin
   ProcessRSTAndContinentExchange := False;
   GetRidOfPrecedingSpaces(Exchange);
   GetRidOfPostcedingSpaces(Exchange);
+  typedText := Exchange;
 
   if not StringHas(Exchange, ' ') and not StringIsAllNumbers(Exchange) then
      begin
@@ -2265,24 +2268,24 @@ begin
            Exit;
            end;
         end
-     else if not QTHFound then
+     else if not StringIsAllNumbers(TempString) then
         begin
-        ContPrefix := UpperCase(Copy(Exchange, 1, 2));
-        RXData.QTH.Continent := GetContinentFromString(ContPrefix);
-        {
-                  if ContPrefix = 'AF' then RXData.QTH.Continent := Africa;
-                  if ContPrefix = 'AS' then RXData.QTH.Continent := Asia;
-                  if ContPrefix = 'OC' then RXData.QTH.Continent := Oceania;
-                  if ContPrefix = 'EU' then RXData.QTH.Continent := Europe;
-
-                  if (ContPrefix = 'SO') or (ContPrefix = 'SA') then RXData.QTH.Continent := SouthAmerica;
-                  if (ContPrefix = 'NO') or (ContPrefix = 'NA') then RXData.QTH.Continent := NorthAmerica;
-      }
-        RXData.QTHString := Exchange;
-
-        if RXData.QTH.Continent <> UnknownContinent then
+        (* THE CONTINENT IS IN THE WORD IN HAND (issue 335). It was read from
+          the words still to the left, so '599 NA' looked at '599' and was
+          refused; D7 has the same (LOGSTUFF.PAS 1497). A word that is no
+          continent is refused, also beside one that is. Of two, the last one
+          typed counts, as everywhere. *)
+        wordContinent := GetContinentFromString(UpperCase(Copy(TempString, 1, 2)));
+        if wordContinent = UnknownContinent then
+           begin
+           RXData.QTH.Continent := UnknownContinent;
+           ExchangeErrorMessage := TC_IMPROPERCONTINENT;
+           Exit;
+           end;
+        if not QTHFound then
            begin
            QTHFound := True;
+           RXData.QTH.Continent := wordContinent;
            RXData.QTHString := TempString;
            end;
         end;
@@ -2295,6 +2298,10 @@ begin
         RXData.RSTReceived := DefaultRST;
         end;
      ProcessRSTAndContinentExchange := True;
+     end
+  else if typedText <> '' then
+     begin
+     ExchangeErrorMessage := TC_IMPROPERCONTINENT;   (* a report alone *)
      end;
 end;
 

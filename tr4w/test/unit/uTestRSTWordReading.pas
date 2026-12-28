@@ -47,6 +47,7 @@ type
       procedure Test_ZoneThenReportFormChecksTheReport;
       procedure Test_YearThenReportFormChecksTheReport;
       procedure Test_ContinentParserReadsTheReportAsValidRSTDoes;
+      procedure Test_ContinentParserReadsTheWordInHand;
       procedure Test_GridParsersReadTheReportAsValidRSTDoes;
       procedure Test_QTHParsersReadTheReportAsValidRSTDoes;
       procedure Test_POTAReadsTheReportAsValidRSTDoes;
@@ -361,9 +362,7 @@ end;
    the continent parser (CQMM, the South American WW) and the JA prefecture
    parser -- wrote 5 + n on Phone, so '5' was a report of 10 (D7 the same,
    LOGSTUFF.PAS 1491 and 3736). ValidRST, every other parser's reading, gives
-   55. The continent parser refuses '5 NA' for a reason of its own (it reads
-   the continent from the words BEFORE the one it is looking at -- D7 the
-   same, reported), but it writes the report first, so the reading shows. *)
+   55. *)
 procedure TRSTWordReadingTests.Test_ContinentParserReadsTheReportAsValidRSTDoes;
 var
    rx: ContestExchange;
@@ -393,6 +392,67 @@ begin
    CheckFalse(accepted, '"NA NA 699" CW is refused');
    CheckEquals(UnicodeFormat(SExchangeNotASignalReport, ['699']), ExchangeErrorMessage,
                '"NA NA 699": the message names the report');
+end;
+
+(* ISSUE 335: '599 NA', the normal entry in CQMM and the South American WW, was
+  refused: the continent was read from the words left of the one in hand. The
+  three-character words are CQMM's (SAM, SAQ, SAY score 10), so the QTH must be
+  the whole word. *)
+procedure TRSTWordReadingTests.Test_ContinentParserReadsTheWordInHand;
+
+   procedure Accepted(const aText: string; const aContinent: ContinentType;
+                      const aQTH: string; const aRST: integer);
+   var
+      rx: ContestExchange;
+   begin
+      rx := Default(ContestExchange);
+      CheckTrue(ProcessRSTAndContinentExchange(ShortString(aText), rx), aText + ': accepted');
+      CheckEquals(Ord(aContinent), Ord(rx.QTH.Continent), aText + ': the continent');
+      CheckEquals(aQTH, string(rx.QTHString), aText + ': the QTH');
+      CheckEquals(aRST, Integer(rx.RSTReceived), aText + ': the RS(T)');
+   end;
+
+   procedure Refused(const aText: string);
+   var
+      rx: ContestExchange;
+   begin
+      rx := Default(ContestExchange);
+      ExchangeErrorMessage := 'stale';
+      CheckFalse(ProcessRSTAndContinentExchange(ShortString(aText), rx), aText + ': refused');
+      CheckEquals(TC_IMPROPERCONTINENT, ExchangeErrorMessage, aText + ': the reason');
+      CheckEquals(Ord(UnknownContinent), Ord(rx.QTH.Continent), aText + ': no continent kept');
+   end;
+
+begin
+   BeginTest('Test_ContinentParserReadsTheWordInHand');
+   EnterMode(CW);
+   try
+      Accepted('599 NA', NorthAmerica, 'NA', 599);
+      Accepted('NA 599', NorthAmerica, 'NA', 599);
+      Accepted('579 SA', SouthAmerica, 'SA', 579);
+      Accepted('599 SAM', SouthAmerica, 'SAM', 599);
+      Accepted('NA', NorthAmerica, 'NA', 599);
+      Accepted('599 AF', Africa, 'AF', 599);
+      Accepted('599 AS', Asia, 'AS', 599);
+      Accepted('599 EU', Europe, 'EU', 599);
+      Accepted('599 OC', Oceania, 'OC', 599);
+      Accepted('599 NA EU', Europe, 'EU', 599);
+
+      Refused('599 XX');
+      Refused('599');
+      Refused('XX NA 599');
+      Refused('599 NA XX');
+      Refused('XX');
+   finally
+      LeaveMode;
+      end;
+   EnterMode(Phone);
+   try
+      Accepted('59 NA', NorthAmerica, 'NA', 59);
+      Accepted('5 NA', NorthAmerica, 'NA', 55);
+   finally
+      LeaveMode;
+      end;
 end;
 
 (* The grid parsers (the ARRL VHF contests, CQ VHF, Stew Perry; WWL; the
@@ -888,6 +948,7 @@ begin
    Test_ZoneThenReportFormChecksTheReport;
    Test_YearThenReportFormChecksTheReport;
    Test_ContinentParserReadsTheReportAsValidRSTDoes;
+   Test_ContinentParserReadsTheWordInHand;
    Test_GridParsersReadTheReportAsValidRSTDoes;
    Test_QTHParsersReadTheReportAsValidRSTDoes;
    Test_POTAReadsTheReportAsValidRSTDoes;

@@ -1173,9 +1173,8 @@ Rules: `docs/ContestRules/REF`, section 6. The matrix records REF-CW and
 REF-SSB still hold the refusals until they are re-frozen. **Two radio rules
 that read the other radio's band ask `OtherRadioBand`** (mode on, and the other
 radio connected and reporting), never `BandMemory`, which the log restores.
-The continent parser reads the continent from
-the words BEFORE the one it is on (`Copy(Exchange, ...)`, D7 the same), so
-`599 NA` is refused in CQMM and the SA WW -- not fixed.
+The continent parser reads the word in hand since issue 335 (2026-12-28); it
+read the words BEFORE it, D7 the same, so CQMM and the SA WW refused `599 NA`.
 
 **`ProcessRSTQSONumberAndPossibleDomesticQTHExchange` (DARC-10M, RSGB-160
 -- the RSGB 1.8 --, RSGB-IOTA, UBA CW/SSB, UK/EI) refuses the same way since issue 282
