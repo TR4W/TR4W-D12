@@ -3527,11 +3527,12 @@ resourcestring
    SRadioLinkClosedByServerWhy = 'the server closed the connection: %s';
    (* The same two for a network Icom that takes the login and then refuses the
      connection or answers nothing. The radio gives no cause, so neither do
-     these: they name the likely ones as possible. *)
+     these: they name the likely ones as possible. One line of the notice
+     panel holds about 110 characters, the radio's name included. *)
    SRadioLinkNotReady          = 'Radio not ready';
-   SRadioLinkNotReadyWhy       = 'the radio did not complete the connection. Another program may be using it, or an earlier connection may still be open. TR4W keeps trying.';
+   SRadioLinkNotReadyWhy       = 'the radio did not connect. Another program or an old connection may be using it. Still trying.';
    (* An IC-9700 in satellite mode; the radio's name and ": " go in front. *)
-   SRadioSatelliteMode         = 'satellite mode is on, so TR4W cannot read or set the frequency or mode.';
+   SRadioSatelliteMode         = 'satellite mode is on, so TR4W cannot read the radio. Set the band and mode yourself.';
 
    (* THE TOOLTIPS OF THE MAIN WINDOW'S BOXES, and the radio window's TX box
      (issue 549). The boxes not named here use a string that was there already:

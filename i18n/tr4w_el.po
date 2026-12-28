@@ -16146,10 +16146,10 @@ msgstr "Ο ασύρματος δεν είναι έτοιμος"
 
 #: uappstrings.sradiolinknotreadywhy
 #, fuzzy
-msgid "the radio did not complete the connection. Another program may be using it, or an earlier connection may still be open. TR4W keeps trying."
-msgstr "ο ασύρματος δεν ολοκλήρωσε τη σύνδεση. Ένα άλλο πρόγραμμα μπορεί να το χρησιμοποιεί, ή μια προηγούμενη σύνδεση μπορεί να είναι ακόμα ανοιχτή. Το TR4W συνεχίζει να προσπαθεί."
+msgid "the radio did not connect. Another program or an old connection may be using it. Still trying."
+msgstr "ο πομποδέκτης δεν συνδέθηκε. Ίσως τον χρησιμοποιεί άλλο πρόγραμμα ή μια παλιά σύνδεση. Το TR4W συνεχίζει να προσπαθεί."
 
 #: uappstrings.sradiosatellitemode
 #, fuzzy
-msgid "satellite mode is on, so TR4W cannot read or set the frequency or mode."
-msgstr "λειτουργία δορυφόρου είναι σε λειτουργία, έτσι TR4W δεν μπορεί να διαβάσει ή να ρυθμίσει τη συχνότητα ή τη λειτουργία."
+msgid "satellite mode is on, so TR4W cannot read the radio. Set the band and mode yourself."
+msgstr "η δορυφορική λειτουργία είναι ενεργή, οπότε το TR4W δεν μπορεί να διαβάσει τον πομποδέκτη. Ορίστε μόνοι σας την μπάντα και το mode."

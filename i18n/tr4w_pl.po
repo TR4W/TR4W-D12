@@ -19747,10 +19747,10 @@ msgstr "Radio niegotowe"
 
 #: uappstrings.sradiolinknotreadywhy
 #, fuzzy
-msgid "the radio did not complete the connection. Another program may be using it, or an earlier connection may still be open. TR4W keeps trying."
-msgstr "radio nie zakończyło połączenia. Inny program może go używać lub wcześniejsze połączenie może być nadal otwarte. TR4W próbuje."
+msgid "the radio did not connect. Another program or an old connection may be using it. Still trying."
+msgstr "radio się nie połączyło. Być może używa go inny program lub stare połączenie. TR4W próbuje dalej."
 
 #: uappstrings.sradiosatellitemode
 #, fuzzy
-msgid "satellite mode is on, so TR4W cannot read or set the frequency or mode."
-msgstr "tryb satelitarny jest włączony, więc TR4W nie może odczytać ani ustawić częstotliwości lub trybu."
+msgid "satellite mode is on, so TR4W cannot read the radio. Set the band and mode yourself."
+msgstr "tryb satelitarny jest włączony, więc TR4W nie może odczytać radia. Ustaw pasmo i emisję ręcznie."

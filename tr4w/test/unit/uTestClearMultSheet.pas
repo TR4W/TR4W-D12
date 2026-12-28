@@ -66,19 +66,10 @@ uses
 type
    TClearMultSheetTests = class(TTestCase)
    private
-      FDir: string;
-      FTrw: string;
-      FDb: string;
-      FSavedLogName: string;
-      FSavedSilent: boolean;
       FSavedByBand: boolean;
       FSavedByMode: boolean;
       FSavedSingleBand: BandType;
       FNextSeed: integer;
-      (* An EMPTY scratch log as the store's open log, and back. *)
-      procedure StartEmptyStore;
-      procedure StopStore;
-      procedure Scrub(const aFileName: string);
       (* One QSO with a Ukrainian station on 40 m CW from oblast aKey,
          scored by the contest and flagged by the sheet as live entry does,
          added to the sheet, and written to the log. *)
@@ -115,67 +106,12 @@ uses
    LogStuff,
    PostUnit,
    MainUnit,
+   uTestScratchLog,
    (* LAST, so its session set-up wins any name the engine units share. *)
    uTestEngineEntry;
 
 const
    UKRAINIAN_COUNTRIES: array[0..0] of string = ('UR');
-
-procedure TClearMultSheetTests.Scrub(const aFileName: string);
-const
-   SUFFIXES: array[0..4] of string = ('', '-wal', '-shm', '-journal', '.importing');
-var
-   i: integer;
-begin
-   for i := Low(SUFFIXES) to High(SUFFIXES) do
-      begin
-      if FileExists(aFileName + SUFFIXES[i]) then
-         begin
-         DeleteFile(aFileName + SUFFIXES[i]);
-         end;
-      end;
-end;
-
-procedure TClearMultSheetTests.StartEmptyStore;
-begin
-   LogStoreClose;
-   if FDir = '' then
-      begin
-      FDir := IncludeTrailingPathDelimiter(GetTempDir) +
-              'tr4w_clearmult_' + IntToStr(GetProcessID);
-      ForceDirectories(FDir);
-      end;
-   (* NO .TRW BESIDE IT: the open makes a new, empty log (as
-      uTestLogStore.TestAnEmptyLogIsBackedUpBeforeClear relies on). *)
-   FTrw := IncludeTrailingPathDelimiter(FDir) + 'ukraine_clearmult.trw';
-   FDb := LogDatabaseFileName(FTrw);
-   Scrub(FDb);
-   if FileExists(FTrw) then
-      begin
-      DeleteFile(FTrw);
-      end;
-
-   FSavedLogName := CharBufferText(TR4W_LOG_FILENAME);
-   FSavedSilent := tSilentExport;
-   SetCharBuffer(TR4W_LOG_FILENAME, FTrw);
-   tSilentExport := True;
-end;
-
-procedure TClearMultSheetTests.StopStore;
-begin
-   LogStoreClose;
-   SetCharBuffer(TR4W_LOG_FILENAME, FSavedLogName);
-   tSilentExport := FSavedSilent;
-   Scrub(FDb);
-   if FileExists(FTrw) then
-      begin
-      DeleteFile(FTrw);
-      end;
-   if FDir <> '' then
-      begin
-      RemoveDir(FDir);
-      end;
-end;
 
 procedure TClearMultSheetTests.LogUkrainianQSO(const aCall: string; const aKey: string);
 var
@@ -292,7 +228,7 @@ begin
    Settings.Mult.ByMode := False;
    SingleBand := AllBands;
    FNextSeed := 0;
-   StartEmptyStore;
+   StartScratchLog;
    try
       CheckTrue(LogStoreEnsureOpen, 'an empty scratch log opens');
       Sheet.DisposeOfMemoryAndZeroTotals;
@@ -352,7 +288,7 @@ begin
       CheckEquals(20, points, 'after a rescore: the points are as stored');
       CheckEquals(20 + 10 * 4, FinalScore, 'ISSUE 164 TODAY: a rescore keeps 60');
    finally
-      StopStore;
+      StopScratchLog;
       Settings.Mult.ByBand := FSavedByBand;
       Settings.Mult.ByMode := FSavedByMode;
       SingleBand := FSavedSingleBand;

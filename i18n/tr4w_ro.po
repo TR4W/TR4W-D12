@@ -16415,10 +16415,10 @@ msgstr "Radioul nu e gata."
 
 #: uappstrings.sradiolinknotreadywhy
 #, fuzzy
-msgid "the radio did not complete the connection. Another program may be using it, or an earlier connection may still be open. TR4W keeps trying."
-msgstr "Radioul nu a terminat conexiunea. Un alt program poate fi folosit, sau o conexiune mai devreme poate fi încă deschisă. TR4W continuă să încerce."
+msgid "the radio did not connect. Another program or an old connection may be using it. Still trying."
+msgstr "radioul nu s-a conectat. Poate îl folosește alt program sau o conexiune veche. TR4W încearcă în continuare."
 
 #: uappstrings.sradiosatellitemode
 #, fuzzy
-msgid "satellite mode is on, so TR4W cannot read or set the frequency or mode."
-msgstr "modul satelit este pornit, astfel încât TR4W nu poate citi sau seta frecvența sau modul."
+msgid "satellite mode is on, so TR4W cannot read the radio. Set the band and mode yourself."
+msgstr "modul satelit este pornit, deci TR4W nu poate citi radioul. Setați manual banda și modul."

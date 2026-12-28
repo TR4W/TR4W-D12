@@ -16851,10 +16851,10 @@ msgstr "무전기가 준비되지 않음"
 
 #: uappstrings.sradiolinknotreadywhy
 #, fuzzy
-msgid "the radio did not complete the connection. Another program may be using it, or an earlier connection may still be open. TR4W keeps trying."
-msgstr "무전기가 연결을 완료하지 않았습니다. 다른 프로그램이 사용 중이거나 이전 연결이 아직 열려 있을 수 있습니다. TR4W가 계속 시도합니다."
+msgid "the radio did not connect. Another program or an old connection may be using it. Still trying."
+msgstr "무전기가 연결되지 않았습니다. 다른 프로그램이나 이전 연결이 사용 중일 수 있습니다. 계속 시도합니다."
 
 #: uappstrings.sradiosatellitemode
 #, fuzzy
-msgid "satellite mode is on, so TR4W cannot read or set the frequency or mode."
-msgstr "위성 모드가 켜져 있어 TR4W가 주파수나 모드를 읽거나 설정할 수 없습니다."
+msgid "satellite mode is on, so TR4W cannot read the radio. Set the band and mode yourself."
+msgstr "위성 모드가 켜져 있어 TR4W가 무전기를 읽을 수 없습니다. 밴드와 모드를 직접 설정하십시오."

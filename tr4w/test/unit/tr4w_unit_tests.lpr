@@ -1324,6 +1324,7 @@ uTestContestFileKind       in 'uTestContestFileKind.pas',
    (* A spot's section from its comment (issue 83, 2026-11-05). *)
    uTestSpotCommentMultiplier in 'uTestSpotCommentMultiplier.pas',
    (* Clear Mult Sheet and the score already earned (issue 164, 2026-11-11). *)
+   uTestScratchLog      in 'uTestScratchLog.pas',
    uTestClearMultSheet  in 'uTestClearMultSheet.pas',
    (* A call history file's prefill (NY4I, 2026-11-07). *)
    uTestCallHistory     in 'uTestCallHistory.pas',

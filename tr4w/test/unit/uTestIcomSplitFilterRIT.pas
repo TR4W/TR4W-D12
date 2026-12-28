@@ -34,6 +34,7 @@ type
       procedure Test_OnlyAFrameForTR4WIsAnAnswer;
       procedure Test_SatelliteModeSetsNothing;
       procedure Test_FirstFrameSaysSatelliteModeIsOn;
+      procedure Test_ARefusedVFOCommandAsksForSatelliteMode;
       procedure Test_VFOAIsSetOnMainByName;
       procedure Test_TheFilterChoiceGoesWithTheMode;
       procedure Test_EveryStoredFilterChoiceReachesTheRadio;
@@ -112,6 +113,9 @@ end;
 procedure TIcom9700Probe.SendToRadio(s: string);
 begin
    sent := sent + s;
+   (* An NG names no command: WriteNow records the one it refuses. The port is
+     closed, so nothing goes anywhere. *)
+   WriteNow(s);
 end;
 
 procedure TIcom9700Probe.Answer(const aBody: string);
@@ -494,10 +498,48 @@ begin
    end;
 end;
 
+(* What an IC-9700 did when satellite mode came on (NY4I, 2026-12-28): it pushed
+  a frequency and refused the questions that followed, 0.8 s before the next
+  poll. A refusal for another reason must change nothing and not start a loop. *)
+procedure TIcomSplitFilterRITTests.Test_ARefusedVFOCommandAsksForSatelliteMode;
+var
+   r: TIcom9700Probe;
+begin
+   BeginTest('IC-9700: a refused VFO command asks for satellite mode at once');
+   r := TIcom9700Probe.Create;
+   try
+      r.Answer(CivBytes([$16, $5A, $00]));
+      r.Answer(CivBytes([$25, $00, $00, $00, $20, $44, $01]));
+      CheckEquals(144200000, r.vfo[nrVFOA].Frequency, 'read');
+
+      r.QueryVFOAFrequency;
+      r.sent := '';
+      r.Answer(CivBytes([$FA]));
+      CheckEquals(CivBytes([$FE, $FE, $A2, $E0, $16, $5A, $FD]), r.sent, 'asked, once');
+      r.sent := '';
+      r.Answer(CivBytes([$16, $5A, $00]));
+      CheckEquals('', r.sent, 'still off: nothing more is sent');
+      CheckEquals(144200000, r.vfo[nrVFOA].Frequency, 'and nothing is forgotten');
+
+      r.QueryVFOAFrequency;
+      r.Answer(CivBytes([$FA]));
+      r.Answer(CivBytes([$16, $5A, $01]));
+      CheckEquals(0, r.vfo[nrVFOA].Frequency, 'on: the old frequency is gone');
+
+      r.QueryRITState;
+      r.sent := '';
+      r.Answer(CivBytes([$FA]));
+      CheckEquals('', r.sent, 'another command refused asks nothing');
+   finally
+      r.Free;
+   end;
+end;
+
 procedure TIcomSplitFilterRITTests.RunAllTests;
 begin
    Test_SatelliteModeSetsNothing;
    Test_FirstFrameSaysSatelliteModeIsOn;
+   Test_ARefusedVFOCommandAsksForSatelliteMode;
    Test_OnlyAFrameForTR4WIsAnAnswer;
    Test_SplitKeyDownLeavesVFOAsMode;
    Test_SplitKeyDownLeavesVFOAsFrequency;

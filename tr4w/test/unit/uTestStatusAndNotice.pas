@@ -100,6 +100,7 @@ type
       procedure Test_ARadioSpeedChangeIsDrawnOnTheMainThread;
       procedure Test_ARadioThatCannotSayItsFrequencyLogsNoOldOne;
       procedure Test_AFrequencyThatIsGoneLeavesTheScreen;
+      procedure Test_AContactInSatelliteModeIsLoggedAsTheOperatorSetIt;
       procedure Test_TheCodeSpeedCellIsGreyInDigital;
       procedure Test_ANoticeFromAWorkerThreadIsHandedOverWhole;
       procedure Test_TheCWThreadLeavesTheAutoCQRepeatToTheMainThread;
@@ -155,7 +156,11 @@ uses
    LOGDVP,             (* tDVPPlayThreadproc, DVPMessagesArray -- issue #132 *)
    uAppTimers,         (* AppTimerRunning(atAutoCQ) -- issue #132 *)
    uCWKeyerBase,       (* KeyerCPU -- the CW thread's real starter, issue #132 *)
-   uTotal;             (* UpdateTotals2, ClearTotals -- the totals headers *)
+   uTotal,             (* UpdateTotals2, ClearTotals -- the totals headers *)
+   uRadioIcom9700,     (* TIcom9700Radio -- satellite mode *)
+   uLogStore,          (* the contact as the log holds it *)
+   uTestScratchLog,    (* an empty log *)
+   uTestEngineEntry;   (* SetUpSession -- ParametersOkay as Enter runs it *)
 
 (* ISSUE #108: A RADIO THAT IS UP AND REPORTS A KEYER SPEED, AND NOTHING ELSE.
 
@@ -176,6 +181,25 @@ type
    TNoFrequencyRadio = class(TSpeedReportingRadio)
    public
       function VFOsAddressable: boolean; override;
+   end;
+
+   (* THE SHIPPED IC-9700 DRIVER, AND A RADIO THAT ANSWERS IT: 144.200 CW in
+     both VFOs, and in satellite mode every $25 and $26 refused. Answers are
+     given after the send has returned, as a radio's are. Everything is sent on
+     the polling thread; the test only sets Satellite. *)
+   TAnswering9700 = class(TIcom9700Radio)
+   private
+      FAnswers: TStringList;
+      FAnswering: boolean;
+      function AnswerTo(const aFrame: string): string;
+   protected
+      function GetIsConnected: boolean; override;
+      function GetIsOperational: boolean; override;
+   public
+      Satellite: boolean;
+      constructor CreateProbe;
+      destructor Destroy; override;
+      procedure SendToRadio(s: string); overload; override;
    end;
 
    (* Puts one notice up from a worker thread, then exits. *)
@@ -209,6 +233,88 @@ end;
 function TNoFrequencyRadio.VFOsAddressable: boolean;
 begin
    Result := False;
+end;
+
+constructor TAnswering9700.CreateProbe;
+begin
+   inherited Create;
+   pollingInterval := 50;
+   FAnswers := TStringList.Create;
+end;
+
+destructor TAnswering9700.Destroy;
+begin
+   inherited Destroy;
+   FreeAndNil(FAnswers);
+end;
+
+function TAnswering9700.GetIsConnected: boolean;
+begin
+   Result := True;
+end;
+
+function TAnswering9700.GetIsOperational: boolean;
+begin
+   Result := True;
+end;
+
+(* The body of the radio's answer, '' for none. A question is seven bytes:
+  FE FE A2 E0 <command> <sub-command> FD. *)
+function TAnswering9700.AnswerTo(const aFrame: string): string;
+var
+   sub: Char;
+begin
+   Result := '';
+   if Length(aFrame) <> 7 then
+      begin
+      Exit;
+      end;
+   sub := aFrame[6];
+   case Ord(aFrame[5]) of
+      $16:
+         begin
+         Result := Char($16) + sub + Char(Ord(Satellite));
+         end;
+      $25:
+         begin
+         Result := Char($25) + sub + Char($00) + Char($00) + Char($20) + Char($44) + Char($01);
+         end;
+      $26:
+         begin
+         Result := Char($26) + sub + Char($03) + Char($00) + Char($01);
+         end;
+   end;
+   if Satellite and (Ord(aFrame[5]) in [$25, $26]) then
+      begin
+      Result := Char($FA);
+      end;
+end;
+
+procedure TAnswering9700.SendToRadio(s: string);
+var
+   body: string;
+begin
+   if FAnswers = nil then
+      begin
+      Exit;
+      end;
+   body := AnswerTo(s);
+   if body <> '' then
+      begin
+      FAnswers.Add(body);
+      end;
+   if FAnswering then
+      begin
+      Exit;
+      end;
+   FAnswering := True;
+   while FAnswers.Count > 0 do
+      begin
+      body := FAnswers[0];
+      FAnswers.Delete(0);
+      ProcessMsg(Char($FE) + Char($FE) + Char($E0) + Char($A2) + body + Char($FD));
+      end;
+   FAnswering := False;
 end;
 
 procedure TSpeedReportingRadio.SetCWSpeed(speed: integer);
@@ -3753,6 +3859,133 @@ begin
    end;
 end;
 
+(* A WHOLE CONTACT WHILE AN IC-9700 IS IN SATELLITE MODE: the shipped poller and
+  driver, the band and mode keys, the routine Enter calls, and the log. No
+  frequency is stored, and the band and mode are the ones the operator set. *)
+procedure TStatusAndNoticeTests.Test_AContactInSatelliteModeIsLoggedAsTheOperatorSetIt;
+const
+   BUDGET_MS = 5000;
+var
+   radio: TAnswering9700;
+   savedActive: RadioPtr;
+   savedBand: BandType;
+   savedMode: ModeType;
+   savedBands, savedModes, savedVhf: boolean;
+   bandSet: BandType;
+   modeSet: ModeType;
+   rx, stored: ContestExchange;
+   logOpened: boolean;
+
+   function WaitForFrequency(const aHz: integer): boolean;
+   var
+      started: QWord;
+   begin
+      started := GetTickCount64;
+      repeat
+         Drain;
+         Sleep(1);
+      until (gSpeedRig.LastDisplayedFreq = aHz) or (GetTickCount64 - started >= BUDGET_MS);
+      Result := gSpeedRig.LastDisplayedFreq = aHz;
+   end;
+
+   procedure LetItPoll;
+   var
+      started: QWord;
+   begin
+      started := GetTickCount64;
+      repeat
+         Drain;
+         Sleep(1);
+      until GetTickCount64 - started >= 300;
+   end;
+
+begin
+   BeginTest('Test_AContactInSatelliteModeIsLoggedAsTheOperatorSetIt');
+   EnsureMainForm;
+   savedActive := ActiveRadioPtr;
+   savedBand := ActiveBand;
+   savedMode := ActiveMode;
+   savedBands := Settings.Contest.MultipleBands;
+   savedModes := Settings.Contest.MultipleModes;
+   savedVhf := Settings.Bands.VhfEnabled;
+   SetUpSession(POTA, ['K', 'VE'], '');
+   StartScratchLog;
+   try
+      logOpened := LogStoreEnsureOpen;
+      CheckTrue(logOpened, 'an empty log opens: ' + LogStoreFailureReason);
+      Settings.Contest.MultipleBands := True;
+      Settings.Contest.MultipleModes := True;
+      Settings.Bands.VhfEnabled := True;
+      ActiveBand := Band20;
+      ActiveMode := Phone;
+
+      gSpeedRig.RadioName := '9700RIG';
+      gSpeedRig.tRadioPanelSlot := 0;
+      gSpeedRig.CWSpeedSync := True;
+      gSpeedRig.PollingStopRequested := False;
+      gSpeedRig.LastDisplayedFreq := 0;
+      gSpeedRig.BandMemory := NoBand;
+      gSpeedRig.ModeMemory := NoMode;
+      radio := TAnswering9700.CreateProbe;
+      gSpeedRig.tFactoryObject := radio;
+      ActiveRadioPtr := @gSpeedRig;
+      gSpeedRig.StartPollingThread;
+
+      CheckTrue(WaitForFrequency(144200000), 'satellite mode off: the frequency is read');
+      CheckTrue(ActiveBand = Band2, 'and the band');
+      CheckTrue(ActiveMode = CW, 'and the mode');
+
+      radio.Satellite := True;
+      CheckTrue(WaitForFrequency(0), 'on: the frequency is gone');
+      LetItPoll;
+
+      (* The operator's own keys. The radio takes no command and must not take
+        the band or the mode back. *)
+      BandDownOrUp(DirectionUp);
+      ToggleModes;
+      bandSet := ActiveBand;
+      modeSet := ActiveMode;
+      CheckTrue(bandSet <> Band2, 'the band key changes the band');
+      CheckTrue(modeSet <> CW, 'the mode key changes the mode');
+      LetItPoll;
+      CheckTrue(ActiveBand = bandSet, 'the band stays');
+      CheckTrue(ActiveMode = modeSet, 'the mode stays');
+      CheckEquals(0, gSpeedRig.LastDisplayedFreq, 'and no frequency comes back');
+
+      rx := Default(ContestExchange);
+      CallWindowString := 'NY4I';
+      CheckTrue(ParametersOkay(CallWindowString, '59 US-1880', ActiveBand, ActiveMode,
+                               ActiveRadioPtr.LastDisplayedFreq, rx), 'Enter takes the contact');
+      CheckTrue(LogStoreAppendQSO(rx), 'it is logged');
+      CheckTrue(LogStoreReadLastLoggedQSO(stored) = llqRead, 'and read back');
+      CheckEquals('NY4I', string(stored.Callsign), 'the call');
+      CheckEquals(0, stored.Frequency, 'no frequency, and not the old one');
+      CheckTrue(stored.Band = bandSet, 'the band the operator set');
+      CheckTrue(stored.Mode = modeSet, 'the mode the operator set');
+
+      radio.Satellite := False;
+      CheckTrue(WaitForFrequency(144200000), 'off: the frequency is back');
+      CheckTrue(ActiveBand = Band2, 'and the band');
+      CheckTrue(ActiveMode = CW, 'and the mode');
+   finally
+      if gSpeedRig.tFactoryObject <> nil then
+         begin
+         gSpeedRig.ShutDownRadioInterface;
+         end;
+      Drain;
+      gSpeedRig.LastDisplayedFreq := 0;
+      ActiveRadioPtr := savedActive;
+      StopScratchLog;
+      RestoreSession;
+      Settings.Contest.MultipleBands := savedBands;
+      Settings.Contest.MultipleModes := savedModes;
+      Settings.Bands.VhfEnabled := savedVhf;
+      ActiveBand := savedBand;
+      ActiveMode := savedMode;
+      Drain;
+   end;
+end;
+
 (* THE CODE SPEED CELL IS GREY WHERE IT MEANS NOTHING (NY4I, 2026-12-14).
 
   In Digital nothing writes the cell, so the last CW speed stayed and looked
@@ -4196,6 +4429,7 @@ begin
    Test_ARadioSpeedChangeIsDrawnOnTheMainThread;
    Test_ARadioThatCannotSayItsFrequencyLogsNoOldOne;
    Test_AFrequencyThatIsGoneLeavesTheScreen;
+   Test_AContactInSatelliteModeIsLoggedAsTheOperatorSetIt;
    Test_TheCodeSpeedCellIsGreyInDigital;
    Test_ANoticeFromAWorkerThreadIsHandedOverWhole;
    Test_TheCWThreadLeavesTheAutoCQRepeatToTheMainThread;

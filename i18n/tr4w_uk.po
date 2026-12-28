@@ -15936,10 +15936,10 @@ msgstr "Радіо не готовий"
 
 #: uappstrings.sradiolinknotreadywhy
 #, fuzzy
-msgid "the radio did not complete the connection. Another program may be using it, or an earlier connection may still be open. TR4W keeps trying."
-msgstr "радіо не завершило з'єднання. Можливо, його використовує інша програма або попереднє з'єднання ще відкрите. TR4W продовжує спроби."
+msgid "the radio did not connect. Another program or an old connection may be using it. Still trying."
+msgstr "трансивер не підключився. Можливо, його використовує інша програма або старе з'єднання. TR4W продовжує спроби."
 
 #: uappstrings.sradiosatellitemode
 #, fuzzy
-msgid "satellite mode is on, so TR4W cannot read or set the frequency or mode."
-msgstr "супутниковий режим увімкнено, тому TR4W не може прочитати або встановити частоту чи режим."
+msgid "satellite mode is on, so TR4W cannot read the radio. Set the band and mode yourself."
+msgstr "увімкнено супутниковий режим, тому TR4W не може опитувати трансивер. Встановіть діапазон і вид модуляції вручну."

@@ -70,6 +70,7 @@ type
     procedure QuerySatelliteMode;
   protected
     procedure ProcessCIVFrame(frame: string); override;
+    procedure VFOCommandRefused; override;
     procedure ResetPerLinkState; override;
   public
     constructor Create; reintroduce;
@@ -154,6 +155,15 @@ begin
   // Rely on transceive pushes ($07 $00/$01) if the radio sends them on VFO toggle.
   // This is the first question on every new link, and the satellite setting is
   // what every other VFO question waits for.
+  QuerySatelliteMode;
+end;
+
+(* SATELLITE MODE MAY HAVE JUST COME ON: the radio pushes a frequency then and
+  refuses the questions that follow, 0.8 s before the next poll (NY4I,
+  2026-12-28). Asked, not assumed: the answer "off" changes nothing, so a
+  command refused for another reason cannot start a loop. *)
+procedure TIcom9700Radio.VFOCommandRefused;
+begin
   QuerySatelliteMode;
 end;
 

@@ -16131,10 +16131,10 @@ msgstr "Radio ikke klar"
 
 #: uappstrings.sradiolinknotreadywhy
 #, fuzzy
-msgid "the radio did not complete the connection. Another program may be using it, or an earlier connection may still be open. TR4W keeps trying."
-msgstr "radioen fuldførte ikke forbindelsen. Et andet program bruger den måske, eller en tidligere forbindelse kan stadig være åben. TR4W bliver ved med at prøve."
+msgid "the radio did not connect. Another program or an old connection may be using it. Still trying."
+msgstr "radioen oprettede ikke forbindelse. Et andet program eller en gammel forbindelse bruger den måske. TR4W prøver igen."
 
 #: uappstrings.sradiosatellitemode
 #, fuzzy
-msgid "satellite mode is on, so TR4W cannot read or set the frequency or mode."
-msgstr "satellittilstand er slået til, så TR4W kan ikke læse eller indstille frekvens eller mode."
+msgid "satellite mode is on, so TR4W cannot read the radio. Set the band and mode yourself."
+msgstr "satellittilstand er slået til, så TR4W kan ikke læse radioen. Indstil selv bånd og mode."
