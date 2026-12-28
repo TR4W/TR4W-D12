@@ -26,7 +26,8 @@ unit uSettingHelpForm;
   THE TEXT IS THE CONTROL'S AccessibleDescription, which
   uSettingsBinding.ApplyCommandHelpHint fills with the whole text for every
   control it gives a tooltip. So whatever has such a tooltip has F1, and no
-  window needs code of its own.
+  window needs code of its own. BOTH are asked: the LCL gives a panel, a tree, a
+  splitter and a page control a description of its own, "Panel", and no tooltip.
 
   F1 NEVER SENDS CW FROM THESE WINDOWS (NY4I, 2026-12-25). uAppInputHooks takes
   the key, help or no help, in every window uEditingKeys.FormClassOwnsTheKeyboard
@@ -63,6 +64,11 @@ uses
 var
    GHelpIsOpen: boolean = False;
 
+function HasHelp(const aControl: TControl): boolean;
+begin
+   Result := (aControl.AccessibleDescription <> '') and (aControl.Hint <> '');
+end;
+
 (* aControl or the nearest parent that carries a help text, inside aForm. *)
 function HelpedControl(const aControl: TControl;
                        const aForm: TCustomForm): TControl;
@@ -73,7 +79,7 @@ begin
       Exit(nil);
       end;
    while (Result <> nil) and (Result <> aForm) and
-         (Result.AccessibleDescription = '') do
+         (not HasHelp(Result)) do
       begin
       Result := Result.Parent;
       end;
