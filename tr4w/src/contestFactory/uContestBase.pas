@@ -4930,6 +4930,20 @@ type
                                       const aSpotCall: string;
                                       aBand: BandType;
                                       aMode: ModeType): boolean;
+
+      (* THE WHOLE LOG'S MULTIPLIERS, ADDED TO THE SHEET'S COUNTS -- the one
+         statement of where they go, for the score (FinalScore) and for every
+         place that shows or posts the counts (uScoreTotals.ReportedMultTotals):
+         the scored band's cell and the all-bands cell, in Both and in the slot
+         of WholeLogMultiplierMode.
+
+         WholeLogMultiplierCount reads the log; AddWholeLogMultipliers does not,
+         so a posting thread may call it with a count the main thread made. *)
+      function WholeLogMultiplierCount(const aTotals: TScoreTotals;
+                                       aView: TLoggedQSOView): integer;
+      procedure AddWholeLogMultipliers(var aMults: TScoreMultTotals;
+                                       aScoredBand: BandType;
+                                       aCount: integer);
    protected
       (* MULTIPLIERS ONLY THE WHOLE LOG CAN COUNT, so the multiplier sheet
          cannot hold them: a mobile's county with enough contacts sent from it
@@ -4938,6 +4952,12 @@ type
          The class counts only what the sheet did not already count. Base 0. *)
       function WholeLogMultipliers(const aTotals: TScoreTotals;
                                    aView: TLoggedQSOView): integer; virtual;
+
+      (* THE MODE THOSE MULTIPLIERS BELONG TO, for a contest that counts
+         multipliers by mode: Vermont's grids come from digital contacts. Both
+         -- the base -- for a contest that counts them without regard to mode,
+         as Missouri and Tennessee do. *)
+      function WholeLogMultiplierMode: ModeType; virtual;
 
       (* THE CONTEST'S OWN PER-QSO RULE -- step 4 of ScoreQSO, and only that.
 
@@ -8913,9 +8933,41 @@ var
    totals: TScoreTotals;
 begin
    totals := aTotals;
-   Inc(totals.Mults[totals.ScoredBand, Both, rmDomestic],
-       WholeLogMultipliers(aTotals, aView));
+   AddWholeLogMultipliers(totals.Mults, totals.ScoredBand,
+                          WholeLogMultiplierCount(aTotals, aView));
    Result := CombineScore(totals) + BonusPoints(totals, aView);
+end;
+
+function TContestBase.WholeLogMultiplierCount(const aTotals: TScoreTotals;
+                                              aView: TLoggedQSOView): integer;
+begin
+   Result := WholeLogMultipliers(aTotals, aView);
+end;
+
+procedure TContestBase.AddWholeLogMultipliers(var aMults: TScoreMultTotals;
+                                              aScoredBand: BandType;
+                                              aCount: integer);
+
+   procedure AddToBand(aBand: BandType);
+   begin
+      Inc(aMults[aBand, Both, rmDomestic], aCount);
+      if WholeLogMultiplierMode <> Both then
+         begin
+         Inc(aMults[aBand, WholeLogMultiplierMode, rmDomestic], aCount);
+         end;
+   end;
+
+begin
+   AddToBand(AllBands);
+   if aScoredBand <> AllBands then
+      begin
+      AddToBand(aScoredBand);
+      end;
+end;
+
+function TContestBase.WholeLogMultiplierMode: ModeType;
+begin
+   Result := Both;
 end;
 
 function TContestBase.WholeLogMultipliers(const aTotals: TScoreTotals;

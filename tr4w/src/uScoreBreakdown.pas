@@ -52,7 +52,7 @@ type
    TBreakdownTotals = record
       QSOs: array[BandType, CW..Both] of integer;
       Points: array[BandType, CW..Both] of integer;
-      Mults: TMultTotals;
+      Mults: TScoreMultTotals;
    end;
 
 (* The rows, with no <breakdown> wrapper. aRowPrefix and aRowSuffix go before

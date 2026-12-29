@@ -541,6 +541,8 @@ uses
   uLogSource,
   (* LogExportFileName -- the .adi, .log and .csv names, from the log's. *)
   uLogDatabase,
+  (* ReportedMultTotals -- the multiplier counts the reports print. *)
+  uScoreTotals,
   (* LogRecordIsContact -- what GoodLookingQSO asks; the operator list asks it too. *)
   uOperatorList,
   (* TMyStationExchange and TCabrilloQSOContext -- what the exporter hands a
@@ -1074,7 +1076,7 @@ procedure ExportTo3830Scores;
     WITH its station (ActiveContest), so a layout may depend on the entrant;
     "no contest" answers through its identity.
 
-    RawQSOTotals and mo.MTotals are indexed by the CW..Both subrange: FM is
+    RawQSOTotals and the multiplier totals are indexed by the CW..Both subrange: FM is
     folded into Phone by LoadTotalCount before either is filled. *)
   var
     buf: string;
@@ -1144,7 +1146,7 @@ procedure ExportTo3830Scores;
         tally.QSOs[ Band, Mode ] := RawQSOTotals[ Band, Mode ];
         end;
      end;
-  tally.Mults      := mo.MTotals;
+  tally.Mults      := ReportedMultTotals( Contest );
   tally.MultByBand := Settings.Mult.ByBand;
   tally.MultByMode := Settings.Mult.ByMode;
   tally.TotalScore := TotalScore;
@@ -1255,6 +1257,7 @@ procedure WriteScoreInformationToSummarySheet;
     m: RemainingMultiplierType;
     TotalLine: boolean;
     totalMults: integer;
+    mults: TScoreMultTotals;
     (* HOW THIS CONTEST'S SHEET COUNTS -- asked of the contest since M9a,
       where it was three tests of its name (Winter Field Day's multipliers,
       ARRL Field Day's claimed score). *)
@@ -1269,6 +1272,7 @@ procedure WriteScoreInformationToSummarySheet;
        #13#10' __________________________________________________________________';
   begin
   layout     := ContestIdentity( Contest ).SummarySheet;
+  mults      := ReportedMultTotals( Contest );
   TotalLine  := False;
   totalMults := -1; // To accomodate the totals line that will add one too many
   (* THE TEXT, NOT THE VARIABLE (issue 177, NY4I 2026-11-16: the sheet ended in
@@ -1278,7 +1282,7 @@ procedure WriteScoreInformationToSummarySheet;
 
   for m := Low( RemainingMultiplierType ) to High( RemainingMultiplierType ) do
      begin
-     if mo.MTotals[ AllBands, Both, m ] = 0 then
+     if mults[ AllBands, Both, m ] = 0 then
         begin
         Continue;
         end;
@@ -1332,7 +1336,7 @@ procedure WriteScoreInformationToSummarySheet;
           for m := Low( RemainingMultiplierType )
              to High( RemainingMultiplierType ) do
              begin
-             if mo.MTotals[ AllBands, Both, m ] = 0 then
+             if mults[ AllBands, Both, m ] = 0 then
                 begin
                 Continue;
                 end;
@@ -1353,7 +1357,7 @@ procedure WriteScoreInformationToSummarySheet;
              else
                 begin
                 sWriteFileFromString( tReportFileWrite,
-                   sysutils.Format( '%10d', [ mo.MTotals[ Band, TempMode, m ] ] ) );
+                   sysutils.Format( '%10d', [ mults[ Band, TempMode, m ] ] ) );
                 end;
              end;
           end;

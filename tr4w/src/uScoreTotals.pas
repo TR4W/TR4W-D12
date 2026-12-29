@@ -29,6 +29,7 @@ http://www.gnu.org/licenses/gpl-3.0.txt
     ResetLoggedQSOs,     keep the read-only view of the logged QSOs a bonus
     AddLoggedQSO         rule reads, alongside the totals
     ContestFinalScore    asks the session's contest for its final score
+    ReportedMultTotals   the multiplier counts the program shows and posts
 
   LogEdit.TotalScore is the one caller of ContestFinalScore, and every reader
   of the score reads TotalScore. NOTHING HERE NAMES A CONTEST: what differs
@@ -92,6 +93,16 @@ function LoggedQSOView: TLoggedQSOView;
 function ContestFinalScore(aContest: TContestHandle;
                            const aTotals: TScoreTotals): longint;
 
+(* THE MULTIPLIER COUNTS TO SHOW OR POST: the sheet's, with the ones only the
+   whole log can count added (TContestBase.AddWholeLogMultipliers), so they are
+   the multipliers the score was made with. The totals window, the summary
+   sheet, the 3830 report and score posting read THIS; mo.MTotals alone lacks
+   Vermont's grids and a mobile's activated counties (issues 133, 268).
+
+   ANY THREAD. Off the main thread, which may not read the log, the added count
+   is the one made with the last score, as LogEdit.TotalScore answers there. *)
+function ReportedMultTotals(aContest: TContestHandle): TScoreMultTotals;
+
 (* THE SCORE THE CABRILLO FILE CLAIMS, and THE PARTS OF THE SCORE -- issue 86.
    The same contest object and view as ContestFinalScore; see
    TContestBase.ClaimedScore and DescribeScoreParts. Main thread only. *)
@@ -120,6 +131,7 @@ uses
    uMults,
    uContestFactory,
    uContestRegistry,
+   uCrashLog,   (* OnMainThread *)
    (* LogStoreRepository -- the open log's start_time (Q35). *)
    uLogStore,
    (* DoingAnyMults -- "counts multipliers", one statement shared with the
@@ -130,6 +142,9 @@ var
    (* Created on first use, freed at finalization. The contest only ever sees
       it as a TLoggedQSOView, which has no way to write. *)
    GLoggedQSOs: TLoggedQSOList = nil;
+
+   (* The whole log's multipliers when the main thread last counted them. *)
+   GWholeLogMultipliers: integer = 0;
 
 function LoggedQSOs: TLoggedQSOList;
 begin
@@ -166,13 +181,32 @@ begin
       end;
 end;
 
-procedure GatherScoreTotals(aContest: TContestHandle; out aTotals: TScoreTotals);
+(* The multiplier sheet's own counts, in the contest's type. *)
+function SheetMultTotals: TScoreMultTotals;
 var
    b: BandType;
    m: ModeType;
    r: RemainingMultiplierType;
 begin
+   for b := Low(BandType) to High(BandType) do
+      begin
+      for m := CW to Both do
+         begin
+         for r := Low(RemainingMultiplierType) to High(RemainingMultiplierType) do
+            begin
+            Result[b, m, r] := mo.MTotals[b, m, r];
+            end;
+         end;
+      end;
+end;
+
+procedure GatherScoreTotals(aContest: TContestHandle; out aTotals: TScoreTotals);
+var
+   b: BandType;
+   m: ModeType;
+begin
    FillChar(aTotals, SizeOf(aTotals), 0);
+   aTotals.Mults := SheetMultTotals;
 
    aTotals.QSOPoints := TotalQSOPoints;
    (* Its digital share -- issue 129; LOGDUPE sums both in one routine. *)
@@ -187,10 +221,6 @@ begin
       for m := CW to Both do
          begin
          aTotals.QSOs[b, m] := QSOTotals[b, m];
-         for r := Low(RemainingMultiplierType) to High(RemainingMultiplierType) do
-            begin
-            aTotals.Mults[b, m, r] := mo.MTotals[b, m, r];
-            end;
          end;
       end;
 
@@ -219,10 +249,34 @@ begin
       end;
 end;
 
+procedure CountWholeLogMultipliers(aContest: TContestHandle;
+                                   const aTotals: TScoreTotals);
+begin
+   GWholeLogMultipliers := ScoringContest(aContest).WholeLogMultiplierCount(
+                              aTotals, LoggedQSOs);
+end;
+
 function ContestFinalScore(aContest: TContestHandle;
                            const aTotals: TScoreTotals): longint;
 begin
+   CountWholeLogMultipliers(aContest, aTotals);
    Result := ScoringContest(aContest).FinalScore(aTotals, LoggedQSOs);
+end;
+
+function ReportedMultTotals(aContest: TContestHandle): TScoreMultTotals;
+var
+   totals: TScoreTotals;
+begin
+   if OnMainThread then
+      begin
+      GatherScoreTotals(aContest, totals);
+      CountWholeLogMultipliers(aContest, totals);
+      end;
+   (* The identity: which cells the count goes to is no station's question, and
+      ActiveContest's object is the main thread's. *)
+   Result := SheetMultTotals;
+   ContestIdentity(aContest).AddWholeLogMultipliers(Result, SingleBand,
+                                                    GWholeLogMultipliers);
 end;
 
 function ContestClaimedScore(aContest: TContestHandle;

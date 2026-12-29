@@ -284,6 +284,7 @@ var
    party: TContestBase;
    view: TLoggedQSOList;
    t: TScoreTotals;
+   shown: TScoreMultTotals;
 begin
    BeginTest('Test_MissouriActivatedCounties');
    t := HundredPointsTenMultipliers;
@@ -302,6 +303,16 @@ begin
       t.Mults[Band40, Both, rmDomestic] := 10;
       CheckEquals(100 * 10, party.FinalScore(t, view), 'the contacts were on 20 m');
       t.ScoredBand := AllBands;
+
+      (* THE COUNT SHOWN AND POSTED IS THE ONE THE SCORE USES. *)
+      shown := t.Mults;
+      party.AddWholeLogMultipliers(shown, AllBands, party.WholeLogMultiplierCount(t, view));
+      CheckEquals(11, shown[AllBands, Both, rmDomestic], 'the county is in the shown total');
+      CheckEquals(0, shown[AllBands, CW, rmDomestic] + shown[AllBands, Digital, rmDomestic] +
+                     shown[AllBands, Phone, rmDomestic], 'and in no one mode');
+      party.AddWholeLogMultipliers(shown, Band20, 1);
+      CheckEquals(1, shown[Band20, Both, rmDomestic], 'a single-band entry: its band');
+      CheckEquals(12, shown[AllBands, Both, rmDomestic], 'and the all-bands column');
 
       party.SetStation(EntrantIn('SLC', 'PORTABLE'));
       CheckEquals(100 * 11, party.FinalScore(t, view), 'a portable too');

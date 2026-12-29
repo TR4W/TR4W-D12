@@ -92,6 +92,10 @@ var
    GMultSlots: array[0..2] of ModeType;
    GMultSlotCount: integer;
 
+   (* THE MULTIPLIER COUNTS THIS PASS SHOWS, taken once per UpdateTotals2: the
+     ones the score is made with (uScoreTotals.ReportedMultTotals). *)
+   GMultTotals: TScoreMultTotals;
+
    (* THE PARKS ROW -- POTA has no multipliers, so the grid shows the distinct
      parks worked in the multiplier rows' place (NY4I, 2026-12-22). Decided and
      counted once per UpdateTotals2 by CountParksWorked and read by both of its
@@ -275,14 +279,14 @@ var
 begin
    if (not Settings.Mult.ByMode) or (GMultSlotCount <= 1) then
       begin
-      iTotalTextOut(mo.MTotals[aBand, aSheetMode, aKind]);
+      iTotalTextOut(GMultTotals[aBand, aSheetMode, aKind]);
       Exit;
       end;
 
    SetLength(counts, GMultSlotCount);
    for i := 0 to GMultSlotCount - 1 do
       begin
-      counts[i] := mo.MTotals[aBand, GMultSlots[i], aKind];
+      counts[i] := GMultTotals[aBand, GMultSlots[i], aKind];
       end;
 
    inc(Row);
@@ -498,6 +502,7 @@ begin
   (* Which modes' multipliers this pass shows -- issue 55. After QTotals,
     which it reads; before both passes, which read it. *)
   ChooseTotalsMultModes(ActiveMode);
+  GMultTotals := ReportedMultTotals(Contest);
   CountParksWorked;
 
 //  Sheet.MultSheetTotals(MTotals);

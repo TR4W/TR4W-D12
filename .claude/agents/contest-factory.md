@@ -235,7 +235,10 @@ the target shape, the M-step migration order and the open questions.
   Louisiana) or `ActivatedCountiesNotWorked` (a multiplier, in the base
   virtual `WholeLogMultipliers`, which `FinalScore` adds before the formula:
   Missouri, Tennessee; and Vermont's FT8 grids, issue 268). The multiplier
-  sheet and its totals window do not show the latter. A party's FT8 grid is
+  sheet does not hold the latter, so **whatever shows or posts a multiplier
+  count reads `uScoreTotals.ReportedMultTotals`, never `mo.MTotals`** (totals
+  window, summary sheet, 3830, score posting); a contest that counts by mode
+  names the slot in `WholeLogMultiplierMode`. A party's FT8 grid is
   stored by `StoreReceivedGrid` and written by `ReceivedGridText` (both in
   the party base unit). Wisconsin (home county) and South Carolina wait on a ruling.
 - **`QSO POINT METHOD` IS RETIRED (M10 S2, 2026-10-14)**, with `EXCHANGE

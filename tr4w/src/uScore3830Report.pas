@@ -24,7 +24,7 @@ http://www.gnu.org/licenses/gpl-3.0.txt
   3830scores.com submission form.
 
   A LEAF, and pure: it reads no global. PostUnit gathers the tally (the
-  summary's QSO totals, the multiplier sheet's MTotals, the session's
+  summary's QSO totals, uScoreTotals.ReportedMultTotals, the session's
   by-band/by-mode flags and the final score) and the contest; this renders.
   So a unit test can hand it a known tally and read the text back.
 
@@ -64,7 +64,7 @@ type
       PARAMETER -- the values one call needs, pure data. *)
    T3830Tally = record
       QSOs: T3830QSOTotals;
-      Mults: TMultTotals;
+      Mults: TScoreMultTotals;
       MultByBand: boolean;
       MultByMode: boolean;
       TotalScore: LongInt;

@@ -83,6 +83,7 @@ type
       procedure Test_VermontRealEngine;
       procedure Test_VermontClubStations;
       procedure Test_VermontGridMultipliers;
+      procedure Test_VermontGridsAreReported;
       procedure Test_VermontGridExchange;
       procedure Test_VermontGridADIF;
    end;
@@ -96,6 +97,9 @@ uses
    SysUtils,
    VC,
    uMults,
+   uScoreTotals,      (* ReportedMultTotals, AddLoggedQSO *)
+   uScoreBreakdown,   (* TBreakdownTotals *)
+   uGetScores,        (* GatherBreakdownTotals *)
    uCallsigns,
    uCTYDAT,
    uContestBase,
@@ -1877,6 +1881,46 @@ begin
    end;
 end;
 
+(* THE COUNTS SHOWN AND POSTED INCLUDE THE GRIDS -- issue 268. The totals
+   window, the summary sheet, the 3830 report and score posting all read
+   ReportedMultTotals; the score posting's own gather is asked too. *)
+procedure TContestVermontQPTests.Test_VermontGridsAreReported;
+var
+   engine: TQSOPartyEngine;
+   rx: ContestExchange;
+   accepted: boolean;
+   shown: TScoreMultTotals;
+   posted: TBreakdownTotals;
+begin
+   BeginTest('Test_VermontGridsAreReported');
+   engine := TQSOPartyEngine.Create(VermontHandle);
+   try
+      engine.Activate(False);
+      ResetLoggedQSOs;
+      engine.Enter('K1VTC', '599 ADD', Band20, CW, eCW, accepted, rx);
+      CheckTrue(accepted, 'a county in CW');
+      AddLoggedQSO(rx);
+      shown := ReportedMultTotals(Contest);
+      CheckEquals(1, shown[AllBands, Both, rmDomestic], 'no grid: the sheet''s count');
+      CheckEquals(0, shown[AllBands, Digital, rmDomestic], 'and none in digital');
+
+      AddLoggedQSO(VermontQso(Band20, Digital, eFT8, 'FN34'));
+      AddLoggedQSO(VermontQso(Band20, Digital, eFT8, 'FN33'));
+      shown := ReportedMultTotals(Contest);
+      CheckEquals(3, shown[AllBands, Both, rmDomestic], 'the county and two grids');
+      CheckEquals(2, shown[AllBands, Digital, rmDomestic], 'the grids are digital''s');
+      CheckEquals(1, shown[AllBands, CW, rmDomestic], 'CW keeps its own count');
+      CheckEquals(1, mo.MTotals[AllBands, Both, rmDomestic], 'the sheet is not written');
+
+      posted := Default(TBreakdownTotals);
+      GatherBreakdownTotals(posted);
+      CheckEquals(3, posted.Mults[AllBands, Both, rmDomestic], 'score posting sends the same');
+   finally
+      ResetLoggedQSOs;
+      engine.Free;
+   end;
+end;
+
 (* TYPED IN VERMONT, and the questions the engine asks of a grid QSO. *)
 procedure TContestVermontQPTests.Test_VermontGridExchange;
 var
@@ -2000,6 +2044,7 @@ begin
    Test_VermontRealEngine;
    Test_VermontClubStations;
    Test_VermontGridMultipliers;
+   Test_VermontGridsAreReported;
    Test_VermontGridExchange;
    Test_VermontGridADIF;
 end;

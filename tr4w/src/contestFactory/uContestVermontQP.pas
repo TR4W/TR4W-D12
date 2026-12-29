@@ -317,6 +317,7 @@ type
       (* THE WSJT-X GRIDS -- the header (issue 268). *)
       function WholeLogMultipliers(const aTotals: TScoreTotals;
                                    aView: TLoggedQSOView): integer; override;
+      function WholeLogMultiplierMode: ModeType; override;
       (* The totals row says Clubs -- the prefix sheet's key is a club. *)
       function GetTotalsDisplay: TTotalsDisplay; override;
       (* PROTECTED, MATCHING THE BASE -- callers use the property; descendants
@@ -880,6 +881,11 @@ begin
       counted := counted div VERMONT_GRIDS_PER_MULTIPLIER;
       end;
    Result := Result + counted;
+end;
+
+function TContestVermontQP.WholeLogMultiplierMode: ModeType;
+begin
+   Result := Digital;
 end;
 
 function TContestVermontQP.ParseReceivedExchange(const aText: string;

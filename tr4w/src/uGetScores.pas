@@ -80,9 +80,9 @@ function ScorePostTimedOut(aFailure: THttpFailure; aStatus: integer;
 // the RTC uploader can wrap it in a multi-container POST.
 function BuildDynamicResultsXml: AnsiString;
 
-(* THE TOTALS THE SCORE <breakdown> IS BUILT FROM, copied out of the globals
-   CalculateTotals fills (QSOTotals, QSOPointTotals, mo.MTotals) -- every slot,
-   the Both column included. Both score messages call this -- the HamScore post
+(* THE TOTALS THE SCORE <breakdown> IS BUILT FROM: the globals CalculateTotals
+   fills (QSOTotals, QSOPointTotals) and uScoreTotals.ReportedMultTotals --
+   every slot, the Both column included. Both score messages call this -- the HamScore post
    and the local UDP score -- and then uScoreBreakdown.BuildBreakdownXml, so
    there is one gather and one set of rows. Main thread only: it reads the
    live globals. *)
@@ -121,6 +121,7 @@ uses
   uCabrilloHeader,   // the Cabrillo header, from settings\tr4w.json
   uSettingsModel,    // Settings.My.ResolvedItuZone
   uContestRegistry,  // ContestIdentity -- the contest's ADIF id
+  uScoreTotals,      // ReportedMultTotals -- the multiplier counts posted
   FCONTEST;          // SentMyState -- the state sent, design 7.11 (M9a)
 
 function RunPOSTGetScoresThread: boolean;
@@ -358,18 +359,14 @@ procedure GatherBreakdownTotals(var aTotals: TBreakdownTotals);
 var
   TempBand:     BandType;
   TempMode:     ModeType;
-  m:            RemainingMultiplierType;
 begin
+  aTotals.Mults := ReportedMultTotals(Contest);
   for TempBand := Band160 to AllBands do
      begin
      for TempMode := CW to Both do
         begin
         aTotals.QSOs[TempBand, TempMode]   := QSOTotals[TempBand, TempMode];
         aTotals.Points[TempBand, TempMode] := QSOPointTotals[TempBand, TempMode];
-        for m := Low(RemainingMultiplierType) to High(RemainingMultiplierType) do
-           begin
-           aTotals.Mults[TempBand, TempMode, m] := mo.MTotals[TempBand, TempMode, m];
-           end;
         end;
      end;
 end;
