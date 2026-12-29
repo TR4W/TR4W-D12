@@ -269,7 +269,9 @@ begin
                               aSession.IsDomesticQTH) then
       begin
       Result := False;
-      aErrorMessage := Format(SExchangeOutOfStateWorksHostOnly, [QSOPartyArea]);
+      RefuseReceivedWord(aSession, Trim(string(aExch.QTHString)),
+                         Format(SExchangeOutOfStateWorksHostOnly, [QSOPartyArea]),
+                         aErrorMessage);
       end;
 end;
 

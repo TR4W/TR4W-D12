@@ -237,7 +237,9 @@ begin
       (* A MAL-SENT CHECK SAYS SO (NY4I, 2026-11-04: "check will always be
          two digits"). Only when no two-digit check was found: the engine
          refuses for the check exactly then. *)
-      aErrorMessage := UnicodeFormat(SExchangeCheckNotTwoDigits, [string(fields.BadCheck)]);
+      RefuseReceivedWord(aSession, string(fields.BadCheck),
+                         UnicodeFormat(SExchangeCheckNotTwoDigits, [string(fields.BadCheck)]),
+                         aErrorMessage);
       end
    else if fields.Check = '' then
       begin
@@ -259,13 +261,9 @@ begin
       begin
       (* ALL FOUR FIELDS ARE THERE, so the parse refused for the section: the
          engine's parser asks nothing else of a whole exchange. The refusal is
-         the engine's own, in Field Day's words, and it writes the message, so
-         aErrorMessage stays empty. *)
+         the engine's own, in Field Day's words, and it writes the message and
+         marks the section, so aErrorMessage stays empty. *)
       aSession.RefuseDomesticQTH(TC_INVALIDARRLSECTION, string(fields.Section), aText);
-      if Assigned(aSession.MarkRefusedWord) then
-         begin
-         aSession.MarkRefusedWord(string(fields.Section));
-         end;
       end;
 end;
 

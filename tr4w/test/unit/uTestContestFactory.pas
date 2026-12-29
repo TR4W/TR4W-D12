@@ -41,6 +41,7 @@ uses
    uContestNRAUBalticBase,
    uContestBARTGSprintBase,
    uContestRSGBRoLoBase,
+   uContestCQ160Base,
    (* M2's in-state detection: the shipped .dom path and the key reader. *)
    Classes, uAppPaths, uDomFileKeys,
    (* ShippedDomDir -- the test binary's view of target\dom. *)
@@ -3136,7 +3137,7 @@ end;
    counted, so a third contest cannot be slipped under it unnoticed. *)
 procedure TContestFactoryTests.Test_EveryClassSitsOnTheBaseOrAFamily;
 const
-   FamilyCount = 8;
+   FamilyCount = 9;
 var
    q108Contests: TContestIdentityList;
    k: integer;
@@ -3159,6 +3160,8 @@ begin
    families[6] := TContestBARTGSprintBase;
    (* One rules page for both runnings (issue 35). *)
    families[7] := TContestRSGBRoLoBase;
+   (* One rules document for both modes (issue 331). *)
+   families[8] := TContestCQ160Base;
 
    for i := 0 to FamilyCount - 1 do
       begin

@@ -162,6 +162,8 @@ implementation
 uses
    uExchangeFields,
    uCabrilloExchange,
+   (* NumberWordOfValue -- the word of a refused zone. *)
+   uDomesticKey,
    uContestRegistry,
    (* UpperCase, Trim -- PrefixSheetKey. *)
    SysUtils,
@@ -626,7 +628,8 @@ begin
       ((parsed.Zone < 1) or (parsed.Zone > GAGARIN_HIGHEST_ITU_ZONE)) then
       begin
       Result := False;
-      aErrorMessage := TC_IMPROPERZONENUMBER;
+      RefuseReceivedWord(aSession, NumberWordOfValue(aText, parsed.Zone),
+                         TC_IMPROPERZONENUMBER, aErrorMessage);
       Exit;
       end;
 

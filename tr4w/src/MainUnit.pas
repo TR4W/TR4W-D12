@@ -953,6 +953,7 @@ uses
    uMacAppearance,   (* FollowMacAppearance *)
    uSettingsModel,   // Settings -- where retired CFGCA rows live
    uOtherMessages,   // OtherMessageToSend -- the eight templates by mode (issue 464)
+   uExchangeTokens,  (* CaretAfterWord -- the caret after a refused word *)
    uQTCSeries,      (* QTCRecordCounts, QTCSeriesHighWater -- LoadinLog *)
    Version,          (* TR4W_WEBSITE -- Help > Home Page *)
    uCategoryWindow,  (* CategoryOpeningWindow -- issue 201 *)
@@ -8789,20 +8790,16 @@ end;
 // Issue #1010: after an exchange-parsing error, drop the caret right after the
 // offending token in the exchange window so the operator can fix it in place
 // instead of arrowing back from end-of-line. No-op if no token was recorded or
-// it isn't found in the current exchange text. Kept as its own procedure (not
+// it isn't found in the current exchange text (uExchangeTokens.CaretAfterWord
+// says where it is). Kept as its own procedure (not
 // inlined into the long ParametersOkay) per the Delphi 7 codegen caution.
 procedure PositionExchangeCursorAtErrorToken;
 var
   p: integer;
 begin
-  if ExchangeErrorToken = '' then
+  p := CaretAfterWord(string(ExchangeWindowString), string(ExchangeErrorToken));
+  if p >= 0 then
      begin
-     Exit;
-     end;
-  p := Pos(ExchangeErrorToken, ExchangeWindowString);
-  if p > 0 then
-     begin
-     p := (p - 1) + Length(ExchangeErrorToken);   // 0-based caret just past the token
      SetEntrySel(TR4WExchangeEdit, p, 0);
      end;
 end;

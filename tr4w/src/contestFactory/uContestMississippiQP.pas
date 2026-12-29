@@ -663,6 +663,7 @@ function TContestMississippiQP.ParseReceivedExchange(const aText: string;
                                                      out aErrorMessage: string): boolean;
 var
    grid: string;
+   typedGrid: string;
    hasReport: boolean;
    report: integer;
    key: PrefixMultiplierString;
@@ -674,11 +675,14 @@ begin
       (not IsRTTYSubmode(aExch.ExtMode)) and
       TryParseReportAndGrid(aText, @IsGoodLookingGrid, grid, hasReport, report) then
       begin
+      typedGrid := grid;
       grid := FourCharacterGridSquareOf(grid);
       if not CreditsFTGrid(grid) then
          begin
          Result := False;
-         aErrorMessage := UnicodeFormat(SExchangeOutOfStateWorksHostOnly, [HostState]);
+         RefuseReceivedWord(aSession, typedGrid,
+                            UnicodeFormat(SExchangeOutOfStateWorksHostOnly, [HostState]),
+                            aErrorMessage);
          Exit;
          end;
       if hasReport then

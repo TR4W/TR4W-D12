@@ -334,45 +334,6 @@ begin
    Result := aParsers.ParseRSTQSONumberAndGridSquare(aText, aExch);
 end;
 
-(* THE WORD OF aText THAT CARRIED A SERIAL OF 0: a word of '0' digits -- '0',
-   '000'. '' when no word has that shape. Only the caret needs it; the
-   refusal does not. A cut zero ('TTT') cannot reach here: the format reads
-   a word that is not all digits as the grid (measured 2026-10-23). *)
-function ZeroSerialWord(const aText: string): string;
-var
-   text: string;
-   word: string;
-   i: integer;
-   isZero: boolean;
-begin
-   Result := '';
-   (* One pass, a blank after the text closing the last word. *)
-   text := aText + ' ';
-   word := '';
-   isZero := True;
-   for i := 1 to Length(text) do
-      begin
-      if text[i] = ' ' then
-         begin
-         if (word <> '') and isZero then
-            begin
-            Result := word;
-            Exit;
-            end;
-         word := '';
-         isZero := True;
-         end
-      else
-         begin
-         word := word + text[i];
-         if text[i] <> '0' then
-            begin
-            isZero := False;
-            end;
-         end;
-      end;
-end;
-
 (* "A QSO is not valid for scoring (0 points and no multiplier) if: ... The
    QSO is logged with sent or reseived QSO serial number 0" -- and the
    serial starts "with 001". NY4I, 2026-10-23: "a qso with a serial number
@@ -417,7 +378,9 @@ begin
       aErrorMessage := refusal;
       if (aExch.NumberReceived = 0) and Assigned(aSession.MarkRefusedWord) then
          begin
-         aSession.MarkRefusedWord(ZeroSerialWord(aText));
+         (* A cut zero ('TTT') cannot reach here: the format reads a word that
+            is not all digits as the grid (measured 2026-10-23). *)
+         aSession.MarkRefusedWord(NumberWordOfValue(aText, 0));
          end;
       end;
 end;

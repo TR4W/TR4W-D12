@@ -486,6 +486,7 @@ uses
    uContestPCC in '..\..\src\contestFactory\uContestPCC.pas',
    uContestWAG in '..\..\src\contestFactory\uContestWAG.pas',
    uContestWWDigi in '..\..\src\contestFactory\uContestWWDigi.pas',
+   uContestCQ160Base in '..\..\src\contestFactory\uContestCQ160Base.pas',
    uContestCQ160CW in '..\..\src\contestFactory\uContestCQ160CW.pas',
    uContestCQ160SSB in '..\..\src\contestFactory\uContestCQ160SSB.pas',
    uContestUBACW in '..\..\src\contestFactory\uContestUBACW.pas',
@@ -1310,6 +1311,7 @@ uTestContestFileKind       in 'uTestContestFileKind.pas',
    uTestExchangeWordOrder in 'uTestExchangeWordOrder.pas',
    (* A refused exchange always says why (issue 509). *)
    uTestRefusedExchangeMessage in 'uTestRefusedExchangeMessage.pas',
+   uTestExchangeCaret in 'uTestExchangeCaret.pas',
    (* The engine-entry harness both above and below share (issue 13). *)
    uTestEngineEntry     in 'uTestEngineEntry.pas',
    (* A section typed as an alias -- EM is EMA (issue 13, 2026-11-10). *)
@@ -1641,6 +1643,7 @@ begin
    RegisterSuite(TFieldDaySectionRefusalTests.Create('FieldDaySectionRefusal'));
    RegisterSuite(TExchangeWordOrderTests.Create('ExchangeWordOrder'));
    RegisterSuite(TRefusedExchangeMessageTests.Create('RefusedExchangeMessage'));
+   RegisterSuite(TExchangeCaretTests.Create('ExchangeCaret'));
    RegisterSuite(TARRLSectionAliasTests.Create('ARRLSectionAlias'));
    RegisterSuite(TSpotCommentMultiplierTests.Create('SpotCommentMultiplier'));
    RegisterSuite(TClearMultSheetTests.Create('ClearMultSheet'));

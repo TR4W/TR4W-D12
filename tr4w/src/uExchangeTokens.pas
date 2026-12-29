@@ -170,6 +170,16 @@ function SweepstakesSerialIsAmbiguous(const aText: string;
 function SweepstakesWordReadsAsExchange(const aWord: string;
                                         out aSection, aSpelling: string): boolean;
 
+(* WHERE THE CARET GOES AFTER A REFUSED WORD (issue 22): the number of characters
+   of aText up to and including aWord, or -1 when aWord is empty or not there.
+
+   A WHOLE WORD FIRST, and the last one: in '599 99' the refused 99 is the word,
+   not the end of 599, and of two equal words the later is the one entered as
+   the exchange. A blank, a comma and a slash end a word (a county line, a list
+   of parks). Only when no whole word matches is a part of one taken: a parser
+   may have cut the word out of a longer one (the section XYZ of '80XYZ'). *)
+function CaretAfterWord(const aText, aWord: string): integer;
+
 implementation
 
 uses
@@ -709,6 +719,46 @@ begin
 
    aSection := string(wordFields.Section);
    aSpelling := string(wordFields.Number) + string(wordFields.Prec) + ' ' + aSection;
+end;
+
+function EndsAWord(aChar: char): boolean;
+begin
+   Result := (aChar = ' ') or
+             (aChar = ',') or
+             (aChar = '/');
+end;
+
+function CaretAfterWord(const aText, aWord: string): integer;
+var
+   text: string;
+   word: string;
+   first: integer;
+   last: integer;
+begin
+   Result := -1;
+   word := UpperCase(aWord);
+   if word = '' then
+      begin
+      Exit;
+      end;
+   text := UpperCase(aText);
+   for first := Length(text) - Length(word) + 1 downto 1 do
+      begin
+      if Copy(text, first, Length(word)) = word then
+         begin
+         last := first + Length(word) - 1;
+         if ((first = 1) or EndsAWord(text[first - 1]))            and
+            ((last = Length(text)) or EndsAWord(text[last + 1])) then
+            begin
+            Result := last;
+            Exit;
+            end;
+         if Result < 0 then
+            begin
+            Result := last;
+            end;
+         end;
+      end;
 end;
 
 end.

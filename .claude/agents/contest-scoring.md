@@ -248,7 +248,10 @@ words -- and marks the caret's word (issue 509). **For EVERY contest,
 `ParametersOkay` gives `SExchangeNotUnderstood` when a parser refuses a
 non-empty exchange without a reason; an EMPTY one is still refused in silence
 (issue 292).** It is a net, not a reason: a parser that can name the fault
-must. Pinned over the registry by `uTestRefusedExchangeMessage`. `ParseNameAndDomesticOrDXQTH` (NAQP x3, CWOps, SST,
+must. Pinned over the registry by `uTestRefusedExchangeMessage`.
+**A refusal marks its word (issue 22, 2026-12-29):** LOGSTUFF refuses through `RefuseExchangeWord` or
+`RefuseDomesticQTH`, a class through `RefuseReceivedWord`; something MISSING marks none and the caret stays at
+the end. `uExchangeTokens.CaretAfterWord` finds the word. CQ 160 is one base for both modes (issue 331). `ParseNameAndDomesticOrDXQTH` (NAQP x3, CWOps, SST,
 Locust, Minnesota) tries `QTH NAME` only when the name-first reading found no
 QTH, the entry is exactly two words, and the first word is a QTH -- `DE CA` is
 still Del in California. NA Sprint's `FL TOM 4` was already right: QTH,

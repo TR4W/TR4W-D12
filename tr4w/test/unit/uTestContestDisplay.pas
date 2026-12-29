@@ -2496,7 +2496,7 @@ begin
             begin
             expected := '599 5';
             end;
-         CQ160CW, ARRLDXCW, ARRLDXSSB:
+         CQ160CW, CQ160SSB, ARRLDXCW, ARRLDXSSB:
             begin
             expected := '599 CT';
             end;

@@ -199,6 +199,8 @@ uses
    uExchangeFields,
    uCabrilloExchange,
    uDXMultiplierKey,
+   (* NumberWordOfValue -- the word of a refused number. *)
+   uDomesticKey,
    uContestRegistry,
    (* MaritimeMobileStation -- the ITU region rule. *)
    uCallSignRoutines,
@@ -256,7 +258,8 @@ begin
          begin
          aExch.RcvdITURegion := 0;
          Result := False;
-         aErrorMessage := SExchangeImproperITURegion;
+         RefuseReceivedWord(aSession, NumberWordOfValue(aText, aExch.NumberReceived),
+                            SExchangeImproperITURegion, aErrorMessage);
          end;
       Exit;
       end;
@@ -276,7 +279,9 @@ begin
    if Station.IsDomesticCountryCall(string(aExch.Callsign)) then
       begin
       Result := False;
-      aErrorMessage := TC_IMPROPERDOMESITCQTH;
+      (* The number is what stands in the QTH's place. *)
+      RefuseReceivedWord(aSession, NumberWordOfValue(aText, aExch.NumberReceived),
+                         TC_IMPROPERDOMESITCQTH, aErrorMessage);
       end;
 end;
 

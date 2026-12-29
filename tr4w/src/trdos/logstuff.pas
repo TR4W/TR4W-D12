@@ -1033,6 +1033,15 @@ begin
   Result := dqrNotInList;
 end;
 
+(* REFUSE THE ENTRY FOR ONE WORD OF IT (issue 22): what the operator is told, and
+  the word, as typed, that live entry puts the caret after. An empty aWord is
+  something MISSING, and the caret stays at the end of the entry. *)
+procedure RefuseExchangeWord(const aMessage: string; const aWord: string);
+begin
+  ExchangeErrorMessage := aMessage;
+  ExchangeErrorToken := Str40(aWord);
+end;
+
 (* THE ONE REFUSAL OF A DOMESTIC QTH -- 2026-10-23, every parser that
   refuses one calls it.
 
@@ -1055,7 +1064,10 @@ end;
   bench case -- so it is the first thing to fix, ahead of any QTH reason.
   A STATED country is no longer shown on screen ('(MY COUNTRY = K)' read as
   a reason in a QSO party, where no country chose anything); the log keeps
-  it. *)
+  it.
+
+  THE CARET GOES AFTER aQTH (issue 22), at every site and whatever the reason;
+  an empty aQTH is a missing one. *)
 procedure RefuseDomesticQTH(const aCaller: string;
                             const aStem: string;
                             const aQTH: string;
@@ -1069,6 +1081,7 @@ var
   carriesDomesticQTH: boolean;
   country: string;
 begin
+  ExchangeErrorToken := Str40(Trim(aQTH));
   contestRules := ExchangeContest;
   qth := UpperCase(Trim(aQTH));
   refusal := ClassifyDomesticQTHRefusal(contestRules, qth, listName, hostArea);
@@ -1969,13 +1982,11 @@ begin
           (TC_INVALIDARRLSECTION) as D7's note asked, and the brief reason is
           appended: '(WSX not in arrlsect.dom)', '(no QTH)', or
           '(MY COUNTRY is empty)'. Field Day is not a QSO party, so the
-          host-area reason never applies. RefuseDomesticQTH writes the message
-          only; the caret token below is this site's. *)
+          host-area reason never applies. *)
         RefuseDomesticQTH('ProcessClassAndDomesticOrDXQTHExchange',
                           TC_INVALIDARRLSECTION,
                           string(RXData.QTHString),
                           string(Exchange));
-        ExchangeErrorToken := RXData.QTHString;   // Issue #1010: caret goes after the bad section
         Exit; // This was before the above code that flips the values. // ny4i 4.45.3
         end;
      isClassValid := ValidClass(RXData.ceClass);
@@ -2003,6 +2014,10 @@ begin
        // If IARU Region 2 then we get class (most likely 1D if they are home).
         begin
         isClassValid := ValidClass(RxData.ceClass);
+        if not isClassValid then
+           begin
+           ExchangeErrorToken := classTemp;
+           end;
         Result := isClassValid;
         end
      else
@@ -2045,7 +2060,7 @@ begin
         RXData.QTHString := AnsiString(resolvedQTH);
         if not Result then
            begin
-           ExchangeErrorMessage := factoryError;
+           RefuseExchangeWord(factoryError, string(TempString));
            end;
         end;
      //if TempString <> '' then RXData.QTHString := TempString;
@@ -2098,7 +2113,7 @@ begin
      end
   else
      begin
-     ExchangeErrorMessage := UnicodeFormat(SExchangeNotASignalReport, [aWord]);
+     RefuseExchangeWord(UnicodeFormat(SExchangeNotASignalReport, [aWord]), aWord);
      end;
 end;
 
@@ -2244,7 +2259,7 @@ begin
 
      if not Result then
         begin
-        ExchangeErrorMessage := TC_IMPROPERCONTINENT;
+        RefuseExchangeWord(TC_IMPROPERCONTINENT, string(Exchange));
         end;
 
      Exit;
@@ -2274,7 +2289,7 @@ begin
         if wordContinent = UnknownContinent then
            begin
            RXData.QTH.Continent := UnknownContinent;
-           ExchangeErrorMessage := TC_IMPROPERCONTINENT;
+           RefuseExchangeWord(TC_IMPROPERCONTINENT, string(TempString));
            Exit;
            end;
         if not QTHFound then
@@ -3112,8 +3127,8 @@ begin
 
   if BadWord <> '' then
      begin
-     ExchangeErrorMessage := SysUtils.Format(SExchangeNotAGridOrReport, [string(BadWord)]);
-     ExchangeErrorToken := BadWord;
+     RefuseExchangeWord(SysUtils.Format(SExchangeNotAGridOrReport, [string(BadWord)]),
+                        string(BadWord));
      Exit;
      end;
 
@@ -4101,6 +4116,12 @@ begin
      logger.Info('[ProcessRSTAllJAPrefectureAndPrecedenceExchange] no prefecture in (%s)',
                  [string(Exchange)]);
      ExchangeErrorMessage := SExchangeAllJAPrefecture;
+     (* Of two words the second is the prefecture's place. One word alone may
+       be a report with no prefecture, or several values run together. *)
+     if NumberEntries = 2 then
+        begin
+        ExchangeErrorToken := Str40(Entries[1]);
+        end;
      Exit;
      end;
   if not DomesticQTHFoundOrRefused('ProcessRSTAllJAPrefectureAndPrecedenceExchange',
@@ -6205,7 +6226,7 @@ begin
               begin
               if SentFound then
                  begin
-                 ExchangeErrorMessage := SPOTATwoReports;
+                 RefuseExchangeWord(SPOTATwoReports, Token);
                  end;
               Result := False;
               Exit;
@@ -6219,7 +6240,7 @@ begin
               begin
               if RcvdFound then
                  begin
-                 ExchangeErrorMessage := SPOTATwoReports;
+                 RefuseExchangeWord(SPOTATwoReports, Token);
                  end;
               Result := False;
               Exit;
@@ -6249,7 +6270,7 @@ begin
         // free-form note below: POTA always logs.
         if RcvdFound then
            begin
-           ExchangeErrorMessage := SPOTATwoReports;
+           RefuseExchangeWord(SPOTATwoReports, Token);
            Result := False;
            Exit;
            end;
@@ -6424,14 +6445,10 @@ var
   RSTFirst: boolean;
   FirstWordRST: smallInt;
   EnteredZone: integer;
+  EnteredZoneWord: Str10;
   ZoneGiven: boolean;
   EnteredQTH: Str10;
   Resolved: ContestExchange;
-
-   procedure Refuse(const aMessage: string);
-   begin
-      ExchangeErrorMessage := aMessage;
-   end;
 
    (* THE WORDS AFTER AN RS(T), OR THE WHOLE ENTRY WITHOUT ONE: Zone, Zone QTH
       or QTH Zone. aMayBeRST: no RS(T) was taken in front, so the first word
@@ -6454,6 +6471,7 @@ var
          EnteredQTH := aWord1;
          (* StrToIntDef, not StrToInt: ten digits overflow and raised. *)
          EnteredZone := StrToIntDef(aWord2, 0);
+         EnteredZoneWord := aWord2;
          ZoneGiven := True;
          Result := True;
          Exit;
@@ -6461,7 +6479,7 @@ var
 
       if (aWord2 <> '') and not IsAlpha(aWord2) then
          begin
-         Refuse(TC_INVALID);
+         RefuseExchangeWord(TC_INVALID, string(aWord2));
          Exit;
          end;
 
@@ -6481,14 +6499,14 @@ var
          if aWord2 <> '' then
             begin
             (* 'JOE CT': letters where the zone goes. *)
-            Refuse(TC_INVALID);
+            RefuseExchangeWord(TC_INVALID, string(aWord1));
             Exit;
             end;
          (* A QTH ALONE. *)
          EnteredQTH := aWord1;
          if ZoneRequired then
             begin
-            Refuse(TC_NOTENOUGHINFOINEXCHANGE);
+            RefuseExchangeWord(TC_NOTENOUGHINFOINEXCHANGE, '');
             Exit;
             end;
          Result := True;
@@ -6512,6 +6530,7 @@ var
             RXData.RSTReceived := DefaultRST;
             end;
          EnteredZone := StrToIntDef(aWord1, 0);
+         EnteredZoneWord := aWord1;
          ZoneGiven := True;
          Result := True;
          Exit;
@@ -6522,11 +6541,11 @@ var
       if aMayBeRST and IsAnRSTWord(aWord1, reportRST) then
          begin
          RXData.RSTReceived := reportRST;
-         Refuse(TC_NOTENOUGHINFOINEXCHANGE);
+         RefuseExchangeWord(TC_NOTENOUGHINFOINEXCHANGE, '');
          Exit;
          end;
 
-      Refuse(TC_IMPROPERZONENUMBER);
+      RefuseExchangeWord(TC_IMPROPERZONENUMBER, string(aWord1));
    end;
 
 begin
@@ -6538,6 +6557,7 @@ begin
 
   ZoneRequired := ContestReceivedExchangeFields(ExchangeContest).Zone;
   EnteredZone := 0;
+  EnteredZoneWord := '';
   ZoneGiven := False;
   EnteredQTH := '';
 
@@ -6556,7 +6576,7 @@ begin
      FirstWordRST := 0;
      if not ValidRST(RSTWord, FirstWordRST, ExchangeMode) then
         begin
-        Refuse(TC_INVALID);
+        RefuseExchangeWord(TC_INVALID, string(FirstString));
         Exit;
         end;
      (* ValidRST leaves the report alone for a two-digit word on CW and
@@ -6580,13 +6600,13 @@ begin
 
   if ZoneGiven and ZoneIsAboveTheCQZones(EnteredZone) then
      begin
-     Refuse(TC_IMPROPERZONENUMBER);
+     RefuseExchangeWord(TC_IMPROPERZONENUMBER, string(EnteredZoneWord));
      Exit;
      end;
 
   if ZoneRequired and not ZoneGiven then
      begin
-     Refuse(TC_NOTENOUGHINFOINEXCHANGE);
+     RefuseExchangeWord(TC_NOTENOUGHINFOINEXCHANGE, '');
      Exit;
      end;
 
@@ -6682,13 +6702,19 @@ end;
 
   aRefusedReport IS THE REPORT WORD OF THE LEAD FORM WHEN IT IS NO REPORT
   (issue 330): '' otherwise. The caller names it in its refusal
-  (SExchangeNotASignalReport) instead of blaming the number. *)
+  (SExchangeNotASignalReport) instead of blaming the number.
+
+  aNumberWord IS THE WORD THE CALLER'S REFUSAL PUTS THE CARET AFTER (issue 22):
+  the one typed for the number, taken or not -- or the word in front of it that
+  is no report ('699 14'), where the reading stops. '' when no number was typed:
+  nothing at all, or a report alone. *)
 function ReadRSTAndNumberOfDigits(Exchange: ShortString;
                                   var RXData: ContestExchange;
                                   aFewest, aMost: integer;
                                   out aNumber: integer;
                                   out aNumberLeads: boolean;
-                                  out aRefusedReport: Str10): boolean;
+                                  out aRefusedReport: Str10;
+                                  out aNumberWord: string): boolean;
 var
   FirstString, SecondString, ThirdString: Str10;
   report: smallInt;
@@ -6697,8 +6723,10 @@ begin
   aNumber := 0;
   aNumberLeads := False;
   aRefusedReport := '';
+  aNumberWord := '';
   if not StringIsAllNumbersOrSpaces(Exchange) then
      begin
+     aNumberWord := FirstWordNotANumber(string(Exchange));
      Exit;
      end;
   RXData.RSTReceived := DefaultRST;
@@ -6726,17 +6754,26 @@ begin
               end;
            RXData.RSTReceived := report;
            aNumber := StrToIntDef(FirstString, 0);
+           aNumberWord := string(FirstString);
            aNumberLeads := True;
            Result := True;
            Exit;
            end;
         end;
 
+     (* ValidRST takes the word off Exchange, so it is kept first. *)
+     ParseExchange(Exchange, FirstString, SecondString, ThirdString);
      if not ValidRST(Exchange, RXData.RSTReceived, ExchangeMode) then
         begin
+        aNumberWord := string(FirstString);
         Exit;
         end;
      GetRidOfPrecedingSpaces(Exchange);
+     aNumberWord := LastNumberWord(string(Exchange));
+     end
+  else if (Length(Exchange) > 10) or not IsAnRSTWord(Exchange, report) then
+     begin
+     aNumberWord := string(Exchange);
      end;
 
   (* THREE ZONE-KIND ARMS STOOD IN THE TWO-DIGIT CASE, AND NONE WAS A RULE ANY
@@ -6746,6 +6783,7 @@ begin
   if (length(Exchange) >= aFewest) and (length(Exchange) <= aMost) then
      begin
      aNumber := StrToIntDef(Exchange, 0);
+     aNumberWord := string(Exchange);
      Result := True;
      end;
 end;
@@ -6756,10 +6794,11 @@ function ReadRSTAndOneOrTwoDigitNumber(Exchange: ShortString;
                                        var RXData: ContestExchange;
                                        out aNumber: integer;
                                        out aNumberLeads: boolean;
-                                       out aRefusedReport: Str10): boolean;
+                                       out aRefusedReport: Str10;
+                                       out aNumberWord: string): boolean;
 begin
   Result := ReadRSTAndNumberOfDigits(Exchange, RXData, 1, 2, aNumber, aNumberLeads,
-                                     aRefusedReport);
+                                     aRefusedReport, aNumberWord);
 end;
 
 function ProcessRSTAndZoneExchange(Exchange: ShortString {Str80}; var RXData:
@@ -6768,6 +6807,7 @@ var
   number: integer;
   numberLeads: boolean;
   refusedReport: Str10;
+  zoneWord: string;
   parsed: ContestExchange;
 begin
   ExchangeErrorMessage := TC_IMPROPERZONENUMBER;
@@ -6776,13 +6816,18 @@ begin
     and a refused entry now leaves the QSO's RS(T) as it found it too. *)
   parsed := RXData;
   if not ReadRSTAndOneOrTwoDigitNumber(Exchange, parsed, number, numberLeads,
-                                       refusedReport) then
+                                       refusedReport, zoneWord) then
      begin
      (* The CW zone-then-report form with no report in it ('14 699') names
        the report, not the zone (issue 330). *)
      if refusedReport <> '' then
         begin
-        ExchangeErrorMessage := UnicodeFormat(SExchangeNotASignalReport, [string(refusedReport)]);
+        RefuseExchangeWord(UnicodeFormat(SExchangeNotASignalReport, [string(refusedReport)]),
+                           string(refusedReport));
+        end
+     else
+        begin
+        RefuseExchangeWord(TC_IMPROPERZONENUMBER, zoneWord);
         end;
      logger.Error('[ProcessRSTAndZoneExchange] No zone read. Exchange = (%s)', [Exchange]);
      Exit;
@@ -6795,6 +6840,7 @@ begin
     check at all. *)
   if ZoneIsAboveTheCQZones(number) then
      begin
+     RefuseExchangeWord(TC_IMPROPERZONENUMBER, zoneWord);
      (* LOGGED, as a refused domestic QTH is (RefuseDomesticQTH): D7 refused
        an ITU zone here in silence, so N4AF's CROATIAN refusals left no trace
        in his log (D7 hand-off D12_HANDOFF_CROATIAN_ITU_ZONE.md, 2026-12-20). *)
@@ -6861,6 +6907,7 @@ var
   year: integer;
   yearLeads: boolean;
   refusedReport: Str10;
+  yearWord: string;
   fewest, most: integer;
   low, high: integer;
   parsed: ContestExchange;
@@ -6880,13 +6927,14 @@ begin
     the QSO. The copy is written back only once the year is accepted. *)
   parsed := RXData;
   if not ReadRSTAndNumberOfDigits(Exchange, parsed, fewest, most, year, yearLeads,
-                                  refusedReport) then
+                                  refusedReport, yearWord) then
      begin
      (* The CW year-then-report form with no report in it ('87 699') names
        the report, not the year (issue 330). *)
      if refusedReport <> '' then
         begin
-        ExchangeErrorMessage := UnicodeFormat(SExchangeNotASignalReport, [string(refusedReport)]);
+        RefuseExchangeWord(UnicodeFormat(SExchangeNotASignalReport, [string(refusedReport)]),
+                           string(refusedReport));
         end
      else if LicenceYearEntryHasNoYear(Exchange) then
         begin
@@ -6894,7 +6942,7 @@ begin
         end
      else
         begin
-        ExchangeErrorMessage := SExchangeImproperLicenseYear;
+        RefuseExchangeWord(SExchangeImproperLicenseYear, yearWord);
         end;
      Exit;
      end;
@@ -6904,7 +6952,7 @@ begin
   if (not ReceivedYearRange(aKind, ReferenceYearOfQSO(parsed), low, high)) or
      (year < low) or (year > high) then
      begin
-     ExchangeErrorMessage := SExchangeImproperLicenseYear;
+     RefuseExchangeWord(SExchangeImproperLicenseYear, yearWord);
      Exit;
      end;
 

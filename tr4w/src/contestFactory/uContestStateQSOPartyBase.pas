@@ -957,7 +957,8 @@ begin
                               aSession.IsDomesticQTH) then
       begin
       Result := False;
-      aErrorMessage := OutOfStateRefusalText;
+      RefuseReceivedWord(aSession, Trim(string(aExch.QTHString)), OutOfStateRefusalText,
+                         aErrorMessage);
       Exit;
       end;
 
@@ -995,7 +996,8 @@ begin
       Exit;
       end;
    Result := False;
-   aErrorMessage := UnicodeFormat(SExchangeDXSendsPrefix, [prefix]);
+   RefuseReceivedWord(aSession, typed, UnicodeFormat(SExchangeDXSendsPrefix, [prefix]),
+                      aErrorMessage);
 end;
 
 function TContestStateQSOPartyBase.GetDXExchangeRule: TDXExchangeRule;

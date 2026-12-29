@@ -153,6 +153,17 @@ function DARCExchangeHasImproperWord(const aText: string; out aWord: string): bo
 function NextExchangeWord(const aText: string; var aIndex: integer;
                           out aWord: string): boolean;
 
+(* THE LAST WORD OF aText THAT IS ALL DIGITS, as typed; '' when none is. *)
+function LastNumberWord(const aText: string): string;
+
+(* THE FIRST WORD OF aText THAT IS NOT ALL DIGITS, as typed; '' when all are. *)
+function FirstWordNotANumber(const aText: string): string;
+
+(* THE LAST WORD OF aText THAT IS ALL DIGITS AND HAS THE VALUE aValue, as typed
+   ('007' for 7); '' when none has. For a refusal that knows the number and
+   must name the word: only the caret needs it. *)
+function NumberWordOfValue(const aText: string; aValue: integer): string;
+
 (* THE CW CUT NUMBERS OF aWord AS DIGITS -- T and O are 0, A 1, U 2, E 5,
    N 9; every other character is left as it is. UPPER CASE ONLY: a caller
    that folds case folds it first. The ONE table of them: the engine's
@@ -199,6 +210,10 @@ function IsPCCExchangeWord(const aWord: string): boolean;
 function IsARRLDXPowerWord(const aWord: string): boolean;
 
 implementation
+
+uses
+   (* ValChecked -- NumberWordOfValue. *)
+   utils_text;
 
 (* EVERY CHARACTER OF aText FROM aFirst ON IS A DIGIT, and there is at least
    one. Comparisons, not set membership: a string's char may be wide here. *)
@@ -442,6 +457,61 @@ begin
       end;
    aWord := Copy(aText, start, aIndex - start);
    Result := aWord <> '';
+end;
+
+function LastNumberWord(const aText: string): string;
+var
+   index: integer;
+   word: string;
+begin
+   Result := '';
+   index := 1;
+   while NextExchangeWord(aText, index, word) do
+      begin
+      if DigitsFrom(word, 1) then
+         begin
+         Result := word;
+         end;
+      end;
+end;
+
+function FirstWordNotANumber(const aText: string): string;
+var
+   index: integer;
+   word: string;
+begin
+   Result := '';
+   index := 1;
+   while NextExchangeWord(aText, index, word) do
+      begin
+      if not DigitsFrom(word, 1) then
+         begin
+         Result := word;
+         Exit;
+         end;
+      end;
+end;
+
+function NumberWordOfValue(const aText: string; aValue: integer): string;
+var
+   index: integer;
+   word: string;
+   value: integer;
+   code: integer;
+begin
+   Result := '';
+   index := 1;
+   while NextExchangeWord(aText, index, word) do
+      begin
+      if DigitsFrom(word, 1) then
+         begin
+         ValChecked(word, value, code);
+         if (code = 0) and (value = aValue) then
+            begin
+            Result := word;
+            end;
+         end;
+      end;
 end;
 
 function DARCExchangeHasImproperWord(const aText: string; out aWord: string): boolean;

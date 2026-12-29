@@ -742,7 +742,9 @@ begin
    if not JudgingParty(aExch, party) then
       begin
       Result := False;
-      aErrorMessage := Format(SExchangeOutOfStateWorksHostOnly, [IN7QPNEPartyAreas]);
+      RefuseReceivedWord(aSession, Trim(string(aExch.QTHString)),
+                         Format(SExchangeOutOfStateWorksHostOnly, [IN7QPNEPartyAreas]),
+                         aErrorMessage);
       Exit;
       end;
 
@@ -810,8 +812,10 @@ begin
       if not IN7QPNEPartyOfQTH(string(aExch.QTHString), lineParty) then
          begin
          Result := False;
-         aErrorMessage := UnicodeFormat(SExchangeCountyLineOneParty,
-                                        [string(aExch.QTHString), PendingCountyAt(0)]);
+         RefuseReceivedWord(aSession, string(aExch.QTHString),
+                            UnicodeFormat(SExchangeCountyLineOneParty,
+                                          [string(aExch.QTHString), PendingCountyAt(0)]),
+                            aErrorMessage);
          ClearPendingCounties;
          Exit;
          end;
@@ -840,8 +844,10 @@ begin
          (countyParty <> lineParty) then
          begin
          Result := False;
-         aErrorMessage := UnicodeFormat(SExchangeCountyLineOneParty,
-                                        [string(aExch.QTHString), typed]);
+         RefuseReceivedWord(aSession, typed,
+                            UnicodeFormat(SExchangeCountyLineOneParty,
+                                          [string(aExch.QTHString), typed]),
+                            aErrorMessage);
          ClearPendingCounties;
          Exit;
          end;

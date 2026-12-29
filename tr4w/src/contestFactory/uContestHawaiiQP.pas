@@ -758,7 +758,9 @@ begin
       Result := CreditsGridQSO(aExch);
       if not Result then
          begin
-         aErrorMessage := UnicodeFormat(SExchangeOutOfStateWorksHostOnly, [HostState]);
+         RefuseReceivedWord(aSession, string(aExch.QTHString),
+                            UnicodeFormat(SExchangeOutOfStateWorksHostOnly, [HostState]),
+                            aErrorMessage);
          end;
       Exit;
       end;
