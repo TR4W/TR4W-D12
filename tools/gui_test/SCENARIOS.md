@@ -120,6 +120,9 @@ What Save and a refusal do (written 2026-12-23, first run 2026-12-24; what is st
 | `dx-party-texas`, `-california`, `-virginia` | 481 | We are in the state and work a German station: what is taken, what is refused. The last step: the log holds as sent what we sent (issue 557). |
 | `initial-exchange` | 391 | INITIAL EXCHANGE SOURCE: the row, its list and tooltip, the DX prefix with CONTEST DEFAULT and NONE, NAME at once and after opening again, CUSTOM. |
 | `save-bandmap` | 528 | A band map color typed, saved, and only then on the map, twice, with no spot coming in. |
+| `catchup-disk` | 542 | The real tr4wserver on 127.0.0.1 and the log on the 96 MB test disk: a catch-up that is asked about, with no room for the backup, then for the contacts, and again with space. The other station is netprobe. |
+| `multiop-auto`, `multiop-window` | 542 | The same with SERVER AUTO SYNCHRONIZE LOG ON CONNECT, and in Net > Synchronize with the server: no room for the backup (plain words, every column unchanged), then with space. |
+| `multiop-two` | 542 | Two TR4Ws, each in its own program folder, on one server: contacts both ways, one away and back, and one with a full disk while the other logs on. Every wire column of both logs is compared. |
 
 `park-setup`, `park-values`, `park-owner` and `log-parks` need `C:\TR4W-Test\readiness\pota_parks.csv` on the guest, as `parks-*` do. Text without a window (the Station default column, the notes of New Contest) is read by OCR; colors are counted in pixels.
 

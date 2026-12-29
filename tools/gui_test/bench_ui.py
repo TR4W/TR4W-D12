@@ -116,6 +116,10 @@ def run(root, run_name, phase):
       # A server on 127.0.0.1 and the log on the virtual disk (bench_catchup_disk.py; issue 542).
       from bench_catchup_disk import run as run_catchup_disk
       return run_catchup_disk(root, run_name, output, journal, phase)
+   if phase.startswith("bench-multiop-"):
+      # The same server and disk; one or two TR4Ws (bench_multi_op.py; issue 542).
+      from bench_multi_op import run as run_multi_op
+      return run_multi_op(root, run_name, output, journal, phase)
    if phase == "bench-full-disk":
       # On the virtual disk run_suite attached; launches itself (bench_full_disk.py).
       from bench_full_disk import run as run_full_disk
