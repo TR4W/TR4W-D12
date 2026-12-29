@@ -62,6 +62,8 @@ https://github.com/AppImage/type2-runtime/releases/download/continuous/runtime-$
 https://go.dev/dl/$archive | template | sample | build\Build-Tailcat.ps1 | https://go.dev/dl/go1.27.3.windows-amd64.zip | go.dev,dl.google.com
 https://supercheckpartial.com/downloads/MASTER.DTA | tooling | head | tools\trmaster\trmaster_build.py
 https://supercheckpartial.com/downloads/SCP.DB | tooling | head | tools\trmaster\trmaster_build.py
+https://downloads.hamdb.org/ | tooling | root | tools\trmaster\trmaster_names_hamdb.py
+https://www.hamdb.org | doc | head | tools\trmaster\trmaster_names_hamdb.py | the credit HamDB asks for
 https://xmldata.qrz.com/xml/current/ | tooling | head | tools\trmaster\trmaster_names_qrz.py | the real use is credentialed; a check sends none
 https://data.fcc.gov/download/pub/uls/complete/l_amat.zip | tooling | head | tools\trmaster\fcc_import.py | FCC amateur licence database, input of the callsign lookup build
 https://apc-cap.ic.gc.ca/datafiles/amateur_delim.zip | tooling | head | tools\trmaster\lookup_build.py | ISED amateur file, input of the callsign lookup build
