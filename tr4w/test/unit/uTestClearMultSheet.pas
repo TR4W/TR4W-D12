@@ -287,6 +287,17 @@ begin
       CheckEquals(4, flagged, 'after a rescore: still only tour 2''s four flags');
       CheckEquals(20, points, 'after a rescore: the points are as stored');
       CheckEquals(20 + 10 * 4, FinalScore, 'ISSUE 164 TODAY: a rescore keeps 60');
+
+      (* A LOG THAT CANNOT BE READ TO THE END IS NOT WRITTEN. The store still counts
+        the row taken away behind its back, so the pass comes up one short. *)
+      LogStoreRepository.Database.Connection.ExecuteDirect(
+         'UPDATE qso SET qso_points = 7 WHERE callsign = ''UR1AAA''');
+      LogStoreRepository.Database.Connection.ExecuteDirect(
+         'DELETE FROM qso WHERE callsign = ''UR2EEE''');
+      LogStoreRepository.Commit;
+      CheckFalse(tUpdateLog(actRescore), 'a short read is a failed pass');
+      CountStoredRows(rows, cleared, flagged, points);
+      CheckEquals(7 + 8 * 2, points, 'and the points are as they were');
    finally
       StopScratchLog;
       Settings.Mult.ByBand := FSavedByBand;

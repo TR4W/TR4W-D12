@@ -11172,11 +11172,16 @@ begin
        cursor anyway, and uLogRepository refuses to begin while it is open. *)
      LogSourceClose;
 
-     if LogStoreUpdateQSOsByRowId(Pending) then
+     (* A LOG THAT WAS NOT READ TO THE END IS NOT WRITTEN: the rows read so far
+       would be saved from half a pass. -1 is a log that could not be counted. *)
+     if QSOCounter <> LogSize then
         begin
-        (* -1 is a log that could not be counted; short is one that could not
-          be read to the end. *)
-        Result := QSOCounter = LogSize;
+        logger.Error('[tUpdateLog] action %d: %d of %d records could be read; ' +
+           'nothing was written', [Ord(UpdAction), QSOCounter, LogSize]);
+        end
+     else if LogStoreUpdateQSOsByRowId(Pending) then
+        begin
+        Result := True;
         (* WHAT WAS WRITTEN, IN ONE LINE. The per-record line above itemises
           what scoring and the country lookup changed; a row can also be
           rewritten for a difference outside those fields, and without this
