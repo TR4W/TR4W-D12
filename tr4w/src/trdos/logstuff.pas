@@ -3960,12 +3960,14 @@ var
   NumberEntries: integer;
   Work: ContestExchange;
   Power: AnsiChar;
+  PowerWord: string;   (* what stands where the power class belongs; '' for nothing *)
   PrefectureNumber, PrefectureCode: integer;
 
 begin
   Exchange := UpperCase(Exchange);
   Work := RXData;
   Power := #0;
+  PowerWord := '';
 
   Work.RSTReceived := DefaultRST;
 
@@ -4108,6 +4110,7 @@ begin
            reading only the second word blamed a good prefecture (NY4I,
            2026-11-24). *)
         Work.QTHString := Entries[0];
+        PowerWord := string(Entries[1]);
         end;
      end;
 
@@ -4133,7 +4136,7 @@ begin
      begin
      logger.Info('[ProcessRSTAllJAPrefectureAndPrecedenceExchange] no power letter in (%s)',
                  [string(Exchange)]);
-     ExchangeErrorMessage := SExchangeAllJAPower;
+     RefuseExchangeWord(SExchangeAllJAPower, PowerWord);
      Exit;
      end;
 

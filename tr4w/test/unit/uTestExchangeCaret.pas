@@ -325,6 +325,7 @@ begin
    try
       Refused('JA1ABC', '599 99H', SExchangeAllJAPrefecture, '99');
       Refused('JA1ABC', '599 12', SExchangeAllJAPower, '');
+      Refused('JA1ABC', '48 A', SExchangeAllJAPower, 'A');
    finally
       RestoreSession;
    end;
