@@ -145,6 +145,7 @@ https://concursos.ure.es/en/s-m-el-rey-de-espana-cw/bases/ | doc | head | uConte
 https://concursos.ure.es/en/s-m-el-rey-de-espana-ssb/bases/ | doc | head | uContestKingOfSpainSSB | contest schedule source (Q99)
 https://contests.arrl.org/ContestRules/RTTY-RU-Rules.pdf | doc | head | uContestARRLRTTYRoundup | contest schedule source (Q99)
 https://cq160.com/rules/rules_cq160_2026.pdf | doc | head | uContestCQ160CW | contest schedule source (Q99)
+https://cq160.com/rules.htm | doc | head | uContestCQ160Base | contest rules (issue 331)
 https://cwops.org/cwops-tests/cw-open/ | doc | head | uContestCWOpen | contest schedule source (Q99)
 https://euhf.s5cc.eu/rules/euhfc_rules_latest.pdf | doc | head | uContestEuropeanHFC | contest schedule source (Q99)
 https://gacw.ar/wwsa/reglas-rules/ | doc | head | uContestGACWWWSACW | contest schedule source (Q99)
