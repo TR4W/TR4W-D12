@@ -132,3 +132,18 @@ new bytes were checked to equal a separate scratch run of the same binary.
   the multiplier list. `known.adi.diff` of the golden corpus carries the same
   lines (the D7 reference holds two records and is never regenerated).
 - **Cabrillo is unchanged**: the two QSO lines stay.
+
+### All 13 sets (2026-12-29) -- no CLAIMED-SCORE moved
+
+- **Cabrillo, all 13:** the empty `CATEGORY-OVERLAY:` line is gone, and `END-OF-LOG:`
+  has no trailing space (fd0873a8, issue 476).
+- **FREQ added** with `APP_TR4W_FREQ_ASSUMED` Y (447f6bca, 2026-11-24): a contact with
+  a band and no frequency is exported with the default frequency of the band, marked as
+  assumed. ARRL Digital 1, Field Day 15, Sweepstakes SSB 1, IARU 2, Winter FD 2.
+- **STATE and DXCC added:** ARRL Digital 4 contacts, from the received grid (93d8f87b);
+  General QSO 1 contact, the state the operator typed (394879f0).
+- **Winter FD, 1 contact:** `ON` with DXCC 291 is not a state of that country, so STATE
+  became `APP_TR4W_NONCOMPLIANT_STATE` (dc12c9d8).
+- **Florida:** county names are capitalized by word, `FL,Pinellas` (4ef9d4ca).
+- **SRX_STRING, 2 contacts:** Sweepstakes QSO `93M OK 23` is now `93 M 23 OK`, and
+  General QSO `59 59` is now `59` (the ADIF exchange work of issue 390 and after).
