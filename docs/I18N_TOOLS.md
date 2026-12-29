@@ -105,27 +105,48 @@ and keeps every other gate:
 python tools\i18n\mt_seed.py --lang GER --only tprefsform.lblappearhint.caption --dry-run
 ```
 
-**A REWORDED caption needs more than `po_merge`.** `po_merge` skips an entry whose
-identifier is already claimed and never updates its msgid, and LazUtils matches on
-the identifier, so the old wording's translation keeps shipping under the new
-English. Rewrite the msgid by script through `pofile` (precedents: `74a50e27`,
-and the five Preferences restart notes on 2026-11-01): refuse a reviewed entry
-or one carrying a `# ` comment unless you have read it, clear a plain machine
-draft, then `mt_seed --only`. If two keys shared one entry and their English
-now differs, take the second identifier off its `#:` lines first so `po_merge`
-adds it.
+**A string was REWORDED** -- same identifier, new English. LazUtils finds a
+translation by identifier alone, so the translation of the OLD English ships under
+the new until the catalogues are told. `po_merge` does that (issue 144, 2026-12-29).
+Make a complete template of the unit or of the forms (*Refresh the catalogues*,
+below), then:
 
-**The other route, used 2026-11-21 for the eleven `lfm_harvest` warnings:**
-mark the old entry obsolete (`#~`, keeping its comments and a dated `# ` note
-naming the new English), then run the harvest template through
-`po_merge --apply --add-only`. An obsolete entry claims nothing since that day
-(`test_po_merge.ObsoleteClaimsNothing`; before it, `po_merge` counted the `#~`
-entry's identifier and never re-added it), so the caption comes back either as a
-new empty fuzzy entry or JOINED to a live resourcestring with the same English
-(the form assigns `SHamScoreResyncCaption`, `SServerLogTitle`,
-`SPrefsHardwareInfo`, `SPrefsOperatingInfo`, and those carried their drafts).
-The old translation stays readable in the `#~` block. A whitespace or URL-form
-change keeps its translation: rewrite the msgid in place.
+```powershell
+python tools\i18n\po_merge.py --pot <scratch>.pot             # dry run: lists what was reworded
+python tools\i18n\po_merge.py --pot <scratch>.pot --apply     # NOT --add-only, which only reports it
+```
+
+| the entry held | after |
+|---|---|
+| a translation (reviewed, noted by a person, or the text of the language's legacy table) | kept, fuzzy, with the old English on a `#| msgid` line and a dated `# ` note |
+| a machine draft | cleared; the run prints the `seed_all.ps1 -Only` line for each |
+| two names, one of them reworded | that name moves to a new entry of its own; the other keeps the translation |
+| English that another entry now has | its names join that entry, and the old text stays in a `#~` block |
+
+An entry whose `msgctxt` is only one of its names cannot be split by the tool; it is
+listed for a person. A whitespace or URL-form change counts as a rewording, so a
+draft is cleared for that too. A plain `--apply` also deletes obsolete entries that
+hold no translator's text: read the dry run.
+
+**A string was REMOVED** from the program. Its entry stays live in every catalogue
+until it is retired. Every `po_merge` run reports it (*LEFT THE SOURCE*) for the
+units its template names. To retire, build the program, then:
+
+```powershell
+python tools\i18n\po_prune.py --rsj-dir build-out\app-x86_64-win64            # dry run
+python tools\i18n\po_prune.py --rsj-dir build-out\app-x86_64-win64 --apply
+```
+
+It marks the entry obsolete (`#~`) with a dated note and deletes nothing. An entry
+that another live string shares only loses the removed name from its `#:` lines. It
+lists everything that has left the program, not only today's change.
+`po_merge --pot <template> --retire --apply` does the same for one template's units.
+
+**BOTH REFUSE A TEMPLATE THAT DOES NOT MATCH THE SOURCE**, because a string missing
+from an old template looks exactly like a removed one. `po_source.py` compares the
+two and prints where they differ. `tr4w_laz.pot` differs in 1,614 places and a
+hand-made template of two strings lacks the rest of its unit, so with those `po_merge` only
+adds. For `po_prune` it means: build first. `test_po_retire.py` pins all of this.
 
 **The help catalogues do this for you.** `python tools\i18n\ini2po.py` merges the
 English ini into every `i18n\help_*.po`: a reworded msgid keeps a human
@@ -224,7 +245,7 @@ entry with none (`Cancel`, the `SEditQSOMy*` labels) JOINS that entry (issue
 `test_lfm_harvest.py`, then `lfm_harvest.py --check`, which FAILS when a
 harvested caption has no entry in some `i18n\tr4w_*.po` (an empty fuzzy entry
 counts) and prints the two commands above. It also WARNS for each caption
-reworded in the `.lfm` since its entry was written -- see "A REWORDED caption"
+reworded in the `.lfm` since its entry was written -- see "A string was REWORDED"
 above for the fix -- and since 2026-11-16 the COUNT of those warnings has a
 ceiling (`$REWORDED_CEILING` in the script, 11, ratchets down only; the script
 names the three whose meaning changed). On 2026-11-15 the check found 60 captions
@@ -265,12 +286,12 @@ pwsh -File tools\i18n\seed_all.ps1 -Catalog tr4w -Only uappstrings.<name>       
 phrase in the 19 languages LibreTranslate has. Read the drafts, correct one that
 says something else, and leave them fuzzy.
 
-**Use `--add-only` for this.** A plain `--apply` also deletes obsolete (`#~`)
-entries, third-party strings and empty not-language entries, and seeds a new
-entry from a same-English translation elsewhere in the file. On 2026-11-12 the
-two obsolete entries each catalogue held carried translator text in de and pl,
-so a merge meant only to add would have deleted it. `--add-only` adds every new
-entry fuzzy with an empty `msgstr` and deletes nothing.
+**Use `--add-only` for this.** A plain `--apply` also brings reworded English up
+to date, seeds a new entry from a same-English translation elsewhere in the file,
+and deletes third-party strings, empty not-language entries and obsolete (`#~`)
+entries. Since 2026-12-29 it never deletes one that holds a translator's text
+(issue 144). `--add-only` adds every new entry fuzzy with an empty `msgstr`,
+deletes nothing, and only reports what was reworded or removed.
 
 **`updatepofiles` gives an entry a `msgctxt`** (`uappstrings.seditqsomycall`)
 when two resourcestrings in the same unit share their English (`Call`, `Edit...`,
@@ -428,7 +449,7 @@ owner-drawn list items, grid cells. Those still need eyes.
 python tools\i18n\pas2po.py --new-lang FIN --code fi --language-name SUOMI
 
 # 2. the 661 form and resourcestring entries, from the template
-python tools\i18n\po_merge.py --pot tr4w\languages\tr4w_laz.pot --apply
+python tools\i18n\po_merge.py --pot tr4w\languages\tr4w_laz.pot --apply --add-only
 
 # 3. optional
 python tools\i18n\mt_seed.py --lang FIN
@@ -448,7 +469,7 @@ is in `i18n\languages.json` and `--lang FIN` is enough.
 |---|---|
 | `mt_seed.py` | machine drafts for empty entries, always marked "Needs work" |
 | `po_lint.py` | checks placeholders, line breaks and entry state |
-| `po_merge.py` | adds new strings to every catalogue; never edits an existing translation; never adds -- and drops when empty -- an entry that is not language (`F1`, `8`, `...`). `--add-only` adds empty entries and deletes nothing |
+| `po_merge.py` | adds new strings to every catalogue; brings a reworded English up to date without losing a translation; reports removed strings, and `--retire` marks them `#~`; never adds -- and drops when empty -- an entry that is not language (`F1`, `8`, `...`). `--add-only` adds empty entries and changes nothing else |
 | `po_coverage.py` | the gate: fails when a TR4W resourcestring (read from a compile's `.rsj` files) has no entry in some catalogue; run by `Build-Tests.ps1` |
 | `lfm_harvest.py` | the `.lfm` half without the IDE: `--pot` writes a template of every form caption for `po_merge --add-only`; `--check` is the gate (`Lint-LFMCatalogue`) that fails when a caption has no entry in some catalogue and warns on a reworded one |
 | `test_lfm_harvest.py` | pins the `.lfm` reading behind those identifiers (collection items, `+` continuations, `#13#10`, placeholders, `backup\` skipped) and that `--check` fails closed |
@@ -458,7 +479,9 @@ is in `i18n\languages.json` and `--lang FIN` is enough.
 | `po_rekey.py` | adds the run-time identifier beside the `msgctxt` key |
 | `po_dedupe.py` | folds entries sharing `(msgctxt, msgid)` into one, keeping every identifier; never touches an entry with its own `msgctxt` |
 | `test_po_dedupe.py` | pins its tie-break and that no catalogue, help catalogue or `tr4w_laz.pot` holds a duplicate |
-| `po_prune.py` | marks entries obsolete when their key leaves the source. **Do not run it on the real catalogues (issue #144):** it knows only `TC_`/`RC_` keys, so it would obsolete 2,168 live `.lfm`/resourcestring entries, and `po_merge --apply` then deletes every `#~` block |
+| `po_prune.py` | marks entries obsolete (`#~`, text kept) when their string has left the program, judged by a build's `.rsj` files and every `.lfm`; refuses a harvest that does not match the source |
+| `po_source.py` | shared: what the source declares, and whether a template matches it. Not run directly |
+| `test_po_retire.py` | pins retiring and rewording (issue 144): one removed string retires exactly that key in copies of every real catalogue, and no translator's text is lost |
 | `ini2po.py` | help INIs → `help_*.po`: reads the inis, never writes them, and MERGES into every existing help catalogue (the `.po` is the master; `test_ini2po.py`). `--new-lang` creates one. **Kept, but the help INIs left the tree 2026-12-19, so it has no input; `help_*.po` is the source** |
 | `test_ini2po.py` | pins that merge: nothing lost, fuzzy never cleared, reworded English handled, and `ENGLISH_CORRECTIONS` (English corrected in `help_en.po` that the frozen ini still has wrong) matching `help_en.po` |
 | `test_po_merge.py` | pins that a new identifier whose `(msgctxt, msgid)` is already live JOINS that entry instead of duplicating it (issue 156) |

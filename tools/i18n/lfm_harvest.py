@@ -288,13 +288,6 @@ def claimed(path):
    return ids
 
 
-def _same_english(a, b):
-   """Equal once a line break is a line break however it is spelled."""
-   def norm(s):
-      return s.replace('\r\n', '\n').replace('\r', '\n')
-   return norm(a) == norm(b)
-
-
 def main(argv=None):
    ap = argparse.ArgumentParser(description=__doc__,
                                 formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -348,7 +341,7 @@ def main(argv=None):
       if lacking:
          gaps.append((ident, text, form, lacking))
       stale = sorted({have[ident] for have in ids.values()
-                      if ident in have and not _same_english(have[ident], text)})
+                      if ident in have and not pofile.same_english(have[ident], text)})
       if stale:
          drift.append((ident, text, stale))
 

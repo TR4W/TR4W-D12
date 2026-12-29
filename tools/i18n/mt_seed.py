@@ -477,11 +477,6 @@ def translate(url, texts, target, source="en", batch=DEFAULT_BATCH):
    return out
 
 
-# The fingerprint salvage_lossy.py leaves on a recovered entry. Matched loosely
-# on purpose: the note's wording may be edited, its subject will not.
-SALVAGE_MARK = "RECOVERED from a bit-corrupted lang file"
-
-
 def seed(po_path, url, target, lang, dry_run, batch=DEFAULT_BATCH,
          reseed=False, verify=DEFAULT_VERIFY, only=None, names_rx=None,
          captions=True):
@@ -510,7 +505,7 @@ def seed(po_path, url, target, lang, dry_run, batch=DEFAULT_BATCH,
                # Somebody put this text here by hand and said "machine, keep
                # out". Wiping it would leave an entry nothing refills.
                continue
-            if any(SALVAGE_MARK in n for n in e.notes):
+            if any(pofile.SALVAGE_MARK in n for n in e.notes):
                # NOT machine output. salvage_lossy.py recovered this from a
                # damaged lang file -- it is a native speaker's words, wearing
                # the same fuzzy flag because the recovery is unverified. An

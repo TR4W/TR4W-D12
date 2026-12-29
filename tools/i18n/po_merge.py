@@ -1,20 +1,38 @@
-"""Merge a .pot into the language catalogues, adding what is new and touching nothing else.
+"""Merge a .pot into the language catalogues without losing a translator's text.
 
 The harvest (tr4w_laz.pot -- 561 form properties plus the resourcestrings) is a
 TEMPLATE. The language files do not know those strings exist. This adds them
 as untranslated entries so a translator gets ONE complete file instead of the
 417 they have now and a second batch of ~690 covering the same dialogs.
 
-THE ONE RULE: AN EXISTING TRANSLATION IS NEVER TOUCHED.
+THE ONE RULE: A TRANSLATOR'S TEXT IS NEVER LOST.
 
 ~417 strings per language are finished native-speaker work (NY4I: "we do not
-want to re-translate already completed items"). So it ADDS. It does not reword,
-does not clear a msgstr, and does not clear a fuzzy flag. Entries already in the
-catalogue are left exactly as they are, including their existing refs --
-po_rekey.py owns those. The only deletions are the three kinds merge() explains: a
-dependency's string (a unit the .lpi does not list), an obsolete (#~) entry, and
-an UNTRANSLATED entry whose English is not language -- 'F1', '8', '...' (see
-pofile.is_translatable; such a template entry is never added either).
+want to re-translate already completed items"). So it ADDS, and an entry whose
+English has not changed is left exactly as it is, including its existing refs --
+po_rekey.py owns those. It never clears a fuzzy flag. With --add-only that is
+all it does. Without it, it also:
+
+  * brings a REWORDED English up to date (reword(), issue 144): the msgid is
+    replaced and the entry is fuzzy. A translator's text stays, with the old
+    English on a `#| msgid` line; a machine draft of the old English is cleared
+    for mt_seed. LazUtils finds a translation by identifier alone, so without
+    this the translation of the OLD English ships under the new;
+  * deletes the three kinds merge() explains, never one with a translator's
+    text: a dependency's string (a unit the .lpi does not list), an obsolete
+    (#~) entry, and an UNTRANSLATED entry whose English is not language -- 'F1', '8',
+    '...' (see pofile.is_translatable; such a template entry is never added
+    either).
+
+WHAT HAS LEFT THE TEMPLATE IS REPORTED on every run, and with --retire marked
+obsolete (#~), text and all; po_prune.py does only that, against the whole
+program. A template speaks only for the units and forms it names, so one made
+from uAppStrings.rsj cannot retire a form caption.
+
+A PARTIAL OR OLD TEMPLATE ONLY ADDS. Retiring and rewording believe the
+template, so po_source.template_problems first compares it with the source.
+tr4w_laz.pot and a hand-made template of two strings both fail that, which is
+said, and then nothing is retired or reworded.
 
 THERE IS NO ENGLISH CATALOGUE (2026-10-21). English is the msgid; the program
 loads no catalogue for it. A tr4w_en.po is not something this tool creates.
@@ -62,14 +80,18 @@ Usage
   python tools/i18n/po_merge.py --pot <path>            # dry run
   python tools/i18n/po_merge.py --pot <path> --apply
   python tools/i18n/po_merge.py --pot <path> --apply --add-only   # adds, deletes nothing
+  python tools/i18n/po_merge.py --pot <path> --retire             # what has left it, dry run
 """
 
 import argparse
+import datetime
+import glob
 import os
 import re
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import po_source
 import pofile
 
 
@@ -159,7 +181,152 @@ def pair_of(entry):
    return (entry.key or '', entry.source)
 
 
-def merge(path, template, ours, apply_changes, add_only=False):
+def template_covers(english):
+   """covers(identifier) for a template: does it name that unit or form at all?"""
+   units = {po_source.unit_of(i) for i in english}
+   return lambda identifier: po_source.unit_of(identifier) in units
+
+
+def drop_identifiers(entry, identifiers):
+   """Take these identifiers off an entry's `#:` lines. A `path:line` token and
+   every other identifier stay; a line with nothing left goes."""
+   def is_dropped(token):
+      return po_source.qualified(token.lower().replace(':', '.')) in identifiers
+
+   lines = []
+   for ref in entry.refs:
+      kept = [t for t in ref.split() if not is_dropped(t)]
+      if len(kept) == len(ref.split()):
+         lines.append(ref)
+      elif kept:
+         lines.append(' '.join(kept))
+   changed = lines != entry.refs
+   entry.refs = lines
+   return changed
+
+
+class Changes:
+   """What one catalogue would lose or have replaced, for the report."""
+
+   def __init__(self):
+      self.retired = []        # (identifiers, English, text kept is a translator's)
+      self.unnamed = []        # (identifiers, English): taken off a live entry
+      self.reworded = []       # (identifiers, old English, new English, what became of the text)
+      self.by_hand = []        # (identifiers, English)
+      self.to_seed = set()     # identifiers left without text
+
+
+def retire_gone(entries, english, covers, today, human_texts, changes):
+   """Mark obsolete every live entry whose identifiers have all left `english`.
+
+   An entry that answers for a gone identifier AND a live one stays: only the
+   gone name comes off its `#:` lines. An entry whose English is not language
+   ('SCP', '8') is never judged, because a template leaves those out on purpose.
+   Nothing is deleted: the text stays in the #~ block, whoever wrote it."""
+   def is_gone(identifier):
+      return covers(identifier) and not pofile.is_translatable(english.get(identifier, ''))
+
+   for e in entries:
+      if e.obsolete or not pofile.is_translatable(e.source):
+         continue
+      identifiers = {po_source.qualified(i) for i in claimed_identifiers(e)}
+      gone = {i for i in identifiers if is_gone(i)}
+      if not gone:
+         continue
+      if gone == identifiers:
+         changes.retired.append((sorted(gone), e.source, bool(e.target.strip())
+                                 and not pofile.is_machine_draft(e, human_texts)))
+         e.obsolete = True
+         e.comments.append('# %s: obsolete -- no longer in the source.' % today)
+      elif drop_identifiers(e, gone):
+         changes.unnamed.append((sorted(gone), e.source))
+
+
+def reword(entries, english, today, human_texts, changes):
+   """Give every live entry the English its identifiers have today.
+
+   The whole entry reworded     its msgid is replaced and it is fuzzy. A
+                                translator's text stays, the old English kept on
+                                a `#| msgid` line; a machine draft is cleared.
+   ... to English that another  its identifiers join that entry, as a new string
+   entry already has            would (issue 156), and it becomes obsolete.
+   Only some of its names,      those names come off it, and the merge adds them
+   or each to its own English   as new strings.
+
+   A name that is the entry's msgctxt cannot come off; that one is reported for
+   a person."""
+   by_pair = {}
+   for e in entries:
+      if not e.obsolete:
+         by_pair.setdefault(pair_of(e), e)
+
+   for e in entries:
+      if e.obsolete:
+         continue
+      identifiers = {po_source.qualified(i) for i in claimed_identifiers(e)}
+      changed = {i for i in identifiers
+                 if pofile.is_translatable(english.get(i, ''))
+                 and not pofile.same_english(english[i], e.source)}
+      if not changed:
+         continue
+      texts = sorted({english[i] for i in changed})
+      names = sorted(changed)
+
+      if changed != identifiers or len(texts) > 1:
+         if e.key and po_source.qualified(e.key.lower()) in changed:
+            changes.by_hand.append((names, e.source))
+            continue
+         drop_identifiers(e, changed)
+         if changed == identifiers:
+            # Two names, two new texts: nobody is left to use the old one.
+            e.obsolete = True
+            e.comments.append('# %s: obsolete -- its names now have different English, '
+                              'each an entry of its own.' % today)
+         changes.reworded.append((names, e.source, texts[0], 'moved to an entry of its own'))
+         changes.to_seed |= changed
+         continue
+
+      old, new = e.source, texts[0]
+      # It has this English no longer: a later entry must not join it for that.
+      if by_pair.get(pair_of(e)) is e:
+         del by_pair[pair_of(e)]
+      twin = by_pair.get((e.key or '', new))
+      if twin is not None:
+         twin.refs.extend(r for r in e.refs if r not in twin.refs)
+         e.obsolete = True
+         e.comments.append('# %s: obsolete -- the English is now "%s", which has an '
+                           'entry of its own.' % (today, pofile.escape(new)))
+         changes.reworded.append((names, old, new, 'joined the entry that has this English'))
+         continue
+
+      if not e.target.strip():
+         became = 'had no text'
+         changes.to_seed |= changed
+      elif pofile.is_machine_draft(e, human_texts):
+         e.target = ''
+         became = 'machine draft cleared'
+         changes.to_seed |= changed
+      else:
+         # The first previous msgid is the English the text was written for.
+         if not (e.fuzzy and e.previous):
+            e.previous = ['#| msgid "%s"' % pofile.escape(old)]
+         e.comments.append('# %s: the English was reworded; this translates the previous '
+                           'English, shown on the #| line.' % today)
+         became = 'translation kept for review'
+      e.source = new
+      e.fuzzy = True
+      changes.reworded.append((names, old, new, became))
+      by_pair.setdefault(pair_of(e), e)
+
+
+def catalogue_code(path):
+   """'pt_BR' for tr4w_pt_BR.po: everything between the prefix and '.po'.
+   Splitting on the LAST underscore turned it into 'BR' (2026-10-01)."""
+   return os.path.basename(path)[len('tr4w_'):-len('.po')]
+
+
+def merge(path, template, ours, apply_changes, add_only=False, retire=False,
+          trusted=True, changes=None, today=None):
    """Add the template's unknown entries to one catalogue.
 
    ADD_ONLY (issue 291, 2026-11-12) adds and does NOTHING ELSE: none of the
@@ -169,8 +336,26 @@ def merge(path, template, ours, apply_changes, add_only=False):
    catalogue held on that day ('Quick QSL Message 1', 'Quick QSL CW
    Message1') carried translator text in de and pl, and a merge whose only
    job was to add 85 missing resourcestrings would have deleted them as a
-   side effect. With --add-only, `git diff --numstat i18n` is pure +N 0."""
+   side effect. With --add-only, `git diff --numstat i18n` is pure +N 0.
+
+   TRUSTED False (a partial or old template, see po_source) leaves reworded and
+   removed strings alone. RETIRE marks the removed ones obsolete. CHANGES, a
+   Changes(), receives what was, or without --retire / with add_only would be,
+   retired and reworded."""
    existing = pofile.read_po(path)
+   today = today or datetime.date.today().isoformat()
+   changes = changes if changes is not None else Changes()
+   reworked = False
+   human_texts = po_source.legacy_texts(catalogue_code(path))
+   if trusted:
+      english = po_source.template_english(template)
+      # ON A SECOND COPY when the change is only to be reported.
+      subject = existing if retire else pofile.read_po(path)
+      retire_gone(subject, english, template_covers(english), today, human_texts, changes)
+      subject = pofile.read_po(path) if add_only else existing
+      reword(subject, english, today, human_texts, changes)
+      reworked = (retire and bool(changes.retired or changes.unnamed)) or (
+         not add_only and bool(changes.reworded))
    seen_ids = set()
    seen_sources = set()
    for e in existing:
@@ -206,33 +391,31 @@ def merge(path, template, ours, apply_changes, add_only=False):
    # mistake. no need for them to be there").
    #
    # Measured before deleting: 1 of the 48 had any text at all.
+   #
+   # A translator's text stays even so: a unit of OURS that was deleted is also
+   # a unit the .lpi does not list.
+   def holds_nothing_human(e):
+      return not e.target.strip() or pofile.is_machine_draft(e, human_texts)
+
    retired = 0
    if add_only:
       by_source = {}                   # no carry-over: a new entry is empty
    else:
       before = len(existing)
-      existing = [e for e in existing if not is_third_party(e, ours)]
+      existing = [e for e in existing
+                  if not (is_third_party(e, ours) and holds_nothing_human(e))]
       retired = before - len(existing)
 
-   # AND DROP THE OBSOLETE ENTRIES TOO, for the same reason one step further out.
+   # AND DROP THE OBSOLETE ENTRIES THAT HOLD NOTHING A PERSON WROTE.
    #
-   # gettext keeps an obsolete entry so its translation survives until the key
-   # returns. That is sound in principle and was worth nothing here: measured
-   # across the 84 in Spanish, 8 had the same English already translated in a
-   # live entry, 0 were recoverable into a live entry that needed one, and 76
-   # named text that exists nowhere in the program.
-   #
-   # What they cost is real. NY4I, 2026-08-26: "inert or not, an editor will
-   # think they have to translate them." Poedit hides them; a text editor does
-   # not, and a reviewer opening the file sees 84 blocks that look like work.
-   # 349 lines, 5% of the file, in every diff forever.
-   #
-   # The translations they held are not lost: po_merge carries a matching
-   # English into the new entry as it adds it, which is how 'Connect' ->
-   # 'Conectar' moved from TC_TELNET_CONNECT to tfrmtelnet.btnconnect.caption.
+   # NY4I, 2026-08-26: "inert or not, an editor will think they have to
+   # translate them" -- a text editor shows a #~ block as if it were work. Until
+   # issue 144 this dropped every one of them, reviewed translations included. A
+   # translator's text now stays, as does any entry with a dated note saying why
+   # it left; an empty one or a plain machine draft goes.
    if not add_only:
       before = len(existing)
-      existing = [e for e in existing if not e.obsolete]
+      existing = [e for e in existing if not (e.obsolete and holds_nothing_human(e))]
       retired += before - len(existing)
 
    # AND WHAT IS NOT LANGUAGE -- pofile.is_translatable, the one rule. An
@@ -314,20 +497,97 @@ def merge(path, template, ours, apply_changes, add_only=False):
       print('  %s: %d new identifier(s) joined an existing entry with the same '
             '(msgctxt, msgid) instead of duplicating it' % (os.path.basename(path), joined))
 
-   if apply_changes and (added or retired or joined):
-      # The code is everything between the 'tr4w_' prefix and '.po'. Splitting
-      # on the LAST underscore instead turned tr4w_pt_BR.po into 'BR' and
-      # tr4w_zh_CN.po into 'CN' in the written header (found 2026-10-01 by a
-      # read/write round-trip of every catalogue; the other twenty matched).
-      # Since 2026-10-18 an existing catalogue keeps its OWN header, so this
-      # code only reaches a header when the catalogue had no entries to keep.
-      name = os.path.basename(path)
-      lang = name[len('tr4w_'):-len('.po')]
-      pofile.write_po(path, existing, lang)
+   if apply_changes and (added or retired or joined or reworked):
+      # The code reaches the header only when the catalogue had no entries to
+      # keep; an existing one keeps its own header.
+      pofile.write_po(path, existing, catalogue_code(path))
    return added, carried, retired, len(existing)
 
 
+def print_rows(title, all_changes, rows_of):
+   """A title, then one line per set of identifiers: in how many catalogues, and
+   a detail. rows_of(changes) gives one catalogue's [(identifiers, detail)]."""
+   catalogues = {}
+   details = {}
+   for name, changes in all_changes.items():
+      for identifiers, detail in rows_of(changes):
+         catalogues.setdefault(tuple(identifiers), set()).add(name)
+         details[tuple(identifiers)] = detail
+   if not catalogues:
+      return
+   print('\n%s: %d' % (title, len(catalogues)))
+   for identifiers in sorted(catalogues):
+      print('  %-56s %2d catalogue(s)  %s'
+            % (', '.join(identifiers), len(catalogues[identifiers]), details[identifiers]))
+
+
+def report(all_changes, marked, add_only):
+   """Every catalogue's Changes, by identifier: {catalogue name: Changes}.
+   MARKED: the removed strings were (or in a dry run would be) retired."""
+   state = 'obsolete (#~), text kept' if marked else 'NOT changed (--retire marks them)'
+   print_rows('LEFT THE SOURCE, ' + state, all_changes,
+              lambda c: [(ids, repr(source[:50])) for ids, source, _human in c.retired])
+   human = {name: sum(1 for row in c.retired if row[2]) for name, c in all_changes.items()}
+   if any(human.values()):
+      print("  with a translator's text: "
+            + ', '.join('%s %d' % (name, n) for name, n in sorted(human.items()) if n))
+   print_rows('LEFT THE SOURCE, its entry lives on under another name', all_changes,
+              lambda c: [(ids, 'still used: %r' % source[:40]) for ids, source in c.unnamed])
+
+   print_rows('REWORDED IN THE SOURCE, ' + ('NOT changed (--add-only)' if add_only
+                                            else 'msgid replaced, fuzzy'), all_changes,
+              lambda c: [(ids, '%r -> %r' % (old[:40], new[:40]))
+                         for ids, old, new, _became in c.reworded])
+   print_rows('REWORDED, NOT CHANGED: the msgctxt is one of several names; split the '
+              'entry by hand', all_changes,
+              lambda c: [(ids, repr(source[:50])) for ids, source in c.by_hand])
+   if add_only:
+      return
+   outcomes = {}
+   for changes in all_changes.values():
+      for _ids, _old, _new, became in changes.reworded:
+         outcomes[became] = outcomes.get(became, 0) + 1
+   for became, count in sorted(outcomes.items()):
+      print('  %-44s %4d entry/entries' % (became, count))
+   to_seed = set()
+   for changes in all_changes.values():
+      to_seed |= changes.to_seed
+   if to_seed:
+      print('\nSeed the reworded strings, and read the drafts:')
+      for name in sorted(to_seed):
+         print('  pwsh -File tools\\i18n\\seed_all.ps1 -Catalog tr4w -Only %s' % name)
+
+
+def claimed_in(paths):
+   """Every identifier a live entry of these catalogues answers for."""
+   ids = set()
+   for path in paths:
+      for e in pofile.read_po(path):
+         if not e.obsolete:
+            ids |= {po_source.qualified(i) for i in claimed_identifiers(e)}
+   return ids
+
+
+def catalogue_files(i18n):
+   return sorted(glob.glob(os.path.join(i18n, 'tr4w_*.po')))
+
+
+# How many disagreements to print: enough to see what kind of template it is.
+PROBLEMS_SHOWN = 5
+
+
+def print_problems(problems):
+   for identifier, what in problems[:PROBLEMS_SHOWN]:
+      print('    %-56s %s' % (identifier, what))
+   if len(problems) > PROBLEMS_SHOWN:
+      print('    ... and %d more' % (len(problems) - PROBLEMS_SHOWN))
+
+
 def main():
+   # Catalogue text goes to the console, whose codepage may lack a character.
+   for stream in (sys.stdout, sys.stderr):
+      stream.reconfigure(encoding='utf-8', errors='replace')
+
    ap = argparse.ArgumentParser(description=__doc__,
                                 formatter_class=argparse.RawDescriptionHelpFormatter)
    ap.add_argument('--pot', required=True, help='the template to merge in')
@@ -335,7 +595,12 @@ def main():
    ap.add_argument('--dir', default=None, help='the i18n directory')
    ap.add_argument('--add-only', action='store_true',
                    help='add new entries, empty, and delete nothing (see merge)')
+   ap.add_argument('--retire', action='store_true',
+                   help='mark obsolete (#~) every entry of a unit or form the '
+                        'template names, when the template no longer has it')
    args = ap.parse_args()
+   if args.retire and args.add_only:
+      ap.error('--add-only changes no existing entry; it cannot --retire')
 
    here = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
    i18n = args.dir or os.path.join(here, 'i18n')
@@ -345,13 +610,29 @@ def main():
    template = [e for e in pofile.read_po(args.pot) if e.source.strip()]
    print('template: %d entries' % len(template))
 
-   files = sorted(f for f in os.listdir(i18n)
-                  if f.lower().startswith('tr4w_') and f.lower().endswith('.po'))
-   for f in files:
-      added, carried, retired, total = merge(os.path.join(i18n, f), template, ours,
-                                             args.apply, args.add_only)
-      print('  %-16s +%4d new (%2d carried), %3d retired  -> %4d entries'
-            % (f, added, carried, retired, total))
+   files = catalogue_files(i18n)
+   english = po_source.template_english(template)
+   problems = po_source.template_problems(
+      english, po_source.Source(os.path.join(here, 'tr4w', 'src')),
+      template_covers(english), claimed_in(files))
+   if problems:
+      print('This template is partial or old: it differs from the source in %d '
+            'place(s).' % len(problems))
+      print_problems(problems)
+      if args.retire:
+         print('REFUSED: --retire needs a template that matches the source. '
+               'Nothing was written.')
+         return 2
+      print('  So this run only adds: no removed or reworded string is looked for.')
+
+   all_changes = {}
+   for path in files:
+      changes = all_changes[os.path.basename(path)] = Changes()
+      added, carried, removed, total = merge(path, template, ours, args.apply, args.add_only,
+                                             args.retire, not problems, changes)
+      print('  %-16s +%4d new (%2d carried), %3d deleted  -> %4d entries'
+            % (os.path.basename(path), added, carried, removed, total))
+   report(all_changes, args.retire, args.add_only)
 
    verb = 'written' if args.apply else 'would be added'
    print('\n%s across %d file(s)' % (verb, len(files)))

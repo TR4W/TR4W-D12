@@ -269,10 +269,10 @@ operator to run the conversion once.
    (`uTestSettingsFreshInstall`). No loader change is needed: the
    de-streamer skips a member no property carries, and the next save drops it.
 4. Translations: mark the caption obsolete (`#~`) in the 21
-   `i18n/tr4w_*.po`, never delete it and never run `pas2po`. `po_prune.py`
-   handles only `TC_`/`RC_` names, so for an `RS_` caption set
-   `obsolete = True` on its entry through `tools/i18n/pofile.py`
-   (`read_po`/`write_po`, lossless; precedent 6e70eb88). Then
+   `i18n/tr4w_*.po`, never delete it and never run `pas2po`. Build, then
+   `python tools/i18n/po_prune.py --rsj-dir build-out/app-x86_64-win64`:
+   read the dry run, because it lists EVERY string that has left the
+   program, not only yours, and then `--apply` (issue 144). Then
    drop it from `tr4w/languages/tr4w_laz.pot`. Help:
    `python tools/i18n/help_add.py --remove "<COMMAND>"` (dry run first).
 5. Regenerate `SETTINGS_INVENTORY.md`.

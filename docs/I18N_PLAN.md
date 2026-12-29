@@ -46,10 +46,11 @@ msgstr  "Conectar"                     <- the translation
 ```
 
 **Renaming an identifier orphans its translation in every language, silently.** Rewording
-the *English* keeps the key, so the translation survives -- but nothing flags it: msgmerge
-would mark the entry `#, fuzzy`, and `po_merge` does not (it matches by identifier and
-leaves the old msgid, so the old wording's translation ships under the new English; issue
-144). Use the reworded-caption steps in `I18N_TOOLS.md`. The asymmetry is still the reason
+the *English* keeps the key, and `po_merge --pot <template> --apply` brings the entry up to date
+(issue 144, 2026-12-29): the msgid is replaced and the entry goes fuzzy. A translation is kept
+with the old English on a `#| msgid` line; a machine draft is cleared for `mt_seed`. With
+`--add-only` it only reports the rewording, and until it is applied the translation of the OLD
+English ships under the new. See *A string was reworded* in `I18N_TOOLS.md`. The asymmetry is still the reason
 names were kept: a reworded string can be repaired, a renamed one is simply lost.
 
 So `TC_`/`RC_` names are **kept** as they move to `resourcestring`, even though
@@ -250,7 +251,8 @@ them, including `po_merge`, `po_lint`, `po_dedupe`, `po_defuzz` and `salvage_los
 | `po2pas.py` | `.po` → language tables, *surgical*; `--verify` proves byte-identical round-trip |
 | `po_rekey.py` | adds the `#:` run-time identifier beside the `msgctxt` key |
 | `pas2res.py` | English tables → `uTR4WStrings.pas`, 546 resourcestrings |
-| `po_prune.py` | marks entries obsolete when their key leaves the source. **Unsafe on the real catalogues, issue #144** (see below) |
+| `po_prune.py` | marks entries obsolete (`#~`, text kept) when their string has left the program: no `.rsj` and no `.lfm` holds it (issue 144) |
+| `po_source.py` | what the Pascal source and the forms declare; how the two above tell a complete template from an old or partial one |
 | `ini2po.py` | help INIs ⟷ `.po`, plus `--todo --write-doc` |
 | `mt_seed.py` | libretranslate seeding |
 
@@ -332,15 +334,14 @@ catalogue, so a build never loses a caption.
 
 ### Open tooling issues
 
-- **#144: there is no safe way to retire a string that has left the code.**
-  `po_prune.py` decides "dead" from the `TC_`/`RC_` tables alone. Its dry run would have
-  marked **2,168 live entries** obsolete: every `.lfm` and resourcestring key, 391 of them
-  in Polish. It was not applied. Even if it had been, `po_merge --apply` **deletes every
-  `#~` block** by design, so a reviewed translation that was marked obsolete would be gone
-  at the next merge. `po_merge` also leaves a live entry in place after its resourcestring
-  has been removed. **Do not run `po_prune.py` on the real catalogues** until #144 is fixed.
-  The one retirement so far (`SContestNotOnMultiOp`, `069fe64c`) was done by a targeted
-  script that writes through `pofile`'s lossless writer.
+- ~~**#144: there is no safe way to retire a string that has left the code.**~~ **Fixed
+  2026-12-29.** `po_prune.py --rsj-dir <build output>` decides from the whole harvest (every
+  `.rsj` and every `.lfm`), refuses one that does not match the source, and marks `#~`
+  without deleting. `po_merge` reports removed and reworded strings, and its plain `--apply`
+  no longer deletes a `#~` block that holds a translator's text. **It has not been applied to
+  the real catalogues yet**: the dry run that day lists 53 entries per catalogue (51 in
+  `zh_CN`, 118 in Polish, most of them twins). The strings `pas2res` still emits although
+  nothing uses them (#158) are in the program, so they are not among these.
 - **#145: `.lfm` captions added since the last IDE save reach no catalogue.** A form's
   captions reach the template through the `.lrj` that only the Lazarus IDE writes, and only
   when it saves the form. So a control added or renamed since then has no key. Example:

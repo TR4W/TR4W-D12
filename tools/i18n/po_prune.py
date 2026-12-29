@@ -1,164 +1,94 @@
-"""Mark catalogue entries obsolete when their key no longer exists in the source.
+"""Mark obsolete every catalogue entry whose string has left the program.
 
-A .po drifts from the code. A constant is renamed or deleted and its entry stays
-behind, still carrying a translation, looking live. Measured 2026-08-26 across
-tr4w_es.po: 35 of 416 live entries named a TC_ constant the English table does
-not have, and none of the 35 was referenced anywhere in the program.
+A .po drifts from the code. A resourcestring is deleted, a control goes from a
+form, and the entry stays behind, still offered to a translator. This marks it
+`#~`, the way gettext does: the text stays in the file, Poedit hides it, the
+build skips it, and nothing is deleted.
 
-WHAT THIS DOES NOT DO IS DELETE THEM. gettext keeps an obsolete entry in the
-file as `#~`, translation intact; Poedit hides it, msgfmt ignores it, and it
-comes back the moment the key returns. ~417 of these strings are native-speaker
-work (NY4I: "we do not want to re-translate already completed items"), so
-discarding one to tidy a file is a bad trade at any ratio. Marking is
-reversible; deleting is not.
+ONE RULE, SHARED WITH po_merge (issue 144). po_merge.retire_gone decides what is
+gone; this only gives it the WHOLE program as its template -- every
+resourcestring the compiler listed (.rsj) and every designed form's text -- so
+a unit or a form that was deleted altogether is seen too. Before 2026-12-29 this
+tool decided from the TC_/RC_ names alone and would have marked 2,168 live
+entries obsolete.
 
-WHAT COUNTS AS "IN THE SOURCE" is every declaration the program can actually
-reach:
-
-  * src/lang/tr4w_consts_eng.pas   -- the legacy TC_/RC_ tables
-  * any `resourcestring` in src/  -- where user-facing text is moving
-
-The second half matters and is easy to forget. When a string moves from the
-language table into a resourcestring unit it is still perfectly live; a check
-that only read the tables would mark it obsolete and quietly retire sixteen
-translations at exactly the moment the migration touched it.
+IT REFUSES A HARVEST THAT DOES NOT MATCH THE SOURCE (exit 2, nothing written):
+a .rsj from an older build, or one unit's .rsj missing, would make live strings
+look removed. po_source.template_problems finds that by asking the source.
+Build the program first, then point --rsj-dir at that build's output.
 
 Usage
 -----
-  python tools/i18n/po_prune.py --repo C:/tr4w-d12              # dry run
-  python tools/i18n/po_prune.py --repo C:/tr4w-d12 --apply
+  python tools/i18n/po_prune.py --rsj-dir build-out/app-x86_64-win64            # dry run
+  python tools/i18n/po_prune.py --rsj-dir build-out/app-x86_64-win64 --apply
 """
 
 import argparse
+import datetime
 import os
-import re
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import po_coverage
+import po_merge
+import po_source
 import pofile
 
 
-def source_keys(repo):
-   """Every TC_/RC_ name the program declares, from either mechanism."""
-   src = os.path.join(repo, "tr4w", "src")
-   keys = set()
-
-   eng = os.path.join(src, "lang", "tr4w_consts_eng.pas")
-   if os.path.exists(eng):
-      with open(eng, encoding="utf-8", errors="replace") as fh:
-         for m in re.finditer(r"^\s*((?:TC|RC)_\w+)\s*(?::|=)", fh.read(), re.M):
-            keys.add(m.group(1).upper())
-
-   # resourcestring blocks anywhere under src. Walk by extension, not glob:
-   # src/trdos is UPPERCASE .PAS and a case-sensitive pattern misses 27 files.
-   for dirpath, _dirnames, filenames in os.walk(src):
-      for fn in filenames:
-         if not fn.lower().endswith((".pas", ".inc")):
-            continue
-         with open(os.path.join(dirpath, fn), encoding="utf-8", errors="replace") as fh:
-            keys.update(resourcestring_names(fh.read()))
-   return keys
-
-
-# Section keywords that END a resourcestring block. Matched only as the FIRST
-# TOKEN OF A LINE, never anywhere in the text.
-#
-# The first version of this searched for the words themselves, and a comment
-# INSIDE the block reading "`resourcestring`, not `const`" ended it before its
-# first declaration -- so all 95 migrated strings read as absent from the
-# source, which would have marked their catalogue entries obsolete. Exactly the
-# failure this module exists to prevent, produced by the module itself.
-_ENDS = ("const", "type", "var", "function", "procedure", "constructor",
-         "destructor", "implementation", "initialization", "finalization",
-         "begin", "end")
-
-
-def resourcestring_names(text):
-   """TC_/RC_ names declared in `resourcestring` blocks. Line-oriented, like
-   pasconsts, because that is what survives comments."""
-   names = set()
-   inblock = False
-   incomment = False
-   for raw in text.splitlines():
-      line = raw
-      if incomment:
-         if "}" in line:
-            line = line.split("}", 1)[1]
-            incomment = False
-         else:
-            continue
-      while "{" in line:
-         before, rest = line.split("{", 1)
-         if "}" in rest:
-            line = before + " " + rest.split("}", 1)[1]
-         else:
-            line = before
-            incomment = True
-            break
-      line = line.split("//", 1)[0]
-      token = line.strip().lower()
-      if not token:
-         continue
-      first = re.split(r"[^a-z]", token, 1)[0]
-      if first == "resourcestring":
-         inblock = True
-         continue
-      if first in _ENDS:
-         inblock = False
-         continue
-      if inblock:
-         m = re.match(r"\s*((?:TC|RC)_\w+)\s*=", line, re.I)
-         if m:
-            names.add(m.group(1).upper())
-   return names
-
-
-def prune(path, live, apply_changes):
+def prune(path, english, today, apply_changes):
+   """Retire one catalogue's gone strings. Returns po_merge.Changes."""
    entries = pofile.read_po(path)
-   marked = []
-   for e in entries:
-      if e.obsolete or not e.key:
-         continue
-      if e.key.upper() not in live:
-         e.obsolete = True
-         marked.append(e.key)
-   if apply_changes and marked:
-      lang = os.path.basename(path).rsplit("_", 1)[-1].replace(".po", "")
-      pofile.write_po(path, entries, lang)
-   return marked
+   changes = po_merge.Changes()
+   code = po_merge.catalogue_code(path)
+   po_merge.retire_gone(entries, english, lambda identifier: True, today,
+                        po_source.legacy_texts(code), changes)
+   if apply_changes and (changes.retired or changes.unnamed):
+      pofile.write_po(path, entries, code)
+   return changes
 
 
-def main():
+def main(argv=None):
+   # Catalogue text goes to the console, whose codepage may lack a character.
+   for stream in (sys.stdout, sys.stderr):
+      stream.reconfigure(encoding="utf-8", errors="replace")
+
    ap = argparse.ArgumentParser(description=__doc__,
                                 formatter_class=argparse.RawDescriptionHelpFormatter)
-   ap.add_argument("--repo", required=True, help="repo root holding tr4w/src")
+   ap.add_argument("--rsj-dir", required=True,
+                   help="the output directory of a build of this source, holding <unit>.rsj")
    ap.add_argument("--apply", action="store_true", help="write the files")
    ap.add_argument("--dir", default=None, help="the i18n directory")
-   args = ap.parse_args()
+   args = ap.parse_args(argv)
 
-   here = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-   i18n = args.dir or os.path.join(here, "i18n")
+   repo = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+   files = po_merge.catalogue_files(args.dir or os.path.join(repo, "i18n"))
+   source = po_source.Source(os.path.join(repo, "tr4w", "src"))
+   english, units = po_coverage.resourcestrings(args.rsj_dir, po_merge.our_units(repo))
+   if not files or not units or not source.forms:
+      print("po_prune: REFUSED -- %d catalogue(s), %d .rsj file(s) in %s, %d form string(s)"
+            % (len(files), len(units), args.rsj_dir, len(source.forms)))
+      return 2
+   english.update(source.forms)
 
-   live = source_keys(args.repo)
-   print("  %d TC_/RC_ names declared in the source" % len(live))
+   problems = po_source.template_problems(english, source, lambda identifier: True,
+                                          po_merge.claimed_in(files))
+   if problems:
+      print("po_prune: REFUSED -- the .rsj files in %s differ from the source in %d place(s):"
+            % (args.rsj_dir, len(problems)))
+      po_merge.print_problems(problems)
+      print("  Build the program, then run this again. Nothing was written.")
+      return 2
 
-   files = sorted(f for f in os.listdir(i18n)
-                  if f.lower().startswith("tr4w_") and f.lower().endswith(".po"))
-   total = 0
-   sample = None
-   for f in files:
-      marked = prune(os.path.join(i18n, f), live, args.apply)
-      total += len(marked)
-      if sample is None and marked:
-         sample = marked
-      print("  %-16s %3d marked obsolete" % (f, len(marked)))
-
-   if sample:
-      print("\n  e.g. " + ", ".join(sorted(sample)[:6]))
-   print("\n%d entry/entries %s across %d file(s)"
-         % (total, "marked" if args.apply else "would be marked", len(files)))
+   today = datetime.date.today().isoformat()
+   all_changes = {}
+   for path in files:
+      name = os.path.basename(path)
+      changes = all_changes[name] = prune(path, english, today, args.apply)
+      print("  %-16s %3d obsolete, %3d name(s) taken off a live entry"
+            % (name, len(changes.retired), sum(len(n) for n, _ in changes.unnamed)))
+   po_merge.report(all_changes, marked=True, add_only=True)
    if not args.apply:
-      print("Dry run -- nothing written. Re-run with --apply.")
+      print("\nDry run -- nothing written. Re-run with --apply.")
    return 0
 
 

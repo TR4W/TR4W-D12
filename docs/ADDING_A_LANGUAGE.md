@@ -54,7 +54,7 @@ a catalogue directly instead of a template that `po_merge` can apply.
 
 ```bash
 python tools/i18n/pas2po.py --new-lang <LANG> --code <xx>   # writes i18n/tr4w_<xx>.po, all fuzzy
-python tools/i18n/po_merge.py --pot tr4w/languages/tr4w_laz.pot --apply   # THEN the form + resourcestring half
+python tools/i18n/po_merge.py --pot tr4w/languages/tr4w_laz.pot --apply --add-only   # THEN the form + resourcestring half
 ```
 
 **Both lines, in that order.** `pas2po --new-lang` writes only the `TC_` table. Without the
@@ -288,10 +288,11 @@ do not have this problem: `updatepofiles` on the `.rsj` is enough (`docs/I18N_TO
   loose override is found through `uAppPaths.DataFilePath`, which on Windows is the working
   directory (section 5).
 * **Never rename an identifier.** It is the translation key; a rename orphans the
-  translation in every language, silently. Rewording the *English* is NOT handled by the
-  tools: `po_merge` matches by identifier and leaves the old msgid and its translation in
-  place, so the old wording's translation ships under the new English (issue 144). Follow
-  the reworded-caption steps in [`I18N_TOOLS.md`](I18N_TOOLS.md).
+  translation in every language, silently. Rewording the *English* is safe once it is merged:
+  `po_merge --pot <template> --apply` replaces the msgid and marks the entry fuzzy, keeping a
+  translation with the old English on a `#| msgid` line and clearing a machine draft (issue
+  144). With `--add-only` the rewording is only reported. See *A string was reworded* in
+  [`I18N_TOOLS.md`](I18N_TOOLS.md).
 * **`src/lang/*.pas` are UTF-8 with a BOM** and per-language codepages. Do not edit them
   with a tool that rewrites the encoding; append ASCII bytes or use `po2pas.py`.
 * **A stale `.rsj` extracts stale strings.** Build before `rstconv`.

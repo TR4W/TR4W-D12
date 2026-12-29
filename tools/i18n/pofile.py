@@ -195,13 +195,19 @@ def _render(e):
    flags = (["fuzzy"] if e.fuzzy else []) + list(e.flags)
    if flags:
       out.append("#, %s\n" % ", ".join(flags))
+   # gettext's spelling of a previous msgid is `#|` on a live entry and `#~|`
+   # on an obsolete one.
    for line in e.previous:
-      out.append(line + "\n")
-   prefix = "#~ " if e.obsolete else ""
-   if e.key:
-      out.append(prefix + _emit_string("msgctxt", e.key))
-   out.append(prefix + _emit_string("msgid", e.source))
-   out.append(prefix + _emit_string("msgstr", e.target))
+      bare = line[3:] if line.startswith("#~|") else line[2:]
+      out.append(("#~|" if e.obsolete else "#|") + bare + "\n")
+   message = _emit_string("msgctxt", e.key) if e.key else ""
+   message += _emit_string("msgid", e.source) + _emit_string("msgstr", e.target)
+   if e.obsolete:
+      # EVERY line, the continuation lines of a multi-line text included. With
+      # the prefix on the first line only, msgfmt and Make-LanguageRes read the
+      # rest as text of a live entry.
+      message = "".join("#~ " + line for line in message.splitlines(True))
+   out.append(message)
    return "".join(out)
 
 
@@ -270,6 +276,10 @@ def _parse_block(lines):
    for line in lines:
       whole = line.rstrip("\r\n")
       body = whole.strip()
+      if body.startswith("#~|"):
+         obsolete = True
+         previous.append(whole)
+         continue
       if body.startswith("#~"):
          obsolete = True
          body = body[2:].strip()
@@ -423,6 +433,37 @@ def claimed_identifiers(entry):
          if not tok.rsplit(':', 1)[-1].isdigit():
             ids.add(tok.lower().replace(':', '.'))
    return ids
+
+
+def same_english(a, b):
+   """Is this the same English, however its line breaks and NULs are spelled?
+
+   A form's #13#10, a resourcestring's sLineBreak and a catalogue's \\r are one
+   line break. TC_TELNET holds NULs, which the catalogues spell '#0'."""
+   def norm(s):
+      return s.replace("\r\n", "\n").replace("\r", "\n").replace("\0", "#0")
+   return norm(a) == norm(b)
+
+
+# salvage_lossy.py puts this note on the text it recovers. That text is a
+# translator's words, fuzzy only because the recovery is unverified.
+SALVAGE_MARK = "RECOVERED from a bit-corrupted lang file"
+
+
+def is_machine_draft(entry, human_texts=frozenset()):
+   """Is this entry's text a machine draft and nothing more -- text a tool may
+   discard, because an engine can write it again?
+
+   Only when nothing says a person touched it: it is fuzzy, it has no
+   translator comment, no previous msgid and no salvage note, and its text is
+   not one of `human_texts` (the language's legacy table, see
+   po_source.legacy_texts). In doubt the answer is no: a draft kept costs a
+   reviewer one look, a translation dropped is gone."""
+   return (entry.fuzzy and bool(entry.target.strip())
+           and not entry.comments and not entry.previous
+           and not any(SALVAGE_MARK in n for n in entry.notes)
+           and entry.target not in human_texts)
+
 
 # ---------------------------------------------------------------- is it language?
 
