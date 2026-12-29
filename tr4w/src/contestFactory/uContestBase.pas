@@ -541,6 +541,9 @@ type
          state: an activation is often in another one, and its export must not
          write a state nobody stated. *)
       MyStatedState: string;
+      (* THE QTH THE CONTACT BEFORE THIS ONE GAVE US, '' in the first -- for a
+         contest that passes it on (PassesOnReceivedQTH). PostUnit fills it. *)
+      QTHReceivedBefore: string;
    end;
 
    (* WHICH ZONE ONE LOGGED QSO SENDS IN ITS MY ZONE SLOT -- 2026-11-12, the
@@ -579,18 +582,9 @@ type
       RSTReceived: string;
       HisQTH: string;
 
-      (* The QTHString of the PREVIOUS log record, whatever it was -- RSGB
-         RoPoCo sends the postcode it was given last. Truncated to 10 by the
-         exporter, as it always was. *)
-      PreviousQTH: string;
-
       (* The previous GOOD QSO's received number, mod 1000 -- Radio YOC sends
          it back. The exporter carries it; nothing here mutates state. *)
       PreviousNumberReceived: integer;
-
-      (* 1-based count of log records read so far, the current one included.
-         RSGB RoPoCo's first QSO sends its own postcode. *)
-      RecordNumber: integer;
 
       (* ISSUE 91: THE DIGITS OF THE HIGHEST SERIAL IN THE WHOLE LOG, sent and
          received, counted once by the exporter before the first line. A
@@ -776,7 +770,6 @@ type
       function ParseRSTAndGridSquareOrRDA(const aText: string; var aExch: ContestExchange): boolean; virtual; abstract;
       function ParseRSTAndOrGrid(const aText: string; var aExch: ContestExchange): boolean; virtual; abstract;
       function ParseRSTAndPOTAPark(const aText: string; var aExch: ContestExchange): boolean; virtual; abstract;
-      function ParseRSTAndPostalCode(const aText: string; var aExch: ContestExchange): boolean; virtual; abstract;
       function ParseRSTAndQSONumberOrDomesticQTH(const aText: string; var aExch: ContestExchange): boolean; virtual; abstract;
       function ParseRSTAndQSONumberOrFrenchDepartment(const aText: string; var aExch: ContestExchange): boolean; virtual; abstract;
       function ParseRSTDomesticOrDXQTH(const aText: string; var aExch: ContestExchange): boolean; virtual; abstract;
@@ -1758,7 +1751,7 @@ type
       state's place: a state, province, county, prefix or DX. *)
    TSentPart = (sepRST, sepSerial, sepCall, sepName, sepLocation, sepZone,
                 sepGrid, sepClass, sepSection, sepPrecedence, sepCheck,
-                sepPrefecture, sepMemberNo, sepPostalCode, sepYear, sepTime,
+                sepPrefecture, sepMemberNo, sepYear, sepTime,
                 sepAge, sepCoordinates, sepBranchNumber);
 
    (* THE EXCHANGE WE SEND, AS THE CONTEST STATES IT -- issue 577; NY4I,
@@ -1805,7 +1798,6 @@ type
       procedure Prefecture(const aText: string);
       procedure MemberNo(const aText: string);
       procedure BranchNumber;
-      procedure PostalCode;
       procedure Year(const aText: string);
       procedure TimeUTC(const aText: string);
 
@@ -3861,6 +3853,16 @@ type
          looks like a call and is not one says so here: the PCC's 'N/X'.
          The base says nothing against any word. *)
       function MayBeACallsign(const aWord: string): boolean; virtual;
+
+      (* DO WE SEND THE QTH THAT THE CONTACT BEFORE GAVE US? -- the RSGB RoLo
+         (issue 35). True makes PostUnit fill
+         TMyStationExchange.QTHReceivedBefore, and the CW character '(' send
+         QTHPassedOn. The base: no. *)
+      function PassesOnReceivedQTH: boolean; virtual;
+
+      (* WHAT SUCH A CONTEST SENDS: aMy.QTHReceivedBefore, or its own QTH in
+         the first contact. Asked only where PassesOnReceivedQTH is True. *)
+      function QTHPassedOn(const aMy: TMyStationExchange): string; virtual;
 
       (* THE INITIAL EXCHANGE A CONTEST KNOWS FROM THE WORKED CALL ALONE --
          M5b; its caller moved when Q50 was ruled (2026-10-15).
@@ -9990,11 +9992,6 @@ begin
    Add(sepBranchNumber, FMy.MyBranchNumber);
 end;
 
-procedure TSentExchange.PostalCode;
-begin
-   Add(sepPostalCode, FMy.MyPostalCode);
-end;
-
 procedure TSentExchange.Year(const aText: string);
 begin
    Add(sepYear, TwoDigits(aText));
@@ -10365,6 +10362,16 @@ end;
 function TContestBase.MayBeACallsign(const aWord: string): boolean;
 begin
    Result := True;
+end;
+
+function TContestBase.PassesOnReceivedQTH: boolean;
+begin
+   Result := False;
+end;
+
+function TContestBase.QTHPassedOn(const aMy: TMyStationExchange): string;
+begin
+   Result := '';
 end;
 
 function TContestBase.RememberedExchange(const aQso: ContestExchange;

@@ -232,7 +232,7 @@ begin
       RSTAndOrGridExchange: Result := 'ParseRSTAndOrGrid';
       RSTAndPOTAPark: Result := 'ParseRSTAndPOTAPark';
       RSTAndQSONumberOrDomesticQTHExchange: Result := 'ParseRSTAndQSONumberOrDomesticQTH';
-      RSTAndPostalCodeExchange: Result := 'ParseRSTAndPostalCode';
+      RSTAndPassedOnLocatorExchange: Result := 'ParseRSTAndOrGrid';
       RSTDomesticOrDXQTHExchange: Result := 'ParseRSTDomesticOrDXQTH';
       RSTDomesticQTHExchange: Result := 'ParseRSTDomesticQTH';
       RSTDomesticQTHOrQSONumberExchange: Result := 'ParseRSTDomesticQTHOrQSONumber';
@@ -395,6 +395,7 @@ const
         battery row holds a grid, so every row is a refusal; an accepted grid
         row (the QTH cut to four, the oblast from the call) is not encoded
         here and names itself if one is ever added
+     K  the same, refused with SSixCharacterLocatorRequired (the RSGB RoLo)
      v  nothing parsed: a word that is no RS(T), serial, NM or DOK is
         refused with SExchangeImproperDOKOrSerial (WAG, DARC Christmas,
         DARC 10 m; NY4I, 2026-12-16)
@@ -652,7 +653,7 @@ begin
             msg := SExchangeGridRequired;
             end;
          end;
-      'k':
+      'k', 'K':
          begin
          (* The plain parse runs on a copy; exch stays the row's own. *)
          copied := exch;
@@ -663,6 +664,10 @@ begin
             if IsGoodLookingGrid(Trim(string(copied.QTHString))) then
                begin
                msg := '<code k pins no accepted grid row>';
+               end
+            else if aCode = 'K' then
+               begin
+               msg := SSixCharacterLocatorRequired;
                end
             else
                begin
@@ -1238,7 +1243,7 @@ begin
 
          begin
 
-         Result := 'ParseRSTAndPostalCode';
+         Result := 'ParseRSTAndOrGrid';
 
          end;
 
@@ -1672,6 +1677,12 @@ begin
          Result := StringOfChar('k', ROWS);
          end;
 
+      (* A SIX-CHARACTER LOCATOR, REQUIRED -- issue 35. *)
+      RSGB_ROPOCO_CW, RSGB_ROPOCO_SSB:
+         begin
+         Result := StringOfChar('K', ROWS);
+         end;
+
       ARKTIKA_SPRING:
          begin
          Result := CODES_ARKTIKA_MEMBER;
@@ -1888,7 +1899,7 @@ const
       ARRLDIGI, ARRLVHFJAN, ARRLVHFJUN, ARRLVHFSEP, CQVHF, CUPRFCW, CUPRFSSB,
       CUPRFDIG, EUROPEANVHF, TESLA, GRIDLOC, RADIOVHFFD, STEWPERRY,
       UA4WCHAMPIONSHIP, WWL, OZHCRVHF, MAKROTHEN, BATAVIA_FT8, WWDIGI, RTC,
-      RU3AXMEMORIAL];
+      RU3AXMEMORIAL, RSGB_ROPOCO_CW, RSGB_ROPOCO_SSB];
 
    SERIAL_FIRST_EVERYWHERE = [CALQSOPARTY, CUPURAL, UKRAINECHAMPIONSHIP,
                               PAQSOPARTY, VAQP];
@@ -1934,6 +1945,7 @@ begin
                               RSTAndGrid3Exchange,
                               RSTAndGridExchange,
                               RSTAndOrGridExchange,
+                              RSTAndPassedOnLocatorExchange,
                               QSONumberAndGridSquare,
                               RSTQSONumberAndGridSquareExchange,
                               NameAndPossibleGridSquareExchange,

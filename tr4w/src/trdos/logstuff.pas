@@ -723,11 +723,6 @@ function ProcessRSTQTHNameAndFistsNumberOrPowerExchange(Exchange: Str80; var
   RXData: ContestExchange): boolean;
 function ProcessRSTAndJAPrefectureExchange(Exchange: ShortString; var
   RXData: ContestExchange): boolean;
-(* RS(T) and a postcode (the RSGB RoPoCo, CW and SSB). In the interface for
-  uTestPostalCodeEntry (issue 325): an RS(T) the mode does not take is refused
-  with a message and leaves the QSO as it found it. *)
-function ProcessRSTAndPostalCodeExchange(Exchange: Str80; var RXData:
-  ContestExchange): boolean;
 (* The parsers whose typed report was read inline until review H7
   (2026-11-16): RS(T) and continent (CQMM, the South American WW), RS(T) and
   or grid (the ARRL VHF contests, CQ VHF, Stew Perry), RS(T) and grid or RDA
@@ -5977,80 +5972,6 @@ begin
      end;
 end;
 
-function ProcessRSTAndPostalCodeExchange(Exchange: Str80; var RXData:
-  ContestExchange): boolean;
-
-(* Legal entries HA1 1TA, RS(T) HA1 1TA or HA1 1TA RS(T)
-
-  THE RS(T) IS BOUNDED (issue 325, 2026-11-15). The word in the RS(T)'s place
-  -- the first word when it is all digits, else the third -- was read with
-  StrToIntDef and never checked: '699 HA1 1TA' and '0 HA1 1TA' logged reports
-  of 699 and 0, and a third word that was no number ('HA1 1TA CT') was taken
-  as the default report (D7 had no range check either). It is
-  now ReadRSTWord's: an RS(T) the mode does not take is refused with
-  SExchangeNotASignalReport, and the entry is parsed on a copy that is written
-  only when accepted (the rule of issues 263, 274 and 308). No word in the
-  RS(T)'s place is the default report, as before. *)
-
-var
-  FirstString, SecondString, ThirdString: Str10;
-  rstWord: Str10;
-  parsed: ContestExchange;
-
-begin
-  Result := False;
-  if Exchange = '' then
-     begin
-     Exit;
-     end;
-
-  ParseExchange(Exchange, FirstString, SecondString, ThirdString);
-
-  parsed := RXData;
-  if not StringIsAllNumbers(FirstString) then
-     begin
-     parsed.QTHString := FirstString + ' ' + SecondString;
-     rstWord := ThirdString;
-     end
-  else
-     begin
-     parsed.QTHString := SecondString + ' ' + ThirdString;
-     rstWord := FirstString;
-     end;
-
-  (* THE POSTCODE IS REQUIRED (review M6, 2026-11-16): every legal entry
-    above carries it, but an all-digit first word alone ('5', '599') made
-    the QTH the blank between two missing words, and the QSO was logged with
-    no postcode. Asked before the report, so '699' alone says what is
-    missing. The sponsor's rules are not in the tree (docs/ContestRules has
-    none); the header's legal entries are the statement this follows. *)
-  if Trim(string(parsed.QTHString)) = '' then
-     begin
-     ExchangeErrorMessage := SExchangeNoPostcode;
-     Exit;
-     end;
-
-  if rstWord = '' then
-     begin
-     parsed.RSTReceived := DefaultRST;
-     Result := True;
-     end
-  else
-     begin
-     Result := ReadRSTWord(rstWord, parsed.RSTReceived);
-     end;
-
-  if Result then
-     begin
-     RXData := parsed;
-     ExchangeErrorMessage := '';
-     end
-  else
-     begin
-     ExchangeErrorMessage := UnicodeFormat(SExchangeNotASignalReport, [string(rstWord)]);
-     end;
-end;
-
 function ProcessRSTAndQSONumberOrFrenchDepartmentExchange(Exchange: Str80; var
   RXData: ContestExchange): boolean;
 begin
@@ -8087,7 +8008,6 @@ type
       function ParseRSTAndGridSquareOrRDA(const aText: string; var aExch: ContestExchange): boolean; override;
       function ParseRSTAndOrGrid(const aText: string; var aExch: ContestExchange): boolean; override;
       function ParseRSTAndPOTAPark(const aText: string; var aExch: ContestExchange): boolean; override;
-      function ParseRSTAndPostalCode(const aText: string; var aExch: ContestExchange): boolean; override;
       function ParseRSTAndQSONumberOrDomesticQTH(const aText: string; var aExch: ContestExchange): boolean; override;
       function ParseRSTAndQSONumberOrFrenchDepartment(const aText: string; var aExch: ContestExchange): boolean; override;
       function ParseRSTDomesticOrDXQTH(const aText: string; var aExch: ContestExchange): boolean; override;
@@ -8269,11 +8189,6 @@ function TEngineExchangeParsers.ParseRSTAndPOTAPark(const aText: string; var aEx
 begin
    (* Not through TypedExchange, which has 80 characters: ten parks do not fit. *)
    Result := ProcessRSTAndPOTAPark(ShortString(aText), aExch);
-end;
-
-function TEngineExchangeParsers.ParseRSTAndPostalCode(const aText: string; var aExch: ContestExchange): boolean;
-begin
-   Result := ProcessRSTAndPostalCodeExchange(TypedExchange(aText), aExch);
 end;
 
 function TEngineExchangeParsers.ParseRSTAndQSONumberOrDomesticQTH(const aText: string; var aExch: ContestExchange): boolean;

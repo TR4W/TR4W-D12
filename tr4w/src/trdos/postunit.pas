@@ -243,6 +243,21 @@ function GoodLookingQSO: boolean;
   the active contest (issue 355); '' where it cannot be stated simply. *)
 function SessionSentExchangeDisplayText(aMode: ModeType; aBand: BandType): string;
 
+(* THE QTH TO PASS ON AFTER aQso -- the one rule, for the session and for both
+  exports (TContestBase.PassesOnReceivedQTH). A contact that gave a QTH
+  replaces aLast; a deleted one, a note, or a contact that gave none does not. *)
+procedure NoteQTHReceived(const aQso: ContestExchange; var aLast: string);
+
+(* THE QTH RECEIVED IN THE CONTACT BEFORE THE ONE WITH THESE IDS, among aRows in
+  log order. A contact not among them is the next one, so the answer is then the
+  newest QTH received. *)
+function QTHReceivedBeforeIn(const aRows: array of ContestExchange;
+                             aQSOID1, aQSOID2: Cardinal): string;
+
+(* WHAT THE OPERATOR PASSES ON IN THE NEXT CONTACT, for the CW character '('.
+  aPassesOn is False in every contest that passes nothing on. *)
+function SessionQTHPassedOn(out aPassesOn: boolean): string;
+
 (* THE SAME EXCHANGE AS A MESSAGE HOLDS IT -- what {EXCHANGE} stands for
   (issue 577): '5NN #' where the window shows '5NN 123'. *)
 function SessionSentExchangeMessageText(aMode: ModeType; aBand: BandType): string;
@@ -2637,6 +2652,76 @@ begin
       begin
       Result.MyStatedState := Settings.My.ResolvedState;
       end;
+   Result.QTHReceivedBefore := '';
+end;
+
+procedure NoteQTHReceived(const aQso: ContestExchange; var aLast: string);
+var
+   received: string;
+begin
+   received := Trim(string(aQso.QTHString));
+   if (received <> '') and LogRecordIsContact(aQso) then
+      begin
+      aLast := received;
+      end;
+end;
+
+function QTHReceivedBeforeIn(const aRows: array of ContestExchange;
+                             aQSOID1, aQSOID2: Cardinal): string;
+var
+   i: integer;
+begin
+   Result := '';
+   for i := Low(aRows) to High(aRows) do
+      begin
+      if ((aQSOID1 <> 0) or (aQSOID2 <> 0)) and
+         (aRows[i].ceQSOID1 = aQSOID1)      and
+         (aRows[i].ceQSOID2 = aQSOID2)      then
+         begin
+         Exit;
+         end;
+      NoteQTHReceived(aRows[i], Result);
+      end;
+end;
+
+(* aMy with what the contact before aQso gave us, from the open log. Reads the
+  whole log, and only in a contest that passes a QTH on: an exporter, which
+  walks the log anyway, carries it with NoteQTHReceived instead. *)
+function WithQTHReceivedBefore(aContest: TContestBase; const aMy: TMyStationExchange;
+                               const aQso: ContestExchange): TMyStationExchange;
+var
+   rows: array of ContestExchange;
+   count: Int64;
+begin
+   Result := aMy;
+   if not aContest.PassesOnReceivedQTH then
+      begin
+      Exit;
+      end;
+   count := LogSourceRecordCount;   (* -1 when no log is open *)
+   if count <= 0 then
+      begin
+      Exit;
+      end;
+   rows := nil;
+   SetLength(rows, count);
+   SetLength(rows, LogSourceReadRange(0, rows));
+   Result.QTHReceivedBefore := QTHReceivedBeforeIn(rows, aQso.ceQSOID1, aQso.ceQSOID2);
+end;
+
+function SessionQTHPassedOn(out aPassesOn: boolean): string;
+var
+   sessionContest: TContestBase;
+begin
+   Result := '';
+   sessionContest := ActiveContest(Contest);
+   aPassesOn := (sessionContest <> nil) and sessionContest.PassesOnReceivedQTH;
+   if aPassesOn then
+      begin
+      Result := sessionContest.QTHPassedOn(
+         WithQTHReceivedBefore(sessionContest, CurrentMyStationExchange(sessionContest),
+                               Default(ContestExchange)));
+      end;
 end;
 
 (* THE EXCHANGE THE OPERATOR IS ABOUT TO SEND, as the main window shows it
@@ -2671,6 +2756,7 @@ end;
 function SessionSentExchangeDisplayText(aMode: ModeType; aBand: BandType): string;
 var
    sessionContest: TContestBase;   (* NOT 'contest': Pascal is case-blind and that is the global Contest *)
+   probe: ContestExchange;
 begin
    Result := '';
    sessionContest := ActiveContest(Contest);
@@ -2678,9 +2764,10 @@ begin
       begin
       Exit;
       end;
+   probe := NextContactProbe(aMode, aBand);
    Result := sessionContest.SentExchangeDisplayText(string(Settings.My.Call),
-                                                    CurrentMyStationExchange(sessionContest),
-                                                    NextContactProbe(aMode, aBand));
+                WithQTHReceivedBefore(sessionContest, CurrentMyStationExchange(sessionContest), probe),
+                probe);
 end;
 
 function SessionSentExchangeMessageText(aMode: ModeType; aBand: BandType): string;
@@ -2698,7 +2785,7 @@ begin
       Exit;
       end;
    probe := NextContactProbe(aMode, aBand);
-   station := CurrentMyStationExchange(sessionContest);
+   station := WithQTHReceivedBefore(sessionContest, CurrentMyStationExchange(sessionContest), probe);
    if RoverState.Active then
       begin
       station := MyStationExchangeWithRoverPlace(station, SentPlaceNow);
@@ -2845,8 +2932,10 @@ begin
      station, which decides what several contests send. *)
    qsoContest := LoggedQSOContest(aQso.ceContest);
    sent := qsoContest.SentExchange(ExportCallFor(aFacts),
-                                   CurrentMyStationExchange(qsoContest, aFacts,
-                                                            string(aQso.ceRoverQTH)),
+                                   WithQTHReceivedBefore(qsoContest,
+                                      CurrentMyStationExchange(qsoContest, aFacts,
+                                                               string(aQso.ceRoverQTH)),
+                                      aQso),
                                    aQso);
    try
       if aWithCall then
@@ -2950,7 +3039,7 @@ function ExchangeContest( aStation: TContestBase ): TContestBase;
   than a missing field. TryFormatADIFSentExchange has logged the contest,
   the QSO and the reason; this counts it for the once-per-export warning. *)
 function MyExchangeForExport(aContest: TContestBase; const aMyFacts: TQsoMyFacts;
-   const aSentExchange: AnsiString; const aRoverQTH: string): string;
+   const aSentExchange: AnsiString; const aRoverQTH, aQTHReceivedBefore: string): string;
   var
     my: TMyStationExchange;
     failure: string;
@@ -2968,6 +3057,7 @@ function MyExchangeForExport(aContest: TContestBase; const aMyFacts: TQsoMyFacts
      end;
 
   my := CurrentMyStationExchange(aContest, aMyFacts, aRoverQTH);
+  my.QTHReceivedBefore := aQTHReceivedBefore;
 
   Result := '';
   if not GoodLookingQSO then
@@ -3086,6 +3176,11 @@ function ApplyPartyUnitToMyFacts( const aPlace: string;
   Result := True;
   end;
 
+var
+  (* The QTH received in the record before, while a file is written: the emitter
+    is called record by record, in log order. WriteADIFDocument clears it. *)
+  ADIFQTHReceivedBefore: string;
+
 function EmitContestSpecificTailForExport( const rec: ContestExchange;
    const aMyFacts: TQsoMyFacts; const aSentExchange: AnsiString ): string;
   var
@@ -3120,7 +3215,8 @@ function EmitContestSpecificTailForExport( const rec: ContestExchange;
 
   // ----- STX_STRING (always, from MY side) -----
   stxString := MyExchangeForExport( contestRules, aMyFacts, aSentExchange,
-                                    string( rec.ceRoverQTH ) );
+                                    string( rec.ceRoverQTH ), ADIFQTHReceivedBefore );
+  NoteQTHReceived( rec, ADIFQTHReceivedBefore );
   Result    := Result + EmitADIFField( 'STX_STRING',
      Trim( DeleteRepeatedSpaces( stxString ) ) );
 
@@ -3329,6 +3425,7 @@ function WriteADIFDocument( const records: TContestExchangeArray;
   // uADIF.EmitADIFRecord; the contest-specific extras come from the
   // EmitContestSpecificTailForExport callback above.
   BeginExchangeFailureReport;
+  ADIFQTHReceivedBefore := '';
   (* The active contest carries the station, which a contest's field list can
     depend on (ARRL DX: does the entrant count the DX multiplier). uADIF asks
     it only for QSOs of its own contest, and nil for a classless one. *)
@@ -3920,21 +4017,16 @@ procedure CollectCabrilloActivations( aActivations: TCabrilloActivations;
         contacts: integer;
         (* QSOs the contest sends to its own ADIF file instead (issue 272). *)
         leftOutOfCabrillo: integer;
-        PreviousQTHString: Str10;
+        qthReceivedBefore: string;
         slOperators: TStringList;
         (* OUR CALL ON THIS ROW'S LINE: the row's own, or the activation's. *)
         lineCall: string;
 
       begin
-      (* PreviousQTHString is a Str10 -- a ShortString, so not
-        zero-initialised -- and the contest is handed it before the first
-        record has set it. FPC reports it. Empty is what the first QSO has
-        always been given.
-
-        A NAQP-ONLY TransmitterIDPos (83, or 92 for the three NAQP runnings)
+      (* A NAQP-ONLY TransmitterIDPos (83, or 92 for the three NAQP runnings)
         stood here, written and never read; it went at M4 with the only
         contest test it carried. *)
-      PreviousQTHString := '';
+      qthReceivedBefore := '';
       contacts := 0;
       leftOutOfCabrillo := 0;
       BeginExchangeFailureReport;
@@ -4129,12 +4221,11 @@ procedure CollectCabrilloActivations( aActivations: TCabrilloActivations;
                 (* FROM WHERE THE STATION WAS FOR THIS QSO (stage 4). *)
                 myStationEx := CurrentMyStationExchange( stationContest, rowMyFacts,
                                                          string( TempRXData.ceRoverQTH ) );
+                myStationEx.QTHReceivedBefore     := qthReceivedBefore;
                 qsoContext.RSTSent                := RSTSent;
                 qsoContext.RSTReceived            := RSTReceived;
                 qsoContext.HisQTH                 := csQTHString;
-                qsoContext.PreviousQTH            := string( PreviousQTHString );
                 qsoContext.PreviousNumberReceived := previousqsonr;
-                qsoContext.RecordNumber           := contacts;
                 qsoContext.ContestTitle           := Settings.Contest.Title;
                 (* THE OBJECT THAT HOLDS THE STATION, when the contest has a
                   class: the nine contests whose columns move with the
@@ -4197,8 +4288,7 @@ procedure CollectCabrilloActivations( aActivations: TCabrilloActivations;
                 previousqsonr := nrReceived mod 1000;
                 end;
 
-             FillChar(PreviousQTHString, SizeOf( PreviousQTHString ), 0);
-             PreviousQTHString := TempRXData.QTHString;
+             NoteQTHReceived( TempRXData, qthReceivedBefore );
 
              (* A DELETED QTC RECORD IS NOT A QTC: QTCRecordCounts, the
                 loader's and the summary's predicate (it was written here). *)
@@ -4826,7 +4916,7 @@ procedure CollectCabrilloActivations( aActivations: TCabrilloActivations;
         which the ADIF export calls with the contest it already holds. *)
       (* A QSO BEING LOGGED NOW (the external logger's): the session's. *)
       (* NO ROVER PLACE: this has no record -- the session's sent state. *)
-      Result := MyExchangeForExport( ActiveContest( Contest ), NotCapturedMyFacts, '', '' );
+      Result := MyExchangeForExport( ActiveContest( Contest ), NotCapturedMyFacts, '', '', '' );
       end;
   (* ---------------------------------------------------------------------------- *)
     function DeleteRepeatedSpaces( const s: string ): string;

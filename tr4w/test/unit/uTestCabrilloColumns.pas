@@ -254,9 +254,7 @@ begin
    Result.RSTSent := '599';
    Result.RSTReceived := '579';
    Result.HisQTH := 'GA';
-   Result.PreviousQTH := 'PQ12';
    Result.PreviousNumberReceived := 321;
-   Result.RecordNumber := 2;
    Result.ContestTitle := '';
    case aVariant of
       1:
@@ -264,15 +262,12 @@ begin
          Result.RSTSent := '59';
          Result.RSTReceived := '58';
          Result.HisQTH := '';
-         Result.PreviousQTH := '';
          Result.PreviousNumberReceived := 0;
          end;
       2:
          begin
          Result.HisQTH := 'ABCDEFGHIJ';
-         Result.PreviousQTH := 'ABCDEFGHIJ';
          Result.PreviousNumberReceived := 4567;
-         Result.RecordNumber := 1;
          end;
       3:
          begin
@@ -289,7 +284,6 @@ begin
       6:
          begin
          Result.HisQTH := '';
-         Result.RecordNumber := 1;
          end;
       7:
          begin
@@ -1487,23 +1481,24 @@ begin
          end;
       RSGB_ROPOCO_CW, RSGB_ROPOCO_SSB:
          begin
+         (* Issue 35: a first contact, so our own six characters. *)
          Take(aVariant,
-              ['599 PQ12      ',
-               '59            ',
-               '599 AB12CD34EF56GH78IJ90KL',
-               '599 PQ12      ',
-               '599 PQ12      ',
-               '599 PQ12      ',
-               '599 33701     ',
-               '599 PQ12      '],
-              ['579 GA        ',
-               '58            ',
+              ['599 EL88AA ',
+               '59         ',
+               '599 EL88AA ',
+               '599 EL88AA ',
+               '599 EL88AA ',
+               '599 EL88AA ',
+               '599 EL88AA ',
+               '599 EL88AA '],
+              ['579 GA     ',
+               '58         ',
                '579 ABCDEFGHIJ',
-               '579 TRC       ',
-               '579 GA        ',
-               '579 GA        ',
-               '579 XY        ',
-               '579           '],
+               '579 TRC    ',
+               '579 GA     ',
+               '579 GA     ',
+               '579        ',
+               '579 GA     '],
               aSent, aRec);
          end;
       SOUTHAMERICANWW, CQMM:
@@ -1945,7 +1940,6 @@ begin
    CheckHelper('CabrilloSentGrid', CabrilloSentGrid, MAKROTHEN, psUS, True);
    CheckHelper('CabrilloSentRSTNameState', CabrilloSentRSTNameState, BWQP, psUS, True);
    CheckHelper('CabrilloSentQSONumberName', CabrilloSentQSONumberName, CWOPEN, psUS, True);
-   CheckHelper('CabrilloSentRSTPostalCode', CabrilloSentRSTPostalCode, RSGB_ROPOCO_CW, psUS, True);
    CheckHelper('CabrilloSentRSTQSONumberGrid', CabrilloSentRSTQSONumberGrid, EUROPEANVHF, psUS, True);
    CheckHelper('CabrilloSentRSTZoneNumber', CabrilloSentRSTZoneNumber, JIDXCW, psUS, True);
    CheckHelper('CabrilloSentNameState', CabrilloSentNameState, NAQSOCW, psUS, True);
@@ -1987,7 +1981,6 @@ begin
    CheckHelper('CabrilloReceivedGrid', CabrilloReceivedGrid, ARRLDIGI, psUS, False);
    CheckHelper('CabrilloReceivedRSTNameQTH', CabrilloReceivedRSTNameQTH, BWQP, psUS, False);
    CheckHelper('CabrilloReceivedQSONumberName', CabrilloReceivedQSONumberName, CWOPEN, psUS, False);
-   CheckHelper('CabrilloReceivedRSTPostalCode', CabrilloReceivedRSTPostalCode, RSGB_ROPOCO_CW, psUS, False);
    CheckHelper('CabrilloReceivedRSTQSONumberGrid', CabrilloReceivedRSTQSONumberGrid, EUROPEANVHF, psUS, False);
    CheckHelper('CabrilloReceivedRSTQTH', CabrilloReceivedRSTQTH, ARRLVHFJAN, psUS, False);
    CheckHelper('CabrilloReceivedNameQTH', CabrilloReceivedNameQTH, NAQSOCW, psUS, False);

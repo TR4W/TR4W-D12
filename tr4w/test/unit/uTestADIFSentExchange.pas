@@ -643,10 +643,11 @@ begin
          end;
       RSGB_ROPOCO_CW, RSGB_ROPOCO_SSB:
          begin
-         Result := Pick(aVariant, '599           ',
-                     '59            ',
-                     '599           ',
-                     '599           ');
+         (* Issue 35: a first contact, so our own six characters. *)
+         Result := Pick(aVariant, '599 EL88AA ',
+                     '59         ',
+                     '599 EL88AA ',
+                     '599 EL88AA ');
          end;
       PCC:
          begin

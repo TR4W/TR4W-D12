@@ -896,7 +896,7 @@ before.
   One with no value sends nothing and says so on the notice line.
 - **A contest's default message is EXCHANGE_MESSAGE** wherever a DX entrant sends something
   else than a serial, and for a contest that writes none (`WriteStatedExchange`, LogCfg).
-  RoPoCo keeps `(`: it passes on the postcode just received, which no statement knows.
+  The RSGB RoLo keeps `(`: it asks `PostUnit.SessionQTHPassedOn`, the locator just received (issue 35).
 - Phone (DVP) runs commands but does not expand tokens.
 
 ## Coordinate with

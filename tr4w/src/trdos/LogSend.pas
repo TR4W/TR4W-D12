@@ -250,7 +250,8 @@ var
   WordName, WordArgument                : AnsiString;
   WordHasArgument                       : boolean;
   WordLength                            : integer;
-  StationWord                           : string;
+  StationWord, PassedOn                 : string;
+  PassesOn                              : boolean;
 
 begin
 // For CQ TEST NY4I , this sends the C, then the Q, then T, then E, then S, then T, then NY4I
@@ -640,7 +641,14 @@ begin
         ')': AddStringToBuffer(VisibleLog.LastEntry(False, letCallsign), CWToneNow);
 
         '(':
-          if TotalContacts = 0 then
+          begin
+          PassedOn := SessionQTHPassedOn(PassesOn);
+          if PassesOn then
+             begin
+             (* The RSGB RoLo: the contest says what it passes on. *)
+             AddStringToBuffer(UTF8Encode(PassedOn), CWToneNow);
+             end
+          else if TotalContacts = 0 then
              begin
              if Settings.My.ResolvedName <> '' then
                 begin
@@ -664,6 +672,7 @@ begin
              AddStringToBuffer(VisibleLog.LastEntry(False, letQTHString), CWToneNow);
 
              end;
+          end;
 
         // The newest QSO's name (1 back from the end; it was row 4 of ROW COUNT).
         ControlW: AddStringToBuffer(VisibleLog.LastName(1), CWToneNow);

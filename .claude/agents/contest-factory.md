@@ -19,7 +19,7 @@ bases beneath them, and `uContestFixedPoints` -- which since M3 holds only the
 a fixed-points contest sits on `TContestBase` and calls the helper from its own
 `CalculateQSOPoints`. The family bases are a closed list held by
 `Test_EveryClassSitsOnTheBaseOrAFamily` (state parties, ARRL DX, ARRL SS, CQ WW,
-CQ WPX, NRAU-Baltic, and the BARTG Sprint series -- issue 466, 2026-12-28: three rules texts compared
+CQ WPX, NRAU-Baltic, the RSGB RoLo -- issue 35, 2026-12-29 -- and the BARTG Sprint series -- issue 466, 2026-12-28: three rules texts compared
 line by line, the same but for mode, date and entry classes); adding one means adding it there, on evidence.
 
 **Count them with `ls tr4w/src/contestFactory` — never write the number down.**
@@ -1294,7 +1294,7 @@ the target shape, the M-step migration order and the open questions.
   `DisplayTotalScore` repaint did not move (display, not a rule).
   **Batch 2 (2026-10-02, design §8.2k) gave the other forty classes** -- no
   new family again (UCG and WWIH COPY CQ's arms; the King of Spain, REF,
-  RoPoCo and Region 1 RCC pairs are siblings until Q7). It added
+  RoPoCo and Region 1 RCC pairs are siblings until Q7; the RoPoCo, now RoLo, has a base since issue 35). It added
   `TSessionDefaults.InitialExchangeCursorAtStart`, `DXCCMultByBand` and
   caption memories (`SetExchangeCaptionMemory`, the RTC's); lifted
   `PortableStation` from Tree to `uCallSignRoutines`; and, a DECIDED behaviour
@@ -1987,6 +1987,13 @@ commit — never chain the run and `git commit` in one shell block.**
   base `''` keeps the shared text. It is asked by `LOGSTUFF.RefuseDomesticQTH`
   (`dqrHostAreaOnly`) and by the party base's `OutOfStateRefusalText`. Only
   Virginia states it; `uTestContestVirginiaQP` walks the registry.
+
+## A contest that passes on what it received (RSGB RoLo, issue 35, 2026-12-29)
+
+`TContestBase.PassesOnReceivedQTH` (base False, the two RoLo runnings alone True) and `QTHPassedOn(aMy)`
+answer it; `TMyStationExchange.QTHReceivedBefore` carries the locator of the contact before, kept by the one
+rule `PostUnit.NoteQTHReceived`. Cabrillo, ADIF, `exchange_sent`, the main window and the CW `(` all ask it.
+The locator is some earlier station's place: it stays in `QTHString`, never in `DomesticQTH`.
 
 ## A club member's MARK, CW cut numbers, and the DARC 10 m (2026-12-16, unbuilt and unrun when written)
 

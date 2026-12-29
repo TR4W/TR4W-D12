@@ -287,8 +287,7 @@ multipliers, CTY.DAT, band lookup and CRC32.
   SINCE M11 S9b (2026-10-14):** it is the exchange the class states, `DescribeSentExchange`, without our
   call (issue 577, 2026-12-27: `uADIFExchange` and its 24 helpers are deleted).
   Values are written whole, and a zone that is not set is left out, never 0.
-  ALRS UA1DZ and the two RoPoCo classes override `GetADIFSentExchange`, each
-  with its reason. **NO PLACEHOLDER STANDS IN FOR AN EXCHANGE (F25/F26/F27,
+  ALRS UA1DZ overrides `GetADIFSentExchange`, with its reason. **NO PLACEHOLDER STANDS IN FOR AN EXCHANGE (F25/F26/F27,
   2026-10-14; NY4I: "report an error as the silent error is not good").** A
   plain `TContestBase` RAISES `EContestNotStated`; the public non-virtual
   `TryFormatADIFSentExchange(aMy, aQso, out aSent, out aFailure)` catches that

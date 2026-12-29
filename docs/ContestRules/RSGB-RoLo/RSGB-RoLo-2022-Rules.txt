@@ -1,0 +1,56 @@
+RSGB RoLo CONTESTS -- the sponsor's rules, the parts a logging program needs.
+
+Source: https://www.rsgbcc.org/hf/rules/2022/rolo.shtml
+        "Rule changes for 2022: None". "Updated 7th December 2021".
+Read:   2026-12-29. These are the last rules published: the sponsor's calendars
+        of 2023 to 2026 do not list the contest and have no page for it.
+
+'RoLo' stands for 'Rotating locators', so called because the contest exchange
+depends on that received in the previous QSO, and the exchanges consists of
+entrants' locators.
+
+2. Date & Time
+   SSB - 10th April 2022
+   CW - 16th October 2022
+   1900 - 2030 UTC
+   QSOs will not be accepted at or past the end time
+
+3. Frequencies and Power
+   SSB - 3600-3650 kHz & 3700-3775 kHz
+   CW - 3520-3560 kHz
+   100W max output
+   Only one signal may be transmitted at any one time
+
+4. Entrants and Sections
+   (a) Single operator only
+   (b) UK&CD entrants must be RSGB members
+   (d) All entries are classified as Assisted
+
+5. Exchange
+   RS(T), then for the first contact, entrants send their own six character QRA
+   Locator (also known as QTH Locator or Maidenhead Grid locator)
+   For each subsequent contact, RS(T) plus the Locator received from the
+   previous contact
+
+6. Scoring
+   10 points per QSO.
+
+7. Log Submission and Adjudication
+   Submit in Cabrillo format
+
+9. Supplementary Rules
+   (c) Call signs logged must be the same as those exchanged over the air by the
+       entrants during the QSO. Correction of logged call signs and exchanges
+       after the contest, by use of any database, recordings, email or other
+       methods, is not allowed.
+
+
+CABRILLO
+Source: https://www.rsgbcc.org/hf/rules/2022/Cabrillo-Information.shtml#RoLo
+
+CONTEST: RSGB-ROLO. The QSO line is the sent call, RS(T) and locator, then the
+received call, RS(T) and locator. In the sponsor's sample each line sends the
+locator that the line above received. The same shape, with invented calls:
+
+QSO: 3500 CW 2016-10-16 1903 W1AW 599 IO91IB K1AAA 599 IO92AL
+QSO: 3500 CW 2016-10-16 1905 W1AW 599 IO92AL K1AAB 599 IO82LM

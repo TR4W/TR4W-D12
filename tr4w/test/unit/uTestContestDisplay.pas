@@ -741,11 +741,11 @@ begin
          end;
       RSGB_ROPOCO_CW:
          begin
-         Result := StepComment(TC_ENTERYOURPOSTCODE, ncfMyPostalCode);
+         Result := StepComment(TC_ENTERYOURSIXDIGITGRIDSQUARE, ncfMyGrid);
          end;
       RSGB_ROPOCO_SSB:
          begin
-         Result := StepComment(TC_ENTERYOURPOSTCODE, ncfMyPostalCode);
+         Result := StepComment(TC_ENTERYOURSIXDIGITGRIDSQUARE, ncfMyGrid);
          end;
       RTC:
          begin

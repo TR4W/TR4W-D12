@@ -229,14 +229,10 @@ type
    end;
 const
    (* ADIF: neither statement could be settled. *)
-   ADIF_DIFFERS: array[0..2] of TException = (
-      (Id: 'ALRS-UA1DZ-CUP'; Why: 'grid or state: the sponsor''s rules were not found'),
-      (Id: 'RSGB-ROPOCO-CW'; Why: 'the postcode sent is the one received before'),
-      (Id: 'RSGB-ROPOCO-SSB'; Why: 'the postcode sent is the one received before'));
-   CABRILLO_DIFFERS: array[0..8] of TException = (
+   ADIF_DIFFERS: array[0..0] of TException = (
+      (Id: 'ALRS-UA1DZ-CUP'; Why: 'grid or state: the sponsor''s rules were not found'));
+   CABRILLO_DIFFERS: array[0..6] of TException = (
       (Id: 'ALRS-UA1DZ-CUP'; Why: 'as ADIF'),
-      (Id: 'RSGB-ROPOCO-CW'; Why: 'the column has the postcode received before'),
-      (Id: 'RSGB-ROPOCO-SSB'; Why: 'the column has the postcode received before'),
       (Id: 'ARRL-160'; Why: 'DX fills the column of a station that sends no section'),
       (Id: 'MINNESOTA QSO PARTY'; Why: 'DX fills the column of a station that sends its name'),
       (Id: 'NM-QSO-PARTY'; Why: 'the sponsor logs DX where a prefix is sent'),
@@ -288,7 +284,6 @@ begin
    qso := Probe(7, 599);
    ctx := Default(TCabrilloQSOContext);
    ctx.RSTSent := '599';
-   ctx.PreviousQTH := 'PQ12';
    for k := 0 to High(contests) do
       begin
       id := ContestId(HandleOf(contests[k]));

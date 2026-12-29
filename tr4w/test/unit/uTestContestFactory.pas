@@ -40,6 +40,7 @@ uses
    uContestARRLDXBase, uContestARRLSSBase, uContestCQWWBase, uContestCQWPXBase,
    uContestNRAUBalticBase,
    uContestBARTGSprintBase,
+   uContestRSGBRoLoBase,
    (* M2's in-state detection: the shipped .dom path and the key reader. *)
    Classes, uAppPaths, uDomFileKeys,
    (* ShippedDomDir -- the test binary's view of target\dom. *)
@@ -3135,7 +3136,7 @@ end;
    counted, so a third contest cannot be slipped under it unnoticed. *)
 procedure TContestFactoryTests.Test_EveryClassSitsOnTheBaseOrAFamily;
 const
-   FamilyCount = 7;
+   FamilyCount = 8;
 var
    q108Contests: TContestIdentityList;
    k: integer;
@@ -3156,6 +3157,8 @@ begin
    (* The three rules texts are one but for the mode, the date and the entry
       classes -- see the unit's header (issue 466). *)
    families[6] := TContestBARTGSprintBase;
+   (* One rules page for both runnings (issue 35). *)
+   families[7] := TContestRSGBRoLoBase;
 
    for i := 0 to FamilyCount - 1 do
       begin
@@ -3739,19 +3742,18 @@ begin
       end;
 end;
 
-(* THE FORTY M7b BATCH 2 CLASSES SIT ON TContestBase DIRECTLY -- DECIDED on
+(* THE M7b BATCH 2 CLASSES SIT ON TContestBase DIRECTLY -- DECIDED on
    evidence (design 8.2k): no new family base, and none joins an existing one.
    UCG scores by the CQ WPX arm and WWIH by the CQ WW RTTY arm, but neither
    is CQ's contest and both have always exported through the shared arms, so
-   the arms are copies; the CW/SSB pairs (King of Spain, REF, RoPoCo) and the
+   the arms are copies; the CW/SSB pairs (King of Spain, REF) and the
    two Region 1 Field Day RCC runnings are siblings while Q7 is open; IRTS
    and EUDX share a scoring arm by their rows and nothing else. *)
 procedure TContestFactoryTests.Test_M7bBatch2ContestsAreSiblingsOnTheBase;
 const
-   M7B2: array[0..39] of ContestType = (
+   M7B2: array[0..37] of ContestType = (
       RADIOVHFFD, RAEM, RDA, REGION1FIELDDAY, REGION1FIELDDAY_RCC_CW,
-      REGION1FIELDDAY_RCC_SSB, RFASCHAMPIONSHIPCW, RSGB_ROPOCO_CW,
-      RSGB_ROPOCO_SSB, YBDX, SOUTHAMERICANWW, SPDX, STEWPERRY, TENTEN, TOEC,
+      REGION1FIELDDAY_RCC_SSB, RFASCHAMPIONSHIPCW, YBDX, SOUTHAMERICANWW, SPDX, STEWPERRY, TENTEN, TOEC,
       UCG, WWL, WWPMC, YODX, UNDX, KINGOFSPAINCW, KINGOFSPAINSSB, WRTC,
       R9W_UW9WK_MEMORIAL, RADIOMEMORY, REFCW, REFSSB, BSCI, CQMM, CWOPEN,
       MAKROTHEN, WWIH, RADIOYOC, OKOMSSB, MWC, IRTS, EUDX, YOTA, SST, RTC);

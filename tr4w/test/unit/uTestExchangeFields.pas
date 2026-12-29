@@ -240,7 +240,7 @@ begin
          begin
          Result.QTH := True;
          end;
-      RSTAndOrGridExchange, RSTAndGridExchange, RSTAndPostalCodeExchange,
+      RSTAndOrGridExchange, RSTAndGridExchange, RSTAndPassedOnLocatorExchange,
       RSTQTHExchange, RSTDomesticOrDXQTHExchange, RSTLongJAPrefectureExchange:
          begin
          Result.RST := True;

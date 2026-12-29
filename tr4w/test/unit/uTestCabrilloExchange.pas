@@ -33,7 +33,6 @@ type
       procedure Test_RSTQSONumber;
       procedure Test_RSTNameAndQTH;
       procedure Test_QSONumberAndName;
-      procedure Test_RSTAndPostalCode;
       procedure Test_RSTQSONumberAndGridSquare;
       procedure Test_RSTPrefecture;
       procedure Test_NameAndDomesticOrDXQTH;
@@ -94,8 +93,8 @@ end;
 function Fmt(aSent, aRec: TColumnHelper;
              const rx: ContestExchange;
              const my: TMyStationExchange;
-             const aRSTSent, aRSTReceived, aHisQTH, aPreviousQTH: string;
-             aRecordNumber, aPreviousNumberReceived: integer;
+             const aRSTSent, aRSTReceived, aHisQTH: string;
+             aPreviousNumberReceived: integer;
              out MyEx, HisEx: string): boolean;
 var
    ctx: TCabrilloQSOContext;
@@ -104,9 +103,7 @@ begin
    ctx.RSTSent := aRSTSent;
    ctx.RSTReceived := aRSTReceived;
    ctx.HisQTH := aHisQTH;
-   ctx.PreviousQTH := aPreviousQTH;
    ctx.PreviousNumberReceived := aPreviousNumberReceived;
-   ctx.RecordNumber := aRecordNumber;
    ctx.ContestTitle := '';
    MyEx := aSent(my, rx, ctx);
    HisEx := aRec(my, rx, ctx);
@@ -120,7 +117,7 @@ var rx: ContestExchange; my: TMyStationExchange; pnr: integer; MyEx, HisEx: stri
 begin
    BeginTest('Test_Grid');
    rx := EmptyRx;  my := EmptyMy;  my.MyGrid := 'EM73';  pnr := 0;
-   Fmt(CabrilloSentGrid, CabrilloReceivedGrid, rx, my, '', '', 'FN31', '', 1, pnr, MyEx, HisEx);
+   Fmt(CabrilloSentGrid, CabrilloReceivedGrid, rx, my, '', '', 'FN31', pnr, MyEx, HisEx);
    CheckEquals('EM73       ', MyEx,  'Grid MyEx');
    CheckEquals('FN31       ', HisEx, 'Grid HisEx');
 end;
@@ -130,7 +127,7 @@ var rx: ContestExchange; my: TMyStationExchange; pnr: integer; MyEx, HisEx: stri
 begin
    BeginTest('Test_Grid2_SameAsGrid');
    rx := EmptyRx;  my := EmptyMy;  my.MyGrid := 'EM73';  pnr := 0;
-   Fmt(CabrilloSentGrid, CabrilloReceivedGrid, rx, my, '', '', 'FN31', '', 1, pnr, MyEx, HisEx);
+   Fmt(CabrilloSentGrid, CabrilloReceivedGrid, rx, my, '', '', 'FN31', pnr, MyEx, HisEx);
    CheckEquals('EM73       ', MyEx,  'Grid2 routes same as Grid (MyEx)');
    CheckEquals('FN31       ', HisEx, 'Grid2 routes same as Grid (HisEx)');
 end;
@@ -140,7 +137,7 @@ var rx: ContestExchange; my: TMyStationExchange; pnr: integer; MyEx, HisEx: stri
 begin
    BeginTest('Test_RSTQSONumber');
    rx := EmptyRx;  rx.NumberSent := 1;  rx.NumberReceived := 2;  my := EmptyMy;  pnr := 0;
-   Fmt(CabrilloSentRSTQSONumber, CabrilloReceivedRSTQSONumber, rx, my, '599', '599', '', '', 1, pnr, MyEx, HisEx);
+   Fmt(CabrilloSentRSTQSONumber, CabrilloReceivedRSTQSONumber, rx, my, '599', '599', '', pnr, MyEx, HisEx);
    CheckEquals('599 001 ', MyEx,  'RSTQSONumber MyEx');
    CheckEquals('599 002', HisEx,  'RSTQSONumber HisEx');
 end;
@@ -150,7 +147,7 @@ var rx: ContestExchange; my: TMyStationExchange; pnr: integer; MyEx, HisEx: stri
 begin
    BeginTest('Test_RSTNameAndQTH');
    rx := EmptyRx;  rx.Name := 'BOB';  my := EmptyMy;  my.MyName := 'TOM';  my.MyState := 'FL';  pnr := 0;
-   Fmt(CabrilloSentRSTNameState, CabrilloReceivedRSTNameQTH, rx, my, '599', '599', 'GA', '', 1, pnr, MyEx, HisEx);
+   Fmt(CabrilloSentRSTNameState, CabrilloReceivedRSTNameQTH, rx, my, '599', '599', 'GA', pnr, MyEx, HisEx);
    CheckEquals('599 TOM   FL     ', MyEx,  'RSTNameAndQTH MyEx');
    CheckEquals('599 BOB   GA     ', HisEx, 'RSTNameAndQTH HisEx');
 end;
@@ -161,19 +158,9 @@ begin
    BeginTest('Test_QSONumberAndName');
    rx := EmptyRx;  rx.Name := 'BOB';  rx.NumberSent := 1;  rx.NumberReceived := 2;
    my := EmptyMy;  my.MyName := 'TOM';  pnr := 0;
-   Fmt(CabrilloSentQSONumberName, CabrilloReceivedQSONumberName, rx, my, '', '', '', '', 1, pnr, MyEx, HisEx);
+   Fmt(CabrilloSentQSONumberName, CabrilloReceivedQSONumberName, rx, my, '', '', '', pnr, MyEx, HisEx);
    CheckEquals('1   TOM    ', MyEx,  'QSONumberAndName MyEx');
    CheckEquals('2   BOB    ', HisEx, 'QSONumberAndName HisEx');
-end;
-
-procedure TCabrilloExchangeTests.Test_RSTAndPostalCode;
-var rx: ContestExchange; my: TMyStationExchange; pnr: integer; MyEx, HisEx: string;
-begin
-   BeginTest('Test_RSTAndPostalCode');
-   rx := EmptyRx;  rx.QTHString := '54321';  my := EmptyMy;  my.MyPostalCode := '12345';  pnr := 0;
-   Fmt(CabrilloSentRSTPostalCode, CabrilloReceivedRSTPostalCode, rx, my, '599', '599', '', '', 1, pnr, MyEx, HisEx);
-   CheckEquals('599 12345     ', MyEx,  'RSTAndPostalCode MyEx (contacts=1 uses MyPostalCode)');
-   CheckEquals('599 54321     ', HisEx, 'RSTAndPostalCode HisEx');
 end;
 
 procedure TCabrilloExchangeTests.Test_RSTQSONumberAndGridSquare;
@@ -181,7 +168,7 @@ var rx: ContestExchange; my: TMyStationExchange; pnr: integer; MyEx, HisEx: stri
 begin
    BeginTest('Test_RSTQSONumberAndGridSquare');
    rx := EmptyRx;  rx.NumberSent := 12;  rx.NumberReceived := 34;  my := EmptyMy;  my.MyGrid := 'EM73';  pnr := 0;
-   Fmt(CabrilloSentRSTQSONumberGrid, CabrilloReceivedRSTQSONumberGrid, rx, my, '599', '599', 'FN31', '', 1, pnr, MyEx, HisEx);
+   Fmt(CabrilloSentRSTQSONumberGrid, CabrilloReceivedRSTQSONumberGrid, rx, my, '599', '599', 'FN31', pnr, MyEx, HisEx);
    CheckEquals('599 0012 EM73   ', MyEx,  'RSTQSONumberAndGridSquare MyEx');
    CheckEquals('599 0034 FN31   ', HisEx, 'RSTQSONumberAndGridSquare HisEx');
 end;
@@ -191,7 +178,7 @@ var rx: ContestExchange; my: TMyStationExchange; pnr: integer; MyEx, HisEx: stri
 begin
    BeginTest('Test_RSTPrefecture');
    rx := EmptyRx;  my := EmptyMy;  my.MyZone := '25';  pnr := 0;
-   Fmt(CabrilloSentRSTZoneNumber, CabrilloReceivedRSTQTH, rx, my, '599', '599', '14', '', 1, pnr, MyEx, HisEx);
+   Fmt(CabrilloSentRSTZoneNumber, CabrilloReceivedRSTQTH, rx, my, '599', '599', '14', pnr, MyEx, HisEx);
    CheckEquals('599 25     ', MyEx,  'RSTPrefecture MyEx');
    CheckEquals('599 14     ', HisEx, 'RSTPrefecture HisEx');
 end;
@@ -201,7 +188,7 @@ var rx: ContestExchange; my: TMyStationExchange; pnr: integer; MyEx, HisEx: stri
 begin
    BeginTest('Test_NameAndDomesticOrDXQTH');
    rx := EmptyRx;  rx.Name := 'BOB';  my := EmptyMy;  my.MyName := 'TOM';  my.MyState := 'FL';  pnr := 0;
-   Fmt(CabrilloSentNameState, CabrilloReceivedNameQTH, rx, my, '', '', 'GA', '', 1, pnr, MyEx, HisEx);
+   Fmt(CabrilloSentNameState, CabrilloReceivedNameQTH, rx, my, '', '', 'GA', pnr, MyEx, HisEx);
    CheckEquals('  TOM        FL  ', MyEx,  'NameAndDomesticOrDXQTH MyEx');
    CheckEquals('  BOB        GA  ', HisEx, 'NameAndDomesticOrDXQTH HisEx');
 end;
@@ -212,7 +199,7 @@ begin
    BeginTest('Test_QSONumberNameDomesticOrDXQTH');
    rx := EmptyRx;  rx.Name := 'BOB';  rx.QTHString := 'GA';  rx.NumberSent := 1;  rx.NumberReceived := 2;
    my := EmptyMy;  my.MyName := 'TOM';  my.MyState := 'FL';  pnr := 0;
-   Fmt(CabrilloSentQSONumberNameStateDX, CabrilloReceivedQSONumberNameQTHDX, rx, my, '', '', 'GA', '', 1, pnr, MyEx, HisEx);
+   Fmt(CabrilloSentQSONumberNameStateDX, CabrilloReceivedQSONumberNameQTHDX, rx, my, '', '', 'GA', pnr, MyEx, HisEx);
    CheckEquals('1    TOM     FL      ', MyEx,  'QSONumberNameDomesticOrDXQTH MyEx');
    CheckEquals('2    BOB   GA  ', HisEx, 'QSONumberNameDomesticOrDXQTH HisEx');
 end;
@@ -222,7 +209,7 @@ var rx: ContestExchange; my: TMyStationExchange; pnr: integer; MyEx, HisEx: stri
 begin
    BeginTest('Test_RSTAgeAndPossibleSK');
    rx := EmptyRx;  rx.Age := 42;  my := EmptyMy;  my.MyState := 'SK';  pnr := 0;
-   Fmt(CabrilloSentRSTStateWide, CabrilloReceivedRSTAgeQTH, rx, my, '599', '599', 'GA', '', 1, pnr, MyEx, HisEx);
+   Fmt(CabrilloSentRSTStateWide, CabrilloReceivedRSTAgeQTH, rx, my, '599', '599', 'GA', pnr, MyEx, HisEx);
    CheckEquals('599 SK              ', MyEx,  'RSTAgeAndPossibleSK MyEx');
    CheckEquals('599 42 GA', HisEx, 'RSTAgeAndPossibleSK HisEx');
 end;
@@ -232,7 +219,7 @@ var rx: ContestExchange; my: TMyStationExchange; pnr: integer; MyEx, HisEx: stri
 begin
    BeginTest('Test_RSTAge');
    rx := EmptyRx;  rx.Age := 42;  my := EmptyMy;  my.MyState := 'SK';  pnr := 0;
-   Fmt(CabrilloSentRSTState, CabrilloReceivedRSTAge, rx, my, '599', '599', '', '', 1, pnr, MyEx, HisEx);
+   Fmt(CabrilloSentRSTState, CabrilloReceivedRSTAge, rx, my, '599', '599', '', pnr, MyEx, HisEx);
    CheckEquals('599 SK     ', MyEx,  'RSTAge MyEx');
    CheckEquals('599 42     ', HisEx, 'RSTAge HisEx');
 end;
@@ -243,7 +230,7 @@ begin
    BeginTest('Test_AgeAndQSONumber_NegativeSerial');
    rx := EmptyRx;  rx.NumberSent := -1;  rx.Age := 25;  rx.NumberReceived := 5;
    my := EmptyMy;  my.MyState := 'XY';  pnr := 0;
-   Fmt(CabrilloSentStateQSONumber2, CabrilloReceivedAgeQSONumber, rx, my, '', '', '', '', 1, pnr, MyEx, HisEx);
+   Fmt(CabrilloSentStateQSONumber2, CabrilloReceivedAgeQSONumber, rx, my, '', '', '', pnr, MyEx, HisEx);
    CheckEquals('XY -01 ', MyEx,  'AgeQSO neg-serial MyEx');
    CheckEquals(' 25  0005', HisEx, 'AgeQSO HisEx');
 end;
@@ -253,7 +240,7 @@ var rx: ContestExchange; my: TMyStationExchange; pnr: integer; MyEx, HisEx: stri
 begin
    BeginTest('Test_RSTPower_NonFOC');
    rx := EmptyRx;  rx.Power := '100W';  my := EmptyMy;  my.MyState := 'FL';  pnr := 0;
-   Fmt(CabrilloSentRSTState, CabrilloReceivedRSTPower, rx, my, '599', '599', '', '', 1, pnr, MyEx, HisEx);
+   Fmt(CabrilloSentRSTState, CabrilloReceivedRSTPower, rx, my, '599', '599', '', pnr, MyEx, HisEx);
    CheckEquals('599 FL     ', MyEx,  'RSTPower non-FOC MyEx');
    CheckEquals('599 100W   ', HisEx, 'RSTPower non-FOC HisEx');
 end;
@@ -263,7 +250,7 @@ var rx: ContestExchange; my: TMyStationExchange; pnr: integer; MyEx, HisEx: stri
 begin
    BeginTest('Test_RSTAndOrGrid');
    rx := EmptyRx;  my := EmptyMy;  my.MyGrid := 'EM73';  pnr := 0;
-   Fmt(CabrilloSentRSTGrid, CabrilloReceivedRSTQTH, rx, my, '599', '599', 'FN31', '', 1, pnr, MyEx, HisEx);
+   Fmt(CabrilloSentRSTGrid, CabrilloReceivedRSTQTH, rx, my, '599', '599', 'FN31', pnr, MyEx, HisEx);
    CheckEquals('599 EM73   ', MyEx,  'RSTAndOrGrid MyEx');
    CheckEquals('599 FN31   ', HisEx, 'RSTAndOrGrid HisEx');
 end;
@@ -273,7 +260,7 @@ var rx: ContestExchange; my: TMyStationExchange; pnr: integer; MyEx, HisEx: stri
 begin
    BeginTest('Test_QSONumberAndGridSquare');
    rx := EmptyRx;  rx.NumberSent := 12;  rx.NumberReceived := 34;  my := EmptyMy;  my.MyState := 'FL';  pnr := 0;
-   Fmt(CabrilloSentQSONumberStateShort, CabrilloReceivedQSONumberQTHShort, rx, my, '', '', 'GA', '', 1, pnr, MyEx, HisEx);
+   Fmt(CabrilloSentQSONumberStateShort, CabrilloReceivedQSONumberQTHShort, rx, my, '', '', 'GA', pnr, MyEx, HisEx);
    CheckEquals('012 FL     ', MyEx,  'QSONumberAndGridSquare MyEx');
    CheckEquals('0034 GA    ', HisEx, 'QSONumberAndGridSquare HisEx');
 end;
@@ -283,7 +270,7 @@ var rx: ContestExchange; my: TMyStationExchange; pnr: integer; MyEx, HisEx: stri
 begin
    BeginTest('Test_QSONumberDomesticQTH_Else');
    rx := EmptyRx;  rx.NumberSent := 12;  rx.NumberReceived := 34;  my := EmptyMy;  my.MyState := 'FL';  pnr := 0;
-   Fmt(CabrilloSentQSONumberState, CabrilloReceivedQSONumberQTH, rx, my, '', '', 'GA', '', 1, pnr, MyEx, HisEx);
+   Fmt(CabrilloSentQSONumberState, CabrilloReceivedQSONumberQTH, rx, my, '', '', 'GA', pnr, MyEx, HisEx);
    CheckEquals('12   FL    ', MyEx,  'QSONumberDomesticQTH else MyEx');
    CheckEquals('0034 GA    ', HisEx, 'QSONumberDomesticQTH else HisEx');
 end;
@@ -294,7 +281,7 @@ begin
    BeginTest('Test_QSONumberAndPossibleDomesticQTH_Default');
    rx := EmptyRx;  rx.NumberSent := 12;  rx.NumberReceived := 34;  rx.QTHString := 'GA';
    my := EmptyMy;  my.MyState := 'FL';  pnr := 0;
-   Fmt(CabrilloSentRSTQSONumberState, CabrilloReceivedRSTQSONumberQTH, rx, my, '599', '599', 'GA', '', 1, pnr, MyEx, HisEx);
+   Fmt(CabrilloSentRSTQSONumberState, CabrilloReceivedRSTQSONumberQTH, rx, my, '599', '599', 'GA', pnr, MyEx, HisEx);
    CheckEquals('599 0012     FL      ', MyEx,  'QSONumberAndPossibleDomesticQTH default MyEx (%6s = my state)');
    CheckEquals('599 0034   GA', HisEx, 'QSONumberAndPossibleDomesticQTH default HisEx');
 end;
@@ -304,7 +291,7 @@ var rx: ContestExchange; my: TMyStationExchange; pnr: integer; MyEx, HisEx: stri
 begin
    BeginTest('Test_RSTZoneAndPossibleDomesticQTH');
    rx := EmptyRx;  rx.Zone := 5;  rx.QTHString := 'GA';  my := EmptyMy;  my.MyState := 'FL';  my.MyZone := '14';  pnr := 0;
-   Fmt(CabrilloSentRSTZoneStateDX, CabrilloReceivedRSTZoneQTHDX, rx, my, '599', '599', 'GA', '', 1, pnr, MyEx, HisEx);
+   Fmt(CabrilloSentRSTZoneStateDX, CabrilloReceivedRSTZoneQTHDX, rx, my, '599', '599', 'GA', pnr, MyEx, HisEx);
    CheckEquals('599 14 FL  ', MyEx,  'RSTZoneAndPossibleDomesticQTH MyEx');
    CheckEquals('599 05 GA ', HisEx, 'RSTZoneAndPossibleDomesticQTH HisEx');
 end;
@@ -314,7 +301,7 @@ var rx: ContestExchange; my: TMyStationExchange; pnr: integer; MyEx, HisEx: stri
 begin
    BeginTest('Test_RSTZoneOrDomesticQTH_StateBranch');
    rx := EmptyRx;  rx.QTHString := 'GA';  my := EmptyMy;  my.MyState := 'FL';  pnr := 0;
-   Fmt(CabrilloSentRSTStateOrZone, CabrilloReceivedRSTQTHOrZone, rx, my, '599', '599', 'GA', '', 1, pnr, MyEx, HisEx);
+   Fmt(CabrilloSentRSTStateOrZone, CabrilloReceivedRSTQTHOrZone, rx, my, '599', '599', 'GA', pnr, MyEx, HisEx);
    CheckEquals('599 FL     ', MyEx,  'RSTZoneOrDomesticQTH state MyEx');
    CheckEquals('599 GA     ', HisEx, 'RSTZoneOrDomesticQTH QTH HisEx');
 end;
@@ -324,7 +311,7 @@ var rx: ContestExchange; my: TMyStationExchange; pnr: integer; MyEx, HisEx: stri
 begin
    BeginTest('Test_RSTZoneOrDomesticQTH_ZoneBranch');
    rx := EmptyRx;  rx.Zone := 5;  rx.QTHString := '';  my := EmptyMy;  my.MyState := '';  my.MyZone := '14';  pnr := 0;
-   Fmt(CabrilloSentRSTStateOrZone, CabrilloReceivedRSTQTHOrZone, rx, my, '599', '599', '', '', 1, pnr, MyEx, HisEx);
+   Fmt(CabrilloSentRSTStateOrZone, CabrilloReceivedRSTQTHOrZone, rx, my, '599', '599', '', pnr, MyEx, HisEx);
    CheckEquals('599 14     ', MyEx,  'RSTZoneOrSociety zone MyEx');
    CheckEquals('599 5      ', HisEx, 'RSTZoneOrSociety zone HisEx');
 end;
@@ -334,7 +321,7 @@ var rx: ContestExchange; my: TMyStationExchange; pnr: integer; MyEx, HisEx: stri
 begin
    BeginTest('Test_QSONumberAndCoordinatesSum');
    rx := EmptyRx;  rx.NumberSent := 34;  rx.NumberReceived := 78;  my := EmptyMy;  my.MyState := '12';  pnr := 0;
-   Fmt(CabrilloSentStateQSONumberSum, CabrilloReceivedQTHQSONumberSum, rx, my, '', '', '56', '', 1, pnr, MyEx, HisEx);
+   Fmt(CabrilloSentStateQSONumberSum, CabrilloReceivedQTHQSONumberSum, rx, my, '', '', '56', pnr, MyEx, HisEx);
    CheckEquals('12  0034    ', MyEx,  'QSONumberAndCoordinatesSum MyEx');
    CheckEquals('56  0078', HisEx, 'QSONumberAndCoordinatesSum HisEx');
 end;
@@ -344,7 +331,7 @@ var rx: ContestExchange; my: TMyStationExchange; pnr: integer; MyEx, HisEx: stri
 begin
    BeginTest('Test_QSONumberAndGeoCoordinates');
    rx := EmptyRx;  rx.NumberSent := 12;  rx.NumberReceived := 34;  my := EmptyMy;  my.MyState := 'FL';  pnr := 0;
-   Fmt(CabrilloSentQSONumberGeoState, CabrilloReceivedQSONumberGeoQTH, rx, my, '', '', 'GA', '', 1, pnr, MyEx, HisEx);
+   Fmt(CabrilloSentQSONumberGeoState, CabrilloReceivedQSONumberGeoQTH, rx, my, '', '', 'GA', pnr, MyEx, HisEx);
    CheckEquals('0012 FL      ', MyEx,  'QSONumberAndGeoCoordinates MyEx');
    CheckEquals('0034 GA     ', HisEx, 'QSONumberAndGeoCoordinates HisEx');
 end;
@@ -354,7 +341,7 @@ var rx: ContestExchange; my: TMyStationExchange; pnr: integer; MyEx, HisEx: stri
 begin
    BeginTest('Test_RSTAndContinent');
    rx := EmptyRx;  rx.QTHString := 'SA';  my := EmptyMy;  my.MyState := 'NA';  pnr := 0;
-   Fmt(CabrilloSentRSTState, CabrilloReceivedRSTContinent, rx, my, '599', '599', '', '', 1, pnr, MyEx, HisEx);
+   Fmt(CabrilloSentRSTState, CabrilloReceivedRSTContinent, rx, my, '599', '599', '', pnr, MyEx, HisEx);
    CheckEquals('599 NA     ', MyEx,  'RSTAndContinent MyEx');
    CheckEquals('599 SA     ', HisEx, 'RSTAndContinent HisEx');
 end;
@@ -364,7 +351,7 @@ var rx: ContestExchange; my: TMyStationExchange; pnr: integer; MyEx, HisEx: stri
 begin
    BeginTest('Test_RSTDomesticQTH_Else');
    rx := EmptyRx;  rx.QTHString := 'GA';  my := EmptyMy;  my.MyState := 'FL';  pnr := 0;
-   Fmt(CabrilloSentRSTStateOrDX, CabrilloReceivedRSTQTHDX, rx, my, '599', '599', 'GA', '', 1, pnr, MyEx, HisEx);
+   Fmt(CabrilloSentRSTStateOrDX, CabrilloReceivedRSTQTHDX, rx, my, '599', '599', 'GA', pnr, MyEx, HisEx);
    CheckEquals('599 FL     ', MyEx,  'RSTDomesticQTH else MyEx');
    CheckEquals('599 GA     ', HisEx, 'RSTDomesticQTH else HisEx');
 end;
@@ -374,7 +361,7 @@ var rx: ContestExchange; my: TMyStationExchange; pnr: integer; MyEx, HisEx: stri
 begin
    BeginTest('Test_RSTDomesticOrDXQTH');
    rx := EmptyRx;  rx.QTHString := 'GA';  my := EmptyMy;  my.MyState := 'FL';  pnr := 0;
-   Fmt(CabrilloSentRSTState, CabrilloReceivedRSTQTHOrDXQTH, rx, my, '599', '599', 'GA', '', 1, pnr, MyEx, HisEx);
+   Fmt(CabrilloSentRSTState, CabrilloReceivedRSTQTHOrDXQTH, rx, my, '599', '599', 'GA', pnr, MyEx, HisEx);
    CheckEquals('599 FL     ', MyEx,  'RSTDomesticOrDXQTH MyEx');
    CheckEquals('599 GA     ', HisEx, 'RSTDomesticOrDXQTH HisEx');
 end;
@@ -390,21 +377,21 @@ var rx: ContestExchange; my: TMyStationExchange; pnr: integer; MyEx, HisEx: stri
 begin
    BeginTest('Test_RSTDomesticQTHOrDX');
    rx := EmptyRx;  rx.QTHString := 'SAN';  rx.DomesticQTH := 'SAN';  my := EmptyMy;  my.MyState := 'BER';  pnr := 0;
-   Fmt(CabrilloSentRSTStateOrDX, CabrilloReceivedRSTDomesticQTHOrDX, rx, my, '59', '59', 'SAN', '', 1, pnr, MyEx, HisEx);
+   Fmt(CabrilloSentRSTStateOrDX, CabrilloReceivedRSTDomesticQTHOrDX, rx, my, '59', '59', 'SAN', pnr, MyEx, HisEx);
    CheckEquals('59  SAN    ', HisEx, 'a county received');
    rx.QTHString := 'bc';  rx.DomesticQTH := 'BC';
-   Fmt(CabrilloSentRSTStateOrDX, CabrilloReceivedRSTDomesticQTHOrDX, rx, my, '59', '59', 'bc', '', 1, pnr, MyEx, HisEx);
+   Fmt(CabrilloSentRSTStateOrDX, CabrilloReceivedRSTDomesticQTHOrDX, rx, my, '59', '59', 'bc', pnr, MyEx, HisEx);
    CheckEquals('59  bc     ', HisEx, 'the exporter''s HisQTH, as it selected it');
    rx.QTHString := 'LY';  rx.DomesticQTH := '';
-   Fmt(CabrilloSentRSTStateOrDX, CabrilloReceivedRSTDomesticQTHOrDX, rx, my, '599', '599', '', '', 1, pnr, MyEx, HisEx);
+   Fmt(CabrilloSentRSTStateOrDX, CabrilloReceivedRSTDomesticQTHOrDX, rx, my, '599', '599', '', pnr, MyEx, HisEx);
    CheckEquals('599 DX     ', HisEx, 'a DX station that sent its entity is DX');
-   Fmt(CabrilloSentRSTStateOrDX, CabrilloReceivedRSTDomesticQTHOrDX, rx, my, '599', '599', 'LY', '', 1, pnr, MyEx, HisEx);
+   Fmt(CabrilloSentRSTStateOrDX, CabrilloReceivedRSTDomesticQTHOrDX, rx, my, '599', '599', 'LY', pnr, MyEx, HisEx);
    CheckEquals('599 DX     ', HisEx, 'even with LITERAL DOMESTIC QTH (HisQTH is what was typed)');
    rx.QTHString := '';
-   Fmt(CabrilloSentRSTStateOrDX, CabrilloReceivedRSTDomesticQTHOrDX, rx, my, '599', '599', '', '', 1, pnr, MyEx, HisEx);
+   Fmt(CabrilloSentRSTStateOrDX, CabrilloReceivedRSTDomesticQTHOrDX, rx, my, '599', '599', '', pnr, MyEx, HisEx);
    CheckEquals('599 DX     ', HisEx, 'nothing typed is DX');
    rx.QTHString := 'LY';
-   Fmt(CabrilloSentRSTStateOrDX, CabrilloReceivedRSTQTHDX, rx, my, '599', '599', '', '', 1, pnr, MyEx, HisEx);
+   Fmt(CabrilloSentRSTStateOrDX, CabrilloReceivedRSTQTHDX, rx, my, '599', '599', '', pnr, MyEx, HisEx);
    CheckEquals('599        ', HisEx, 'the control: the QTHString test leaves a typed DX QTH blank');
 end;
 
@@ -417,18 +404,18 @@ var rx: ContestExchange; my: TMyStationExchange; pnr: integer; MyEx, HisEx: stri
 begin
    BeginTest('Test_RSTDomesticQTHOrDXQTH');
    rx := EmptyRx;  rx.QTHString := '';  rx.DomesticQTH := 'Ut';  my := EmptyMy;  my.MyState := 'WCF';  pnr := 0;
-   Fmt(CabrilloSentRSTState, CabrilloReceivedRSTDomesticQTHOrDXQTH, rx, my, '599', '599', 'Ut', '', 1, pnr, MyEx, HisEx);
+   Fmt(CabrilloSentRSTState, CabrilloReceivedRSTDomesticQTHOrDXQTH, rx, my, '599', '599', 'Ut', pnr, MyEx, HisEx);
    CheckEquals('599 Ut     ', HisEx, 'a section imported with no QTH string is the section');
-   Fmt(CabrilloSentRSTState, CabrilloReceivedRSTQTHOrDXQTH, rx, my, '599', '599', 'Ut', '', 1, pnr, MyEx, HisEx);
+   Fmt(CabrilloSentRSTState, CabrilloReceivedRSTQTHOrDXQTH, rx, my, '599', '599', 'Ut', pnr, MyEx, HisEx);
    CheckEquals('599 DX     ', HisEx, 'the control: the QTHString test printed DX (issue 333)');
    rx.QTHString := 'DL';  rx.DomesticQTH := '';  rx.DXQTH := 'DL';
-   Fmt(CabrilloSentRSTState, CabrilloReceivedRSTDomesticQTHOrDXQTH, rx, my, '599', '599', '', '', 1, pnr, MyEx, HisEx);
+   Fmt(CabrilloSentRSTState, CabrilloReceivedRSTDomesticQTHOrDXQTH, rx, my, '599', '599', '', pnr, MyEx, HisEx);
    CheckEquals('599 DL     ', HisEx, 'a DX station: its DX QTH');
    rx.DXQTH := '';
-   Fmt(CabrilloSentRSTState, CabrilloReceivedRSTDomesticQTHOrDXQTH, rx, my, '599', '599', '', '', 1, pnr, MyEx, HisEx);
+   Fmt(CabrilloSentRSTState, CabrilloReceivedRSTDomesticQTHOrDXQTH, rx, my, '599', '599', '', pnr, MyEx, HisEx);
    CheckEquals('599 DL     ', HisEx, 'a DX station with no DX QTH keyed: what it sent');
    rx.QTHString := '';  rx.DXQTH := '';
-   Fmt(CabrilloSentRSTState, CabrilloReceivedRSTDomesticQTHOrDXQTH, rx, my, '599', '599', '', '', 1, pnr, MyEx, HisEx);
+   Fmt(CabrilloSentRSTState, CabrilloReceivedRSTDomesticQTHOrDXQTH, rx, my, '599', '599', '', pnr, MyEx, HisEx);
    CheckEquals('599 DX     ', HisEx, 'nothing known: DX');
 end;
 
@@ -437,7 +424,7 @@ var rx: ContestExchange; my: TMyStationExchange; pnr: integer; MyEx, HisEx: stri
 begin
    BeginTest('Test_QSONumberAndZone');
    rx := EmptyRx;  rx.Zone := 5;  rx.NumberSent := 12;  rx.NumberReceived := 34;  my := EmptyMy;  my.MyState := 'FL';  pnr := 0;
-   Fmt(CabrilloSentStateZoneQSONumber, CabrilloReceivedZoneQSONumber, rx, my, '', '', '', '', 1, pnr, MyEx, HisEx);
+   Fmt(CabrilloSentStateZoneQSONumber, CabrilloReceivedZoneQSONumber, rx, my, '', '', '', pnr, MyEx, HisEx);
    CheckEquals('  FL    0012 ', MyEx,  'QSONumberAndZone MyEx');
    CheckEquals('  5      034', HisEx, 'QSONumberAndZone HisEx');
 end;
@@ -447,7 +434,7 @@ var rx: ContestExchange; my: TMyStationExchange; pnr: integer; MyEx, HisEx: stri
 begin
    BeginTest('Test_RSTZone');
    rx := EmptyRx;  rx.Zone := 5;  my := EmptyMy;  my.MyZone := '14';  pnr := 0;
-   Fmt(CabrilloSentRSTZone, CabrilloReceivedRSTZone, rx, my, '599', '599', '', '', 1, pnr, MyEx, HisEx);
+   Fmt(CabrilloSentRSTZone, CabrilloReceivedRSTZone, rx, my, '599', '599', '', pnr, MyEx, HisEx);
    CheckEquals('599 14     ', MyEx,  'RSTZone MyEx');
    CheckEquals('599 05     ', HisEx, 'RSTZone HisEx');
 end;
@@ -461,7 +448,7 @@ var rx: ContestExchange; my: TMyStationExchange; pnr: integer; MyEx, HisEx: stri
 begin
    BeginTest('Test_PreviousQSONumber_PnrCarry');
    rx := EmptyRx;  rx.NumberSent := 2;  rx.NumberReceived := 456789;  my := EmptyMy;  pnr := 123;
-   Fmt(CabrilloSentQSONumberPreviousQSONumber, CabrilloReceivedQSONumberPreviousQSONumber, rx, my, '', '', '', '', 1, pnr, MyEx, HisEx);
+   Fmt(CabrilloSentQSONumberPreviousQSONumber, CabrilloReceivedQSONumberPreviousQSONumber, rx, my, '', '', '', pnr, MyEx, HisEx);
    CheckEquals('1230002   ', MyEx,  'YOC MyEx -- the previous number from the context');
    CheckEquals('04560789', HisEx, 'YOC HisEx');
    CheckEquals(123, pnr, 'formatting does not write the previous number back');
@@ -475,7 +462,7 @@ var rx: ContestExchange; my: TMyStationExchange; MyEx, HisEx: string;
 begin
    BeginTest('Test_FrenchDept_NoStateIsTheSerial');
    rx := EmptyRx;  rx.NumberSent := 7;  rx.NumberReceived := 31;  my := EmptyMy;
-   Fmt(CabrilloSentRSTStateOrQSONumber, CabrilloReceivedRSTQTHOrQSONumber, rx, my, '599', '599', '', '', 1, 0, MyEx, HisEx);
+   Fmt(CabrilloSentRSTStateOrQSONumber, CabrilloReceivedRSTQTHOrQSONumber, rx, my, '599', '599', '', 0, MyEx, HisEx);
    CheckEquals('599  0007   ', MyEx,  'no MY STATE: the serial');
    CheckEquals('599 031', HisEx, 'FrenchDept serial HisEx');
 end;
@@ -485,7 +472,7 @@ var rx: ContestExchange; my: TMyStationExchange; pnr: integer; MyEx, HisEx: stri
 begin
    BeginTest('Test_FrenchDept_StateBranch');
    rx := EmptyRx;  rx.NumberReceived := 31;  rx.QTHString := 'GA';  my := EmptyMy;  my.MyState := 'FL';  pnr := 0;
-   Fmt(CabrilloSentRSTStateOrQSONumber, CabrilloReceivedRSTQTHOrQSONumber, rx, my, '599', '599', 'GA', '', 1, pnr, MyEx, HisEx);
+   Fmt(CabrilloSentRSTStateOrQSONumber, CabrilloReceivedRSTQTHOrQSONumber, rx, my, '599', '599', 'GA', pnr, MyEx, HisEx);
    CheckEquals('599 FL     ', MyEx,  'FrenchDept state MyEx');
    CheckEquals('599 GA ', HisEx, 'FrenchDept QTH HisEx');
 end;
@@ -497,7 +484,7 @@ begin
    rx := EmptyRx;  my := EmptyMy;  pnr := 0;
    // Issue #1043: a contest with no column layout writes a loud ERROR marker
    // in both columns, instead of silently writing a blank exchange.
-   ok := Fmt(CabrilloSentNotHandled, CabrilloReceivedNotHandled, rx, my, '599', '599', '', '', 1, pnr, MyEx, HisEx);
+   ok := Fmt(CabrilloSentNotHandled, CabrilloReceivedNotHandled, rx, my, '599', '599', '', pnr, MyEx, HisEx);
    CheckFalse(ok, 'Unhandled exchange returns False');
    CheckEquals('ERROR EXCHANGE NOT HANDLED', MyEx,  'Unhandled MyEx marker');
    CheckEquals('ERROR EXCHANGE NOT HANDLED', HisEx, 'Unhandled HisEx marker');
@@ -512,7 +499,6 @@ begin
    Test_RSTQSONumber;
    Test_RSTNameAndQTH;
    Test_QSONumberAndName;
-   Test_RSTAndPostalCode;
    Test_RSTQSONumberAndGridSquare;
    Test_RSTPrefecture;
    Test_NameAndDomesticOrDXQTH;

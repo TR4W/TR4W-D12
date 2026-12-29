@@ -718,14 +718,14 @@ const
        AtDX: (Exchange: QSONumberAndCoordinatesSum; InitialExchange: NoInitialExchange)),
       (* RSGB_ROPOCO_CW *)
       (Token: 'RSGB-ROPOCO-CW';
-       AtUS: (Exchange: RSTAndPostalCodeExchange; InitialExchange: NoInitialExchange);
-       AtVE: (Exchange: RSTAndPostalCodeExchange; InitialExchange: NoInitialExchange);
-       AtDX: (Exchange: RSTAndPostalCodeExchange; InitialExchange: NoInitialExchange)),
+       AtUS: (Exchange: RSTAndPassedOnLocatorExchange; InitialExchange: NoInitialExchange);
+       AtVE: (Exchange: RSTAndPassedOnLocatorExchange; InitialExchange: NoInitialExchange);
+       AtDX: (Exchange: RSTAndPassedOnLocatorExchange; InitialExchange: NoInitialExchange)),
       (* RSGB_ROPOCO_SSB *)
       (Token: 'RSGB-ROPOCO-SSB';
-       AtUS: (Exchange: RSTAndPostalCodeExchange; InitialExchange: NoInitialExchange);
-       AtVE: (Exchange: RSTAndPostalCodeExchange; InitialExchange: NoInitialExchange);
-       AtDX: (Exchange: RSTAndPostalCodeExchange; InitialExchange: NoInitialExchange)),
+       AtUS: (Exchange: RSTAndPassedOnLocatorExchange; InitialExchange: NoInitialExchange);
+       AtVE: (Exchange: RSTAndPassedOnLocatorExchange; InitialExchange: NoInitialExchange);
+       AtDX: (Exchange: RSTAndPassedOnLocatorExchange; InitialExchange: NoInitialExchange)),
       (* RSGB18 *)
       (Token: 'RSGB-160';
        AtUS: (Exchange: RSTQSONumberAndPossibleDomesticQTHExchange; InitialExchange: NoInitialExchange);

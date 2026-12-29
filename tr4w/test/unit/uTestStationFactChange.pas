@@ -84,13 +84,13 @@ end;
 
 procedure TStationFactChangeTests.Test_TheContestSaysWhichValuesItUses;
 var
-   ss, fd, naqp, ropoco, foc, cqww: TContestBase;
+   ss, fd, naqp, rolo, foc, cqww: TContestBase;
 begin
    BeginTest('a contest uses the station values its New Contest prompts ask for');
    ss := ContestIdentity(ARRLSSCW);
    fd := ContestIdentity(ARRLFIELDDAY);
    naqp := ContestIdentity(NAQSOCW);
-   ropoco := ContestIdentity(RSGB_ROPOCO_CW);
+   rolo := ContestIdentity(RSGB_ROPOCO_CW);
    foc := ContestIdentity(FOCMARATHON);
    cqww := ContestIdentity(CQWWCW);
 
@@ -100,7 +100,8 @@ begin
    CheckTrue(ContestUsesStationFact(fd, sfFdClass), 'Field Day: class');
    CheckFalse(ContestUsesStationFact(fd, sfPrec), 'Field Day: no precedence');
    CheckTrue(ContestUsesStationFact(naqp, sfName), 'NAQP: name');
-   CheckTrue(ContestUsesStationFact(ropoco, sfPostalCode), 'RoPoCo: postal code');
+   CheckTrue(ContestUsesStationFact(rolo, sfGrid), 'RoLo: grid');
+   CheckFalse(ContestUsesStationFact(rolo, sfPostalCode), 'RoLo: no postal code');
    CheckTrue(ContestUsesStationFact(foc, sfFocNumber), 'FOC Marathon: FOC number');
    CheckFalse(ContestUsesStationFact(cqww, sfName), 'CQWW: no name');
    CheckFalse(ContestUsesStationFact(cqww, sfPrec), 'CQWW: no precedence');

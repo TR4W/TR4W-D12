@@ -3402,7 +3402,7 @@ type
     RSTAndPOTAPark,
     RSTAndQSONumberOrDomesticQTHExchange,
     RSTAndSerialNumberAndGridandPossibleMemberNumber,  // 4.88.3
-    RSTAndPostalCodeExchange,
+    RSTAndPassedOnLocatorExchange,   (* the RSGB RoLo *)
     RSTDomesticOrDXQTHExchange,
     RSTDomesticQTHExchange,
     RSTDomesticQTHOrQSONumberExchange,
@@ -3475,7 +3475,7 @@ const
     'RST AND POTA PARK',
     'RST AND QSO NUMBER OR DOMESTIC QTH',
     'RST QSO NUMBER AND GRID AND POSSIBLE NUMBER', // 4.88.3
-    'RST AND POSTAL CODE',
+    'RST AND PASSED ON LOCATOR',
     'RST DOMESTIC OR DX QTH',
     'RST DOMESTIC QTH',
     'RST DOMESTIC QTH OR QSO NUMBER',

@@ -1112,9 +1112,7 @@ resourcestring
    SExchangeNotAGridOrReport = '%s is not a grid square or a signal report';
 
    (* A WORD IN THE RS(T)'S PLACE THAT THE MODE DOES NOT TAKE AS ONE -- issue
-     325, the RSGB RoPoCo's postcode parser
-     (LOGSTUFF.ProcessRSTAndPostalCodeExchange). '699 HA1 1TA' logged a report
-     of 699 and 'HA1 1TA CT' the default report. %s is the word as typed. *)
+     325. %s is the word as typed. *)
    SExchangeNotASignalReport = '%s is not a signal report';
 
    (* THE ALL JA'S TWO REFUSALS (LOGSTUFF.ProcessRSTAllJAPrefectureAndPrecedenceExchange,
@@ -1124,16 +1122,14 @@ resourcestring
    SExchangeAllJAPrefecture = 'Prefecture must be 02-48 or 101-114';
    SExchangeAllJAPower = 'Power must be H, M, L or P';
 
-   (* THE RSGB RoPoCo's ENTRY WITH NO POSTCODE IN IT -- review M6, 2026-11-16
-     (LOGSTUFF.ProcessRSTAndPostalCodeExchange). Every legal entry carries the
-     postcode; a report or a number alone ('5', '599') logged a QSO with a
-     blank QTH. *)
-   SExchangeNoPostcode = 'No postcode in the exchange';
-
    (* A GRID CONTEST'S EXCHANGE WITH NO GRID IN IT -- Q115, NY4I 2026-10-18:
      "The contest class should be stating what is required." Shown when the
      class requires the grid and only a signal report was typed. *)
    SExchangeGridRequired = 'Grid square required';
+
+   (* THE RSGB RoLo (issue 35): the locator is passed on whole, so four
+     characters are refused, typed and in the New Contest window. *)
+   SSixCharacterLocatorRequired = 'A six-character locator is required (IO91IB)';
 
    (* THE COMBINED IN7QPNE PARTY'S NEW CONTEST PROMPT -- Q87, NY4I
      2026-10-14. The shared prompt names the party's area twice, and this

@@ -122,12 +122,6 @@ function CabrilloSentQSONumberName(const aMy: TMyStationExchange;
                                    const aQso: ContestExchange;
                                    const aCtx: TCabrilloQSOContext): string;
 
-(* RST and a postal code: our own on the first record, otherwise the one the
-   previous record carried (RSGB RoPoCo). '%-3s %-10s'. *)
-function CabrilloSentRSTPostalCode(const aMy: TMyStationExchange;
-                                   const aQso: ContestExchange;
-                                   const aCtx: TCabrilloQSOContext): string;
-
 (* RST, serial, grid: '%-3s %-4.4d %-7s'. *)
 function CabrilloSentRSTQSONumberGrid(const aMy: TMyStationExchange;
                                       const aQso: ContestExchange;
@@ -296,11 +290,6 @@ function CabrilloReceivedRSTNameQTH(const aMy: TMyStationExchange;
 
 (* Serial, name: '%-3u %-7s'. *)
 function CabrilloReceivedQSONumberName(const aMy: TMyStationExchange;
-                                       const aQso: ContestExchange;
-                                       const aCtx: TCabrilloQSOContext): string;
-
-(* RST and the postal code as logged: '%-3s %-10s'. *)
-function CabrilloReceivedRSTPostalCode(const aMy: TMyStationExchange;
                                        const aQso: ContestExchange;
                                        const aCtx: TCabrilloQSOContext): string;
 
@@ -570,20 +559,6 @@ function CabrilloSentQSONumberName(const aMy: TMyStationExchange;
                                    const aCtx: TCabrilloQSOContext): string;
 begin
   Result := SysUtils.Format('%-3d %-7s', [aQso.NumberSent, aMy.MyName]);
-end;
-
-function CabrilloSentRSTPostalCode(const aMy: TMyStationExchange;
-                                   const aQso: ContestExchange;
-                                   const aCtx: TCabrilloQSOContext): string;
-begin
-  if aCtx.RecordNumber = 1 then
-     begin
-     Result := SysUtils.Format('%-3s %-10s', [aCtx.RSTSent, aMy.MyPostalCode]);
-     end
-  else
-     begin
-     Result := SysUtils.Format('%-3s %-10s', [aCtx.RSTSent, aCtx.PreviousQTH]);
-     end;
 end;
 
 function CabrilloSentRSTQSONumberGrid(const aMy: TMyStationExchange;
@@ -896,13 +871,6 @@ function CabrilloReceivedQSONumberName(const aMy: TMyStationExchange;
                                        const aCtx: TCabrilloQSOContext): string;
 begin
   Result := SysUtils.Format('%-3u %-7s', [aQso.NumberReceived, string(aQso.Name)]);
-end;
-
-function CabrilloReceivedRSTPostalCode(const aMy: TMyStationExchange;
-                                       const aQso: ContestExchange;
-                                       const aCtx: TCabrilloQSOContext): string;
-begin
-  Result := SysUtils.Format('%-3s %-10s', [aCtx.RSTReceived, string(aQso.QTHString)]);
 end;
 
 function CabrilloReceivedRSTQSONumberGrid(const aMy: TMyStationExchange;

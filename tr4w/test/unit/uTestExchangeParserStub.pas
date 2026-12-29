@@ -97,7 +97,6 @@ type
       function ParseRSTAndGridSquareOrRDA(const aText: string; var aExch: ContestExchange): boolean; override;
       function ParseRSTAndOrGrid(const aText: string; var aExch: ContestExchange): boolean; override;
       function ParseRSTAndPOTAPark(const aText: string; var aExch: ContestExchange): boolean; override;
-      function ParseRSTAndPostalCode(const aText: string; var aExch: ContestExchange): boolean; override;
       function ParseRSTAndQSONumberOrDomesticQTH(const aText: string; var aExch: ContestExchange): boolean; override;
       function ParseRSTAndQSONumberOrFrenchDepartment(const aText: string; var aExch: ContestExchange): boolean; override;
       function ParseRSTDomesticOrDXQTH(const aText: string; var aExch: ContestExchange): boolean; override;
@@ -290,11 +289,6 @@ end;
 function TStubExchangeParsers.ParseRSTAndPOTAPark(const aText: string; var aExch: ContestExchange): boolean;
 begin
    Result := Answer('ParseRSTAndPOTAPark', aText, aExch);
-end;
-
-function TStubExchangeParsers.ParseRSTAndPostalCode(const aText: string; var aExch: ContestExchange): boolean;
-begin
-   Result := Answer('ParseRSTAndPostalCode', aText, aExch);
 end;
 
 function TStubExchangeParsers.ParseRSTAndQSONumberOrDomesticQTH(const aText: string; var aExch: ContestExchange): boolean;

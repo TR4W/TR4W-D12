@@ -136,9 +136,7 @@ begin
    Result.RSTSent := aRST;
    Result.RSTReceived := aRST;
    Result.HisQTH := aHisQTH;
-   Result.PreviousQTH := '';
    Result.PreviousNumberReceived := 0;
-   Result.RecordNumber := 1;
    Result.ContestTitle := '';
 end;
 

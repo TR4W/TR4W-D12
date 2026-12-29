@@ -312,7 +312,6 @@ begin
    try
       my := Default(TMyStationExchange);
       ctx := Default(TCabrilloQSOContext);
-      ctx.RecordNumber := 1;
       qso := DigiQso(WWDIGI_NO_GRID);
       qso.RSTReceived := -12;
       CheckEquals('ZZ00       ', c.FormatCabrilloReceivedExchange(my, qso, ctx),

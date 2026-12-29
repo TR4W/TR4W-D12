@@ -258,7 +258,7 @@ uses
    uTestPossibleDomesticQTHEntry in 'uTestPossibleDomesticQTHEntry.pas',
    uTestLicenceYearEntry in 'uTestLicenceYearEntry.pas',
    uTestQSONumberAndNameEntry in 'uTestQSONumberAndNameEntry.pas',
-   uTestPostalCodeEntry in 'uTestPostalCodeEntry.pas',
+   uTestContestRSGBRoLo in 'uTestContestRSGBRoLo.pas',
    uTestRSTWordReading in 'uTestRSTWordReading.pas',
    uTestTwoRadioBand in 'uTestTwoRadioBand.pas',
    uTestBandMapTuneInactive in 'uTestBandMapTuneInactive.pas',
@@ -576,6 +576,7 @@ uses
    uContestRegion1FieldDayRCCCW in '..\..\src\contestFactory\uContestRegion1FieldDayRCCCW.pas',
    uContestRegion1FieldDayRCCSSB in '..\..\src\contestFactory\uContestRegion1FieldDayRCCSSB.pas',
    uContestRFASChampionshipCW in '..\..\src\contestFactory\uContestRFASChampionshipCW.pas',
+   uContestRSGBRoLoBase in '..\..\src\contestFactory\uContestRSGBRoLoBase.pas',
    uContestRSGBRoPoCoCW in '..\..\src\contestFactory\uContestRSGBRoPoCoCW.pas',
    uContestRSGBRoPoCoSSB in '..\..\src\contestFactory\uContestRSGBRoPoCoSSB.pas',
    uContestYBDX in '..\..\src\contestFactory\uContestYBDX.pas',
@@ -1697,7 +1698,7 @@ begin
    RegisterSuite(TPossibleDomesticQTHEntryTests.Create('PossibleDomesticQTHEntry'));
    RegisterSuite(TLicenceYearEntryTests.Create('LicenceYearEntry'));
    RegisterSuite(TQSONumberAndNameEntryTests.Create('QSONumberAndNameEntry'));
-   RegisterSuite(TPostalCodeEntryTests.Create('PostalCodeEntry'));
+   RegisterSuite(TContestRSGBRoLoTests.Create('ContestRSGBRoLo'));
    RegisterSuite(TRSTWordReadingTests.Create('RSTWordReading'));
    RegisterSuite(TTwoRadioBandTests.Create('TwoRadioBand'));
    RegisterSuite(TBandMapTuneInactiveTests.Create('BandMapTuneInactive'));

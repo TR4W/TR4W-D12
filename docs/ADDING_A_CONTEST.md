@@ -225,7 +225,7 @@ rather than failing it: issue #138.)
 |---|---|---|
 | a single-state US QSO party: one host state, county multipliers, an out-of-state entrant works only the host state | `TContestStateQSOPartyBase` | `uContestGeorgiaQP` |
 | anything else | `TContestBase` | `uContestURCDXRTTY` |
-| another running of a family that already exists | that family's base: `TContestARRLDXBase`, `TContestARRLSSBase`, `TContestCQWWBase`, `TContestCQWPXBase`, `TContestNRAUBalticBase`, `TContestBARTGSprintBase` | the sibling leaf |
+| another running of a family that already exists | that family's base: `TContestARRLDXBase`, `TContestARRLSSBase`, `TContestCQWWBase`, `TContestCQWPXBase`, `TContestNRAUBalticBase`, `TContestBARTGSprintBase`, `TContestRSGBRoLoBase` | the sibling leaf |
 
 Georgia's DX entrant sends the letters `DX`. If your sponsor has a DX
 entrant send its own country prefix instead, or writes a different Cabrillo
@@ -462,7 +462,7 @@ and link issue #133 (Ontario's and Quebec's headers do).
 | `ApplyADIFImport`, `EmitADIFContestFields`, `EmitADIFExchangeFields` | the generic import / no extra tags | `uContestARRLFieldDay`, POTA |
 | `GetRequiresCabrilloLocation`, `CabrilloQSOLineFormat`, `CabrilloModeString` | not required / the standard `QSO:` line / CW, PH, ... | Arktika Spring's line |
 | `MarksDupes`, `GetIsActive`, `MinimumOffTimeMinutes` | True / True / 30 | `uContestInternetSprint`; `uContestSASprint`; `uContestCQWWBase` (60) |
-| `RunsInMode(aMode)` | every mode -- an IDENTITY question for two contests sharing one ADIF id | the RoPoCo runnings |
+| `RunsInMode(aMode)` | every mode -- an IDENTITY question for two contests sharing one ADIF id | the RSGB RoLo runnings |
 | `CallHistoryFields` | none -- the contest reads no call history file | `TContestARRLSSBase` (`[chfExch1, chfSect, chfCK]`), below |
 | `ExchangeMayBePrefilledFromOutside`, `ExchangeMayBePrefilledFromThisLog` | True: the received exchange may be filled from lookups, and from an earlier contact in this log | `TContestMakrothen` (both False: "Log what you copy"); name yours in `uTestCallHistory` |
 | `CallHistorySiteName` | `''` -- the site has no file; no download is offered | `TContestARRLSSBase` (its `CabrilloName`: `ARRL-SS-CW`, `ARRL-SS-SSB`), below |

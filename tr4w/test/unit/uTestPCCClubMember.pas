@@ -288,7 +288,6 @@ begin
    ctx := Default(TCabrilloQSOContext);
    ctx.RSTSent := '599';
    ctx.RSTReceived := '599';
-   ctx.RecordNumber := 1;
    c := Make(PCC, PCCStation(''));
    try
       (* THE OLDER ROW: D7's helper, '%-3s %-3s' of RST and QTH. *)
