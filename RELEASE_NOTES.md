@@ -8,10 +8,10 @@ Coming from TR4W 4.x? Start with [Why upgrade from 4.x?](https://tr4w.github.io/
 
 ## Contributors
 
-| Call | GitHub | Commits (as of 2026-12-24) |
+| Call | GitHub | Commits (as of 2026-12-29) |
 |--------|--------|---------|
 | N4AF — Howie Hoyt | [@n4af](https://github.com/n4af) | 346 |
-| NY4I — Tom Schaefer | [@ny4i](https://github.com/ny4i) | 4,361 |
+| NY4I — Tom Schaefer | [@ny4i](https://github.com/ny4i) | 4,480 |
 | GM0GAV — Gavin Taylor | [@gm0gav](https://github.com/gm0gav) | 12 |
 | K0TI — Dan | [@Dan-K0TI](https://github.com/Dan-K0TI) | 10 |
 | Vojtěch Šádek | [@vksadek](https://github.com/vksadek) | 1 |
@@ -47,6 +47,112 @@ user-facing — no file paths or source-level jargon.
 ---
 
 ## 5.1.x — December 2026
+
+### 5.1.28 (2026-12-29) - NY4I
+
+#### Please read first
+
+- **Rescore logs from these contests** made with an earlier version: IARU HF, CQMM, the Idaho
+  QSO Party and the New Zealand (Jock White) Field Day. Also rescore a mobile log from the
+  Louisiana, Missouri, Oklahoma or Tennessee QSO party. The changes are described below.
+- **New Zealand Field Day** now has its own **MY BRANCH NUMBER** setting. A log that kept the
+  branch number in MY ZONE is converted when you open it.
+
+#### Icom radios
+
+- **Discover** finds an IC-7110 and shows which of your saved radios each found radio is.
+- A network connection keeps trying until the radio answers, logs out when it closes, and says
+  **Radio not ready** when the radio does not accept it yet. An IC-7110 no longer drops
+  the connection every 70 to 80 seconds after a quick reconnect.
+- In split, VFO A keeps its own mode. The filter choice works, and a negative RIT offset is
+  sent as negative.
+- On the IC-7110 and IC-9700, TR4W follows the MAIN receiver only.
+- When an IC-9700 is in satellite mode, TR4W says so and shows no frequency. Set the band and
+  mode yourself for those contacts.
+
+#### Elecraft radios and CW by CAT
+
+- With a K4 or K3, a spot on another band always sets the mode. A phone spot could come up in CW.
+- With CW by CAT, a pause between two words no longer ends the message early. That affected
+  auto-CQ, the return to CQ, and Escape.
+- Auto-send ends with the call, whether you press Escape or backspace the call out. By CAT it no
+  longer sends a space between letters.
+
+#### YCCC SO2R box
+
+- The box is found on 64-bit Windows, which earlier versions never did. TR4W also finds it when
+  you plug it in later.
+- The CW keyer in the box works like a WinKeyer, including the speed pot. Choose it in the
+  keyer editor, where you choose a COM port.
+- A new window shows the transmit and receive radio, and a click changes them. **Hardware > SO2R
+  box** has the headphone settings, with Latch and Split Stereo.
+
+#### Editing contacts and recordings
+
+- **Edit QSO** shows the exchange as you copied it. Correct the text, and the contest's own rules
+  update the contact.
+- State/Prov, ARRL Section and the fields for one contest have their own places.
+- **Play QSO** plays the qsorder recording of a contact from the log's right-click menu or Edit
+  QSO. qsorder must run on the same computer.
+- Contacts keep the submode TR4W shows. Before an export, TR4W lists digital contacts with no
+  known submode so you can set them.
+
+#### Contests
+
+- **New:** BARTG Sprint75 and BARTG Sprint PSK63.
+- **Vermont QSO Party:** FT8 grids are accepted and count as multipliers. FT8 contacts already in
+  a log have no grid until you import them again.
+- **Idaho QSO Party:** FT8 and similar modes earn no points, as the rules say.
+- **New England QSO Party:** New Contest asks for your county. When you operate in New England, a
+  New England contact needs its county, not only the state.
+- **IARU HF:** a headquarters station or official no longer counts as a zone multiplier.
+- **CQMM** follows the sponsor's current rules. CQMM and South American WW accept `599 NA`.
+- **RSGB RoLo:** the exchange is a six-character locator, and each contact sends the one received
+  in the contact before. The contest is on 80 meters only.
+- **Mobile stations** in the Louisiana, Missouri, Oklahoma and Tennessee QSO parties get credit
+  for the counties they operated from.
+- Self-spotting is allowed in the QSO parties whose rules permit it.
+- When an exchange is refused, the cursor goes to the word that is wrong.
+- Several contests sent your state where the rules ask for something else. The Roundup now sends
+  a serial number from Alaska and Hawaii.
+
+#### POTA
+
+- A park number typed alone uses your own country's prefix: `1234` is US-1234 for a US station.
+- The parks fill in the state when they are all in one state.
+
+#### Band map, windows and settings
+
+- **Windows > Statistics** shows each operator's contacts and the last 60 minutes.
+- Sorting the band map by beam heading now goes from 0 to 359 degrees, so stations in the same
+  direction stay together.
+- Saved spots that are too old no longer appear at startup.
+- **F1** shows the whole help for a setting. F1 and the number pad never send CW in a settings
+  window.
+- The keyer editor has a **Test** button that says which WinKeyer answers.
+- On Windows, a message box comes to the front when you return to TR4W. It could stay hidden and
+  block the program.
+- Large transverter offsets, such as 116 MHz for 2 meters, now reach the radio.
+
+#### ADIF, network and other programs
+
+- ADIF import keeps a county-line contact as one contact with all its counties.
+- One bad maritime mobile record no longer stops an ARRL 10 Meter import. TR4W reports it.
+- Contacts that WSJT-X and JTDX send to UDP port 2333 are accepted.
+- UDP lookup is sent when you accept a call with Enter or F1, as well as Space.
+- On a multi-operator network, contacts from another station appear in the log at once, and a
+  large backlog no longer freezes the window.
+
+#### Linux
+
+- Enter and Esc work in the Alt-D window, and Alt-D on a function key opens it once.
+
+#### Known limits
+
+- Wisconsin and South Carolina mobile stations do not get credit yet for the counties they
+  operated from.
+- With two radios, voice messages and MMTTY still use the active radio for a message meant for
+  the other one.
 
 ### 5.1.27 (2026-12-24) - NY4I
 

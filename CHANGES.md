@@ -8,10 +8,10 @@
 
 ## Contributors
 
-| Call | GitHub | Commits (as of 2026-12-24) |
+| Call | GitHub | Commits (as of 2026-12-29) |
 |--------|--------|---------|
 | N4AF — Howie Hoyt | [@n4af](https://github.com/n4af) | 346 |
-| NY4I — Tom Schaefer | [@ny4i](https://github.com/ny4i) | 4,361 |
+| NY4I — Tom Schaefer | [@ny4i](https://github.com/ny4i) | 4,480 |
 | GM0GAV — Gavin Taylor | [@gm0gav](https://github.com/gm0gav) | 12 |
 | K0TI — Dan | [@Dan-K0TI](https://github.com/Dan-K0TI) | 10 |
 | Vojtěch Šádek | [@vksadek](https://github.com/vksadek) | 1 |
@@ -40,6 +40,89 @@ land; the version number is assigned later, when a release is cut. To cut a rele
 rename this "## Unreleased" to "### X.X.X (YYYY-MM-DD) — HANDLE", move it under the
 appropriate month group below, and bump tr4w/src/Version.pas to match.
 -->
+
+### 5.1.28 (2026-12-29) - NY4I
+
+#### Sent exchange stated by the contest class (`uContestBase.pas`, `src/contestFactory/`) — Issues #577, #567
+
+- **`DescribeSentExchange`** is the one statement of what we send. The log, UDP, HamScore, the
+  main window, the default messages (`{EXCHANGE}`) and `STX_STRING` read it. `uADIFExchange` is gone.
+- `DescribeWorkedStation`: what a contact tells beyond the words sent; POTA's state from its parks.
+- Prefill of the received exchange is the contest's choice; Makrothen refuses it.
+- The everyday state is no longer sent where a contest asks for a serial or a code.
+
+#### Edit QSO and submodes (`uEditQSOForm.pas`) — Issues #571, #580, #582
+
+- The received exchange is corrected as text and read by the contest's parser. What it reads
+  differently moves; a value corrected by hand stands.
+- The edit is announced after the rescore, from the row as stored. A rescore that cannot read the
+  whole log writes nothing.
+- A contact with no submode takes it from the program's mode. Unknown digital modes are listed
+  before an ADIF or Cabrillo export.
+
+#### Icom (`src/radioFactory/`) — Issue #345
+
+- Network: one caller goes on asking "are you there"; a token is given back on disconnect; a
+  refused or silent session is "Radio not ready", through the refusal mechanism of issue 539.
+- Split: both VFOs are asked by name. `ICOM FILTER BYTE` and a negative RIT are sent correctly.
+- IC-7110 and IC-9700: MAIN only (`FMainBandProcessingOnly`). IC-9700: satellite mode ($16 $5A)
+  is unknown, on or off, and no frequency is used until it is off.
+- **`TRadioDiscovery`**: a radio registers its own search, and the editor asks for declared traits.
+- `TransverterOffsetInRange`, asked by the editor and the profile. A frequency the transverter
+  cannot reach is refused before anything else changes.
+
+#### CW (`LogCW.pas`, `uWinKey.pas`, `uYCCCKeyerPort.pas`) — Issues #547, #564, #565, #569, #590
+
+- **The YCCC keyer** is a WinKeyer on another port: `uYCCCKeyerPort` is a `TSerialPort`. The box is
+  found on Win64 (two structure sizes were the 32-bit ones). `uWinKeyerPorts` decides the port.
+- YCCC box: found when plugged in, status window, headphone modes, Latch, Split Stereo, `OTRSP=`.
+- CW by CAT: receive ends a message once its text should have gone out, or after two word spaces.
+- Elecraft: the mode is sent whenever the band changes, decided before the frequency is sent.
+- Keyer editor: Test, and the keyer's own numbers in gray. `--winkeyer-test-port` connects the
+  emulator in `tools/winkey_peer`.
+
+#### Contests — Issues #22, #35, #133, #268, #287, #320, #331, #335, #466, #469, #473, #540
+
+- **New**: BARTG Sprint75 and Sprint PSK63, on the base of the January Sprint.
+- **`WholeLogMultiplierCount`**: Vermont's FT8 grids and the counties a mobile activated.
+  `ReportedMultTotals` gives the totals window, the summary sheet, the 3830 report and score
+  posting the multipliers of the score.
+- Station category reaches scoring: Oklahoma, Missouri, Tennessee, Louisiana. Open: Wisconsin and
+  South Carolina.
+- `MY BRANCH NUMBER` (Jock White); an old log's MY ZONE is moved on open.
+- RSGB RoLo: a passed-on locator, 80 m only. CQ 160: one base for CW and SSB; an import keeps
+  the zone of a DX station.
+- CQMM, Idaho, New England and IARU HF follow their rules. South American WW reads `599 NA`.
+- `RefuseExchangeWord`: the caret goes after the refused word.
+- `ImportSkipsRefusedRecord`: ARRL 10 leaves out a bad /MM record and reports it.
+- Self-spotting is asked of the open contest.
+
+#### ADIF, UDP, band map — Issues #493, #541, #573, #574, #575, #576, #578
+
+- Import of a county line makes the rows it was (`uCountyLegs`); a bad list leaves one QSO.
+- `CREATED_TIMESTAMP` is UTC. A bare ADIF record on UDP 2333 is accepted.
+- `lookupinfo` is sent on Enter, F1 and Space, once for each call. New `QSORDER PORT`.
+- Band map: sorted by each spot's own heading; old spots dropped on load.
+- PARTIAL CALL ENABLE and WILDCARD PARTIALS are retired; nothing read them.
+
+#### Windows, network, storage — Issues #42, #184, #381, #536, #542, #568, #583, #584, #585
+
+- A message box is raised last on return to TR4W (Windows). F1 shows the whole help of a setting.
+- Statistics window: QSOs and last 60 minutes by operator.
+- A backlog is sent by key, 128 rows to a statement, in slices of about 30 ms. A contact from
+  another station redraws the log, and a network message is handled once.
+- SQLite is loaded once and stays loaded: a race at the first connection.
+- `logger`, `wsjtx`, `externalLogger` and the warning box left `MainUnit` and `TF`.
+- gtk2: Enter and Esc in the call box; the entry field takes a function key.
+
+#### Build and tests — Issues #144, #390, #474, #489, #543
+
+- Linux builds with Lazarus 4.8. The corpus, the ADIF round trip and adifmt run on Linux, the Pi
+  and macOS. `FullBuild.ps1 -Checked` runs the unit tests under heaptrc for a tag only.
+- `Build-Tests.ps1 -Suite` runs named suites. `--unattended` ends at a message box on gtk2.
+- 317 export cases from sponsor rules. All 216 contest matrix records and the 13 rescore baselines
+  are frozen again.
+- `po_prune` and `po_merge` retire a removed string and keep every translator's text.
 
 ### 5.1.27 (2026-12-24) - NY4I
 
