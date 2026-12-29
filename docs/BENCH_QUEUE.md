@@ -2362,7 +2362,7 @@ Every setting that was on **More settings** is now on a task page, and so is the
 - [ ] **New pages, one look each** (headings, no overlap, every row reachable by scrolling):
   - **Entry and dupe checking**: Dupe checking / Search and pounce / Typing / What a QSO records / Entering a log by hand.
   - **Messages**: De Enable.
-  - **Speed and characters**: the speed, cut-number, character and auto-send settings, including *Send the exchange as soon as the call is sent*.
+  - **Speed and characters**: the speed, cut-number, character and auto-send settings, including *Auto call terminate (send the exchange when the call has been sent)*.
   - **Window and tuning**: the band map size and split settings, plus the QZB offset.
   - **Spots and console**: Ask For Frequencies, QSX Enable, the spot-comment multiplier, packet broadcast, console lines.
   - **Log display**: Rate display / Log window / Information shown under the call window.

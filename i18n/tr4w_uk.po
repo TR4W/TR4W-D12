@@ -3825,8 +3825,8 @@ msgstr "Завжди викликати сліпий CQ"
 #: tprefsform.chkautocallterminate.caption
 #: usettingscaptions.rs_operating_autocallterminate
 #, fuzzy
-msgid "Send the exchange as soon as the call is sent"
-msgstr ""
+msgid "Auto call terminate (send the exchange when the call has been sent)"
+msgstr "Auto call terminate (передати контрольний номер, коли позивний передано)"
 
 #: tprefsform.chkautoconnect.caption
 #: ulclformhelpers.tc_prefs_autoconnect

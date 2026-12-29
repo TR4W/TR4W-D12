@@ -680,6 +680,8 @@ function MainWindowHandle: THandle;
 
 procedure tr4w_ShutDown;
 procedure CallWindowChange;
+(* AUTO-SEND IS OF THE CALL IN THE FIELD, so it ends with it. *)
+procedure EndAutoSendOfTheCall;
 procedure ExchangeWindowChange;
 procedure ShowParkAtCaret;
 procedure CreateFonts;
@@ -5127,6 +5129,15 @@ begin
      end;
 end;
 
+procedure EndAutoSendOfTheCall;
+begin
+   (* Left on, the next call was sent from its first letter: after Escape once the CW had
+     gone out, and after a call backspaced out (NY4I, 2026-12-25 and 2026-12-29). *)
+   tAutoSendMode := False;
+   (* Backspace in a call being sent sets it, and it keeps auto-send from starting. *)
+   EditingCallsignSent := False;
+end;
+
 procedure CallWindowChange;
 var
   nCmdShow: integer;
@@ -5163,6 +5174,7 @@ begin
        transmitted nothing. *)
      CallAlreadySent := False;
      ExchangeHasBeenSent := False;
+     EndAutoSendOfTheCall;
      ForgetBroadcastLookup;
      ShowElement(mweNewMultStatus, False);
      if OpMode = CQOpMode then
@@ -9405,10 +9417,8 @@ begin
      begin
      logger.debug('Clearing main call window (%s)', [aReason]);
      end;
-  (* AUTO-SEND IS OF THE CALL IN THE FIELD, so it ends with it. Escape after the
-    CW had gone out cleared the call and left the mode on, and the first letter
-    of the next call was sent at once (NY4I, 2026-12-25). *)
-  tAutoSendMode := False;
+  (* Here too: a field that is empty already does not change. *)
+  EndAutoSendOfTheCall;
   SetEntryText(TR4WCallEdit, '');
   (* A DISCARD ends a refusal that is still showing (uEntryStatus). *)
   RefreshEntryStatus;

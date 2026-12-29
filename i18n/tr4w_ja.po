@@ -4471,8 +4471,8 @@ msgstr "常にブラインドCQを呼び出す"
 #: tprefsform.chkautocallterminate.caption
 #: usettingscaptions.rs_operating_autocallterminate
 #, fuzzy
-msgid "Send the exchange as soon as the call is sent"
-msgstr ""
+msgid "Auto call terminate (send the exchange when the call has been sent)"
+msgstr "Auto call terminate (コールサインの送信が終わったらナンバーを送信)"
 
 #: tprefsform.chkautoconnect.caption
 #: ulclformhelpers.tc_prefs_autoconnect

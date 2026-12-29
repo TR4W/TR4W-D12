@@ -3773,8 +3773,8 @@ msgstr "Πάντα να αποκαλείς ένα τυφλό CQ"
 #: tprefsform.chkautocallterminate.caption
 #: usettingscaptions.rs_operating_autocallterminate
 #, fuzzy
-msgid "Send the exchange as soon as the call is sent"
-msgstr ""
+msgid "Auto call terminate (send the exchange when the call has been sent)"
+msgstr "Auto call terminate (αποστολή της ανταλλαγής μόλις σταλεί το διακριτικό)"
 
 #: tprefsform.chkautoconnect.caption
 #: ulclformhelpers.tc_prefs_autoconnect

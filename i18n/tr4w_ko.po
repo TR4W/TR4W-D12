@@ -4450,8 +4450,8 @@ msgstr "항상 블라인드 CQ 호출"
 #: tprefsform.chkautocallterminate.caption
 #: usettingscaptions.rs_operating_autocallterminate
 #, fuzzy
-msgid "Send the exchange as soon as the call is sent"
-msgstr ""
+msgid "Auto call terminate (send the exchange when the call has been sent)"
+msgstr "Auto call terminate (호출부호 송신이 끝나면 익스체인지 송신)"
 
 #: tprefsform.chkautoconnect.caption
 #: ulclformhelpers.tc_prefs_autoconnect

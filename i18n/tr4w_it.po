@@ -3949,8 +3949,8 @@ msgstr "Chiama sempre un CQ alla cieca"
 #: tprefsform.chkautocallterminate.caption
 #: usettingscaptions.rs_operating_autocallterminate
 #, fuzzy
-msgid "Send the exchange as soon as the call is sent"
-msgstr ""
+msgid "Auto call terminate (send the exchange when the call has been sent)"
+msgstr "Auto call terminate (invia il rapporto quando il nominativo è stato trasmesso)"
 
 #: tprefsform.chkautoconnect.caption
 #: ulclformhelpers.tc_prefs_autoconnect

@@ -1424,14 +1424,24 @@ end;
 procedure TCWKeyerTests.Test_AClearedCallEndsAutoSend;
 var
    savedAutoSend: boolean;
+   savedEditing: boolean;
 begin
    savedAutoSend := tAutoSendMode;
+   savedEditing := EditingCallsignSent;
    try
       tAutoSendMode := True;
       tCleareCallWindow('test');
       CheckFalse(tAutoSendMode, 'clearing the call ends auto-send');
+
+      (* The last letter gone with Backspace: CallWindowChange calls this. *)
+      tAutoSendMode := True;
+      EditingCallsignSent := True;
+      EndAutoSendOfTheCall;
+      CheckFalse(tAutoSendMode, 'backspaced out: it ends too');
+      CheckFalse(EditingCallsignSent, 'and the next call starts by itself again');
    finally
       tAutoSendMode := savedAutoSend;
+      EditingCallsignSent := savedEditing;
    end;
 end;
 

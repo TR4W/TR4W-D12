@@ -12087,8 +12087,8 @@ msgstr "Przekazywanie tylko nowych mnożników wokół sieci"
 #: usettingscaptions.rs_operating_autocallterminate
 #, fuzzy
 msgctxt "usettingscaptions.rs_operating_autocallterminate"
-msgid "Send the exchange as soon as the call is sent"
-msgstr ""
+msgid "Auto call terminate (send the exchange when the call has been sent)"
+msgstr "Auto call terminate (wyślij raport, gdy znak zostanie nadany)"
 
 #: usettingscaptions.rs_operating_autoqsonumberdecrement
 #, fuzzy
