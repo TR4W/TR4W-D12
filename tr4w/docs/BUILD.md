@@ -168,7 +168,7 @@ The version comes from `tr4w\src\Version.pas`; the script *fails* rather than de
 .\tr4w\build\Build-App.ps1                 # full rebuild (-B), the safe default
 .\tr4w\build\Build-App.ps1 -Incremental    # seconds instead of minutes
 .\tr4w\build\Build-Tests.ps1 -Run          # build the suite, then run it
-.\tr4w\build\Build-Tests.ps1 -Checked -Run # the same suite under -gt -gh (trashed locals + heaptrc); ~80 s
+.\tr4w\build\Build-Tests.ps1 -Checked -Run # the same suite under -gt -gh (trashed locals + heaptrc); ~20 min, for a release tag only
 .\tr4w\build\Build-Server.ps1              # tr4wserver
 ```
 

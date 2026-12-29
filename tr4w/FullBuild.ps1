@@ -27,6 +27,7 @@
 #
 #   .\FullBuild.ps1                    # lints + tests + app + server
 #   .\FullBuild.ps1 -BuildInstaller    # + NSIS installer
+#   .\FullBuild.ps1 -Checked           # + the unit tests again under heaptrc (a release)
 #   .\FullBuild.ps1 -SkipTests         # app only; prints a warning
 #   .\FullBuild.ps1 -SkipServer        # skip tr4wserver; prints a warning
 #
@@ -40,6 +41,10 @@ param(
    # shipping them a second download. Pass this for a public release.
    [switch] $ExcludeSymbols,
    [switch] $SkipTests,
+   # The unit tests a second time, compiled to find misuse of memory. FOR A RELEASE
+   # TAG ONLY (NY4I, 2026-12-29): 20 to 38 minutes, most of the whole build.
+   # release.yml passes it for a tag and not for a run started by hand.
+   [switch] $Checked,
    # tr4wserver is being converted to the LCL (NY4I, 2026-08-26). Until it is,
    # it cannot link: TF -> uCrashLog -> Forms drags the LCL into a console
    # program whose search paths deliberately exclude it. Skipping is LOUD and
@@ -322,18 +327,26 @@ else
    # The CHECKED unit tests: the same suite compiled with -gt (trash locals)
    # and -gh (heaptrc). Fails on a test failure/crash, on heap corruption, on
    # a missing heaptrc summary (fail closed), and on the unfreed-block count
-   # rising above its ratchet. About 80 s, build included. See the header of
+   # rising above its ratchet. Only with -Checked. See the header of
    # Build-Tests.ps1 for what each flag buys and why -CR is not used.
    #
    # It has its own binary (test\unit\tr4w_unit_tests_checked.exe) and its own
    # output directory, so it cannot disturb the normal test build above.
    # -----------------------------------------------------------------------
-   Phase 'Unit tests (checked: -gt -gh)'
-   Write-Host '  builds the checked test exe, then runs the whole suite under heaptrc;'
-   Write-Host '  after "BUILD OK" a progress line is printed each minute (the run takes about half an hour on win-ci)'
+   if ($Checked)
+      {
+      Phase 'Unit tests (checked: -gt -gh)'
+      Write-Host '  builds the checked test exe, then runs the whole suite under heaptrc;'
+      Write-Host '  after "BUILD OK" a progress line is printed each minute (the run takes about half an hour on win-ci)'
 
-   & (Join-Path $BUILD_DIR 'Build-Tests.ps1') -Checked -Run -Fpc $tc.FpcExe -Laz $tc.LazDir | Out-Host
-   if ($LASTEXITCODE -ne 0) { Fail 'checked unit tests failed -- app build aborted' }
+      & (Join-Path $BUILD_DIR 'Build-Tests.ps1') -Checked -Run -Fpc $tc.FpcExe -Laz $tc.LazDir | Out-Host
+      if ($LASTEXITCODE -ne 0) { Fail 'checked unit tests failed -- app build aborted' }
+      }
+   else
+      {
+      Write-Host ''
+      Write-Host 'Checked unit tests (heaptrc) not run: they are for a release tag (-Checked).'
+      }
 
    # -----------------------------------------------------------------------
    # The bench programs: BUILT, never run (they talk to real radios). They

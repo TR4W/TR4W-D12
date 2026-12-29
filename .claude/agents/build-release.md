@@ -27,7 +27,7 @@ only, cannot build a Win32 target).
 .\build\Build-App.ps1            # full rebuild (-B), the safe default
 .\build\Build-App.ps1 -Incremental
 .\build\Build-Tests.ps1 -Run
-.\build\Build-Tests.ps1 -Checked -Run   # -gt -gh; FullBuild.ps1 runs it too
+.\build\Build-Tests.ps1 -Checked -Run   # -gt -gh; FullBuild.ps1 -Checked runs it too
 .\build\Build-Bench.ps1          # builds EVERY test/bench/bench_*.lpr (floor 5); FullBuild.ps1
                                  # runs it after the tests, build only, skipped by -SkipTests.
                                  # -Program <name> for one; -Run needs a single -Program
@@ -69,6 +69,11 @@ fails on a test failure or crash, on heaptrc **corruption** lines ("Wrong
 signature", "Marked memory at ... invalid", "Wrong size", "freed again at"...),
 and on a **missing heaptrc summary** (fail closed). Unfreed blocks are a
 ratchet: `$LEAK_CEILING` in the script, printed every run, lower it when it drops.
+
+**For a release tag only** (NY4I, 2026-12-29): `FullBuild.ps1` runs it with `-Checked`, which `release.yml` passes
+for a tag and not for a dispatch. Measured, tests alone: 20 min on NY4I's laptop, 30.5 on a dual Xeon Gold 6143
+with 256 GB. It is one thread, and heaptrc makes every allocation costly, so cores and memory do not help: nearly
+all the slow suites were 1.4 to 1.6 times slower there, and those that wait on a timeout were the same.
 
 - **Do not add `-gl` to the default run.** heaptrc symbolises every unfreed block
   at exit; with ~13,500 of them that is 9+ minutes under DWARF and effectively
