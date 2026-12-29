@@ -55,6 +55,9 @@ type
 implementation
 
 uses
+   {$IFDEF WINDOWS}
+   Windows,
+   {$ENDIF}
    SysUtils,
    Forms,
    uMainForm,
@@ -258,6 +261,7 @@ var
 begin
    BeginTest('Test_ABoxIsFoundOverAToolWindow');
    {$IFDEF WINDOWS}
+   Application.Initialize;   (* registers the window class *)
    editor := TForm.CreateNew(nil);
    box := TForm.CreateNew(nil);
    try
@@ -266,6 +270,10 @@ begin
       editor.Show;
       CheckTrue(DialogOver(editor.Handle) = 0, 'no box yet');
       box.Show;
+      (* A process started hidden, as the build machine starts this one, has its
+         windows kept hidden by the first request. The second is obeyed. *)
+      Windows.ShowWindow(editor.Handle, SW_SHOWNA);
+      Windows.ShowWindow(box.Handle, SW_SHOWNA);
       editor.Enabled := False;
       CheckTrue(DialogOver(editor.Handle) = box.Handle, 'the box over it');
       box.Hide;
