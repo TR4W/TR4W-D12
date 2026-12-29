@@ -455,6 +455,11 @@ naming the sink; the broadcaster also names address:port) or raises is contained
   `HamScoreOnEdit` says the server tells new from edit by ID-already-seen;
   no RTC spec is in the repo. `QuestionDlg` custom captions must be ansi strings
   (`LclText`), never a UnicodeString, or its parser raises.
+- **The HamScore window's text is `SHamScore...` in `uAppStrings` (issue 42,
+  2026-12-29)**; the uploader decides from the server's `"Status"`, never from a shown
+  text. Those are translated FORMAT strings used on the worker thread, and a bad one
+  raises, so `DoCycle` puts the QSOs back in the queue before it words the status.
+  Pinned with replaced resource strings in `uTestHamScoreStatus`.
 - **Their own threads stay:** the external logger's `TSenderThread` does connect-per-
   command with retry/backoff; the HamScore uploader batches on a 2-minute cycle with
   retry. Neither exists merely to get off the main thread.

@@ -133,11 +133,12 @@ type
     procedure RestorePending(snapshot: TList); // puts un-CFMed contacts back at the head of FPending
     function  BuildPayload(snapshot: TList; out hadQSOs: Boolean): AnsiString;
     function  ResponseStatusKind(const responseBody: string): string;  // 'CFM' | 'OK' | 'Error' | 'ResyncLog' | ''
-    procedure DoCycle;
     procedure FreeContactList(list: TList);
     procedure SetCycleStatus(const status: string);
   protected
     procedure Execute; override;
+    (* One upload cycle. Protected so a test can run one with no thread. *)
+    procedure DoCycle;
     (* One upload, through the shared HTTP layer. Protected (not private) so a
       test can drive the real request into a scripted transport without a
       thread or a cycle. Returns the HTTP status, 0 for no answer. *)
@@ -258,6 +259,9 @@ type
 
 function HamScoreStatusSnapshot: THamScoreStatus;
 
+(* The same for one uploader; nil is "not running". *)
+function HamScoreStatusOf(aUploader: THamScoreUploader): THamScoreStatus;
+
 // The Push Now button.  Returns the line to show the operator, so the caller
 // does not have to know what the uploader did with the request.
 // (The Resync button has no function here: it is MainUnit.
@@ -280,7 +284,7 @@ uses
    (* oaScorePosting, the contest's permitted aids. FIRST, so every unit after
       it keeps the meaning it had for any name the two share. *)
    uContestBase,
-   uAppStrings,      // SHamScoreNoBundleStatus
+   uAppStrings,      // the SHamScore... texts
    uTLSTrust,        // TrustBundleAlertText, TrustBundleSearchPlaces
    uSettingsModel,   // Settings.My.Call
   StrUtils, IdAuthentication,
@@ -496,7 +500,7 @@ begin
   FPending    := TList.Create;
   FWake       := TEvent.Create(nil, False, False, '');   { auto-reset, unnamed }
   FLogger     := TLogLogger.GetLogger('TR4WDebugLog.HamScore.Uploader');
-  FLastCycleStatus := 'Not yet run';
+  FLastCycleStatus := SHamScoreNotYetRun;
   FLastCycleTime   := 0;
   FLogger.Info('[HamScore] Created uploader: URL=%s user=%s cycle=%dms',
     [FURL, FUsername, FCycleMs]);
@@ -859,17 +863,22 @@ var
   status:       string;
   description:  string;
   hadQSOs:      Boolean;
+  qsoCount:     Integer;
 begin
   (* A CONTEST THAT FORBIDS SCORE POSTING POSTS NOTHING -- not even the
      <dynamicresults> score every cycle carries. Whatever is pending stays
      pending; nothing is queued while such a contest is open. *)
   if not ContestPermitsScorePosting then
      begin
-     SetCycleStatus('Score posting is not permitted for this contest');
+     SetCycleStatus(SHamScoreNotPermitted);
      Exit;
      end;
 
+  (* THE QSOs GO BACK IN THE QUEUE BEFORE THE STATUS IS WORDED, in every branch
+     that keeps them. The words are translated format strings: one with a wrong
+     specifier raises, and the finally block below would then free the QSOs. *)
   snapshot := TakePendingSnapshot;
+  qsoCount := snapshot.Count;
   try
     payload := BuildPayload(snapshot, hadQSOs);
     httpCode := PostToServer(payload, responseBody);
@@ -877,31 +886,31 @@ begin
     if httpCode = 0 then
        begin
        // Network error -- keep snapshot for next cycle.
+       RestorePending(snapshot);
+       snapshot := nil;   // ownership transferred
        if FLastPostNoBundle then
           begin
           FLogger.Info('[HamScore] Cycle: certificate file missing, nothing sent, %d QSO(s) retained for retry',
-            [snapshot.Count]);
+            [qsoCount]);
           SetCycleStatus(UnicodeFormat(SHamScoreNoBundleStatus,
-            [TrustBundleSearchPlaces, snapshot.Count]));
+            [TrustBundleSearchPlaces, qsoCount]));
           end
        else
           begin
           FLogger.Info('[HamScore] Cycle: network error, %d QSO(s) retained for retry',
-            [snapshot.Count]);
-          SetCycleStatus(Format('Network error -- %d QSO(s) retained', [snapshot.Count]));
+            [qsoCount]);
+          SetCycleStatus(UnicodeFormat(SHamScoreNetworkError, [qsoCount]));
           end;
-       RestorePending(snapshot);
-       snapshot := nil;   // ownership transferred
        Exit;
        end;
 
     if (httpCode < 200) or (httpCode >= 300) then
        begin
-       FLogger.Warn('[HamScore] Cycle: HTTP %d, %d QSO(s) retained',
-         [httpCode, snapshot.Count]);
-       SetCycleStatus(Format('HTTP %d -- %d QSO(s) retained', [httpCode, snapshot.Count]));
        RestorePending(snapshot);
        snapshot := nil;
+       FLogger.Warn('[HamScore] Cycle: HTTP %d, %d QSO(s) retained',
+         [httpCode, qsoCount]);
+       SetCycleStatus(UnicodeFormat(SHamScoreHttpStatus, [httpCode, qsoCount]));
        Exit;
        end;
 
@@ -913,21 +922,21 @@ begin
        // accepting the QSO.  Surface it to the operator if present.
        description := ExtractDescription(responseBody);
        FLogger.Info('[HamScore] Cycle CFM (%d QSO(s) confirmed)%s',
-         [snapshot.Count,
+         [qsoCount,
           IfThen(description <> '', ' -- warning: ' + description, '')]);
        if status = 'CFM' then
          if description <> '' then
             begin
-            SetCycleStatus(Format('CFM (warning: %s) -- %d QSO(s) confirmed',
-              [description, snapshot.Count]))
+            SetCycleStatus(UnicodeFormat(SHamScoreConfirmedWarning,
+              [description, qsoCount]))
             end
          else
             begin
-            SetCycleStatus(Format('CFM -- %d QSO(s) confirmed', [snapshot.Count]))
+            SetCycleStatus(UnicodeFormat(SHamScoreConfirmed, [qsoCount]))
             end
        else
           begin
-          SetCycleStatus('OK -- score-only post accepted');
+          SetCycleStatus(SHamScoreScoreAccepted);
           end;
        // snapshot will be freed in finally -- contacts are released
        Exit;
@@ -937,11 +946,11 @@ begin
        begin
        // Future: trigger a full resync flow.  For now, log and retain so a
        // manual Tools-menu resync remains the operator's escape hatch.
-       FLogger.Warn('[HamScore] Server requested ResyncLog -- retaining queue, ' +
-         'use Tools menu "Re-send Log to HamScore..." to comply');
-       SetCycleStatus('ResyncLog requested -- use Tools menu Re-send Log to HamScore');
        RestorePending(snapshot);
        snapshot := nil;
+       FLogger.Warn('[HamScore] Server requested ResyncLog -- retaining queue, ' +
+         'use Tools menu "Re-send Log to HamScore..." to comply');
+       SetCycleStatus(UnicodeFormat(SHamScoreResyncRequested, [SHamScoreResyncCaption]));
        Exit;
        end;
 
@@ -949,30 +958,25 @@ begin
        begin
        // RTC 3.0 (issue #920): surface the Description rather than the raw
        // JSON envelope when present.
-       description := ExtractDescription(responseBody);
-       if description <> '' then
-          begin
-          FLogger.Error('[HamScore] Server error: %s -- retaining %d QSO(s)',
-            [description, snapshot.Count]);
-          SetCycleStatus('Server error: ' + description);
-          end
-       else
-          begin
-          FLogger.Error('[HamScore] Server error: %s -- retaining %d QSO(s)',
-            [responseBody, snapshot.Count]);
-          SetCycleStatus('Server error: ' + responseBody);
-          end;
        RestorePending(snapshot);
        snapshot := nil;
+       description := ExtractDescription(responseBody);
+       if description = '' then
+          begin
+          description := responseBody;
+          end;
+       FLogger.Error('[HamScore] Server error: %s -- retaining %d QSO(s)',
+         [description, qsoCount]);
+       SetCycleStatus(UnicodeFormat(SHamScoreServerError, [description]));
        Exit;
        end;
 
     // No recognised status (server might be down/proxied).  Keep retrying.
-    FLogger.Warn('[HamScore] Unexpected response, retaining %d QSO(s): %s',
-      [snapshot.Count, responseBody]);
-    SetCycleStatus(Format('Unexpected response -- %d QSO(s) retained', [snapshot.Count]));
     RestorePending(snapshot);
     snapshot := nil;
+    FLogger.Warn('[HamScore] Unexpected response, retaining %d QSO(s): %s',
+      [qsoCount, responseBody]);
+    SetCycleStatus(UnicodeFormat(SHamScoreUnexpectedResponse, [qsoCount]));
   finally
     if snapshot <> nil then
        begin
@@ -1002,7 +1006,10 @@ begin
          on E: Exception do
             begin
             FLogger.Error('[HamScore] DoCycle exception: %s', [E.Message]);
-            SetCycleStatus('Exception: ' + E.Message);
+            (* Not UnicodeFormat: a second exception here would end the
+              worker, and the exception shown may be a bad translation's. *)
+            SetCycleStatus(UnicodeStringReplace(SHamScoreException, '%s',
+              string(E.Message), []));
             end;
        end;
        end;
@@ -1226,52 +1233,59 @@ end;
 // hand-written layout, Constraints replaced WM_GETMINMAXINFO, a TTimer replaced
 // SetTimer, and TControl.SetCaption already does what SetTextIfChanged did.
 
-function HamScoreStatusSnapshot: THamScoreStatus;
+function HamScoreStatusOf(aUploader: THamScoreUploader): THamScoreStatus;
 var
   lastTime: TDateTime;
 begin
-  if Uploader = nil then
+  if aUploader = nil then
      begin
-     Result.URL     := 'URL: (uploader not running -- HAMSCORE ENABLE = FALSE or password missing)';
-     Result.User    := 'User: --';
+     Result.URL     := SHamScoreUrlNotRunning;
+     Result.User    := SHamScoreUserNone;
      Result.Queue   := '--';
-     Result.Status  := 'Disabled';
+     Result.Status  := SHamScoreDisabled;
      Result.LastRun := '';
      Exit;
      end;
 
-  Result.URL   := 'URL: ' + Uploader.URL;
-  Result.User  := Uploader.Username;
-  if Result.User = '' then
+  Result.URL := UnicodeFormat(SHamScoreUrlLine, [aUploader.URL]);
+  if aUploader.Username = '' then
      begin
-     Result.User := string(Settings.My.Call) + ' (default; HAMSCORE USERNAME empty)';
-     end;
-  Result.User := 'User: ' + Result.User;
-
-  Result.Queue  := IntToStr(Uploader.GetPendingCount);
-  Result.Status := Uploader.GetLastCycleStatus;
-
-  lastTime := Uploader.GetLastCycleTime;
-  if lastTime = 0 then
-     begin
-     Result.LastRun := 'Last cycle: never';
+     Result.User := UnicodeFormat(SHamScoreUserDefaultLine, [string(Settings.My.Call)]);
      end
   else
      begin
-     Result.LastRun := 'Last cycle: ' +
-                       FormatDateTime('yyyy-mm-dd hh:nn:ss', lastTime);
+     Result.User := UnicodeFormat(SHamScoreUserLine, [aUploader.Username]);
      end;
+
+  Result.Queue  := IntToStr(aUploader.GetPendingCount);
+  Result.Status := aUploader.GetLastCycleStatus;
+
+  lastTime := aUploader.GetLastCycleTime;
+  if lastTime = 0 then
+     begin
+     Result.LastRun := SHamScoreLastCycleNever;
+     end
+  else
+     begin
+     Result.LastRun := UnicodeFormat(SHamScoreLastCycleLine,
+                                     [FormatDateTime('yyyy-mm-dd hh:nn:ss', lastTime)]);
+     end;
+end;
+
+function HamScoreStatusSnapshot: THamScoreStatus;
+begin
+  Result := HamScoreStatusOf(Uploader);
 end;
 
 function HamScorePushNow: string;
 begin
   if Uploader = nil then
      begin
-     Result := 'Disabled';
+     Result := SHamScoreDisabled;
      Exit;
      end;
   Uploader.PushNow;
-  Result := 'Push Now signaled -- cycle will run shortly';
+  Result := SHamScorePushSignaled;
 end;
 
 function HamScoreResyncContestId: string;

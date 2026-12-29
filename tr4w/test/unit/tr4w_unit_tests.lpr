@@ -773,6 +773,7 @@ uses
    uTestUrlTest in 'uTestUrlTest.pas',
    uTestQsoRecording in 'uTestQsoRecording.pas',
    uTestVerifyServer in 'uTestVerifyServer.pas',
+   uTestHamScoreStatus in 'uTestHamScoreStatus.pas',
    uTestNothingSent in 'uTestNothingSent.pas',
    uTestPlainHttpUrl in 'uTestPlainHttpUrl.pas',
    uTestWRLDelivery in 'uTestWRLDelivery.pas',
@@ -1759,6 +1760,7 @@ begin
    RegisterSuite(TUrlTestTests.Create('UrlTest'));
    RegisterSuite(TQsoRecordingTests.Create('QsoRecording'));
    RegisterSuite(TVerifyServerTests.Create('VerifyServer'));
+   RegisterSuite(THamScoreStatusTests.Create('HamScoreStatus'));
    RegisterSuite(TExternalLoggersTests.Create('ExternalLoggers'));
    RegisterSuite(TExternalLoggerGridTests.Create('ExternalLoggerGrid'));
    RegisterSuite(TColumnWidthStoreTests.Create('ColumnWidthStore'));

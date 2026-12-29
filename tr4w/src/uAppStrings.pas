@@ -501,6 +501,39 @@ resourcestring
    SHamScoreNoBundleStatus =
       'Not sent: cacert.pem not found (looked in: %0:s) -- %1:d QSO(s) retained';
 
+   (* THE HAMSCORE WINDOW (issue 42): what uHamScore.HamScoreStatusOf and the
+     upload cycle put on it. HamScore, CFM, OK, HTTP and the two HAMSCORE
+     command names stay as they are in every language. *)
+   SHamScoreUrlLine = 'URL: %s';
+   SHamScoreUrlNotRunning =
+      'URL: (uploader not running -- HAMSCORE ENABLE = FALSE or password missing)';
+   SHamScoreUserLine = 'User: %s';
+   (* %s is the station call, used while no user name is set. *)
+   SHamScoreUserDefaultLine = 'User: %s (default; HAMSCORE USERNAME empty)';
+   SHamScoreUserNone = 'User: --';
+   SHamScoreDisabled = 'Disabled';
+   (* %s is a date and time, 2026-12-29 14:05:30. *)
+   SHamScoreLastCycleLine = 'Last cycle: %s';
+   SHamScoreLastCycleNever = 'Last cycle: never';
+   SHamScorePushSignaled = 'Push Now signaled -- cycle will run shortly';
+
+   (* The last cycle's result. %d is a number of QSOs, except in
+     SHamScoreHttpStatus, where %0:d is the HTTP status and %1:d the QSOs. *)
+   SHamScoreNotYetRun = 'Not yet run';
+   SHamScoreNotPermitted = 'Score posting is not permitted for this contest';
+   SHamScoreNetworkError = 'Network error -- %d QSO(s) retained';
+   SHamScoreHttpStatus = 'HTTP %0:d -- %1:d QSO(s) retained';
+   SHamScoreConfirmed = 'CFM -- %d QSO(s) confirmed';
+   (* %0:s is the server's own warning, as sent. *)
+   SHamScoreConfirmedWarning = 'CFM (warning: %0:s) -- %1:d QSO(s) confirmed';
+   SHamScoreScoreAccepted = 'OK -- score-only post accepted';
+   (* %s is SHamScoreResyncCaption, so it reads as the menu item does. *)
+   SHamScoreResyncRequested = 'ResyncLog requested -- use "%s" in the Tools menu';
+   (* %s is the server's own text, as sent. *)
+   SHamScoreServerError = 'Server error: %s';
+   SHamScoreUnexpectedResponse = 'Unexpected response -- %d QSO(s) retained';
+   SHamScoreException = 'Exception: %s';
+
    (* Shown INSTEAD of an OS error code when the file is simply absent -- see
      TF.UnableToFindFileMessage for why an errno is the wrong thing to print
      in that case. *)
