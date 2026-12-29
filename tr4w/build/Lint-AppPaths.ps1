@@ -91,6 +91,10 @@ if (Get-Command Test-Tr4wScannable -ErrorAction SilentlyContinue)
    $files = $files | Where-Object { Test-Tr4wScannable $_.FullName }
    }
 
+# The shared reader: comments and the insides of string literals are blanked, so
+# the rationale for this rule, which is prose naming both, is not matched.
+Import-Module (Join-Path $PSScriptRoot 'PascalSource.psm1') -Force
+
 $violations = New-Object System.Collections.Generic.List[object]
 $allowedHits = 0
 $scanned     = 0
@@ -98,41 +102,11 @@ $scanned     = 0
 foreach ($f in $files)
    {
    $scanned++
-   $text  = Get-Content -LiteralPath $f.FullName -Raw
-   $lines = $text -split "`r?`n"
-
-   # Block-comment state carried across lines, because the rationale for this
-   # rule is written inside one.
-   $inBrace = $false
-   $inParen = $false
+   $lines = @((Get-PascalCodeOnlyText -Path $f.FullName -BlankStrings) -split "`r?`n")
 
    for ($i = 0; $i -lt $lines.Count; $i++)
       {
-      $line = $lines[$i]
-
-      # Strip comments and string literals before matching. Done character-wise
-      # rather than by regex: '{' inside a string and a quote inside a comment
-      # both occur in this tree, and either one breaks a naive strip.
-      $code = New-Object System.Text.StringBuilder
-      $inStr = $false
-      for ($c = 0; $c -lt $line.Length; $c++)
-         {
-         $ch   = $line[$c]
-         $next = if ($c + 1 -lt $line.Length) { $line[$c + 1] } else { [char]0 }
-
-         if ($inBrace) { if ($ch -eq '}') { $inBrace = $false }; continue }
-         if ($inParen) { if ($ch -eq '*' -and $next -eq ')') { $inParen = $false; $c++ }; continue }
-         if ($inStr)   { if ($ch -eq "'") { $inStr = $false }; continue }
-
-         if ($ch -eq "'")                      { $inStr = $true;   continue }
-         if ($ch -eq '{')                      { $inBrace = $true; continue }
-         if ($ch -eq '(' -and $next -eq '*')   { $inParen = $true; $c++; continue }
-         if ($ch -eq '/' -and $next -eq '/')   { break }
-
-         [void]$code.Append($ch)
-         }
-
-      $stripped = $code.ToString()
+      $stripped = $lines[$i]
       if ($stripped.Trim().Length -eq 0) { continue }
 
       foreach ($p in $patterns)

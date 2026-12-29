@@ -12,6 +12,8 @@
 #
 #   powershell -File tr4w\build\Run-Lints.ps1
 #   powershell -File tr4w\build\Run-Lints.ps1 -SkipSlow    # omit the FPC-built ones
+#   powershell -File tr4w\build\Run-Lints.ps1 -Jobs 1      # one at a time, to diagnose
+#   powershell -File tr4w\build\Run-Lints.ps1 -Timings     # seconds each lint took
 #
 # Exit code is the number of lints that failed, so a caller can test -ne 0.
 # Every lint runs even after one fails: seeing all the problems at once is the
@@ -21,7 +23,10 @@
 param(
    [string] $Tr4wDir  = (Join-Path $PSScriptRoot '..'),
    [switch] $SkipSlow,
-   [switch] $Quiet
+   [switch] $Quiet,
+   # How many lints at once; 0 = the default in Invoke-Parallel.ps1.
+   [int]    $Jobs = 0,
+   [switch] $Timings
 )
 
 $ErrorActionPreference = 'Continue'
@@ -353,26 +358,19 @@ $ran     = 0
 $skipped = 0
 
 # ---------------------------------------------------------------------------
-# LAUNCH ALL, THEN COLLECT -- the lints run CONCURRENTLY.
-#
-# Measured before changing anything: the ten lints do about 5 seconds of work
-# between them, and Run-Lints took 47. The difference is process startup --
-# powershell.exe costs roughly four seconds to start and this spawned one per
-# lint, serially. So 42 of those 47 seconds were Windows loading PowerShell ten
-# times, not any lint reading any file.
+# SEVERAL AT ONCE, REPORTED IN THE ORDER LISTED (Invoke-Parallel.ps1). A report
+# that changes order between runs cannot be diffed.
 #
 # Each lint still gets its OWN process, which is not incidental: several call
 # exit to report a failure, and exit inside a dot-sourced or call-operator script
-# terminates the caller. Isolation is why they were spawned in the first place;
-# only the serialisation was accidental.
+# terminates the caller.
 #
 # NOTHING IS SKIPPED to achieve this. Every lint still reads every file it read
 # before -- NY4I: "I will never change testing for speed".
 # ---------------------------------------------------------------------------
-$queue  = New-Object System.Collections.ArrayList
-$tmpDir = Join-Path ([IO.Path]::GetTempPath()) ("tr4w-lints-" + [Guid]::NewGuid().ToString('N'))
-New-Item -ItemType Directory -Path $tmpDir -Force | Out-Null
+. (Join-Path $PSScriptRoot 'Invoke-Parallel.ps1')
 
+$queue = @()
 foreach ($lint in $lints)
    {
    $path = Join-Path $build "$($lint.Name).ps1"
@@ -393,74 +391,40 @@ foreach ($lint in $lints)
       continue
       }
 
-   # LAUNCHED, NOT AWAITED. See the note above the loop.
-   $outFile = Join-Path $tmpDir ("lint-$($queue.Count)-out.txt")
-   $errFile = Join-Path $tmpDir ("lint-$($queue.Count)-err.txt")
-   $proc = Start-Process -FilePath 'powershell' `
-                         -ArgumentList (@('-NoProfile', '-ExecutionPolicy', 'Bypass',
-                                          '-File', $path) +
-                                        # -SourceDir ONLY WHEN THERE IS ONE. A script whose
-                                        # param() block does not declare it treats the
-                                        # argument as an ERROR, not as noise -- which is why
-                                        # Lint-LinuxCompile (retired 2026-09-11) failed on every run without ever
-                                        # compiling anything. A script with no param() block
-                                        # at all absorbs it into $args, which is why the two
-                                        # others that ignore it never showed the fault.
-                                        $(if ($null -ne $lint.Arg) { @('-SourceDir', $lint.Arg) } else { @() }) +
-                                        # Optional per-entry switches, so one script can be
-                                        # listed twice with different arguments rather than
-                                        # being copied into a sibling that would drift.
-                                        $(if ($lint.ContainsKey('Extra')) { $lint.Extra } else { @() })) `
-                         -NoNewWindow -PassThru `
-                         -RedirectStandardOutput $outFile `
-                         -RedirectStandardError  $errFile
-
-   # TOUCH .Handle, or ExitCode reads back EMPTY.
-   #
-   # Windows PowerShell 5.1 releases the process handle once the child exits,
-   # and $proc.ExitCode is then $null -- so every lint reported
-   # "FAILED (exit )" while its own output said it passed. Reading .Handle here
-   # caches it and keeps ExitCode readable after WaitForExit.
-   #
-   # It reproduces only under 5.1. The first verification of this runner ran
-   # under pwsh 7, where it works, while FullBuild spawns powershell.exe -- so a
-   # green lint check and a build that could not pass its own lints coexisted.
-   $null = $proc.Handle
-
-   $queue.Add([pscustomobject]@{
-      Name    = $lint.Name
-      Proc    = $proc
-      OutFile = $outFile
-      ErrFile = $errFile
-   }) | Out-Null
+   $queue += @{
+      Name      = $lint.Name
+      FilePath  = 'powershell'
+      Arguments = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $path) +
+                  # -SourceDir ONLY WHEN THERE IS ONE. A script whose param()
+                  # block does not declare it treats the argument as an ERROR,
+                  # not as noise -- which is why Lint-LinuxCompile (retired
+                  # 2026-09-11) failed on every run without ever compiling
+                  # anything. A script with no param() block at all absorbs it
+                  # into $args, so the others that ignore it never showed it.
+                  $(if ($null -ne $lint.Arg) { @('-SourceDir', $lint.Arg) } else { @() }) +
+                  # Optional per-entry switches, so one script can be listed
+                  # twice with different arguments rather than being copied
+                  # into a sibling that would drift.
+                  $(if ($lint.ContainsKey('Extra')) { $lint.Extra } else { @() })
+   }
    }
 
-# ---------------------------------------------------------------------------
-# Collect, IN THE ORDER THEY WERE LAUNCHED. Parallel execution must not mean
-# interleaved output: a lint report that changes order between runs cannot be
-# diffed, and the eye stops trusting it.
-# ---------------------------------------------------------------------------
-foreach ($job in $queue)
+foreach ($result in (Invoke-Tr4wParallel -Jobs $queue -Throttle $Jobs))
    {
-   $job.Proc.WaitForExit()
-   $rc  = $job.Proc.ExitCode
+   $rc  = $result.ExitCode
    $ran++
 
-   $out = @()
-   foreach ($f in @($job.OutFile, $job.ErrFile))
+   $out = $result.Output | Where-Object { $_ -ne $null -and $_.Trim() -ne '' }
+   if ($Timings)
       {
-      if (Test-Path -LiteralPath $f)
-         {
-         $out += (Get-Content -LiteralPath $f -ErrorAction SilentlyContinue)
-         }
+      Write-Host ("  TIME {0,7:N1} s  {1}" -f $result.Seconds, $result.Name)
       }
-   $out = $out | Where-Object { $_ -ne $null -and $_.Trim() -ne '' }
 
    if ($rc -ne 0)
       {
       $failed++
       Write-Host ''
-      Write-Host "=== $($job.Name) FAILED (exit $rc) ===" -ForegroundColor Red
+      Write-Host "=== $($result.Name) FAILED (exit $rc) ===" -ForegroundColor Red
       $out | ForEach-Object { Write-Host "  $_" }
       }
    elseif (-not $Quiet)
@@ -468,8 +432,6 @@ foreach ($job in $queue)
       $out | ForEach-Object { Write-Host "  $_" }
       }
    }
-
-Remove-Item -LiteralPath $tmpDir -Recurse -Force -ErrorAction SilentlyContinue
 
 Write-Host ''
 if ($failed -eq 0)

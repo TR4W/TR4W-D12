@@ -172,6 +172,7 @@ The version comes from `tr4w\src\Version.pas`; the script *fails* rather than de
 .\tr4w\build\Build-Server.ps1              # tr4wserver
 ```
 
+- **The lints, the bench builds and the unit suite run several things at once** (half the logical processors). `-Jobs 1` on `Run-Lints.ps1`, `Build-Bench.ps1` or `Build-Tests.ps1 -Run` runs one at a time, to diagnose; `TR4W_BUILD_JOBS` sets the number for all three, including under `FullBuild.ps1`.
 - **`-Incremental` is for chasing one defect, not for believing a result.** FPC's mtime rule cannot see a changed compiler switch, a changed `.inc`, or a define flip. Do a full build before you commit on anything.
 - **A designed form is two files and FPC only watches the `.pas`.** Editing a `.lfm` leaves the `.pas` older than its unit file, so an incremental build silently keeps the previous resource. `Build-App.ps1` touches a `.pas` whose `.lfm` is newer to compensate.
 - Intermediate output goes to `build-out\` at the repo root (gitignored). Binaries land where they ship: `tr4w\target\tr4w.exe` and `tr4w\tr4wserver\tr4wserver.exe`.
@@ -191,7 +192,7 @@ Only the **LCL** is used. TR4W is not a Lazarus *project* in the usual sense: it
 
 ## Lints
 
-`tr4w\build\Run-Lints.ps1` runs all ten, and `FullBuild.ps1` calls it. They previously lived only in `tr4w.lproj`'s `PreBuildEvent`, so msbuild ran them and **nothing else did** — an FPC build saw none. Add a lint by editing the one array in that script.
+`tr4w\build\Run-Lints.ps1` runs them all, and `FullBuild.ps1` calls it. They previously lived only in `tr4w.lproj`'s `PreBuildEvent`, so msbuild ran them and **nothing else did** — an FPC build saw none. Add a lint by editing the one array in that script.
 
 `Lint-LFMProperties` is the odd one out: it compiles a small FPC helper (`build\lintlfm\`) that links the LCL and asks the same RTTI the form loader uses, because "does this class publish this property, and is this a legal value for it" cannot be answered by grepping a `published` block. It fails *closed* if FPC or the LCL is missing — a lint that cannot run must not look like a lint that found nothing.
 

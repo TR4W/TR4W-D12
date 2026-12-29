@@ -91,29 +91,25 @@ if ($SourceDir) {
 # linter.
 Import-Module (Join-Path $PSScriptRoot 'PascalSource.psm1') -Force
 
-Set-Alias Get-CodeOnly Get-PascalCodeOnlyLine
-
 $violations = 0
 
 foreach ($file in $Path) {
    if (-not (Test-Path -LiteralPath $file -PathType Leaf)) { continue }
 
-   $lines = Get-Content -LiteralPath $file
-   $state = ''
+   # THE WHOLE FILE IN ONE PASS, not the line-by-line reader: see
+   # Get-PascalCodeOnlyText for what that cost. Index N of each is line N+1.
+   $lines = @(Get-Content -LiteralPath $file)
+   $codeLines = @(Get-PascalCodeOnlyLines -Path $file)
    for ($i = 0; $i -lt $lines.Count; $i++) {
 
+      # Every rule below names one of these two words.
+      $code = $codeLines[$i]
+      if ($code -notmatch 'PChar|PAnsiChar') { continue }
+      $code = $code.TrimEnd()
       $raw = $lines[$i]
-
-      # Sanitize FIRST and unconditionally -- the state machine has to see every
-      # line, including ones we go on to skip, or a `{` on a skipped line leaves
-      # the scanner out of step for the rest of the file.
-      $ref  = [ref] $state
-      $code = (Get-CodeOnly -Line $raw -State $ref).TrimEnd()
-      $state = $ref.Value
 
       # Explicit opt-out for a genuinely-wide site.
       if ($raw -match 'lint:wide-ok') { continue }
-      if ($code -eq '') { continue }
 
       # Rule A: PChar(...)[  -- indexing a PChar cast is a byte-walk (2-byte stride when wide).
       if ($code -match '\bPChar\s*\([^)]*\)\s*\[') {

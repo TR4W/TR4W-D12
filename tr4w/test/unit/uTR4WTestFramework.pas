@@ -408,6 +408,20 @@ begin
       commas (a suite can need what an earlier one loaded). Said at the end, so
       it is never read as the whole run. *)
    only := ParamStr(1);
+   (* --list says what there is to run, in the order it runs. Build-Tests.ps1
+      divides the suite among processes from this, so that nothing has to read
+      the program's source to learn the names. *)
+   if only = '--list' then
+      begin
+      for i := 0 to GSuiteCount - 1 do
+         begin
+         WriteLn('SUITE ', GSuites[i].Name);
+         GSuites[i].Free;
+         end;
+      GSuiteCount := 0;
+      Result := True;
+      Exit;
+      end;
    if only <> '' then
       begin
       KeepOnlySuites(only);

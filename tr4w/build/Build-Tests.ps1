@@ -2,6 +2,11 @@
 #
 #   .\Build-Tests.ps1          # build
 #   .\Build-Tests.ps1 -Run     # build, then run and report PASSED/FAILED
+#   .\Build-Tests.ps1 -Run -Jobs 1
+#                              # ...in one process, to diagnose. By default the
+#                              # suite runs as four fixed ranges side by side
+#                              # (Invoke-TestShards.ps1); -Checked and -Suite
+#                              # runs are always one process.
 #   .\Build-Tests.ps1 -Checked -Run
 #                              # the CHECKED build -- see below
 #   .\Build-Tests.ps1 -Checked -Lines -Run
@@ -94,6 +99,9 @@ param(
    # One suite by its printed name (with -Run), to chase one defect.
    # Several with commas: PowerShell makes A,B an array, pwsh -File one string.
    [string[]] $Suite = @(),
+   # Test processes at once; 0 = Get-Tr4wJobCount's default, 1 = one process
+   # running the whole suite.
+   [int] $Jobs = 0,
    [string] $Fpc = '',
    [string] $Laz = ''
 )
@@ -107,6 +115,7 @@ $Os  = $script:Tr4wOs
 . (Join-Path $PSScriptRoot 'Find-Toolchain.ps1')
 . (Join-Path $PSScriptRoot 'Get-SearchPaths.ps1')
 . (Join-Path $PSScriptRoot 'HeaptrcReport.ps1')   # the ReleaseSig collision check
+. (Join-Path $PSScriptRoot 'Invoke-TestShards.ps1')
 
 $TR4W_DIR = Split-Path $PSScriptRoot -Parent
 $REPO     = Split-Path $TR4W_DIR -Parent
@@ -326,21 +335,34 @@ if ($Run)
       $runClock  = [System.Diagnostics.Stopwatch]::StartNew()
       $lastBeat  = 0
       $lineCount = 0
-      $suiteArg = @()
-      if ($Suite.Count -gt 0) { $suiteArg = @($Suite -join ',') }
-      $testOut = & $exe @suiteArg 2>&1 | ForEach-Object {
-         $lineCount++
-         if ($runClock.Elapsed.TotalSeconds - $lastBeat -ge 60)
-            {
-            $lastBeat = $runClock.Elapsed.TotalSeconds
-            $where = ("$_" -replace '^\[(PASS|FAIL)\]\s*', '')
-            if ($where.Length -gt 90) { $where = $where.Substring(0, 90) }
-            Write-Host ("  ... tests running {0:N0} min, {1} lines so far; now: {2}" -f
-                        $runClock.Elapsed.TotalMinutes, $lineCount, $where)
-            }
-         $_
+      # THE CHECKED RUN IS NOT DIVIDED: its verdict is one heaptrc report and one
+      # leak ceiling per process, and neither has been measured for a part.
+      $atOnce = Get-Tr4wJobCount -Requested $Jobs
+      if ($Checked -or ($Suite.Count -gt 0)) { $atOnce = 1 }
+      if ($atOnce -gt 1)
+         {
+         $sharded = Invoke-Tr4wTestShards -Exe $exe -AtOnce $atOnce -LogDir (Join-Path $REPO 'build-out\test-shards')
+         $testOut = $sharded.Output
+         $testRc  = $sharded.ExitCode
          }
-      $testRc  = $LASTEXITCODE
+      else
+         {
+         $suiteArg = @()
+         if ($Suite.Count -gt 0) { $suiteArg = @($Suite -join ',') }
+         $testOut = & $exe @suiteArg 2>&1 | ForEach-Object {
+            $lineCount++
+            if ($runClock.Elapsed.TotalSeconds - $lastBeat -ge 60)
+               {
+               $lastBeat = $runClock.Elapsed.TotalSeconds
+               $where = ("$_" -replace '^\[(PASS|FAIL)\]\s*', '')
+               if ($where.Length -gt 90) { $where = $where.Substring(0, 90) }
+               Write-Host ("  ... tests running {0:N0} min, {1} lines so far; now: {2}" -f
+                           $runClock.Elapsed.TotalMinutes, $lineCount, $where)
+               }
+            $_
+            }
+         $testRc  = $LASTEXITCODE
+         }
       }
    finally
       {

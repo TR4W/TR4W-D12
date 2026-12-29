@@ -512,11 +512,40 @@ requires the staged copy: a valid cache (stamp, notices, PE machine, sha256) is 
 `redist` and re-verified. Not yet seen working: needs one `workflow_dispatch` run, the second
 of which should print "up to date, nothing built".
 
+## What runs side by side (2026-12-29)
+
+**The number at once** is `Get-Tr4wJobCount` in `build/Invoke-Parallel.ps1`: a
+script's `-Jobs`, else `TR4W_BUILD_JOBS`, else half the logical processors. **1 is
+the serial switch.** Output is always in the listed order, never interleaved.
+
+- **Lints** (`Run-Lints.ps1 -Jobs n -Timings`). Each lint is one thread, so the
+  slowest one is the floor: **a lint that scans Pascal uses the one-pass
+  `Get-PascalCodeOnlyText`/`Lines`, never a character loop of its own.** Two that
+  did took 224 s and 152 s alone, and 11 s and 9 s after.
+- **Bench builds** (`Build-Bench.ps1`): each program has its own unit directory,
+  `build-out\bench\<name>`, because two compilers cannot share one.
+- **The unit suite** (`Build-Tests.ps1 -Run`, `Invoke-TestShards.ps1`): four
+  FIXED ranges of the registration order, each in its own copy of the test
+  directory, `test\shard-<n>`; logs in `build-out\test-shards`. `-Jobs 1`,
+  `-Suite` and `-Checked` are one process.
+  - **Green is not enough: compare PASSED: with a `-Jobs 1` run** of the same
+    build after moving a range start or when a suite starts depending on another.
+    A test that loops over what is there makes fewer assertions, not a failure,
+    when the suite that filled it is in another range.
+  - A test states what it needs; it does not count on an earlier suite's
+    leftovers. A six-way split failed on such a dependency.
+  - A test that fails only under load goes in a serial group. Never loosen its
+    time limit. None has needed it so far.
+  - `build-unix.sh` still runs one process.
+- **Not parallel:** a single FPC compile, the lints against the tests, and the
+  app build against the tests (a failed test must stop a shippable binary).
+
 ## Unit-test timing
 
 `tr4w_unit_tests` prints `TIMING ...` lines (slowest 25 suites, share, assertions, total) just
 before the `PASSED:` line; `Build-Tests.ps1 -Run` copies them to `build-out\tests-timing.txt`
-(`tests-checked-timing.txt` for `-Checked`). A report, never a gate.
+(`tests-checked-timing.txt` for `-Checked`). A report, never a gate. A run in
+ranges prints one table per range; `-Jobs 1` gives the whole suite's.
 
 ## Referenced URLs (issue 248)
 

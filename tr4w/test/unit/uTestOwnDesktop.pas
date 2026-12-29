@@ -29,12 +29,18 @@ implementation
 {$IFDEF WINDOWS}
 uses
    Windows,
+   SysUtils,     (* IntToStr *)
    Process;      (* TProcess *)
 
 const
-   DESKTOP_NAME: UnicodeString = 'TR4W unit tests';
+   (* The process id is added: Build-Tests.ps1 runs several copies at once, and
+      two on one desktop would take the foreground window from each other. *)
+   DESKTOP_PREFIX = 'TR4W unit tests ';
    (* Set for the second copy, so that it does not start a third. *)
    MARK: UnicodeString = 'TR4W_TESTS_OWN_DESKTOP';
+
+var
+   DesktopName: UnicodeString;
 
 type
    (* TProcess waits and has the exit code; only the start is ours. *)
@@ -51,7 +57,7 @@ var
 begin
    start := Default(TStartupInfoW);
    start.cb := SizeOf(TStartupInfoW);
-   start.lpDesktop := PWideChar(DESKTOP_NAME);
+   start.lpDesktop := PWideChar(DesktopName);
    start.dwFlags := STARTF_USESTDHANDLES;
    start.hStdInput := GetStdHandle(STD_INPUT_HANDLE);
    start.hStdOutput := GetStdHandle(STD_OUTPUT_HANDLE);
@@ -76,7 +82,8 @@ var
 begin
    Result := False;
    aExitCode := 1;
-   if CreateDesktopW(PWideChar(DESKTOP_NAME), nil, nil, 0, GENERIC_ALL, nil) = 0 then
+   DesktopName := DESKTOP_PREFIX + UnicodeString(IntToStr(GetProcessID));
+   if CreateDesktopW(PWideChar(DesktopName), nil, nil, 0, GENERIC_ALL, nil) = 0 then
       begin
       Exit;
       end;

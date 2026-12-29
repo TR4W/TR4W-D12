@@ -66,6 +66,7 @@ type
 implementation
 
 uses
+   uCTYDAT,     (* ctyLoadInCountryFile *)
    Grids, uSearchBox,
 {$IFDEF WINDOWS}
    (* FIRST, so it shadows nothing below (it declares its own CopyFile).
@@ -1157,9 +1158,13 @@ end;
   TR4WConfigFileName really landed there (a --settings switch wins over the
   redirect).  Nothing is saved: the form is only constructed and freed. *)
 procedure TPrefsPlacementTests.Test_TheBuiltFormHasOneEditorPerSetting;
+const
+   (* The rows CheckStationRowsAreSnapshotted judges. *)
+   STATION_ROWS: array[0..5] of string =
+      ('MY CALL', 'MY NAME', 'MY GRID', 'MY ZONE', 'MY STATE', 'MY COUNTRY');
 var
    oldIni, dir, fn: string;
-   oldMyName: string;
+   oldMyName, oldMyCall, oldMyGrid, oldMyState, oldMyCountry, oldMyZone: string;
    oldProvider: TActiveStoreProvider;
    form: TPrefsForm;
    i: integer;
@@ -1175,6 +1180,11 @@ begin
    dir  := CombinePath(TempDirectory, 'tr4wprefs_' + TGUID.NewGuid.ToString);
    form := nil;
    oldMyName := Settings.My.Name;
+   oldMyCall := Settings.My.Call;
+   oldMyGrid := Settings.My.Grid;
+   oldMyState := Settings.My.State;
+   oldMyCountry := Settings.My.Country;
+   oldMyZone := Settings.My.Zone;
    try
       SetCharBuffer(TR4W_INI_FILENAME, CombinePath(dir, 'tr4w.ini'));
       fn := TR4WConfigFileName;
@@ -1185,9 +1195,27 @@ begin
          Exit;
          end;
 
-      (* A STATION VALUE TO JUDGE -- issue 319's snapshot check needs a row
-        that is not empty. Restored in finally. *)
+      (* STATION VALUES TO JUDGE -- issue 319's snapshot check judges the rows
+        that are not empty. NOTHING IS LEFT TO EARLIER SUITES: a run of part of
+        the suite judged three rows fewer and still passed. Zone and country are
+        left unstated, so that the country file gives them (issue 530), and the
+        file is loaded here for that. A value kept aside by an earlier suite
+        would be what the page shows, so those are dropped first. Restored in
+        finally. *)
+      for i := Low(STATION_ROWS) to High(STATION_ROWS) do
+         begin
+         Settings.ForgetKeptStationValue(STATION_ROWS[i]);
+         end;
+      CheckTrue(ctyLoadInCountryFile(ExtractFilePath(ParamStr(0)) + '..' + PathDelim + '..' +
+                                     PathDelim + 'target' + PathDelim + 'cty.dat',
+                                     False, False, True),
+                'cty.dat loads');
+      Settings.My.Call := 'NY4I';
       Settings.My.Name := 'ROWCHECK';
+      Settings.My.Grid := 'EL87';
+      Settings.My.State := 'FL';
+      Settings.My.Zone := '';
+      Settings.My.Country := '';
 
       form := TPrefsForm.Create(nil);
       CheckTrue(form.EditorsChecked > 0,
@@ -1235,7 +1263,12 @@ begin
       CheckStationCaptionsAreWindowsBeforeTheirInputs(form);
    finally
       form.Free;
+      Settings.My.Call := oldMyCall;
       Settings.My.Name := oldMyName;
+      Settings.My.Grid := oldMyGrid;
+      Settings.My.State := oldMyState;
+      Settings.My.Country := oldMyCountry;
+      Settings.My.Zone := oldMyZone;
       uSettingsLegacy.ActiveStoreProvider := oldProvider;
       SetCharBuffer(TR4W_INI_FILENAME, oldIni);
       if DirectoryExists(dir) then
