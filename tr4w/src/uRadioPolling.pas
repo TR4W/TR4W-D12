@@ -74,6 +74,10 @@ function BeginPolling(aParameter: Pointer): DWORD; stdcall;   (* a RadioPtr; see
 procedure DisplayCurrentStatus(rig: RadioPtr);
 procedure ProcessFilteredStatus(rig: RadioPtr);
 procedure PTTStatusChanged;
+(* END THE CW-BY-CAT MESSAGE aRig WAS SEEN SENDING IF IT IS OVER, else set its busy timer for
+  the next look (issue 590). Nothing when it sends none or was never seen transmitting it.
+  MAIN THREAD. *)
+procedure LookAtCWByCATMessage(const aRig: RadioPtr);
 procedure SendRadioInfoToUDP(rig: RadioPtr);
 
 type
@@ -146,6 +150,7 @@ uses
      and read through its OWN bounds, replacing StrPCopy and
      PAnsiChar(@buf[0]). *)
    utils_text,
+   uCWMessageEnd,   (* CWMessageNextLook -- is a message the radio keys over *)
   uRadioRegistry,   // RadioTypeToken -- the model name, from the factory
    uPanelUpdate,    // cross-thread panel writes -- the seam and why, in that unit
    uRadioState,     // PTT as STATE. This unit runs on the polling thread and
@@ -215,13 +220,12 @@ end;
   A job takes no argument, so a value it needs is published here first --
   InterlockedExchange, then RequestMainThreadJob.  The frequencies are LATEST
   WINS by design (only the frequency the VFO is on now is worth acting on);
-  the two flags are EVENTS, taken with InterlockedExchange so one recorded
+  the flag is an EVENT, taken with InterlockedExchange so one recorded
   twice before the job runs acts once, and one recorded while it runs queues
   another pass (the job's bit is cleared before it runs). *)
 var
    gCallOnFrequencyHz: LongInt = 0;
    gTuneDupeFrequencyHz: LongInt = 0;
-   gCWByCATReturnToCQ: LongInt = 0;      (* auto-call-terminate: ReturnInCQOpMode *)
    gCWByCATResumeAfterTX: LongInt = 0;   (* back to the inactive radio, auto-CQ *)
 
 (* THE ACTIVE RADIO'S VFO MOVED: the band map's call for that frequency. *)
@@ -236,36 +240,80 @@ begin
    SpotsList.TuneDupeCheck(gTuneDupeFrequencyHz);
 end;
 
-(* A RADIO THAT IS NO LONGER SENDING HAS NO BUSY WINDOW TO TIME.  Asked of the
-  radio's own state rather than remembered for it: if a new message started
-  between the request and this run, CWByCAT_Sending is True again and its
-  freshly armed timer is left alone. *)
-procedure StopIdleCWByCATTimer(const aRig: RadioPtr);
+procedure LookAtCWByCATMessage(const aRig: RadioPtr);
+var
+   wait: integer;
+   isActive: boolean;
 begin
-   if (aRig <> nil) and (aRig^.tmrCWByCAT <> nil) and (not aRig^.CWByCAT_Sending) then
+   if (aRig = nil)                 or
+      (not aRig^.CWByCAT_Sending)  or
+      (not aRig^.CWByCAT_SawTX)    then
       begin
+      Exit;
+      end;
+   wait := CWMessageNextLook(GetTickCount64, aRig^.CWByCATReceivingSince,
+                             aRig^.CWByCATTextEnd, aRig^.CWByCATBusyUntil,
+                             LongestCWPause(DisplayedCodeSpeed));
+   if aRig^.tmrCWByCAT <> nil then
+      begin
+      (* Off first: the same interval again would not start it anew. *)
       aRig^.tmrCWByCAT.Enabled := False;
+      if wait > 0 then
+         begin
+         aRig^.tmrCWByCAT.Interval := wait;
+         aRig^.tmrCWByCAT.Enabled := True;
+         end;
+      end;
+   if wait > 0 then
+      begin
+      Exit;
+      end;
+
+   aRig^.CWByCAT_Sending := False;
+   logger.trace('CWByCAT_Sending set to FALSE - %s (%s)',
+                [aRig^.RadioName, RadioTypeToken(aRig^.RadioModel)]);
+   (* Asked before the return to CQ, which can send and swap the radios. *)
+   isActive := aRig = ActiveRadioPtr;
+   if aRig^.CheckAutoCallTerminate then
+      begin
+      DebugMsg('rig.CheckAutoCallTerminate is true - Enter ReturnInCQMode');
+      ReturnInCQOpMode;
+      end;
+   if isActive then
+      begin
+      BackToInactiveRadioAfterQSO;
+      tStartAutoCQ;
       end;
 end;
 
-(* A CW-BY-CAT MESSAGE ENDED.  The order is the one the polling thread used:
-  ProcessFilteredStatus's return to CQ came before PTTStatusChanged's
-  resume, in the same pass. *)
+(* A RADIO WENT BACK TO RECEIVE: during a message it may be a pause between two words. *)
 procedure RunCWByCATMessageEnded;
 begin
-   StopIdleCWByCATTimer(ActiveRadioPtr);
-   StopIdleCWByCATTimer(InActiveRadioPtr);
-
-   if InterlockedExchange(gCWByCATReturnToCQ, 0) <> 0 then
-      begin
-      ReturnInCQOpMode;
-      end;
+   LookAtCWByCATMessage(ActiveRadioPtr);
+   LookAtCWByCATMessage(InActiveRadioPtr);
 
    if InterlockedExchange(gCWByCATResumeAfterTX, 0) <> 0 then
       begin
       BackToInactiveRadioAfterQSO;
       tStartAutoCQ;
       end;
+end;
+
+(* THE RADIO WAS SEEN TRANSMITTING, OR BACK IN RECEIVE, during a CW-by-CAT message. Any
+  thread: it notes the time, and the main thread decides whether the message is over. *)
+procedure NoteCWByCATTransmit(const aRig: RadioPtr);
+begin
+   aRig^.CWByCATReceivingSince := 0;
+   aRig^.CWByCAT_SawTX := True;
+end;
+
+procedure NoteCWByCATReceive(const aRig: RadioPtr);
+begin
+   if aRig^.CWByCATReceivingSince = 0 then
+      begin
+      aRig^.CWByCATReceivingSince := GetTickCount64;
+      end;
+   RequestMainThreadJob(mtCWByCATMessageEnded);
 end;
 
 (* THE FAILURE MESSAGE A RADIO PUTS ON SCREEN, SET AND CLEARED IN ONE PLACE.
@@ -1328,33 +1376,16 @@ begin
          // into the keying.  The operator heard no CW.
          if rig.FilteredStatus.TXOn then
             begin
-            rig.CWByCAT_SawTX := True;
+            NoteCWByCATTransmit(rig);
             end;
          // Only believe "TX off means done" once we have SEEN it transmit.
          // A radio that cannot report TX status never sets the latch and is
          // ended by tmrCWByCAT instead -- which is what it already relied on.
-         if (not rig.FilteredStatus.TXOn) and rig.CWByCAT_SawTX then
+         // AND EVEN THEN IT MAY BE A PAUSE between two words (issue 590), so
+         // the main thread decides.
+         if (not rig.FilteredStatus.TXOn) and rig.CWByCAT_SawTX and rig.CWByCAT_Sending then
             begin
-            if rig.CWByCAT_Sending then
-               // ny4i Moved under this If to only perform when we are sending
-               begin
-               logger.trace('rig.CWByCAT_Sending set to FALSE - %s (%s)',
-                        [rig.RadioName, RadioTypeToken(rig.RadioModel)]);
-               rig.CWByCAT_Sending := false;
-               (* THE STATE IS SET HERE; THE TIMER AND THE RETURN TO CQ RUN ON
-                 THE MAIN THREAD (issue #108).  rig.tmrCWByCAT is an LCL TTimer
-                 (ny4i Issue 153: stop it so it does not fire for a message
-                 already over) and ReturnInCQOpMode drives the call window and
-                 sends a message -- neither is this thread's to touch.  The job
-                 stops the timer of any radio no longer sending, then returns
-                 to CQ if that was decided here. *)
-               if rig.CheckAutoCallTerminate then
-                  begin
-                  DebugMsg('rig.CheckAutoCallTerminate is true - Enter ReturnInCQMode');
-                  InterlockedExchange(gCWByCATReturnToCQ, 1);
-                  end;
-               RequestMainThreadJob(mtCWByCATMessageEnded);
-               end;
+            NoteCWByCATReceive(rig);
             end;
          end;
    // move location of variable dif assignment so it is used for both active and inactive radios K0TI 12/19/2020
@@ -1813,7 +1844,7 @@ begin
       // into "CW is over" must agree or the race just moves to the other one
       // (it did: 08d6eb2 fixed only ProcessFilteredStatus and the failure
       // reappeared here -- NY4I, 2026-08-01 16:54).
-      ActiveRadioPtr.CWByCAT_SawTX := True;
+      NoteCWByCATTransmit(ActiveRadioPtr);
       end
    else //n4af 04.30.3
       begin
@@ -1832,10 +1863,12 @@ begin
          // heard no CW.
          if IsCWByCATActive and ActiveRadioPtr.CWByCAT_SawTX then
             begin
-            ActiveRadioPtr.CWByCAT_Sending := false;
-               // If we were sending but the PTT goes off, now reset this.
-            logger.trace('[Active] CWByCAT_Sending set to FALSE - %s (%s)',
-               [ActiveRadioPtr.RadioName, RadioTypeToken(ActiveRadioPtr.RadioModel)]);
+            if ActiveRadioPtr.CWByCAT_Sending then
+               begin
+               NoteCWByCATReceive(ActiveRadioPtr);
+               end
+            else
+               begin
             (* ny4i Issue 153: back to the inactive radio, then tStartAutoCQ
               ("the way autocqresume works is you call this and it checks").
               BOTH ON THE MAIN THREAD (issue #108): the first swaps radios and
@@ -1843,8 +1876,9 @@ begin
               TTimer enabled from this thread is a SetTimer owned by a thread
               with no message loop (uAppTimers records the same trap for the
               retired atQuickDisplayClear). *)
-            InterlockedExchange(gCWByCATResumeAfterTX, 1);
-            RequestMainThreadJob(mtCWByCATMessageEnded);
+               InterlockedExchange(gCWByCATResumeAfterTX, 1);
+               RequestMainThreadJob(mtCWByCATMessageEnded);
+               end;
             end;
       if tr4w_PTTStartTime <> 0 then
          begin

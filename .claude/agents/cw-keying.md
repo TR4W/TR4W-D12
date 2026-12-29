@@ -773,8 +773,11 @@ output lapses until OTRSP AUX is wired.
   the box out of the one that was asked for, latch first. Only a changed TRANSMIT radio stops the box's CW, so
   moving the headphones during a message is safe. A radio chosen by hand has the last word for that message.
 - **`uHeadphoneLatch` says when a message begins and ends**, and any new way to send one calls `NoteMessageStarting`.
-  **Receive is not the end of a CW-by-CAT message**: a K4 with break-in goes to receive between the words, 2.3 s into
-  a CQ of 11.6. It is over after more than a word space. `uRadioPolling` still takes the first gap (issue 590).
+- **Receive is not the end of a CW-by-CAT message** (issue 590): a K4 with break-in goes to receive between the words,
+  2.2 s into a CQ of 11.6. `uCWMessageEnd` has the rule, `uRadioPolling.LookAtCWByCATMessage` applies it on the main
+  thread, and it is the ONE end of a message that the radio was seen sending: receive counts once the text should have
+  gone out (`CWByCATTextEnd`) or after two word spaces. A radio that never reports transmit is still ended by the timer.
+- `ElementLength` holds the three dits after a character, so a space adds four, not seven.
 - The stored type YCCC is read as port `YCCC SO2R BOX`. `uCWKeyerYCCC` and `KeyerYCCC` are gone.
 - Its TX switch not on AUTO: CW for the other radio is refused aloud. Making TR4W's active radio follow
   the switches is NY4I's to decide.

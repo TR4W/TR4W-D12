@@ -170,7 +170,7 @@ begin
            DisplayCodeSpeed;
            logger.Debug('Calling tCreateThread from LogSend');
            tCreateThread(tDVPPlayThreadproc, DVPThreadID);
-           NoteMessageStarting(ActiveRadioPtr, False);
+           NoteMessageStarting(ActiveRadioPtr);
            logger.Debug('Created DVP thread with threadid of %u',[PtrUInt(DVPThreadID)] );
            end;
         end;

@@ -294,6 +294,10 @@ type
       CWByCAT_SawTX: boolean;
       (* When the CW handed to this radio will have been sent (GetTickCount64). *)
       CWByCATBusyUntil: QWord;
+      (* The same without the safety factor of the radio. *)
+      CWByCATTextEnd: QWord;
+      (* When the radio went back to receive, 0 while it transmits (uCWMessageEnd). *)
+      CWByCATReceivingSince: QWord;
       (* The last text went out as it was typed, with no space after it. *)
       CWByCATWordIsOpen: boolean;
       CATSerialLock:   TRTLCriticalSection;        // serialize a poll cycle vs a CW-by-CAT write on this radio's serial port
@@ -500,7 +504,7 @@ type
       procedure LogRadioConfiguration;
       procedure CheckAndInitializePorts_ForThisRadio;
       (* ms more CW for this radio: added to what it still has to send. *)
-      procedure EnableCWBYCATTimer(ms: integer);
+      procedure EnableCWBYCATTimer(const aTextMs: integer; const aBusyFactor: double);
 
       //    property fddd;
    end;
@@ -1010,7 +1014,7 @@ begin
     main-loop turn later, so that tick is more likely. *)
   callInactive := False;
   TTimer(Sender).Enabled := false;
-  if IsCWByCATActive(ActiveRadioPtr) then
+  if IsCWByCATActive(ActiveRadioPtr) and (not ActiveRadioPtr.CWByCAT_SawTX) then
      begin
      if ActiveRadioPtr.CWByCAT_Sending then
         begin
@@ -1019,7 +1023,7 @@ begin
         end;
      end;
 
-  if IsCWByCATActive(InActiveRadioPtr) then
+  if IsCWByCATActive(InActiveRadioPtr) and (not InActiveRadioPtr.CWByCAT_SawTX) then
      begin
      if InActiveRadioPtr.CWByCAT_Sending then
         begin
@@ -1032,6 +1036,11 @@ begin
      begin
      BackToInactiveRadioAfterQSO;
      end;
+
+  (* A radio that was seen transmitting says itself when it is done (issue 590). LAST,
+    because the end of a message can send the next one, which is not over. *)
+  uRadioPolling.LookAtCWByCATMessage(ActiveRadioPtr);
+  uRadioPolling.LookAtCWByCATMessage(InActiveRadioPtr);
 end;
 
 function IntegerToBCD(Value: DWORD): integer;
@@ -1681,17 +1690,24 @@ end;
 (* A new Interval starts the timer again from now, so what is left of the CW
   before this has to be added. Each auto-send letter used to leave only its own
   time, and Escape then took a radio that was still sending for an idle one. *)
-procedure RadioObject.EnableCWBYCATTimer(ms: integer);
+procedure RadioObject.EnableCWBYCATTimer(const aTextMs: integer; const aBusyFactor: double);
 var
    now: QWord;
    total: QWord;
+   textStart: QWord;
 begin
    now := GetTickCount64;
-   total := ms;
+   total := Round(aTextMs * aBusyFactor);
    if Self.CWByCAT_Sending and (Self.CWByCATBusyUntil > now) then
       begin
       total := total + (Self.CWByCATBusyUntil - now);
       end;
+   textStart := now;
+   if Self.CWByCAT_Sending and (Self.CWByCATTextEnd > now) then
+      begin
+      textStart := Self.CWByCATTextEnd;
+      end;
+   Self.CWByCATTextEnd := textStart + QWord(aTextMs);
    Self.CWByCATBusyUntil := now + total;
    logger.trace('Setting tmrCWByCAT timer to %d ms', [Int64(total)]);
    Self.tmrCWByCAT.interval := integer(total);
@@ -1737,6 +1753,7 @@ end;
 procedure RadioObject.StopSendingCW;
 begin
    Self.CWByCATBusyUntil := 0;
+   Self.CWByCATTextEnd := 0;
    Self.CWByCATWordIsOpen := False;
    // Every per-model abort is now in its own driver's StopCW: the Elecraft
    // 'KY <abort>;RX;' (TElecraftSerial, with TK2Radio overriding the abort

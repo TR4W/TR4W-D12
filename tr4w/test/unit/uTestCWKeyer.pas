@@ -18,6 +18,7 @@ interface
 
 uses
   uConfigValues,
+   Classes,             (* TStringList *)
    SysUtils, uTR4WTestFramework, uCWKeyerBase, uWinKey, uYCCCSO2R,
    LogRadio, LogCW,
    uKeyerConfigApply,   (* SetWinKeyerRadios *)
@@ -52,6 +53,8 @@ type
       procedure Test_AClearedCallEndsAutoSend;
       procedure Test_AutoSendByCATIsNotPadded;
       procedure Test_TheCATBusyWindowAddsUp;
+      procedure Test_AWordSpaceIsSevenDits;
+      procedure Test_AGapBetweenWordsIsNotTheEnd;
       procedure Test_CallWindowCWOffAndOnGoThroughSetCWState;
       procedure Test_PhoneEnterWithTheDVKOffSendsNothing;
       procedure Test_AWinKeyerThatCannotOpenSaysWhy;
@@ -79,6 +82,8 @@ uses
    uKeyerState,         (* GetIdentity / SetIdentity -- the WinKeyer's label *)
    uCWKeyerCPU,         (* CPUKeyerMethodLabel *)
    uCWKeyerCAT,         (* SplitCWWarning *)
+   uCWMessageEnd,       (* CWMessageNextLook *)
+   uRadioPolling,       (* LookAtCWByCATMessage *)
    uFactoryRadioBase,   (* TFactoryRadioBase *)
    uRadioElecraftK4,    (* TK4Radio -- the recording radio's base *)
    uSettingsModel,      (* Settings.Ptt *)
@@ -1321,16 +1326,94 @@ begin
    fx := TTwoRadioFixture.Create;
    try
       Radio1.CWByCATBusyUntil := 0;
-      Radio1.EnableCWBYCATTimer(5000);
+      Radio1.EnableCWBYCATTimer(5000, 1);
       Radio1.CWByCAT_Sending := True;
-      Radio1.EnableCWBYCATTimer(1000);
+      Radio1.EnableCWBYCATTimer(1000, 1);
       CheckTrue(Radio1.tmrCWByCAT.Interval > 5000, 'a letter adds to what is being sent');
       CheckTrue(Radio1.tmrCWByCAT.Interval <= 6000, 'and adds its own time only');
 
       Radio1.StopSendingCW;
-      Radio1.EnableCWBYCATTimer(1000);
+      Radio1.EnableCWBYCATTimer(1000, 1);
       CheckEquals(1000, Radio1.tmrCWByCAT.Interval, 'nothing is left after a stop');
+
+      Radio1.StopSendingCW;
+      Radio1.EnableCWBYCATTimer(1000, 1.25);
+      CheckEquals(1250, Radio1.tmrCWByCAT.Interval, 'with the factor of the radio');
+      CheckEquals(250, integer(Radio1.CWByCATBusyUntil - Radio1.CWByCATTextEnd), 'and the text without it');
    finally
+      Radio1.CWByCATBusyUntil := 0;
+      fx.Free;
+   end;
+end;
+
+(* The timer counted ten: the three after every character and seven more (issue 590). *)
+procedure TCWKeyerTests.Test_AWordSpaceIsSevenDits;
+var
+   saved: TStringList;
+begin
+   BeginTest('Test_AWordSpaceIsSevenDits');
+   saved := slElements;
+   slElements := TStringList.Create;
+   try
+      LoadElements(slElements);
+      CheckEquals(4, CalculateElements('E'), 'a dit and the space after a character');
+      CheckEquals(1 + 7 + 4, CalculateElements('E E'), 'seven between two words');
+      CheckEquals(176, CalculateElements('CQ POTA NY4I NY4I '), 'the message NY4I measured');
+   finally
+      slElements.Free;
+      slElements := saved;
+   end;
+end;
+
+(* A K4 with break-in goes to receive between the words, and TR4W took the first of them for
+  the end: 2.2 s into a CQ of 11.6 (issue 590). *)
+procedure TCWKeyerTests.Test_AGapBetweenWordsIsNotTheEnd;
+var
+   fx: TTwoRadioFixture;
+   now: QWord;
+   savedReceiving: QWord;
+begin
+   BeginTest('Test_AGapBetweenWordsIsNotTheEnd');
+   CheckEquals(560, integer(LongestCWPause(30)), 'two word spaces at 30');
+   CheckEquals(0, integer(LongestCWPause(0)), 'no speed');
+   CheckEquals(10500, CWMessageNextLook(1000, 0, 9000, 9500, 900), 'transmitting: past the end and some more');
+   CheckEquals(0, CWMessageNextLook(11500, 0, 9000, 9500, 900), 'transmitting far too long');
+   CheckEquals(800, CWMessageNextLook(2100, 2000, 9000, 9500, 900), 'a gap');
+   CheckEquals(0, CWMessageNextLook(2900, 2000, 9000, 9500, 900), 'stopped at the radio');
+   CheckEquals(0, CWMessageNextLook(9100, 9090, 9000, 11250, 900), 'after the text there is no wait');
+
+   savedReceiving := Radio1.CWByCATReceivingSince;
+   fx := TTwoRadioFixture.Create;
+   try
+      now := GetTickCount64;
+      Radio1.CWByCAT_Sending := True;
+      Radio1.CWByCAT_SawTX := True;
+      Radio1.CWByCATTextEnd := now + 60000;
+      Radio1.CWByCATBusyUntil := now + 60000;
+
+      Radio1.CWByCATReceivingSince := now;
+      LookAtCWByCATMessage(@Radio1);
+      CheckTrue(Radio1.CWByCAT_Sending, 'a gap: still sending');
+      CheckTrue(Radio1.tmrCWByCAT.Enabled, 'and it looks again');
+      CheckTrue(Radio1.tmrCWByCAT.Interval <= integer(LongestCWPause(DisplayedCodeSpeed)), 'soon');
+
+      Radio1.CWByCATReceivingSince := 0;
+      LookAtCWByCATMessage(@Radio1);
+      CheckTrue(Radio1.CWByCAT_Sending, 'the next word');
+      CheckTrue(Radio1.tmrCWByCAT.Interval > 60000, 'the timer waits for the message again');
+
+      Radio1.CWByCAT_SawTX := False;
+      Radio1.CWByCATReceivingSince := now - 5000;
+      LookAtCWByCATMessage(@Radio1);
+      CheckTrue(Radio1.CWByCAT_Sending, 'receive before it began says nothing');
+
+      Radio1.CWByCAT_SawTX := True;
+      LookAtCWByCATMessage(@Radio1);
+      CheckFalse(Radio1.CWByCAT_Sending, 'receive for longer than a pause: over');
+      CheckFalse(Radio1.tmrCWByCAT.Enabled, 'and the timer is off');
+   finally
+      Radio1.CWByCATReceivingSince := savedReceiving;
+      Radio1.CWByCATTextEnd := 0;
       Radio1.CWByCATBusyUntil := 0;
       fx.Free;
    end;
@@ -2009,6 +2092,8 @@ begin
    Test_AClearedCallEndsAutoSend;
    Test_AutoSendByCATIsNotPadded;
    Test_TheCATBusyWindowAddsUp;
+   Test_AWordSpaceIsSevenDits;
+   Test_AGapBetweenWordsIsNotTheEnd;
    Test_CallWindowCWOffAndOnGoThroughSetCWState;
    Test_PhoneEnterWithTheDVKOffSendsNothing;
    Test_AWinKeyerThatCannotOpenSaysWhy;

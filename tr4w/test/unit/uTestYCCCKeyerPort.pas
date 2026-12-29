@@ -673,12 +673,9 @@ begin
    CheckEquals($06, YCCCStateToSend($00, 1, True, True),   'both: hears both while it sends');
    CheckEquals($00, YCCCStateToSend($00, 0, True, True),   'both: and one when it does not');
 
-   CheckFalse(MessageIsOver(False, 10, 0), 'not begun yet');
-   CheckTrue(MessageIsOver(False, 1000, 0), 'never begun');
-   CheckTrue(MessageIsOver(True, 50, PauseInsideMessage(False, 18)), 'a keyer says when it is done');
-   (* NY4I's K4 received for 158 ms between two words at about 18 WPM. *)
-   CheckFalse(MessageIsOver(True, 158, PauseInsideMessage(True, 18)), 'a radio with break-in: between words');
-   CheckTrue(MessageIsOver(True, 480, PauseInsideMessage(True, 18)), 'and after the last');
+   CheckFalse(MessageIsOver(False, 10), 'not begun yet');
+   CheckTrue(MessageIsOver(False, 1000), 'never begun');
+   CheckTrue(MessageIsOver(True, 50), 'a keyer says when it is done');
 end;
 
 procedure TYCCCKeyerPortTests.RunAllTests;

@@ -146,10 +146,10 @@ type
         so a request that finds one pending loses nothing.  LOGWIND owns it. *)
       mtCodeSpeedDisplay,
 
-      (* ISSUE #108: A CW-BY-CAT MESSAGE ENDED, as the polling thread saw it.
-        Stopping the radio's busy timer, the auto-call-terminate return to CQ
-        and the auto-CQ resume are all UI or LCL-timer work, so the poller
-        records which of them is due and this runs them.  uRadioPolling owns
+      (* ISSUE #108: A RADIO THAT SENT A CW-BY-CAT MESSAGE IS IN RECEIVE, as the
+        polling thread saw it. Whether the message is over (issue 590), the busy
+        timer, the return to CQ of auto call terminate and the auto-CQ resume are
+        this thread's: all are UI or LCL-timer work.  uRadioPolling owns
         it. *)
       mtCWByCATMessageEnded,
 

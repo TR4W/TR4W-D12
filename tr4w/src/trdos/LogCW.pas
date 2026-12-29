@@ -475,7 +475,7 @@ begin
    if radio <> nil then
       begin
       NoteTransmitStarting(radio);
-      NoteMessageStarting(radio, MessageGoesByCAT);
+      NoteMessageStarting(radio);
       end;
 end;
 
@@ -553,7 +553,7 @@ begin
             end
          else
             begin
-            NoteMessageStarting(ActiveRadioPtr, False);
+            NoteMessageStarting(ActiveRadioPtr);
             engine.SendText(Msg);
             end;
 
@@ -604,6 +604,9 @@ ny4i Issue 153
 This adds up the element lengths to use in a calculation to determine how long it will take to send.
 }
 function CalculateElements(sMsg: string): integer;
+const
+   (* A word space is seven dits, and the character before it brought three. *)
+   REST_OF_WORD_SPACE = 4;
 var
    i: integer;
    s: string;
@@ -620,7 +623,7 @@ begin
       s                                                     := Copy(sMsg,i,1);
       if s = ' ' then
          begin
-         Result                                             := Result + 7;
+         Result                                             := Result + REST_OF_WORD_SPACE;
          end
       else
          begin

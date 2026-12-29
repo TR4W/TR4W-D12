@@ -16,17 +16,12 @@ uses
    LogRadio;      (* RadioPtr *)
 
 (* The computer is about to send on aRadio. Any thread, never blocks, and may be called
-  again for every piece of one message. aByCAT: the radio makes the CW itself. *)
-procedure NoteMessageStarting(const aRadio: RadioPtr; const aByCAT: boolean);
+  again for every piece of one message. *)
+procedure NoteMessageStarting(const aRadio: RadioPtr);
 
 (* Is a message over? aQuiet: milliseconds since it was last seen being sent, or since it
-  began when it was never seen. aPause: the longest pause inside it. *)
-function MessageIsOver(const aSeen: boolean; const aQuiet, aPause: QWord): boolean;
-
-(* THE LONGEST PAUSE INSIDE A MESSAGE. A radio that makes the CW itself and has break-in
-  goes to receive between the words and says so: a K4 did, 2.3 seconds into a CQ of 11.6
-  (NY4I, 2026-12-29). So there it is the space between two words, seven dits. *)
-function PauseInsideMessage(const aByCAT: boolean; const aWPM: integer): QWord;
+  began when it was never seen. *)
+function MessageIsOver(const aSeen: boolean; const aQuiet: QWord): boolean;
 
 implementation
 
@@ -35,7 +30,6 @@ uses
    ExtCtrls,           (* TTimer *)
    LogK1EA,            (* DVPOn *)
    LogCW,              (* CWStillBeingSent, DigitalMessageBusy *)
-   LogWind,            (* DisplayedCodeSpeed *)
    uMainThreadWork,
    uSettingsModel,
    uYCCCSO2R;
@@ -56,26 +50,14 @@ var
    GTimer: TTimer = nil;
    GWatch: TMessageWatch = nil;
    GRadio: LongInt = 0;       (* 1 or 2 while a message is on its way *)
-   GByCAT: boolean = False;
    GSeen: boolean = False;    (* main thread, as the next *)
    GLastSent: QWord = 0;      (* when it was last seen being sent, or began *)
 
-function PauseInsideMessage(const aByCAT: boolean; const aWPM: integer): QWord;
-const
-   WORD_SPACE_AT_1_WPM = 7 * 1200;
-begin
-   Result := 0;
-   if aByCAT and (aWPM > 0) then
-      begin
-      Result := WORD_SPACE_AT_1_WPM div aWPM;
-      end;
-end;
-
-function MessageIsOver(const aSeen: boolean; const aQuiet, aPause: QWord): boolean;
+function MessageIsOver(const aSeen: boolean; const aQuiet: QWord): boolean;
 begin
    if aSeen then
       begin
-      Result := aQuiet > aPause;
+      Result := aQuiet > 0;
       end
    else
       begin
@@ -83,27 +65,14 @@ begin
       end;
 end;
 
-function RadioTransmits: boolean;
-begin
-   if GRadio = 2 then
-      begin
-      Result := ReadRadioStatus(@Radio2).TXOn;
-      end
-   else
-      begin
-      Result := ReadRadioStatus(@Radio1).TXOn;
-      end;
-end;
-
 procedure TMessageWatch.Look(Sender: TObject);
 begin
-   if CWStillBeingSent or DVPOn or DigitalMessageBusy or (GByCAT and RadioTransmits) then
+   if CWStillBeingSent or DVPOn or DigitalMessageBusy then
       begin
       GSeen := True;
       GLastSent := GetTickCount64;
       end
-   else if MessageIsOver(GSeen, GetTickCount64 - GLastSent,
-                         PauseInsideMessage(GByCAT, DisplayedCodeSpeed)) then
+   else if MessageIsOver(GSeen, GetTickCount64 - GLastSent) then
       begin
       GTimer.Enabled := False;
       InterlockedExchange(GRadio, 0);
@@ -127,7 +96,7 @@ begin
    GTimer.Enabled := True;
 end;
 
-procedure NoteMessageStarting(const aRadio: RadioPtr; const aByCAT: boolean);
+procedure NoteMessageStarting(const aRadio: RadioPtr);
 var
    radio: LongInt;
 begin
@@ -142,7 +111,6 @@ begin
       begin
       radio := 2;
       end;
-   GByCAT := aByCAT;
    (* ONCE A MESSAGE: what the operator chooses to hear during it stays. *)
    if InterlockedExchange(GRadio, radio) <> radio then
       begin

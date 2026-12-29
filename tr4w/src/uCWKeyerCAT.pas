@@ -315,8 +315,8 @@ begin
    // 22 once gave a bogus ~8 s). Issue 153.
    elements := CalculateElements(text);
    logger.trace('Total CW Elements (unpadded) = %d', [elements]);
-   radio.EnableCWBYCATTimer(
-      Round( (1200 / DisplayedCodeSpeed) * elements * frameRule.busyFactor));
+   radio.EnableCWBYCATTimer(Round((1200 / DisplayedCodeSpeed) * elements),
+                            frameRule.busyFactor);
 
    for chunkIx := 1 to uCWFraming.CWChunkCount(text, frameRule) do
       begin
@@ -325,6 +325,7 @@ begin
       // Fresh message: we have not seen this one transmit yet.  Until we do, a
       // TX-off or PTT-off poll must not be read as "finished" (CWByCAT_SawTX).
       radio.CWByCAT_SawTX := False;
+      radio.CWByCATReceivingSince := 0;
       logger.trace('Self.CWByCAT_Sending set to TRUE');
 
       radio.tFactoryObject.SendCWImmediate := sendNow;
