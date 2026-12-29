@@ -978,6 +978,7 @@ uTestContestFileKind       in 'uTestContestFileKind.pas',
    uContestValues       in '..\..\src\uContestValues.pas',
    uStationZones       in '..\..\src\uStationZones.pas',
    uTestContestValues   in 'uTestContestValues.pas',
+   uTestKeptBroadcasts  in 'uTestKeptBroadcasts.pas',
    (* A contact whose submode nobody stated (issue 582). *)
    uMissingSubmode      in '..\..\src\uMissingSubmode.pas',
    uUnknownSubmodes     in '..\..\src\uUnknownSubmodes.pas',

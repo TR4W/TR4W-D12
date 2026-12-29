@@ -385,21 +385,6 @@ begin
   //  SingleBand := All;
   //  SingleRadioMode := False;
   {
-    StartingFrequencies[Band160] := 1800000;
-    StartingFrequencies[Band80] := 3500000;
-    StartingFrequencies[Band60] := 5330000; // 4.127.5
-    StartingFrequencies[Band40] := 7000000;
-    StartingFrequencies[Band30] := 10000000;
-    StartingFrequencies[Band20] := 14000000;
-    StartingFrequencies[Band17] := 18000000;
-    StartingFrequencies[Band15] := 21000000;
-    StartingFrequencies[Band12] := 24000000;
-    StartingFrequencies[Band10] := 28000000;
-    StartingFrequencies[Band6] := 50000000;
-    StartingFrequencies[Band2] := 144000000;
-  }
-
-  {
     StoppingFrequencies[Band160] := 2000000;
     StoppingFrequencies[Band80] := 4000000;
     StoppingFrequencies[Band40] := 7500000;

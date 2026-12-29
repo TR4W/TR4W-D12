@@ -652,6 +652,7 @@ procedure SetRemMultsColumnWidth;
 procedure CheckInactiveRigCallingCQ;
 procedure tAltI;
 procedure tr4w_alt_n_transmit_frequency;
+procedure TransmitOnTypedFrequency(Freq: integer);
 procedure tr4w_toggle_sidetone;
 procedure tClearDupesheet_Ctrl_K;
 procedure tClearDupesheet;
@@ -4517,11 +4518,68 @@ begin
   TR4WExchangeEdit.SelLength := 0;
 end;
 
+(* What was typed at the split prompt: a negative one is for the inactive radio. *)
+procedure TransmitOnTypedFrequency(Freq: integer);
+var
+  RadioToSet: RadioPtr {RadioType};
+  TXVFOLetter: char;
+begin
+  RadioToSet := ActiveRadioPtr {ActiveRadio};
+
+  if Freq < -2 then
+     begin
+     Freq := Freq * (-1);
+     RadioToSet := InActiveRadioPtr {InactiveRadio};
+     end;
+
+  if (Freq = 0) then
+     begin
+     PutRadioOutOfSplit(ActiveRadio);
+     end;
+  if (Freq = -0) then
+     begin
+     PutRadioOutOfSplit(InactiveRadio);
+     end;
+  Freq := CompleteTypedFrequency(Freq, RadioToSet.BandMemory);
+  (* Refused, the transmit VFO stays where it was, and split would transmit
+    there (issue 345). Nothing is changed. *)
+  if (Freq > 1000000) and RadioToSet.RefusesFrequency(Freq) then
+     begin
+     exit;
+     end;
+  // Same rule as the exit branch: a reporting radio's split state comes
+  // from the radio, so do not shadow it here either.
+  if not RadioToSet.HasCapability(rcReadSplit) then
+     begin
+     InSplit := True;
+     end;
+  if Freq > 1000000 then
+     begin
+     // SetRadioFreq(ActiveRadio, Freq, ActiveMode, 'B');
+     // Issue 38: the radio names its split transmit VFO.  'B' for every
+     // radio but one that tracks a selectable receive VFO (the TS-890),
+     // which answers the VFO it is not receiving on.  Asked ONCE, and the
+     // split is told the same VFO the frequency went to.
+     TXVFOLetter := RadioToSet.SplitTransmitVFOLetter;
+     RadioToSet.SetRadioFreq(Freq, RadioToSet.ModeMemory, TXVFOLetter);
+     // SetRadioFreq(RadioToSet, Freq, ModeMemory[RadioToSet], 'B'); {KK1L: 6.73}
+     // PutRadioIntoSplit(RadioToSet); {KK1L: 6.73}
+     RadioToSet.PutRadioIntoSplitTransmittingOn(TXVFOLetter);
+     SplitFreq := Freq;
+     // Same rule as the exit branch: a reporting radio's split state comes
+     // from the radio, so do not shadow it here either.
+     if not RadioToSet.HasCapability(rcReadSplit) then
+        begin
+        InSplit := True;
+        end;
+     end;
+  BandMapCursorFrequency := Freq; {KK1L: 6.68 Band map tracks transmit freq}
+  DisplayBandMap;
+end;
+
 procedure tr4w_alt_n_transmit_frequency;
 var
   Freq: integer;
-  RadioToSet: RadioPtr {RadioType};
-  TXVFOLetter: char;
 begin
   begin
 
@@ -4561,68 +4619,7 @@ begin
 
     Freq := QuickEditFreq(TC_TRANSMITFREQUENCYKILOHERTZ, 10);
 
-    RadioToSet := ActiveRadioPtr {ActiveRadio};
-
-    if Freq < -2 then
-       begin
-       Freq := Freq * (-1);
-       RadioToSet := InActiveRadioPtr {InactiveRadio};
-       end;
-
-    if (Freq = 0) then
-       begin
-       PutRadioOutOfSplit(ActiveRadio);
-       end;
-    if (Freq = -0) then
-       begin
-       PutRadioOutOfSplit(InactiveRadio);
-       end;
-    if (Freq > 1000)    and 
-       (Freq < 1000000) then
-       begin
-       case RadioToSet.BandMemory {BandMemory[RadioToSet]} of
-         Band80: Freq := Freq + 3000000;
-         //      Band60: Freq := Freq  +5300000;
-         Band40: Freq := Freq + 7000000;
-         Band20: Freq := Freq + 14000000;
-         Band15: Freq := Freq + 21000000;
-         Band10: Freq := Freq + 28000000;
-         end;
-       end;
-    (* Refused, the transmit VFO stays where it was, and split would transmit
-      there (issue 345). Nothing is changed. *)
-    if (Freq > 1000000) and RadioToSet.RefusesFrequency(Freq) then
-       begin
-       exit;
-       end;
-    // Same rule as the exit branch: a reporting radio's split state comes
-    // from the radio, so do not shadow it here either.
-    if not RadioToSet.HasCapability(rcReadSplit) then
-       begin
-       InSplit := True;
-       end;
-    if Freq > 1000000 then
-       begin
-       // SetRadioFreq(ActiveRadio, Freq, ActiveMode, 'B');
-       // Issue 38: the radio names its split transmit VFO.  'B' for every
-       // radio but one that tracks a selectable receive VFO (the TS-890),
-       // which answers the VFO it is not receiving on.  Asked ONCE, and the
-       // split is told the same VFO the frequency went to.
-       TXVFOLetter := RadioToSet.SplitTransmitVFOLetter;
-       RadioToSet.SetRadioFreq(Freq, RadioToSet.ModeMemory, TXVFOLetter);
-       // SetRadioFreq(RadioToSet, Freq, ModeMemory[RadioToSet], 'B'); {KK1L: 6.73}
-       // PutRadioIntoSplit(RadioToSet); {KK1L: 6.73}
-       RadioToSet.PutRadioIntoSplitTransmittingOn(TXVFOLetter);
-       SplitFreq := Freq;
-       // Same rule as the exit branch: a reporting radio's split state comes
-       // from the radio, so do not shadow it here either.
-       if not RadioToSet.HasCapability(rcReadSplit) then
-          begin
-          InSplit := True;
-          end;
-       end;
-    BandMapCursorFrequency := Freq; {KK1L: 6.68 Band map tracks transmit freq}
-    DisplayBandMap;
+    TransmitOnTypedFrequency(Freq);
   end;
 end;
 

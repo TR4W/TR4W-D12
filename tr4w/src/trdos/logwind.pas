@@ -856,6 +856,9 @@ procedure QuickDisplayError(Prompt: string);
 procedure QuickDisplayWithdraw(const Prompt: string);
 
 function QuickEditInteger(Prompt: string; MaxInputLength: integer): LONGINT;
+(* Kilohertz typed without the megahertz (25 or 025 for 14025), completed for
+  aBand. Anything else is returned as it is. *)
+function CompleteTypedFrequency(aFreq: LONGINT; aBand: BandType): LONGINT;
 function QuickEditFreq(Prompt: string; MaxInputLength: integer): LONGINT;
 function QuickEditReal(Prompt: string; MaxInputLength: integer): REAL;
 function QuickEditResponse(Prompt: string; MaxInputLength: Byte): ShortString;
@@ -1899,6 +1902,19 @@ begin
      end;
 end;
 
+function CompleteTypedFrequency(aFreq: LONGINT; aBand: BandType): LONGINT;
+const
+   HZ_PER_KHZ = 1000;
+   HZ_PER_MHZ = 1000 * HZ_PER_KHZ;
+begin
+   Result := aFreq;
+   if (aFreq > HZ_PER_KHZ) and (aFreq < HZ_PER_MHZ) then
+      begin
+      (* The whole megahertz: 80 meters starts at 3500, and 525 is 3525. *)
+      Result := aFreq + (StartingFrequencies[aBand] div HZ_PER_MHZ) * HZ_PER_MHZ;
+      end;
+end;
+
 function QuickEditFreq(Prompt: string; MaxInputLength: integer): LONGINT;
 
 { This function will put up the prompt specified and get the numeric input
@@ -1965,21 +1981,7 @@ begin
        Exit;
        end;
 
-  { This used to be all over LOGSUBS2, I moved it here }
-
-  if (InputValue > 1000) and (InputValue < 1000000) then
-     begin
-     case ActiveBand of
-       Band160: InputValue := InputValue + 1000000;
-       Band80: InputValue := InputValue + 3000000;
-       Band40: InputValue := InputValue + 7000000;
-       Band20: InputValue := InputValue + 14000000;
-       Band15: InputValue := InputValue + 21000000;
-       Band10: InputValue := InputValue + 28000000;
-     end;
-     end;
-
-  QuickEditFreq := InputValue;
+  QuickEditFreq := CompleteTypedFrequency(InputValue, ActiveBand);
 end;
 
 function QuickEditReal(Prompt: string; MaxInputLength: integer): REAL;

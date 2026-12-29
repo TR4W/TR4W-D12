@@ -63,7 +63,7 @@ type
       function WriteAnswers(const aBackupDir: string; out aReason: string): boolean;
       (* WriteAnswers, then rescores and tells the server and the other programs
         about the contacts that changed. *)
-      function Save(out aReason: string): boolean;
+      function Save(const aBackupDir: string; out aReason: string): boolean;
       property Items[aIndex: integer]: TUnknownSubmode read GetItem; default;
    end;
 
@@ -78,7 +78,6 @@ implementation
 uses
    SysUtils,
    DateUtils,
-   uAppPaths,         (* BackupDir *)
    uAppStrings,
    uContestRegistry,  (* ContestIdentity *)
    uEditQSO,          (* AnnounceStationCorrection *)
@@ -222,13 +221,14 @@ begin
       end;
 end;
 
-function TUnknownSubmodeList.Save(out aReason: string): boolean;
+function TUnknownSubmodeList.Save(const aBackupDir: string;
+                                  out aReason: string): boolean;
 var
    i, n: integer;
    rowIds, indexes: array of Int64;
    peers: array of boolean;
 begin
-   Result := WriteAnswers(BackupDir, aReason);
+   Result := WriteAnswers(aBackupDir, aReason);
    if not Result then
       begin
       Exit;

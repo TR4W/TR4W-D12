@@ -34,6 +34,8 @@ type
       procedure Test_EveryOffsetTheEditorTakesIsApplied;
       procedure Test_TheRadioIsToldItsOwnFrequency;
       procedure Test_ASplitSpotNeedsBothFrequencies;
+      procedure Test_ARefusedTypedSplitChangesNothing;
+      procedure Test_ARefusedBandMapStepKeepsTheCall;
       procedure Test_CoverageAndBandAreAskedThroughTheOffset;
    public
       procedure RunAllTests; override;
@@ -42,10 +44,15 @@ type
 implementation
 
 uses
-   Classes, Forms,
+   Classes, Forms, StdCtrls,
    LogRadio,
    uRadioConfigApply, uRadioConfigStore, uRadioEditForm,
-   uAppStrings, uBandmap, uSettingsModel, uSpots;
+   uAppStrings, uBandmap, uSettingsModel, uSpots,
+   LogStuff, LogWind,        (* OpMode, NextBandMapEntryInactive, OnDeckCall *)
+   uSpotAge,                 (* UTCNow *)
+   MainUnit,                 (* TransmitOnTypedFrequency, InSplit *)
+   uMainForm,                (* EntryText, TR4WCallEdit *)
+   uTestMainFormHarness;
 
 type
    { The driver-facing VFO state is PROTECTED, which is right -- nothing outside
@@ -313,6 +320,142 @@ begin
    end;
 end;
 
+(* The - key, once the frequency is typed. *)
+procedure TTransverterOffsetTests.Test_ARefusedTypedSplitChangesNothing;
+var
+   r: TToldRadio;
+   savedFactory: TFactoryRadioBase;
+   savedCommanded, savedSplitFreq, savedCursor: integer;
+   savedInSplit: boolean;
+begin
+   BeginTest('Test_ARefusedTypedSplitChangesNothing');
+   savedFactory := Radio1.tFactoryObject;
+   savedCommanded := Radio1.tCommandedQSYFreq;
+   savedInSplit := InSplit;
+   savedSplitFreq := SplitFreq;
+   savedCursor := BandMapCursorFrequency;
+   r := TToldRadio.Create(nil);
+   try
+      Radio1.tFactoryObject := r;
+      r.FrequencyOffset := OFFSET_10M_TO_2M;
+      InSplit := False;
+      SplitFreq := 0;
+      BandMapCursorFrequency := REALLY_ON;
+
+      TransmitOnTypedFrequency(14025000);
+      CheckEquals(0, r.calls, 'no VFO moved');
+      CheckEquals(0, r.splits, 'split was not touched');
+      CheckFalse(InSplit, 'nor is TR4W in split');
+      CheckEquals(0, SplitFreq, 'no transmit frequency is shown');
+      CheckEquals(REALLY_ON, BandMapCursorFrequency, 'and the band map stays');
+
+      CheckEquals(14025000, CompleteTypedFrequency(25000, Band20), '025 on 20 meters');
+      CheckEquals(3525000, CompleteTypedFrequency(525000, Band80), '525 on 80');
+      CheckEquals(1825000, CompleteTypedFrequency(825000, Band160), '825 on 160');
+      CheckEquals(10105000, CompleteTypedFrequency(105000, Band30), '105 on 30');
+      CheckEquals(7030000, CompleteTypedFrequency(7030000, Band20), 'a whole frequency stays');
+      CheckEquals(-1, CompleteTypedFrequency(-1, Band20), 'and so does Esc');
+
+      TransmitOnTypedFrequency(REALLY_ON);
+      CheckEquals(1, r.calls, 'one it can reach is sent');
+      CheckEquals(RADIO_READS, r.told, 'through the offset');
+      CheckEquals(1, r.splits, 'and split goes on');
+      CheckTrue(InSplit, 'which TR4W keeps for a radio that does not report it');
+   finally
+      Radio1.tFactoryObject := savedFactory;
+      Radio1.tCommandedQSYFreq := savedCommanded;
+      InSplit := savedInSplit;
+      SplitFreq := savedSplitFreq;
+      BandMapCursorFrequency := savedCursor;
+      r.Free;
+   end;
+end;
+
+(* A step of the inactive radio puts the on-deck call in the call window, unless the
+   radio was not moved. *)
+procedure TTransverterOffsetTests.Test_ARefusedBandMapStepKeepsTheCall;
+var
+   r: TToldRadio;
+   savedFactory: TFactoryRadioBase;
+   savedCommanded: integer;
+   savedBand: BandType;
+   savedMode: ModeType;
+   savedDisplay, savedLockout: boolean;
+   savedDeck: CallString;
+   savedOpMode: OpModeType;
+   savedEdit: TEdit;
+
+   procedure OneSpot(const aCall: CallString; aFrequency: integer; aBand: BandType);
+   var
+      spot: TSpotRecord;
+   begin
+      SpotsList.Clear;
+      spot := Default(TSpotRecord);
+      spot.FCall := aCall;
+      spot.FFrequency := aFrequency;
+      spot.FBand := aBand;
+      spot.FMode := CW;
+      spot.FSysTime := UTCNow;
+      SpotsList.AddSpot(spot, False);
+      Radio2.BandMemory := aBand;
+      Radio2.ModeMemory := CW;
+   end;
+
+begin
+   BeginTest('Test_ARefusedBandMapStepKeepsTheCall');
+   savedFactory := Radio2.tFactoryObject;
+   savedCommanded := Radio2.tCommandedQSYFreq;
+   savedBand := Radio2.BandMemory;
+   savedMode := Radio2.ModeMemory;
+   savedDisplay := Settings.BandMap.So2rDisplay;
+   savedLockout := Settings.So2r.InBandLockout;
+   savedDeck := OnDeckCall;
+   savedOpMode := OpMode;
+   EnsureTestMainForm;
+   r := TToldRadio.Create(nil);
+   (* The form's own call box has no window here: see uTestBandMapTuneInactive. *)
+   savedEdit := TR4WCallEdit;
+   TR4WMainForm.HandleNeeded;
+   TR4WCallEdit := TEdit.Create(nil);
+   TR4WCallEdit.Parent := TR4WMainForm;
+   TR4WCallEdit.HandleNeeded;
+   try
+      Radio2.tFactoryObject := r;
+      r.FrequencyOffset := OFFSET_10M_TO_2M;
+      Settings.BandMap.So2rDisplay := False;
+      Settings.So2r.InBandLockout := False;
+      OnDeckCall := 'K2TTT';
+      SetEntryText(TR4WCallEdit, 'K1T');
+      CheckEquals('K1T', EntryText(TR4WCallEdit), 'a call is being typed');
+
+      OneSpot('W1AW', 14025000, Band20);
+      NextBandMapEntryInactive;
+      CheckEquals(0, r.calls, 'the radio is not moved');
+      CheckEquals('K1T', EntryText(TR4WCallEdit), 'and the call stays');
+
+      (* The next spot of the same band, with no transverter in the way. *)
+      r.FrequencyOffset := 0;
+      OneSpot('W2AW', 14026000, Band20);
+      NextBandMapEntryInactive;
+      CheckEquals(14026000, r.told, 'one it can reach is tuned');
+      CheckEquals('K2TTT', EntryText(TR4WCallEdit), 'and the on-deck call goes in');
+   finally
+      SpotsList.Clear;
+      Radio2.tFactoryObject := savedFactory;
+      Radio2.tCommandedQSYFreq := savedCommanded;
+      Radio2.BandMemory := savedBand;
+      Radio2.ModeMemory := savedMode;
+      Settings.BandMap.So2rDisplay := savedDisplay;
+      Settings.So2r.InBandLockout := savedLockout;
+      OnDeckCall := savedDeck;
+      OpMode := savedOpMode;
+      r.Free;
+      TR4WCallEdit.Free;
+      TR4WCallEdit := savedEdit;
+      ReleaseTestMainForm;
+   end;
+end;
+
 procedure TTransverterOffsetTests.Test_TheRadioIsToldItsOwnFrequency;
 var
    r: TToldRadio;
@@ -391,6 +534,8 @@ begin
    Test_EveryOffsetTheEditorTakesIsApplied;
    Test_TheRadioIsToldItsOwnFrequency;
    Test_ASplitSpotNeedsBothFrequencies;
+   Test_ARefusedTypedSplitChangesNothing;
+   Test_ARefusedBandMapStepKeepsTheCall;
    Test_CoverageAndBandAreAskedThroughTheOffset;
 end;
 

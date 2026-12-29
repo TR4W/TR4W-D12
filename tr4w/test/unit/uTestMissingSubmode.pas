@@ -44,6 +44,9 @@ type
       procedure Test_TheLogsContactsAreFoundAndSaved;
       procedure Test_ALogThatChangedMeanwhile;
       procedure Test_TheRadiosSubmodeWhenItFits;
+      procedure Test_TheWindow;
+      procedure Test_OnlyWhatWasSavedIsAnnounced;
+      procedure Test_ARefusedRowLeavesEveryRow;
    public
       procedure RunAllTests; override;
    end;
@@ -64,6 +67,10 @@ uses
    PostUnit,            (* Contest *)
    uMissingSubmode,
    uTestContestValues,  (* TScratchLog *)
+   uLogDatabase,        (* TLogDatabase *)
+   uTestKeptBroadcasts,
+   uTestMainFormHarness,
+   uUnknownSubmodesForm,
    uUnknownSubmodes;
 
 function Rules(aContest: ContestType): TContestBase;
@@ -415,8 +422,177 @@ begin
    end;
 end;
 
+(* Field Day contacts in DATA, one a call. *)
+procedure LogDataContacts(const aCalls: array of CallString);
+var
+   rec: ContestExchange;
+   call: CallString;
+begin
+   for call in aCalls do
+      begin
+      rec := QSO(Digital, eNoMode);
+      rec.Callsign := call;
+      rec.ceRecordKind := rkQSO;
+      rec.ceContest := ContestHandleOf(ARRLFIELDDAY);
+      rec.tSysTime.qtYear := 26;
+      rec.tSysTime.qtMonth := 12;
+      rec.tSysTime.qtDay := 28;
+      if not LogStoreAppendQSO(rec) then
+         begin
+         raise Exception.Create('not logged: ' + string(call));
+         end;
+      end;
+end;
+
+procedure TMissingSubmodeTests.Test_TheWindow;
+const
+   COL_MODE = 3;
+var
+   log: TScratchLog;
+   list: TUnknownSubmodeList;
+   form: TfrmUnknownSubmodes;
+   rtty: integer;
+begin
+   BeginTest('Test_TheWindow');
+   log := TScratchLog.Create(ARRLFIELDDAY);
+   list := TUnknownSubmodeList.Create;
+   form := TfrmUnknownSubmodes.Create(nil);
+   try
+      LogDataContacts(['K1TTT', 'K2TTT', 'K3TTT']);
+      CheckTrue(list.ReadLog, 'the log is read');
+      form.Fill(list);
+      CheckEquals(4, form.grdContacts.RowCount, 'a heading and three contacts');
+      CheckEquals('K1TTT', form.grdContacts.Cells[0, 1], 'the first');
+      CheckEquals(Length(OFFERED_SUBMODES), form.cboSubmode.Items.Count, 'every submode is offered');
+      CheckFalse(form.btnSetAll.Enabled, 'nothing to set yet');
+      CheckFalse(form.btnSetSelected.Enabled, 'nor for the chosen row');
+      CheckFalse(form.btnSave.Enabled, 'and nothing to save');
+
+      rtty := form.cboSubmode.Items.IndexOf(ExtendedModeStringArray[eRTTY]);
+      form.cboSubmode.ItemIndex := rtty;
+      form.cboSubmodeChange(nil);
+      CheckTrue(form.btnSetSelected.Enabled, 'a submode is chosen');
+      CheckFalse(form.btnSave.Enabled, 'which answers for no contact yet');
+
+      form.grdContacts.Row := 2;
+      form.btnSetSelectedClick(nil);
+      CheckEquals(1, list.ChosenCount, 'one row');
+      CheckTrue(list[1].Chosen = eRTTY, 'the one that was selected');
+      CheckEquals('', form.grdContacts.Cells[COL_MODE, 1], 'the row above shows none');
+      CheckEquals(ExtendedModeStringArray[eRTTY], form.grdContacts.Cells[COL_MODE, 2], 'it shows RTTY');
+      CheckTrue(form.btnSave.Enabled, 'it can be saved');
+
+      form.btnSetAllClick(nil);
+      CheckEquals(3, list.ChosenCount, 'all of them');
+      CheckTrue(list[0].Chosen = eRTTY, 'the first too');
+   finally
+      form.Free;
+      list.Free;
+      log.Free;
+   end;
+end;
+
+(* A contact that changed under the window keeps its place in the list and is told to
+   nobody. *)
+procedure TMissingSubmodeTests.Test_OnlyWhatWasSavedIsAnnounced;
+var
+   log: TScratchLog;
+   list: TUnknownSubmodeList;
+   kept: TKeptBroadcasts;
+   rec: ContestExchange;
+   reason: string;
+begin
+   BeginTest('Test_OnlyWhatWasSavedIsAnnounced');
+   log := TScratchLog.Create(ARRLFIELDDAY);
+   list := TUnknownSubmodeList.Create;
+   kept := TKeptBroadcasts.Create;
+   EnsureTestMainForm;   (* the rescore draws the totals *)
+   try
+      LogDataContacts(['K1TTT', 'K2TTT', 'K3TTT']);
+      CheckTrue(list.ReadLog, 'the log is read');
+      list[0].Chosen := eRTTY;
+      list[1].Chosen := eRTTY;
+      rec := list[0].Qso;
+      rec.ceQSO_Deleted := True;
+      CheckTrue(LogStoreUpdateQSOAtIndex(list[0].RecordIndex, rec), 'the first is deleted meanwhile');
+      GBroadcasts := 0;
+      CheckTrue(list.Save(GetTempDir, reason), 'saved: ' + reason);
+      CheckEquals(1, GBroadcasts, 'one of the three is announced');
+      CheckTrue(Pos('<call>K2TTT</call>', GBroadcast) > 0, 'the one that was saved');
+      CheckTrue(Pos('RTTY', GBroadcast) > 0, 'with its submode');
+
+      GBroadcasts := 0;
+      CheckFalse(list.Save(GetTempDir, reason), 'again: nothing to save');
+      CheckEquals(0, GBroadcasts, 'and nothing to announce');
+   finally
+      ReleaseTestMainForm;
+      kept.Free;
+      list.Free;
+      log.Free;
+   end;
+end;
+
+(* The second row is refused by the database: the first goes back too. *)
+procedure TMissingSubmodeTests.Test_ARefusedRowLeavesEveryRow;
+var
+   log: TScratchLog;
+   list: TUnknownSubmodeList;
+   kept: TKeptBroadcasts;
+   db: TLogDatabase;
+   rec: ContestExchange;
+   reason, path: string;
+   i: integer;
+begin
+   BeginTest('Test_ARefusedRowLeavesEveryRow');
+   log := TScratchLog.Create(ARRLFIELDDAY);
+   list := TUnknownSubmodeList.Create;
+   kept := TKeptBroadcasts.Create;
+   EnsureTestMainForm;   (* the rescore draws the totals *)
+   try
+      LogDataContacts(['K1TTT', 'K2TTT']);
+      path := LogStoreFileName;
+      LogStoreClose;
+      db := TLogDatabase.Create;
+      try
+         db.Open(path);
+         db.Connection.ExecuteDirect('CREATE TRIGGER refuse BEFORE UPDATE ON qso ' +
+            'WHEN NEW.callsign = ''K2TTT'' BEGIN SELECT RAISE(ABORT, ''refused''); END');
+         db.Transaction.Commit;
+      finally
+         db.Free;
+      end;
+      CheckTrue(LogStoreEnsureOpen, 'opened again');
+      CheckTrue(list.ReadLog, 'the log is read');
+      CheckEquals(2, list.Count, 'both are asked about');
+      list[0].Chosen := eFT8;
+      list[1].Chosen := eFT8;
+      GBroadcasts := 0;
+      CheckFalse(list.Save(GetTempDir, reason), 'not saved');
+      CheckTrue(reason <> '', 'and the reason is given');
+      CheckFalse(list[0].Written or list[1].Written, 'neither is said to be written');
+      CheckEquals(0, GBroadcasts, 'nobody is told');
+      LogStoreForgetFailureForTests;
+      LogStoreClose;
+      CheckTrue(LogStoreEnsureOpen, 'opened again');
+      for i := 0 to 1 do
+         begin
+         CheckTrue(LogStoreRepository.LoadQSO(list[i].RowId, rec), 'read back');
+         CheckTrue(rec.ExtMode = eNoMode, string(rec.Callsign) + ' is as it was');
+         end;
+   finally
+      LogStoreForgetFailureForTests;
+      ReleaseTestMainForm;
+      kept.Free;
+      list.Free;
+      log.Free;
+   end;
+end;
+
 procedure TMissingSubmodeTests.RunAllTests;
 begin
+   Test_TheWindow;
+   Test_OnlyWhatWasSavedIsAnnounced;
+   Test_ARefusedRowLeavesEveryRow;
    Test_TheRadioOrWSJTXWins;
    Test_CWPhoneAndFMHaveOneAnswer;
    Test_TheOneDigitalModeAContestTakes;

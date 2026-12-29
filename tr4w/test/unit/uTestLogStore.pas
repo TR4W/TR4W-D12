@@ -198,10 +198,7 @@ uses
    uBackupCopyService, (* BackupCopyFailedText *)
    uEditQSOForm,     (* EditQSOForm *)
    uEditedExchange,  (* ExchangeFieldsThatDiffer *)
-   uQsoDispatcher,   (* QsoDispatcher -- what an edit announces *)
-   uQsoSinks,        (* InstallQsoSinks *)
-   uUDPBroadcaster,
-   uUDPBroadcastConfig,
+   uTestKeptBroadcasts,   (* TKeptBroadcasts -- what an edit announces *)
    uTestEngineEntry; (* SetUpSession, RestoreSession. LAST. *)
 
 const
@@ -1937,18 +1934,6 @@ begin
    end;
 end;
 
-var
-   (* The last contact broadcast an edit sent, and how many. *)
-   GBroadcast: AnsiString = '';
-   GBroadcasts: integer = 0;
-
-procedure KeepBroadcast(const aAddress: string; const aPort: integer;
-                        const aPayload: AnsiString);
-begin
-   GBroadcast := aPayload;
-   Inc(GBroadcasts);
-end;
-
 (* ISSUE 580: WHAT AN EDIT ANNOUNCES IS THE CONTACT AS RESCORED. Only the
   rescore knows a dupe, so the contact is edited into one and back: 0 points go
   out, then the points it earns. *)
@@ -1957,8 +1942,7 @@ var
    first: ContestExchange;
    second: ContestExchange;
    stored: ContestExchange;
-   config: TUDPBroadcastConfig;
-   savedConfig: TUDPBroadcastConfig;
+   kept: TKeptBroadcasts;
    row: integer;
    found: boolean;
    callBefore: string;
@@ -1967,15 +1951,8 @@ begin
 
    PrepareMigration(FIXTURE_SET);
    SetUpSession(CQWWSSB, [], '');
-   savedConfig := UDPBroadcaster.Snapshot;
-   config := TUDPBroadcastConfig.Create;
+   kept := TKeptBroadcasts.Create;
    try
-      config.AddDestination('10.1.1.1', 12061, [usContact]);
-      config.Enabled := True;
-      UDPBroadcaster.Configure(config);
-      UDPBroadcaster.SetTransport(KeepBroadcast);
-      QsoDispatcher.Synchronous := True;
-      InstallQsoSinks;
 
       CheckTrue(LogStoreEnsureOpen, 'the first open migrates the log');
       CheckTrue(LogSourceReadAtIndex(0, first), 'the first row is read');
@@ -2015,11 +1992,7 @@ begin
       CheckTrue(Pos(AnsiString('<call>' + callBefore + '</call>'), GBroadcast) > 0,
                 'with the call');
    finally
-      QsoDispatcher.Synchronous := False;
-      UDPBroadcaster.SetTransport(nil);
-      UDPBroadcaster.Configure(savedConfig);
-      savedConfig.Free;
-      config.Free;
+      kept.Free;
       RestoreSession;
       Restore;
    end;
@@ -3004,8 +2977,7 @@ var
    first: ContestExchange;
    second: ContestExchange;
    stored: ContestExchange;
-   config: TUDPBroadcastConfig;
-   savedConfig: TUDPBroadcastConfig;
+   kept: TKeptBroadcasts;
    row: integer;
    found: boolean;
 begin
@@ -3013,15 +2985,8 @@ begin
 
    PrepareMigration(FIXTURE_SET);
    SetUpSession(CQWWSSB, [], '');
-   savedConfig := UDPBroadcaster.Snapshot;
-   config := TUDPBroadcastConfig.Create;
+   kept := TKeptBroadcasts.Create;
    try
-      config.AddDestination('10.1.1.1', 12061, [usContact]);
-      config.Enabled := True;
-      UDPBroadcaster.Configure(config);
-      UDPBroadcaster.SetTransport(KeepBroadcast);
-      QsoDispatcher.Synchronous := True;
-      InstallQsoSinks;
 
       CheckTrue(LogStoreEnsureOpen, 'the first open migrates the log');
       CheckTrue(tUpdateLog(actRescore), 'a rescore that is written answers True');
@@ -3058,11 +3023,7 @@ begin
       CheckFalse(tUpdateLog(actRescore), 'the rescore answers that it failed');
    finally
       LogStoreForgetFailureForTests;
-      QsoDispatcher.Synchronous := False;
-      UDPBroadcaster.SetTransport(nil);
-      UDPBroadcaster.Configure(savedConfig);
-      savedConfig.Free;
-      config.Free;
+      kept.Free;
       RestoreSession;
       Restore;
    end;

@@ -55,9 +55,10 @@ type
       procedure cboSubmodeChange(Sender: TObject);
    private
       FContacts: TUnknownSubmodeList;   (* AskAboutUnknownSubmodes owns it *)
-      procedure Fill(aContacts: TUnknownSubmodeList);
       procedure SetRows(aFirst, aLast: integer);
       procedure ShowWhatIsPossible;
+   public
+      procedure Fill(aContacts: TUnknownSubmodeList);
    end;
 
 (* Asks, when there is anything to ask and somebody to ask it. The export goes
@@ -72,6 +73,7 @@ uses
    SysUtils,
    Log4D,
    MainUnit, uAppLogger,          (* ShowMessage, logger *)
+   uAppPaths,         (* BackupDir *)
    uAppStrings,
    uCrashLog,         (* LogCaughtException *)
    LogWind,           (* QuickDisplayError *)
@@ -120,7 +122,7 @@ begin
       finally
          f.Free;
       end;
-      if not contacts.Save(reason) then
+      if not contacts.Save(BackupDir, reason) then
          begin
          ShowMessage(LclText(reason));
          end;
