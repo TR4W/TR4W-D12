@@ -45,7 +45,7 @@ import sqlite3
 import sys
 import tempfile
 import urllib.request
-from contextlib import closing
+from contextlib import closing, contextmanager
 from pathlib import Path
 
 import trmaster_codec as tc
@@ -210,9 +210,10 @@ def parse_simple_csv(path, field):
     return out
 
 
-def load_names_csv(path):
+def load_names_csv(path, source="names csv (QRZ)"):
     """Optional name source (e.g. produced by the user's FCC/QRZ scripts):
     'CALL,NAME' -> {CALL: NAME(upper)}.  This is the name-resolver hook.
+    `source` is what a rejected name is logged with.
     """
     out = {}
     if not path or not os.path.exists(path):
@@ -221,10 +222,15 @@ def load_names_csv(path):
         for row in csv.reader(f):
             if len(row) >= 2 and valid_call(row[0].strip().upper()) and row[1].strip():
                 call = row[0].strip().upper()
-                name = accept_name(call, row[1].strip().upper(), "names csv (QRZ)")
+                name = accept_name(call, row[1].strip().upper(), source)
                 if name:
                     out[call] = name
     return out
+
+
+def add_missing_names(names, more):
+    """`names`, and from `more` only the calls it has not got."""
+    return {**more, **names}
 
 
 GRID_RE = re.compile(r"^[A-R]{2}[0-9]{2}([a-x]{2})?$")
@@ -263,25 +269,32 @@ def load_geo_csv(path):
     return out
 
 
+@contextmanager
+def gzipped_database(archive_path):
+   """A .sqlite.gz opened read-only, unpacked into a folder that goes with it."""
+   with tempfile.TemporaryDirectory(prefix="trmaster-db-") as temporary:
+      database_path = Path(temporary) / "unpacked.sqlite"
+      with gzip.open(archive_path, "rb") as archive, database_path.open("wb") as extracted:
+         shutil.copyfileobj(archive, extracted, length=1024 * 1024)
+      with closing(sqlite3.connect(database_path.as_uri() + "?mode=ro", uri=True)) as database:
+         yield database
+
+
 def load_ised_sections(snapshot):
    """Read resolved Canadian sections from the local lookup_build.py snapshot."""
    if not snapshot:
       return {}
 
    sections = {}
-   with tempfile.TemporaryDirectory(prefix="trmaster-ised-") as temporary:
-      database_path = Path(temporary) / "fcc_lookup.sqlite"
-      with gzip.open(snapshot, "rb") as archive, database_path.open("wb") as extracted:
-         shutil.copyfileobj(archive, extracted, length=1024 * 1024)
-      with closing(sqlite3.connect(database_path.as_uri() + "?mode=ro", uri=True)) as database:
-         rows = database.execute(
-            "SELECT call_sign, arrl_section FROM callsign "
-            "WHERE country = 'CA' AND arrl_section IS NOT NULL"
-         )
-         for call, value in rows:
-            section = section_code(value)
-            if section:
-               sections[call] = section
+   with gzipped_database(snapshot) as database:
+      rows = database.execute(
+         "SELECT call_sign, arrl_section FROM callsign "
+         "WHERE country = 'CA' AND arrl_section IS NOT NULL"
+      )
+      for call, value in rows:
+         section = section_code(value)
+         if section:
+            sections[call] = section
    return sections
 
 
@@ -346,7 +359,8 @@ def merge(universe, existing, history, cwops, foc, hsc, names, geo=None,
           ised_sections=None):
     """Build {CALL: fields} by the documented precedence.
 
-    Name precedence (high -> low): CWops > FOC > history > seed(existing) > QRZ.
+    Name precedence (high -> low): CWops > FOC > history > seed(existing) > QRZ
+    > HamDB (`names` holds both; add_missing_names lets QRZ win).
 
     Grid uses QRZ when the seed has no value. Section precedence is
     curated seed > resolved Canadian ISED section > QRZ.
@@ -427,6 +441,9 @@ def main(argv=None):
                     help="explicit callsign-history file (repeatable; order = "
                          "priority; applied before --history-glob results).")
     ap.add_argument("--names-csv", help="name source CSV (CALL,NAME) from FCC/QRZ")
+    ap.add_argument("--fallback-names-csv", metavar="CSV",
+                    help="CALL,NAME from trmaster_names_hamdb.py; names only the "
+                         "calls that --names-csv does not")
     ap.add_argument("--geo-csv", help="grid/section source CSV (CALL,GRID,SECTION) "
                     "from trmaster_names_qrz.py --geo-out")
     ap.add_argument("--ised-snapshot", help="local fcc_lookup.sqlite.gz from lookup_build.py")
@@ -494,6 +511,9 @@ def main(argv=None):
 
     names = load_names_csv(args.names_csv)
     log(f"  name-resolver names: {len(names)}")
+    fallback = load_names_csv(args.fallback_names_csv, "HamDB")
+    names = add_missing_names(names, fallback)
+    log(f"  HamDB names, for calls QRZ has no name for: {len(fallback)}")
 
     # 3. merge + write
     geo = load_geo_csv(args.geo_csv)

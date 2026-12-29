@@ -32,13 +32,16 @@ changes).
   With `--geo-out` it also keeps each operator's **grid, state, county and lat/lon
   from the same response** (no extra calls) and writes `CALL,GRID,SECTION` for
   `trmaster_build.py --geo-csv`. See [Grid and section](#grid-and-section-from-qrz).
+- **`trmaster_names_hamdb.py`** — names for the calls **QRZ has no name for**, from
+  the offline callbook of [HamDB.org](https://www.hamdb.org). See
+  [Names from HamDB](#names-from-hamdb). Tests: `python -I test_names_hamdb.py`.
 - **`qrz_geo.py`**, **`county_section.py`** — the pure halves of that: a QRZ cache
   entry → grid + section, and state + county → ARRL/RAC section. Tests:
   `python -I test_qrz_geo.py`, `python -I test_county_section.py`.
 - **`check_dta_names.py`** — read-only scan of a `.dta` for names that fail the name
   rule below. `python check_dta_names.py ../../target/TRMASTER.DTA` prints the
   offenders and a count; exit 1 if any. Tests: `python -I test_name_validator.py`.
-- **`check_name_count.py`** — step 5 of `build_trmaster.cmd` (issue 309): fails the
+- **`check_name_count.py`** — step 6 of `build_trmaster.cmd` (issue 309): fails the
   build when the named-call count of the new `.dta` is more than 10% below the file
   deployed in `target\`. `python check_name_count.py NEW.DTA PREVIOUS.DTA --max-drop 0.10`.
   Tests: `python -I test_name_count.py`.
@@ -136,9 +139,26 @@ it has the on-air **nickname** *and* covers **international** calls. Credentials
 *(FCC ULS `en.first_name` is a US-only fallback if ever needed — gives the formal
 name, not the nickname — exportable to a `--names-csv`.)*
 
+## Names from HamDB
+
+Callsign data provided by HamDB.org (https://www.hamdb.org). Its terms: credit it with
+a link, and never sell the data.
+
+QRZ is the authority and is asked first. HamDB is read only for a call that no list
+and no QRZ record names, and a call QRZ lists as a club stays bare.
+
+- **One file, no lookups.** `hamdb_lite.sqlite.gz` is downloaded to `_work\` only when the
+  checksum in HamDB's manifest differs from the local copy, and is verified first. When
+  the site cannot be reached the last good copy is used; with none, the step is skipped.
+- **Names only, no new calls.** The other 1.4 million calls would spoil partial-call
+  matching. The grids are left out: many are the center of a city or a postal code.
+  Measured 2026-12-29 outside the US and Canada: 14% are in another square than QRZ's.
+- **Measured 2026-12-29:** 441 names for the 4,251 calls that had none. QRZ has
+  no record of 141 of them; for the other 300 it has a record without a usable first name.
+
 ## Merge precedence (per call)
 
-Name precedence, highest → lowest: **CWops > FOC > history > seed > QRZ**.
+Name precedence, highest → lowest: **CWops > FOC > history > seed > QRZ > HamDB**.
 
 1. curated **seed** (preserve accumulated Name + memberships + orphan names)
 2. **callsign-history files** → Name (curated on-air names; **override** the
@@ -148,7 +168,8 @@ Name precedence, highest → lowest: **CWops > FOC > history > seed > QRZ**.
 3. CWops CSV → `User1` (CWops #) + Name (current roster wins)
 4. FOC → `FOC` # + Name (roster name wins over history)
 5. HSC → `User2` (HSC #)
-6. `--names-csv` (QRZ) fills any remaining nameless call
+6. `--names-csv` (QRZ) fills any remaining nameless call, then
+   `--fallback-names-csv` (HamDB) those that QRZ does not name
 7. `--ised-snapshot` fills Canadian `Section` slots left empty by the seed.
    It uses resolved sections for calls already in the build.
 8. `--geo-csv` (QRZ) fills the remaining empty `Grid` and `Section` slots.
