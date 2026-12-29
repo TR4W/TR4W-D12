@@ -114,10 +114,10 @@ end;
 
 procedure TStationFieldCheckTests.Test_EmptyIsAlwaysAllowed;
 const
-   COMMANDS: array[0..14] of string = ('MY GRID', 'MY ZONE', 'MY ITU ZONE',
+   COMMANDS: array[0..15] of string = ('MY GRID', 'MY ZONE', 'MY ITU ZONE',
       'MY SECTION', 'MY COUNTRY', 'MY PARK', 'MY IOTA', 'MY FD CLASS',
       'MY CHECK', 'MY PREC', 'MY FOC NUMBER', 'MY LICENSE YEAR', 'MY STATE',
-      'MY PREFECTURE', 'MY POWER CLASS');
+      'MY PREFECTURE', 'MY POWER CLASS', 'MY BRANCH NUMBER');
 var
    i: integer;
 begin
@@ -153,6 +153,9 @@ begin
    BeginTest('Test_PrefectureIsANumberOrATwoLetterCode');
    Accepted('MY PREFECTURE', ['02', '48', '101', '114', '1', 'TK', 'tk', ' 12 ']);
    Refused('MY PREFECTURE', ['1011', 'T', 'TKO', '1A', 'T1']);
+   (* An NZART branch (issue 320): 00 is a home station's. *)
+   Accepted('MY BRANCH NUMBER', ['00', '07', '7', '99', ' 12 ']);
+   Refused('MY BRANCH NUMBER', ['100', '-1', 'A7', '7.5']);
    CheckEquals(string(SStationFieldPrefecture), StationFieldProblem('MY PREFECTURE', '1011'),
                'a four-digit prefecture says why');
 end;

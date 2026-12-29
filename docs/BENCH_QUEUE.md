@@ -8471,7 +8471,7 @@ The row beside "Enter the last two digits of the year of your first official ama
   - Windows 100% label/input PASS: MY LICENSE YEAR fits and 64 was entered. Saved-year storage is 64, but reopened Preferences displays 8: FAIL [#300](https://github.com/TR4W/TR4W-D12/issues/300), tested e1e4 build. Linux remains open. [Evidence](GUI_BENCH_RESULTS.md).
 - [ ] **KVP.** The same with KVP.
   - Windows 100% label/input PASS using the visible name KV PRVENSTVO ZRS; saved-year storage is 64, but reopened Preferences displays 8: FAIL [#300](https://github.com/TR4W/TR4W-D12/issues/300), tested e1e4 build. Linux remains open. [Evidence](GUI_BENCH_RESULTS.md).
-- [ ] **Another contest is unchanged.** Choose NAQP CW: its rows still read MY STATE and MY NAME. (The Jock White Field Day still asks for a branch number on a row reading MY ZONE -- the same artifact, deliberately not changed here; it gets a label once NY4I says what to call it.)
+- [ ] **Another contest is unchanged.** Choose NAQP CW: its rows still read MY STATE and MY NAME.
   - Windows 100% PASS: NAQP CW shows MY STATE / MY NAME, with FL / TOM entered. Other platforms not checked. [Evidence](GUI_BENCH_RESULTS.md).
 
 ## Added 2026-11-11 -- THE CWT'S QTH-OR-MEMBER ROW IS LABELLED FOR WHAT IT HOLDS; SUBMIT ARRL LOG IS GREYED OUTSIDE AN ARRL CONTEST
@@ -8579,7 +8579,7 @@ The forwarder is measured outside TR4W (`tools/netprobe` through it, same result
 ## Added 2026-11-12 -- NEW CONTEST PROMPTS, LOG NAME, RST/NUMBER/QTH PARSER (issues 290, 287, 284, 282)
 
 - [ ] **Locust QSO Party and NCCC Sprint prompt (290).** New Contest, Show inactive contests, choose Locust QSO Party; then NCCC Sprint. Beside the second row the prompt reads `Enter your name and QTH (US state, Canadian Province or DX country):` with no "or member number"; the row reads MY STATE. CWops Test (CWT) still says "... or member number:" beside MY QTH OR MEMBER NO.
-- [ ] **Jock White Field Day branch row (287).** New Contest, Jock White Memorial Field Day. The row beside "Enter your Branch number:" reads **MY ZONE** (changed 2026-11-15, NY4I's ruling on issue 320: a label over the zone value says Zone; the 2026-11-13 PASS saw the withdrawn MY BRANCH NUMBER label). Type `27`, OK: the new log's MY ZONE is 27. Issue 320 later gives the branch its own MY BRANCH NUMBER setting and this row moves to it.
+- [ ] **Jock White Field Day branch number (287, 320).** New Contest, Jock White Memorial Field Day: the row beside "Enter your Branch number:" reads **MY BRANCH NUMBER** and takes 00 to 99. Enter 07 and log a contact: the exchange sent and the Cabrillo line end in 07, and MY ZONE is not changed. Preferences > Station information has a Branch number box. Open an OLD Jock White log that stated its branch as MY ZONE: Tools > This contest's values shows it as MY BRANCH NUMBER.
 - [ ] **A new log is named by the UTC date (284).** On a US evening after 00:00 UTC (e.g. 20:00 EST), create any new contest. The default file name carries the UTC date (tomorrow's local date), e.g. `CWOPEN 2026-11-13 NY4I.db` at 20:00 EST on 2026-11-12. An existing log keeps its name when opened.
 - [ ] **RSGB IOTA, reference first with RS(T) (282).** Type `EU5 599 12` for a G station: logged with island EU-005, RST 599, number 12 (it logged number 599 before).
 - [ ] **RSGB IOTA, unknown reference in the standard order (282).** Type `599 123 XYZ`: refused, the status line says `Improper domestic QTH!! (XYZ not known)` (it was refused with no message before), and the QSO keeps no QTH or number. `123 JOE CT`: refused with `No QSO number found!!`.
@@ -9289,3 +9289,7 @@ Run on Windows, Linux and macOS, with fldigi and (Windows) MMTTY.
 Seen working on an IC-7110, an IC-9700 and two K4s (names, the address kept, the list emptied for another radio).
 
 - [ ] **A Flex is still found.** Its search is now registered by the radio, and was not run after the change.
+
+## Added 2026-12-29 -- a mobile's own counties in the score (issue 133)
+
+- [ ] **Oklahoma, Tennessee, Missouri, Louisiana as a mobile.** In an in-state log, set CATEGORY-STATION in the Cabrillo summary window to MOBILE (ROVER for Louisiana). Rove to a county and log enough contacts from it (Oklahoma and Tennessee 10, Missouri 50, Louisiana 1): the score rises by 500, by 500 and a multiplier, by a multiplier, and by 50. Set the category back to FIXED: the shown score falls at once. Reopen the log: the same score.

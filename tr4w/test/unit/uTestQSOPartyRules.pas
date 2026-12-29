@@ -41,8 +41,21 @@ uses
    (* TStrings -- ShippedCountyKeys. *)
    Classes,
    VC,
+   uContestBase,
    (* TDomQTHTable -- CountyTable's type. *)
    LogDom;
+
+(* AN ENTRANT'S OWN COUNTIES (issue 133): aCount contacts added to aView, each
+   with a station in aWorked and SENT FROM aSentFrom, as a logged row records
+   it. 20 m CW. *)
+procedure AddSentFrom(aView: TLoggedQSOList; const aSentFrom, aWorked: string;
+                      aCount: integer);
+
+(* Totals of 100 points and 10 multipliers on every band. *)
+function HundredPointsTenMultipliers: TScoreTotals;
+
+(* An in-state entrant in aCounty with this CATEGORY-STATION. *)
+function EntrantIn(const aCounty, aStationCategory: string): TStationContext;
 
 (* THE MULTIPLIER aContest's IN-STATE FILE GIVES aAlias -- upper case, ''
    when the file does not know it. The file is the class's own
@@ -171,7 +184,7 @@ uses
    uSettingsModel,
    uMults,
    uCallsigns,
-   uContestBase,
+   uQsoMyFacts,
    uContestRegistry,
    (* ActiveContest -- PartyReceivedCabrilloColumn's object with the station. *)
    uContestFactory,
@@ -184,6 +197,47 @@ uses
    uADIF,
    (* DomFileLineKey -- ShippedCountyKeys. *)
    uDomFileKeys;
+
+procedure AddSentFrom(aView: TLoggedQSOList; const aSentFrom, aWorked: string;
+                      aCount: integer);
+var
+   qso: ContestExchange;
+   facts: TQsoMyFacts;
+   i: integer;
+begin
+   qso := Default(ContestExchange);
+   qso.ceRecordKind := rkQSO;
+   qso.Callsign := 'W1AW';
+   qso.Band := Band20;
+   qso.Mode := CW;
+   qso.ExtMode := eCW;
+   qso.QTHString := ShortString(aWorked);
+   qso.DomesticQTH := ShortString(aWorked);
+   facts := NotCapturedMyFacts;
+   facts.Source := mfsLogged;
+   facts.SentUnit := AnsiString(aSentFrom);
+   for i := 1 to aCount do
+      begin
+      aView.Add(qso, facts);
+      end;
+end;
+
+function HundredPointsTenMultipliers: TScoreTotals;
+begin
+   Result := Default(TScoreTotals);
+   Result.QSOPoints := 100;
+   Result.ScoredBand := AllBands;
+   Result.SessionCountsMultipliers := True;
+   Result.Mults[AllBands, Both, rmDomestic] := 10;
+end;
+
+function EntrantIn(const aCounty, aStationCategory: string): TStationContext;
+begin
+   Result := WithHostAreaTable(NoStation);
+   Result.InHostState := True;
+   Result.MyState := aCounty;
+   Result.MyStationCategory := aStationCategory;
+end;
 
 function InStateMultiplierOf(aContest: ContestType; const aAlias: string): string;
 begin

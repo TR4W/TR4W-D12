@@ -235,6 +235,7 @@ comes last, a word run together.
 | `MY ITU ZONE` |  | global | `Settings.My.ItuZone` | TMyItuZone |  |
 | `MY LICENSE YEAR` |  | global | `Settings.My.LicenseYear` | string |  |
 | `MY MEMBER NO` |  | global | `Settings.My.MemberNo` | string |  |
+| `MY BRANCH NUMBER` |  | global | `Settings.My.BranchNumber` | string |  |
 | `MY NAME` |  | global | `Settings.My.Name` | string |  |
 | `MY PARK` |  | global | `Settings.My.Park` | string |  |
 | `MY POSTAL CODE` |  | global | `Settings.My.PostalCode` | string |  |

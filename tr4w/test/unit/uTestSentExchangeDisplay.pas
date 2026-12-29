@@ -305,6 +305,7 @@ begin
             my.MyFDClass := '1D';
             my.MyFOCNumber := '1234';
             my.MyMemberNo := '1234';
+            my.MyBranchNumber := '32';
             my.MyPostalCode := '33701';
             my.MyPark := 'US-1234';
             if s = psJA then

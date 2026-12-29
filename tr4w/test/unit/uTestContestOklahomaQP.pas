@@ -72,6 +72,7 @@ type
       procedure Test_OklahomaCountyLineIsUpToFourCounties;
       procedure Test_OklahomaDupes;
       procedure Test_OklahomaScoreIsPointsTimesMultipliers;
+      procedure Test_OklahomaMobileCountyBonus;
       procedure Test_OklahomaCountyFileIsTheSponsorsTable;
       procedure Test_OklahomaInStateFileIsTheRulesMultipliers;
       procedure Test_OklahomaCabrilloLineIsTheRulesExample;
@@ -86,6 +87,7 @@ uses
    Classes,
    SysUtils,
    VC,
+   uQsoMyFacts,
    uMults,
    uCallsigns,
    uCTYDAT,
@@ -803,7 +805,7 @@ begin
       station.MyPower := cpHIGH;
       contestObject.SetStation(station);
       CheckEquals(513153, contestObject.FinalScore(t, view), 'HIGH the same');
-      CheckEquals(0, contestObject.BonusPoints(t, view), 'no bonus: the mobile bonus is #133');
+      CheckEquals(0, contestObject.BonusPoints(t, view), 'no bonus without a mobile entry');
 
       (* Outside Oklahoma: "The 77 Oklahoma counties". *)
       contestObject.SetStation(StationAt(False));
@@ -816,6 +818,63 @@ begin
       CheckEquals(0, contestObject.FinalScore(t, view), 'no multiplier, no score');
    finally
       contestObject.Free;
+      view.Free;
+   end;
+end;
+
+(* "Oklahoma Mobile stations can earn 500 points per county by making at least
+   10 QSO in the county" -- issue 133. The order is the sponsor's 2026 results:
+   168 x 30 + 1000. *)
+procedure TContestOklahomaQPTests.Test_OklahomaMobileCountyBonus;
+var
+   party: TContestBase;
+   view: TLoggedQSOList;
+   t: TScoreTotals;
+   station: TStationContext;
+   qso: ContestExchange;
+   facts: TQsoMyFacts;
+begin
+   BeginTest('Test_OklahomaMobileCountyBonus');
+   t := HundredPointsTenMultipliers;
+   t.QSOPoints := 168;
+   t.Mults[AllBands, Both, rmDomestic] := 30;
+   view := TLoggedQSOList.Create;
+   party := MakeOklahoma(EntrantIn('MUS', 'MOBILE'));
+   try
+      AddSentFrom(view, 'MUS', 'TUL', 10);
+      AddSentFrom(view, 'ADA', 'TUL', 9);
+      CheckEquals(500, party.BonusPoints(t, view), 'ten from MUS, nine from ADA');
+
+      (* A dupe and an X-QSO make no tenth contact. *)
+      qso := view.QSO(view.Count - 1);
+      facts := view.MyFacts(view.Count - 1);
+      qso.ceDupe := True;
+      view.Add(qso, facts);
+      qso.ceDupe := False;
+      qso.Band := Band30;
+      view.Add(qso, facts);
+      CheckEquals(500, party.BonusPoints(t, view), 'a dupe or an off-band contact is no QSO');
+
+      (* A rover's row names its place on the record too. *)
+      qso.Band := Band40;
+      qso.ceRoverQTH := 'ADA';
+      view.Add(qso, NotCapturedMyFacts);
+      CheckEquals(168 * 30 + 1000, party.FinalScore(t, view), 'added after multiplying');
+
+      station := EntrantIn('MUS', 'FIXED');
+      party.SetStation(station);
+      CheckEquals(0, party.BonusPoints(t, view), 'a fixed station earns none');
+      station.MyStationCategory := '';
+      party.SetStation(station);
+      CheckEquals(0, party.BonusPoints(t, view), 'nor one with no category');
+      station := EntrantIn('MUS', 'mobile');
+      party.SetStation(station);
+      CheckEquals(1000, party.BonusPoints(t, view), 'the category in any case');
+      station.InHostState := False;
+      party.SetStation(station);
+      CheckEquals(0, party.BonusPoints(t, view), 'a mobile outside Oklahoma earns none');
+   finally
+      party.Free;
       view.Free;
    end;
 end;
@@ -1506,6 +1565,7 @@ begin
    Test_OklahomaCountyLineIsUpToFourCounties;
    Test_OklahomaDupes;
    Test_OklahomaScoreIsPointsTimesMultipliers;
+   Test_OklahomaMobileCountyBonus;
    Test_OklahomaCountyFileIsTheSponsorsTable;
    Test_OklahomaInStateFileIsTheRulesMultipliers;
    Test_OklahomaCabrilloLineIsTheRulesExample;

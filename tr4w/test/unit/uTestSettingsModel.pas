@@ -487,7 +487,7 @@ begin
            moment two settings were added, which is exactly what it is for --
            a derived name that invents a command TR4W never had would start
            claiming a multi-op peer message. *)
-         CheckEquals(349, names.Count,
+         CheckEquals(350, names.Count,
                      'one name per migrated setting, plus the eleven that'
                      + ' answer to more than one -- MY STATE/MY QTH, the'
                      + ' eight mode-less message spellings, and QUICK QSL'
@@ -612,7 +612,10 @@ begin
                      + ' CALL ENABLE and WILDCARD PARTIALS were retired'
                      + ' (issue 578), 2026-12-27; 349 with YCCC HEADPHONE LATCH and'
                      + ' YCCC SPLIT STEREO, the headphone rules that the YCCC box has'
-                     + ' no command for (new, no CFGCA row, never shared), 2026-12-29');
+                     + ' no command for (new, no CFGCA row, never shared), 2026-12-29;'
+                     + ' 350 with MY BRANCH NUMBER, the Jock White Field Day''s NZART'
+                     + ' branch, out of MY ZONE (new, no CFGCA row, issue 320),'
+                     + ' 2026-12-29');
       finally
          names.Free;
       end;
@@ -2121,6 +2124,7 @@ const
       + '"MULTI MULTS ONLY",'
       + '"MULTIPLE BANDS",'
       + '"MULTIPLE MODES",'
+      + '"MY BRANCH NUMBER",'
       + '"MY CALL",'
       + '"MY CHECK",'
       + '"MY CONTINENT",'

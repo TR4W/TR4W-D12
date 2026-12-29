@@ -116,6 +116,13 @@ http://www.gnu.org/licenses/gpl-3.0.txt
     be filed." The claimed score is made before the log is filed, so the
     bonus can never be part of it.
 
+  A MOBILE'S OR PORTABLE'S OWN COUNTIES (issue 133, 2026-12-29) -- "Any
+    mobile or portable category entry that makes 50 or more valid contacts
+    from a county or county lines will be given the multiplier for that county
+    or counties." A multiplier, so it is added before multiplying
+    (ActivatedMultipliers), and only for a county not worked: multipliers
+    count once, "115 maximum". The category is CATEGORY-STATION.
+
   HOLT COUNTY STAYS HTL -- the sponsor's Table 1 says "Holt HTL"; DXLog's
     HLT is the error.
 
@@ -193,6 +200,10 @@ type
       function GetInStateDomesticFileName: string; override;
       function GetFlags: TContestFlags; override;
       procedure CalculateQSOPoints(var aQso: ContestExchange); override;
+
+      (* A mobile's or portable's own counties -- see the header. *)
+      function ActivatedMultipliers(const aTotals: TScoreTotals;
+                                    aView: TLoggedQSOView): integer; override;
 
       (* W0MA and K0GQ, 100 each, once -- see the header. *)
       function GetBonusStations: TBonusStationList; override;
@@ -424,6 +435,20 @@ end;
 const
    (* "Up to 250-point bonus can be added to the total score." *)
    MissouriPeakHourBonusCap = 250;
+
+   (* "50 or more valid contacts from a county or county lines". *)
+   MISSOURI_ACTIVATED_COUNTY_QSOS = 50;
+
+function TContestMissouriQP.ActivatedMultipliers(const aTotals: TScoreTotals;
+                                                 aView: TLoggedQSOView): integer;
+begin
+   Result := inherited ActivatedMultipliers(aTotals, aView);
+   if IsMobileOrPortableEntry(Station.MyStationCategory) then
+      begin
+      Result := Result + ActivatedCountiesNotWorked(aTotals, aView,
+                                                    MISSOURI_ACTIVATED_COUNTY_QSOS);
+      end;
+end;
 
 function TContestMissouriQP.GetBonusStations: TBonusStationList;
 begin

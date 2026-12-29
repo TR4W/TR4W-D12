@@ -3470,6 +3470,12 @@ begin
         begin
         readinessGaps.Add(SReadinessMyLicenseYearMissing);
         end;
+     if (Contest <> NoContest) and
+        ContestUsesStationFact(readinessContest, sfBranchNumber) and
+        (Trim(Settings.My.ResolvedBranchNumber) = '') then
+        begin
+        readinessGaps.Add(SReadinessMyBranchNumberMissing);
+        end;
 
      for gapIndex := 0 to readinessGaps.Count - 1 do
         begin

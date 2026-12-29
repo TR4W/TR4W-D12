@@ -52,6 +52,7 @@ type
       procedure Test_MissouriModes;
       procedure Test_IdahoRefusesTheSameSubmodes;
       procedure Test_MissouriPeakHourBonusSkipsAnXQSO;
+      procedure Test_MissouriActivatedCounties;
       procedure Test_MissouriCountsDCAsMaryland;
    end;
 
@@ -274,6 +275,44 @@ begin
    end;
 end;
 
+(* "Any mobile or portable category entry that makes 50 or more valid contacts
+   from a county or county lines will be given the multiplier for that county or
+   counties"; "Missouri counties (115 maximum)", so a county worked too counts
+   once -- issue 133. *)
+procedure TContestMissouriQPTests.Test_MissouriActivatedCounties;
+var
+   party: TContestBase;
+   view: TLoggedQSOList;
+   t: TScoreTotals;
+begin
+   BeginTest('Test_MissouriActivatedCounties');
+   t := HundredPointsTenMultipliers;
+   view := TLoggedQSOList.Create;
+   party := Make(MOQSOPARTY, EntrantIn('SLC', 'MOBILE'));
+   try
+      AddSentFrom(view, 'SLC', 'BOO', 49);
+      CheckEquals(100 * 10, party.FinalScore(t, view), 'forty-nine: nothing');
+      AddSentFrom(view, 'SLC', 'BOO', 1);
+      CheckEquals(100 * 11, party.FinalScore(t, view), 'fifty: one multiplier more');
+      AddSentFrom(view, 'BOO', 'BOO', 50);
+      CheckEquals(100 * 11, party.FinalScore(t, view), 'BOO was worked: counted once');
+
+      (* A SINGLE-BAND ENTRY counts its own band's contacts. *)
+      t.ScoredBand := Band40;
+      t.Mults[Band40, Both, rmDomestic] := 10;
+      CheckEquals(100 * 10, party.FinalScore(t, view), 'the contacts were on 20 m');
+      t.ScoredBand := AllBands;
+
+      party.SetStation(EntrantIn('SLC', 'PORTABLE'));
+      CheckEquals(100 * 11, party.FinalScore(t, view), 'a portable too');
+      party.SetStation(EntrantIn('SLC', 'FIXED'));
+      CheckEquals(100 * 10, party.FinalScore(t, view), 'a fixed station earns none');
+   finally
+      party.Free;
+      view.Free;
+   end;
+end;
+
 (* Table 2's note: "'Maryland' includes the District of Columbia." A
    Missouri entrant's multipliers are states, so missouri.dom -- the
    in-state file -- maps DC to MD; read through the real loader with its
@@ -368,6 +407,7 @@ begin
    Test_MissouriModes;
    Test_IdahoRefusesTheSameSubmodes;
    Test_MissouriPeakHourBonusSkipsAnXQSO;
+   Test_MissouriActivatedCounties;
    Test_MissouriCountsDCAsMaryland;
 end;
 

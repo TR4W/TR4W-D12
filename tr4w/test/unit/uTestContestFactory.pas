@@ -3373,9 +3373,8 @@ end;
 
    A ZL contact is 5 on CW and 3 on everything else; any other country is 10.
    And the arm writes a second field: a contact in OUR branch (zone) earns no
-   branch multiplier, so ZoneMult is cleared. The legacy arm compared against
-   StrToIntDef(MY ZONE, 0); Station.MyZone is that same number, 0 when MY ZONE
-   is unset, so an unset zone still clears a zone-0 contact. *)
+   branch multiplier, so ZoneMult is cleared. Our branch is MY BRANCH NUMBER
+   since issue 320; the legacy arm read it from MY ZONE. *)
 procedure TContestFactoryTests.Test_JockWhiteScoresItsLegacyArm;
 var
    obj: TContestBase;
@@ -3414,7 +3413,8 @@ begin
 
       FillChar(station, SizeOf(station), 0);
       station.MyCountry := 'ZL';
-      station.MyZone := 3;
+      station.MyBranchNumber := '03';
+      station.MyZone := 32;
       station.MyZoneValid := True;
       obj.SetStation(station);
 
@@ -3428,14 +3428,16 @@ begin
 
       CheckEquals(5, Score(CW, 'ZL', 3, zoneMult), 'own branch still scores');
       CheckFalse(zoneMult, 'our own branch earns no branch multiplier');
+      Score(CW, 'ZL', 32, zoneMult);
+      CheckTrue(zoneMult, 'a branch that equals our CQ zone is another branch');
 
-      (* MY ZONE unset: the arm's StrToIntDef gave 0, and so does MyZone. *)
+      (* MY BRANCH NUMBER unset counts as 00, as the arm's StrToIntDef gave. *)
       FillChar(station, SizeOf(station), 0);
       obj.SetStation(station);
       Score(CW, 'ZL', 0, zoneMult);
-      CheckFalse(zoneMult, 'an unset MY ZONE is 0, and matches a zone-0 contact');
+      CheckFalse(zoneMult, 'an unset branch is 00, and matches branch 00');
       Score(CW, 'ZL', 3, zoneMult);
-      CheckTrue(zoneMult, 'an unset MY ZONE does not match branch 3');
+      CheckTrue(zoneMult, 'an unset branch does not match branch 3');
 
       CheckEquals('JW-FD', obj.CabrilloName, 'Cabrillo name');
       CheckEquals('JW-FD', obj.ADIFContestId, 'ADIF id');

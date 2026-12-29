@@ -95,6 +95,9 @@ const
    (* THE SWEEPSTAKES PRECEDENCE LETTERS, named once: IsPrecedence reads
      them, and the contest values window offers them as a drop-down. *)
    PRECEDENCE_LETTERS             = 'QABUMS';
+   (* THE NZART BRANCH NUMBERS: 00 (a home station) to 99. *)
+   BRANCH_NUMBER_DIGITS           = 2;
+   HIGHEST_BRANCH_NUMBER          = 99;
 
 (* '' when aText is acceptable for the Station-page setting aCommand (its
   command name, 'MY GRID'), else a short, translated reason. aText is
@@ -133,6 +136,11 @@ function IsIOTAReference(const aText: string): boolean;
   last two digits ('85') or a count of years ('9'). Lifted from uCFG, which
   registers this function with the settings model. *)
 function LicenseYearIsDigits(const aValue: string): boolean;
+
+(* MY BRANCH NUMBER: nothing, or an NZART branch as one or two digits. 00 is
+  a home station's number (the sponsor's rules), so it is taken. Registered
+  with the settings model by uCFG. *)
+function BranchNumberIsAcceptable(const aValue: string): boolean;
 
 (* MY PREFECTURE: nothing, one to three digits (a JARL number -- ALL JA 02..48
   and 101..114, JIDX 01..48), or two letters (the KCJ's prefecture code, TK).
@@ -327,6 +335,15 @@ begin
          Result := False;
          end;
       end;
+end;
+
+function BranchNumberIsAcceptable(const aValue: string): boolean;
+var
+   value: string;
+begin
+   value := Trim(aValue);
+   Result := (value = '') or
+             DigitsInRange(value, BRANCH_NUMBER_DIGITS, 0, HIGHEST_BRANCH_NUMBER);
 end;
 
 function PrefectureIsAcceptable(const aValue: string): boolean;
@@ -573,6 +590,13 @@ begin
       if not LicenseYearIsDigits(text) then
          begin
          Result := SStationFieldLicenseYear;
+         end;
+      end
+   else if command = 'MY BRANCH NUMBER' then
+      begin
+      if not BranchNumberIsAcceptable(text) then
+         begin
+         Result := SStationFieldBranchNumber;
          end;
       end
    else if command = 'MY PREFECTURE' then

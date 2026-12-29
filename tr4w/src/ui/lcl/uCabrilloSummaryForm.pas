@@ -623,6 +623,9 @@ begin
    if ApplyContestEdit('CATEGORY-STATION', value) then
       begin
       LogStoreRecordContestStatement('CATEGORY-STATION');
+      (* No QSO's points depend on it, so nothing is rescored; a mobile's
+        county bonus does, so the shown score is worked out again (issue 133). *)
+      DisplayTotalScore;
       end;
 end;
 

@@ -179,13 +179,16 @@ begin
    BeginTest('Test_JockWhiteOwnBranchEarnsNoZone');
 
    station := NoStation;
-   station.MyZone := 7;
+   (* A CQ zone of 32 beside it: the branch is not MY ZONE (issue 320). *)
+   station.MyBranchNumber := '07';
+   station.MyZone := 32;
    station.MyZoneValid := True;
    c := Make(NZFIELDDAY, station);
    try
       CheckFalse(c.CountsAsMultiplier(Qso('', 'ZL', 7), rmZone), 'JW FD: our own branch is no zone multiplier');
       CheckFalse(c.CountsAsMultiplier(Qso('', 'ZL', 0), rmZone), 'JW FD: nor is branch 00');
       CheckTrue(c.CountsAsMultiplier(Qso('', 'ZL', 12), rmZone), 'JW FD: another branch is the sheet''s');
+      CheckTrue(c.CountsAsMultiplier(Qso('', 'ZL', 32), rmZone), 'JW FD: branch 32 is not our CQ zone 32');
       CheckTrue(c.CountsAsMultiplier(Qso('', 'ZL', 7), rmDomestic), 'JW FD: the rule names the zone kind only');
    finally
       c.Free;

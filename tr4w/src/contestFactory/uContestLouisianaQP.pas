@@ -160,11 +160,11 @@ http://www.gnu.org/licenses/gpl-3.0.txt
     entry must be made for each contact": GetCountyLineCountiesMax 2 ("both
     parishes"); the base's county-line entry logs one QSO per parish.
 
-  NOT BUILT -- THE ROVER CATEGORY, issue #133: 8.3.3 "PLUS 50 points per
-    Parish activated" and 9.6's "Louisiana stations will not receive the
-    parish bonus points unless their CATEGORY-STATION is ROVER" need the
-    entrant's own category and parish changes in scoring, which do not
-    reach it.
+  ROVERS (issue #133, 2026-12-29) -- 8.3.3: the score "PLUS 50 points per
+    Parish activated"; 9.6: "Louisiana stations will not receive the parish
+    bonus points unless their CATEGORY-STATION is ROVER (and they are in
+    Louisiana)". A parish is activated by one credited QSO sent from it: the
+    sponsor names no minimum. BonusPoints.
   NOT SCORED -- 9.6, "QSOs that do not match a CATEGORY-MODE of SSB or
     CW/DIGITAL in the Cabrillo file are not counted": left to the sponsor's
     cross-check (NY4I's default, issue 122). So is the rest of 9.6 (broken
@@ -269,6 +269,9 @@ type
       function GetBonusStations: TBonusStationList; override;
       function CountsTowardBonus(const aQso: ContestExchange): boolean; override;
    public
+      (* N5LCC, and a rover's 50 a parish -- the header. *)
+      function BonusPoints(const aTotals: TScoreTotals;
+                           aView: TLoggedQSOView): longint; override;
       function UsesBand(aBand: BandType): boolean; override;
       function UsesMode(aMode: ModeType; aExtMode: ExtendedModeType): boolean; override;
       (* 9.4 "once on CW/Digital and once on Phone PER BAND": Digital is CW. *)
@@ -468,6 +471,22 @@ begin
          begin
          aQso.QSOPoints := 0;
          end;
+      end;
+end;
+
+const
+   (* 8.3.3: "50 points per Parish activated". *)
+   LOUISIANA_ACTIVATED_PARISH_POINTS = 50;
+   LOUISIANA_ACTIVATED_PARISH_QSOS = 1;
+
+function TContestLouisianaQP.BonusPoints(const aTotals: TScoreTotals;
+                                         aView: TLoggedQSOView): longint;
+begin
+   Result := inherited BonusPoints(aTotals, aView);
+   if UnicodeSameText(Station.MyStationCategory, 'ROVER') then
+      begin
+      Result := Result + LOUISIANA_ACTIVATED_PARISH_POINTS *
+                Length(CountiesActivated(aTotals, aView, LOUISIANA_ACTIVATED_PARISH_QSOS));
       end;
 end;
 

@@ -1786,10 +1786,28 @@ object PrefsForm: TPrefsForm
         FocusControl = edtMyMemberNo
         TabOrder = 38
       end
+      object edtMyBranchNumber: TEdit
+        Left = 496
+        Height = 22
+        Top = 304
+        Width = 150
+        AutoSize = False
+        TabOrder = 41
+      end
+      object lblMyBranchNumber: TInputCaption
+        Left = 380
+        Height = 17
+        Top = 308
+        Width = 110
+        AutoSize = False
+        Caption = 'Branch number:'
+        FocusControl = edtMyBranchNumber
+        TabOrder = 40
+      end
       object lblStationContestNote: TLabel
         Left = 380
         Height = 54
-        Top = 306
+        Top = 336
         Width = 276
         AutoSize = False
         Caption = 'Shown as this contest uses them'
@@ -1800,12 +1818,12 @@ object PrefsForm: TPrefsForm
       object btnContestValues: TButton
         Left = 380
         Height = 26
-        Top = 362
+        Top = 392
         Width = 200
         AutoSize = True
         Constraints.MinWidth = 92
         Caption = '(assigned at run time)'
-        TabOrder = 40
+        TabOrder = 42
         OnClick = btnContestValuesClick
       end
       object lblStationProblem: TLabel
@@ -1813,7 +1831,7 @@ object PrefsForm: TPrefsForm
         AnchorSideTop.Side = asrBottom
         Left = 12
         Height = 34
-        Top = 396
+        Top = 426
         Width = 640
         AutoSize = False
         BorderSpacing.Top = 8
@@ -1827,7 +1845,7 @@ object PrefsForm: TPrefsForm
         AnchorSideTop.Side = asrBottom
         Left = 12
         Height = 68
-        Top = 438
+        Top = 468
         Width = 640
         AutoSize = False
         BorderSpacing.Top = 8
@@ -1841,7 +1859,7 @@ object PrefsForm: TPrefsForm
         AnchorSideTop.Side = asrBottom
         Left = 12
         Height = 18
-        Top = 518
+        Top = 548
         Width = 640
         AutoSize = False
         BorderSpacing.Top = 12
@@ -1854,7 +1872,7 @@ object PrefsForm: TPrefsForm
         AnchorSideTop.Side = asrBottom
         Left = 140
         Height = 22
-        Top = 544
+        Top = 574
         Width = 200
         AutoSize = False
         BorderSpacing.Top = 8
@@ -1865,7 +1883,7 @@ object PrefsForm: TPrefsForm
         AnchorSideTop.Side = asrCenter
         Left = 12
         Height = 17
-        Top = 546
+        Top = 576
         Width = 120
         AutoSize = False
         Caption = '(set at run time)'

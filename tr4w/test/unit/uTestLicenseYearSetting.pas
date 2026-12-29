@@ -51,6 +51,7 @@ type
       procedure Test_AYearContestSendsTheYearNotTheZone;
       procedure Test_TheExportSendsTheYearForAYearContest;
       procedure Test_ALegacyYearStatedAsMyZoneMoves;
+      procedure Test_ABranchStatedAsMyZoneMoves;
       procedure Test_AYearContestCapturesTheZoneNotTheYear;
       procedure Test_TheStationPageEditsTheStationsYear;
       procedure Test_TheStationBoxStaysTheStationsYearAfterASave;
@@ -69,6 +70,8 @@ uses
    uCFG,                  (* CFGCommandValueAsString -- what the Station page loads *)
    uLicenseYearChange,    (* ApplyLicenseYearScope -- the question's answer *)
    uContestRegistry,      (* ContestIdentity, ContestHandleOf *)
+   LOGWIND,               (* Contest *)
+   PostUnit,              (* SentExchangeOfQSO *)
    uQsoMyFacts;           (* TQsoMyFacts, NotCapturedMyFacts *)
 
 const
@@ -353,6 +356,65 @@ begin
       end;
 end;
 
+(* ISSUE 320: the Jock White Field Day kept its NZART branch in MY ZONE. An old
+   log's statement moves to MY BRANCH NUMBER, and what is sent stays the same. *)
+procedure TLicenseYearSettingTests.Test_ABranchStatedAsMyZoneMoves;
+var
+   savedZone, savedBranch: TSavedOverride;
+   savedContest: TContestHandle;
+   jockWhite, cqww: TContestBase;
+   qso: ContestExchange;
+begin
+   BeginTest('a branch number stated as MY ZONE moves to MY BRANCH NUMBER');
+   jockWhite := ContestIdentity(NZFIELDDAY);
+   cqww := ContestIdentity(CQWWCW);
+   savedContest := Contest;
+   savedZone := TSavedOverride.Create(sfZone);
+   savedBranch := TSavedOverride.Create(sfBranchNumber);
+   try
+      Settings.My.ClearContestOverride(sfBranchNumber);
+      CheckTrue(Settings.TryOverrideForContest('MY ZONE', '07'), 'the old log''s row');
+      AdoptLegacyBranchNumber(cqww);
+      CheckEquals('07', Settings.My.ContestOverride(sfZone), 'a zone contest keeps its zone');
+      CheckFalse(Settings.My.HasContestOverride(sfBranchNumber), 'and gains no branch');
+
+      AdoptLegacyBranchNumber(jockWhite);
+      CheckEquals('07', Settings.My.ResolvedBranchNumber, 'the branch moved');
+      CheckFalse(Settings.My.HasContestOverride(sfZone), 'and is no longer read as a CQ zone');
+
+      (* What is sent, from the setting: 07 again, whatever the zone is. *)
+      Contest := ContestHandleOf(NZFIELDDAY);
+      Settings.My.SetContestOverride(sfZone, '32');
+      qso.Clear;
+      qso.ceContest := Contest;
+      qso.RSTSent := 599;
+      qso.NumberSent := 7;
+      CheckEquals('599 7 07', SentExchangeOfQSO(qso, NotCapturedMyFacts, False),
+                  'the exchange carries the branch, not the zone');
+
+      (* A branch already stated stands, and the zone is then a zone. *)
+      AdoptLegacyBranchNumber(jockWhite);
+      CheckEquals('07', Settings.My.ContestOverride(sfBranchNumber), 'the stated branch stands');
+      CheckEquals('32', Settings.My.ContestOverride(sfZone), 'and the zone stays');
+
+      (* Not a branch: left alone. *)
+      Settings.My.ClearContestOverride(sfBranchNumber);
+      Settings.My.SetContestOverride(sfZone, 'abc');
+      AdoptLegacyBranchNumber(jockWhite);
+      CheckFalse(Settings.My.HasContestOverride(sfBranchNumber), 'abc is no branch');
+      CheckEquals('abc', Settings.My.ContestOverride(sfZone), 'and is left alone');
+
+      AdoptLegacyBranchNumber(nil);
+      CheckEquals('abc', Settings.My.ContestOverride(sfZone), 'no contest: nothing moves');
+   finally
+      Contest := savedContest;
+      savedZone.Restore;
+      savedBranch.Restore;
+      savedZone.Free;
+      savedBranch.Free;
+   end;
+end;
+
 procedure TLicenseYearSettingTests.Test_AYearContestCapturesTheZoneNotTheYear;
 var
    savedZone, savedYear: TSavedOverride;
@@ -495,6 +557,7 @@ begin
    Test_AYearContestSendsTheYearNotTheZone;
    Test_TheExportSendsTheYearForAYearContest;
    Test_ALegacyYearStatedAsMyZoneMoves;
+   Test_ABranchStatedAsMyZoneMoves;
    Test_AYearContestCapturesTheZoneNotTheYear;
    Test_TheStationPageEditsTheStationsYear;
    Test_TheStationBoxStaysTheStationsYearAfterASave;

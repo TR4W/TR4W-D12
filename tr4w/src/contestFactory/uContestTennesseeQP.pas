@@ -60,9 +60,13 @@ http://www.gnu.org/licenses/gpl-3.0.txt
     simultaneously" and the line is "2 rows in the log file, one for each
     county": two counties, as Washington's.
 
-  NOT BUILT, listed on #88: the Tennessee mobile and rover 500 points per
-    county with 10 QSOs, and their one multiplier for such a county (the
-    entrant's CATEGORY-STATION and county do not reach scoring, #133).
+  TENNESSEE MOBILES AND ROVERS (issue 133, 2026-12-29) -- "500 bonus points
+    for each Tennessee county from which they complete at least 10 QSOs. All
+    bonus points are added after the geographic multiplier"; and "one
+    multiplier for any Tennessee county from which they complete at least 10
+    QSOs if they do not earn a multiplier for that county otherwise", so none
+    for a county worked on any band. CATEGORY-STATION MOBILE or ROVER; a
+    portable at one location "compete[s] in the Fixed categories".
 
   MODES -- "Phone-SSB, FM (no repeater QSOs) / CW / Digital (Any digital mode
     that supports the required exchange)" -- FM is named, so it is credited
@@ -161,8 +165,15 @@ type
 
       (* K4TCG, 100 once on each band in each mode -- the header. *)
       function GetBonusStations: TBonusStationList; override;
+
+      (* A mobile's or rover's own counties -- the header. *)
+      function ActivatedMultipliers(const aTotals: TScoreTotals;
+                                    aView: TLoggedQSOView): integer; override;
       function CountsTowardBonus(const aQso: ContestExchange): boolean; override;
    public
+      (* K4TCG, and 500 a county for a mobile or rover -- the header. *)
+      function BonusPoints(const aTotals: TScoreTotals;
+                           aView: TLoggedQSOView): longint; override;
       (* Every band but 60, 30, 17 and 12 m -- the header. *)
       function UsesBand(aBand: BandType): boolean; override;
       (* CW, phone and every digital mode but FT8/FT4/FT2 -- the header. *)
@@ -176,6 +187,8 @@ type
          DescribeSession chooses the exchange by; HasDXMultiplier, the key and
          the country list ask it, so the answers cannot disagree. *)
       function CountsDXMultiplier: boolean;
+      (* Is this entry in the Mobile & Rover category? *)
+      function IsMobileOrRoverEntry: boolean;
    public
       function HasDXMultiplier: boolean; override;
       function DXMultiplierKey(const aQso: ContestExchange;
@@ -212,6 +225,7 @@ type
 implementation
 
 uses
+   SysUtils,   (* UnicodeSameText *)
    uExchangeFields,
    uCabrilloExchange,
    (* DXCCKeyExceptUSACanadaHawaiiAlaska, DXCCCountryMode -- issue #136. *)
@@ -380,6 +394,40 @@ end;
 function TContestTennesseeQP.GetCountyLineCountiesMax: integer;
 begin
    Result := 2;
+end;
+
+const
+   (* "500 bonus points for each Tennessee county from which they complete at
+      least 10 QSOs". *)
+   TENNESSEE_ACTIVATED_COUNTY_POINTS = 500;
+   TENNESSEE_ACTIVATED_COUNTY_QSOS = 10;
+
+function TContestTennesseeQP.IsMobileOrRoverEntry: boolean;
+begin
+   Result := UnicodeSameText(Station.MyStationCategory, 'MOBILE') or
+             UnicodeSameText(Station.MyStationCategory, 'ROVER');
+end;
+
+function TContestTennesseeQP.ActivatedMultipliers(const aTotals: TScoreTotals;
+                                                  aView: TLoggedQSOView): integer;
+begin
+   Result := inherited ActivatedMultipliers(aTotals, aView);
+   if IsMobileOrRoverEntry then
+      begin
+      Result := Result + ActivatedCountiesNotWorked(aTotals, aView,
+                                                    TENNESSEE_ACTIVATED_COUNTY_QSOS);
+      end;
+end;
+
+function TContestTennesseeQP.BonusPoints(const aTotals: TScoreTotals;
+                                         aView: TLoggedQSOView): longint;
+begin
+   Result := inherited BonusPoints(aTotals, aView);
+   if IsMobileOrRoverEntry then
+      begin
+      Result := Result + TENNESSEE_ACTIVATED_COUNTY_POINTS *
+                Length(CountiesActivated(aTotals, aView, TENNESSEE_ACTIVATED_COUNTY_QSOS));
+      end;
 end;
 
 function TContestTennesseeQP.GetBonusStations: TBonusStationList;

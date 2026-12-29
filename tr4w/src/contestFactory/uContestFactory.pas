@@ -189,6 +189,12 @@ procedure StampSessionSentYear(aContest: TContestBase; var aQso: ContestExchange
   statement can have been a year. aKind rykNone does nothing. *)
 procedure AdoptLegacyLicenseYear(aKind: TReceivedYearKind);
 
+(* THE SAME MOVE FOR AN NZART BRANCH NUMBER, which the Jock White Field Day
+  kept in MY ZONE until issue 320: when aContest asks for MY BRANCH NUMBER
+  and stated a MY ZONE of 0 to 99 but no branch, that statement was the
+  branch. nil does nothing. *)
+procedure AdoptLegacyBranchNumber(aContest: TContestBase);
+
 implementation
 
 uses
@@ -206,6 +212,9 @@ uses
       IsNewMultiplierAnywhere asked the sheet with (M10 S9e). Since M11 S6
       part 1 the active contest answers it (HasGridFieldMultiplier). *)
    uSettingsModel,
+   uCbrSum,   (* StationCategoryInForce *)
+   (* The two value rules an old MY ZONE statement is judged by. *)
+   uStationFieldCheck,
    (* StationInHostState -- set-up's in-state answer for a QSO party (M5b). *)
    FCONTEST,
    (* DomesticCountryCall -- the engine's CTY lookup behind the station
@@ -333,26 +342,43 @@ begin
    StoreSentLicenceYear(aQso, SessionLicenseYearSent(aContest, year), year);
 end;
 
-procedure AdoptLegacyLicenseYear(aKind: TReceivedYearKind);
+(* A CONTEST'S MY ZONE STATEMENT THAT WAS REALLY aFact MOVES TO aFact. Nothing
+  moves when the contest stated no zone, states aFact already, or stated a zone
+  aCheck refuses. *)
+procedure MoveZoneStatementTo(aFact: TStationFact; aCheck: TSettingValueCheck);
 var
    stated: string;
-   year: integer;
 begin
-   (* See the declaration. *)
-   if (aKind = rykNone) or
-      (not Settings.My.HasContestOverride(sfZone)) or
-      Settings.My.HasContestOverride(sfLicenseYear) then
+   if (not Settings.My.HasContestOverride(sfZone)) or
+      Settings.My.HasContestOverride(aFact) then
       begin
       Exit;
       end;
    stated := Trim(Settings.My.ContestOverride(sfZone));
-   if (stated = '') or (Length(stated) > 4) or
-      (not TryStrToInt(stated, year)) or (year < 0) then
+   if (stated = '') or (not aCheck(stated)) then
       begin
       Exit;
       end;
-   Settings.My.SetContestOverride(sfLicenseYear, stated);
+   Settings.My.SetContestOverride(aFact, stated);
    Settings.My.ClearContestOverride(sfZone);
+end;
+
+procedure AdoptLegacyLicenseYear(aKind: TReceivedYearKind);
+begin
+   (* See the declaration. *)
+   if aKind <> rykNone then
+      begin
+      MoveZoneStatementTo(sfLicenseYear, @LicenseYearIsDigits);
+      end;
+end;
+
+procedure AdoptLegacyBranchNumber(aContest: TContestBase);
+begin
+   (* See the declaration. *)
+   if ContestUsesStationFact(aContest, sfBranchNumber) then
+      begin
+      MoveZoneStatementTo(sfBranchNumber, @BranchNumberIsAcceptable);
+      end;
 end;
 
 (* THE ACTIVE CONTEST OBJECT -- see ActiveContest. Declared here, ahead of the
@@ -433,6 +459,9 @@ begin
       Cabrillo summary window, the last touch winning (M9b, design 7.6). See
       TStationContext.MyPower. *)
    Result.MyPower := Settings.Contest.CategoryPower;
+   (* CATEGORY-STATION, as the Cabrillo header declares it, so a claimed score
+      and its header cannot disagree. *)
+   Result.MyStationCategory := StationCategoryInForce;
    (* CATEGORY-MODE, the same way -- see TStationContext.MyCategoryMode. *)
    Result.MyCategoryMode := Settings.Contest.CategoryMode;
    (* The rest of MY exchange, for set-up -- see TStationContext.MyName. *)
@@ -445,6 +474,7 @@ begin
    Result.MyPowerClass := Settings.My.ResolvedPowerClass;
    Result.MyMemberNo := Settings.My.ResolvedMemberNo;
    Result.MyMemberNoStatedForContest := Settings.My.HasContestOverride(sfMemberNo);
+   Result.MyBranchNumber := Settings.My.ResolvedBranchNumber;
    Result.MyZoneText := Settings.My.ResolvedZone;
    (* MY LICENSE YEAR, as stated, and this year to read it against -- see
       TStationContext. *)

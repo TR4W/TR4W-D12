@@ -24,6 +24,7 @@ type
       procedure Test_BandsModesAndPoints;
       procedure Test_MultiplierAnswers;
       procedure Test_ScoreAndBonus;
+      procedure Test_RoverParishes;
       procedure Test_RealEngineOutOfState;
       procedure Test_RealEngineInState;
       procedure Test_CWAndDigitalAreOneMultiplierMode;
@@ -410,6 +411,36 @@ begin
    end;
 end;
 
+(* 8.3.3 "PLUS 50 points per Parish activated"; 9.6 "will not receive the
+   parish bonus points unless their CATEGORY-STATION is ROVER (and they are in
+   Louisiana)" -- issue 133. *)
+procedure TContestLouisianaQPTests.Test_RoverParishes;
+var
+   party: TContestBase;
+   view: TLoggedQSOList;
+   t: TScoreTotals;
+   station: TStationContext;
+begin
+   BeginTest('Test_RoverParishes');
+   t := HundredPointsTenMultipliers;
+   view := TLoggedQSOList.Create;
+   party := Make(PartyHandle, EntrantIn('ORLE', 'ROVER'));
+   try
+      AddSentFrom(view, 'ORLE', 'CADD', 3);
+      AddSentFrom(view, 'CADD', 'CADD', 1);
+      CheckEquals(100 * 10 + 100, party.FinalScore(t, view), 'two parishes, 50 each');
+      party.SetStation(EntrantIn('ORLE', 'MOBILE'));
+      CheckEquals(100 * 10, party.FinalScore(t, view), 'ROVER only');
+      station := EntrantIn('ORLE', 'ROVER');
+      station.InHostState := False;
+      party.SetStation(station);
+      CheckEquals(100 * 10, party.FinalScore(t, view), 'and only in Louisiana');
+   finally
+      party.Free;
+      view.Free;
+   end;
+end;
+
 procedure TContestLouisianaQPTests.Test_RealEngineOutOfState;
 var
    engine: TQSOPartyEngine;
@@ -678,6 +709,7 @@ begin
    Test_BandsModesAndPoints;
    Test_MultiplierAnswers;
    Test_ScoreAndBonus;
+   Test_RoverParishes;
    Test_RealEngineOutOfState;
    Test_RealEngineInState;
    Test_CWAndDigitalAreOneMultiplierMode;

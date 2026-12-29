@@ -142,6 +142,7 @@ uses
    (* TStringList -- the multi-province district-to-province map. *)
    Classes,
    VC,
+   uQsoMyFacts,   (* TQsoMyFacts -- where a QSO was sent from *)
    (* TLogLogger -- ReportNoTableForYear writes to its caller's logger. *)
    Log4D,
    uContestBase;
@@ -214,6 +215,17 @@ type
       (* THE ONE READ OF THE COUNTY FILE behind both maps above. False, with
          both left nil, when the file is not there. *)
       function ReadCountyFile: boolean;
+
+      (* The domestic key the multiplier sheet credits for a QSO. *)
+      function CreditedDomesticKey(const aQso: ContestExchange): string;
+      (* Is aKey (upper case) a county of the host area? *)
+      function IsHostCounty(const aKey: string): boolean;
+      (* The county, or the state, this station sent the QSO from. *)
+      function CountySentFrom(const aQso: ContestExchange;
+                              const aFacts: TQsoMyFacts): string;
+      (* A credited contact, on the band a single-band entry scores. *)
+      function CountsOnScoredBand(const aTotals: TScoreTotals;
+                                  const aQso: ContestExchange): boolean;
    protected
       (* AN IN-STATE ENTRANT'S HOST-COUNTY QSO ALSO EARNS THE HOST STATE --
          issue #317. A HELPER a party CALLS from its
@@ -241,6 +253,23 @@ type
          rule that scores a host-county QSO differently (South Carolina, issue
          111: an SC entrant scores 2 with an SC county, 4 with anyone else). *)
       function QSOCreditsHostCounty(const aQso: ContestExchange): boolean;
+
+      (* THE COUNTIES THIS ENTRANT OPERATED FROM -- issue 133, HELPERS a party
+         with a mobile rule CALLS; which entrants earn it, how many contacts a
+         county needs and what it pays are each sponsor's rule.
+
+         Every host county at least aMinimum credited contacts (no dupe, no
+         X-QSO) were SENT from, on the band a single-band entry scores or on
+         all. A county line is one row per county, so each gets its contacts.
+         None for an entrant outside the host area. *)
+      function CountiesActivated(const aTotals: TScoreTotals;
+                                 aView: TLoggedQSOView;
+                                 aMinimum: integer): TArray<string>;
+      (* OF THOSE, HOW MANY ARE NO MULTIPLIER YET -- not worked on any scored
+         band, so the sheet has not counted them. *)
+      function ActivatedCountiesNotWorked(const aTotals: TScoreTotals;
+                                          aView: TLoggedQSOView;
+                                          aMinimum: integer): integer;
       (* Strip only trailing county keys verified by the session table.
          Preserve portable and district suffixes, including W1AW/5. *)
       function CallWithoutRoverCounty(const aCall: string): string;
@@ -666,6 +695,26 @@ uses
    uCabrilloExchange, (* CabrilloReceivedRSTDomesticQTHOrDXQTH *)
    uADIF;           (* ADIFStateOfPartyQSO -- Q76/Q89 *)
 
+(* WHERE aCounty STANDS IN aCounties, or -1. An empty name is never found. *)
+function IndexOfCounty(const aCounties: TArray<string>; const aCounty: string): integer;
+var
+   i: integer;
+begin
+   Result := -1;
+   if aCounty = '' then
+      begin
+      Exit;
+      end;
+   for i := 0 to High(aCounties) do
+      begin
+      if aCounties[i] = aCounty then
+         begin
+         Result := i;
+         Exit;
+         end;
+      end;
+end;
+
 function TContestStateQSOPartyBase.CallWithoutRoverCounty(const aCall: string): string;
 var
    slash: integer;
@@ -725,20 +774,140 @@ begin
 end;
 
 function TContestStateQSOPartyBase.QSOCreditsHostCounty(const aQso: ContestExchange): boolean;
-var
-   county: string;
+begin
+   Result := IsHostCounty(CreditedDomesticKey(aQso));
+end;
+
+function TContestStateQSOPartyBase.CreditedDomesticKey(const aQso: ContestExchange): string;
 begin
    (* The sheet's key: DomMultQTH, filled from DomesticQTH where empty. *)
-   county := UpperCase(Trim(string(aQso.DomMultQTH)));
-   if county = '' then
+   Result := UpperCase(Trim(string(aQso.DomMultQTH)));
+   if Result = '' then
       begin
-      county := UpperCase(Trim(string(aQso.DomesticQTH)));
+      Result := UpperCase(Trim(string(aQso.DomesticQTH)));
+      end;
+end;
+
+function TContestStateQSOPartyBase.IsHostCounty(const aKey: string): boolean;
+begin
+   (* XXX is the engine's unknown QTH placeholder, not a county. *)
+   Result := (Length(aKey) > 2) and (aKey <> 'XXX') and
+             Assigned(Station.IsDomesticQTH) and
+             Station.IsDomesticQTH(aKey);
+end;
+
+function TContestStateQSOPartyBase.CountySentFrom(const aQso: ContestExchange;
+                                                  const aFacts: TQsoMyFacts): string;
+begin
+   (* The order MyStationExchangeOfQSO and MyStationExchangeWithRoverPlace
+      give the sent column: the rover's place, the row's own unit, the state
+      an older row sent, and the session's for a row that recorded none. *)
+   Result := Trim(string(aQso.ceRoverQTH));
+   if Result = '' then
+      begin
+      if aFacts.Source = mfsNotCaptured then
+         begin
+         Result := Station.MyState;
+         end
+      else if aFacts.SentUnit <> '' then
+         begin
+         Result := string(aFacts.SentUnit);
+         end
+      else
+         begin
+         Result := string(aFacts.State);
+         end;
+      end;
+   Result := UpperCase(Trim(Result));
+end;
+
+function TContestStateQSOPartyBase.CountsOnScoredBand(const aTotals: TScoreTotals;
+                                                      const aQso: ContestExchange): boolean;
+begin
+   Result := IsCreditedContact(aQso) and
+             ((aTotals.ScoredBand = AllBands) or (aQso.Band = aTotals.ScoredBand));
+end;
+
+function TContestStateQSOPartyBase.CountiesActivated(const aTotals: TScoreTotals;
+                                                     aView: TLoggedQSOView;
+                                                     aMinimum: integer): TArray<string>;
+var
+   names: TArray<string>;
+   contacts: TArray<integer>;
+   county: string;
+   qso: ContestExchange;
+   i, at: integer;
+begin
+   Result := nil;
+   if not Station.InHostState then
+      begin
+      Exit;
       end;
 
-   (* XXX is the engine's unknown QTH placeholder, not a county. *)
-   Result := (Length(county) > 2) and (county <> 'XXX') and
-             Assigned(Station.IsDomesticQTH) and
-             Station.IsDomesticQTH(county);
+   names := nil;
+   contacts := nil;
+   for i := 0 to aView.Count - 1 do
+      begin
+      qso := aView.QSO(i);
+      if not CountsOnScoredBand(aTotals, qso) then
+         begin
+         Continue;
+         end;
+      county := CountySentFrom(qso, aView.MyFacts(i));
+      if not IsHostCounty(county) then
+         begin
+         Continue;
+         end;
+
+      at := IndexOfCounty(names, county);
+      if at < 0 then
+         begin
+         at := Length(names);
+         SetLength(names, at + 1);
+         SetLength(contacts, at + 1);
+         names[at] := county;
+         contacts[at] := 0;
+         end;
+      Inc(contacts[at]);
+      end;
+
+   for i := 0 to High(names) do
+      begin
+      if contacts[i] >= aMinimum then
+         begin
+         SetLength(Result, Length(Result) + 1);
+         Result[High(Result)] := names[i];
+         end;
+      end;
+end;
+
+function TContestStateQSOPartyBase.ActivatedCountiesNotWorked(
+   const aTotals: TScoreTotals; aView: TLoggedQSOView; aMinimum: integer): integer;
+var
+   counties: TArray<string>;
+   qso: ContestExchange;
+   i, at: integer;
+begin
+   counties := CountiesActivated(aTotals, aView, aMinimum);
+   Result := Length(counties);
+   for i := 0 to aView.Count - 1 do
+      begin
+      if Result = 0 then
+         begin
+         Exit;
+         end;
+      qso := aView.QSO(i);
+      if CountsOnScoredBand(aTotals, qso) then
+         begin
+         at := IndexOfCounty(counties, CreditedDomesticKey(qso));
+         if at >= 0 then
+            begin
+            (* Worked: blanked, so a second contact there is not counted. *)
+            counties[at] := '';
+            Dec(Result);
+            end;
+         end;
+      end;
 end;
 
 function TContestStateQSOPartyBase.OutOfStateRefusalText: string;

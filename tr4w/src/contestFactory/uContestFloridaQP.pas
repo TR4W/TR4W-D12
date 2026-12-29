@@ -100,8 +100,8 @@ http://www.gnu.org/licenses/gpl-3.0.txt
     multiplier earned once -- the sheet never resets for a county. The
     sentence "multipliers counted once overall" could also mean once across
     MODES (against "once per mode" for everyone else); that reading is NOT
-    built, it needs the entrant's CATEGORY-STATION in scoring, and is a
-    question for NY4I. The 2-county minimum for a Mobile is a category fact,
+    built: it is a question for NY4I (the entrant's CATEGORY-STATION itself
+    reaches scoring since issue 133). The 2-county minimum for a Mobile is a category fact,
     not scored. One Cabrillo for the whole log: the FQP specification has no
     per-county file (SplitsCabrilloByActivation stays False).
 

@@ -67,9 +67,11 @@ http://www.gnu.org/licenses/gpl-3.0.txt
 
   THE SECOND HALF WRITES A FIELD OTHER THAN THE POINTS, and it is the
   contest's rule, so it is here too: a contact with a station in our own
-  branch earns no branch (zone) multiplier. MY ZONE arrives as
-  Station.MyZone, which is 0 when it is unset or not a number -- exactly
-  what StrToIntDef(..., 0) gave the arm.
+  branch earns no branch (zone) multiplier. OUR BRANCH IS MY BRANCH NUMBER
+  since issue 320 (OwnBranch); it was kept in MY ZONE, which is a CQ zone, and
+  an old log's statement is moved (uContestFactory.AdoptLegacyBranchNumber).
+  An unset branch counts as 00, as the arm's StrToIntDef(..., 0) did. The
+  branch RECEIVED is still in the QSO's zone.
 
   LOGDUPE.SetMultFlags named this contest for the same branch rule, and also
   skipped zone 00. That is CountsAsMultiplier's since M8 (2026-10-02),
@@ -94,6 +96,9 @@ uses
 
 type
    TContestJockWhiteFieldDay = class(TContestBase)
+   private
+      (* MY BRANCH NUMBER as a number; 0 when it is unset. *)
+      function OwnBranch: integer;
    public
       (* The log grid's columns and the New Contest dialog's
          CATEGORY-MODE -- stated by the contest (NY4I, 2026-12-15). *)
@@ -141,8 +146,7 @@ type
       function CQExchangeDefault(const aStation: TStationContext): string; override;
 
       (* OUR OWN BRANCH AND BRANCH 00 EARN NO BRANCH (ZONE) MULTIPLIER --
-         see the header. MY ZONE is Station.MyZone, 0 when unset or not a
-         number: what the legacy StrToIntDef(MY ZONE, 0) gave. *)
+         see the header. *)
       function CountsAsMultiplier(const aQso: ContestExchange;
                                   aKind: RemainingMultiplierType): boolean; override;
    public
@@ -165,13 +169,25 @@ uses
    uExchangeFields,
    uCabrilloExchange,
    uContestRegistry,
+   utils_text,          (* ValChecked *)
    uTR4WStrings;
+
+function TContestJockWhiteFieldDay.OwnBranch: integer;
+var
+   code: integer;
+begin
+   ValChecked(Station.MyBranchNumber, Result, code);
+   if code <> 0 then
+      begin
+      Result := 0;
+      end;
+end;
 
 function TContestJockWhiteFieldDay.CountsAsMultiplier(const aQso: ContestExchange;
                                                       aKind: RemainingMultiplierType): boolean;
 begin
    Result := not ((aKind = rmZone) and
-                  ((aQso.Zone = Station.MyZone) or (aQso.Zone = 0)));
+                  ((aQso.Zone = OwnBranch) or (aQso.Zone = 0)));
 end;
 
 procedure TContestJockWhiteFieldDay.CalculateQSOPoints(var aQso: ContestExchange);
@@ -192,7 +208,7 @@ begin
       aQso.QSOPoints := 10;
       end;
 
-   if aQso.Zone = Station.MyZone then
+   if aQso.Zone = OwnBranch then
       begin
       aQso.ZoneMult := False;
       end;
@@ -280,20 +296,23 @@ end;
 
 procedure TContestJockWhiteFieldDay.DescribeSentExchange(aSent: TSentExchange);
 begin
-   (* MY ZONE holds the NZART branch number (issue 287). *)
    aSent.RST;
    aSent.Serial;
-   aSent.Zone;
+   aSent.BranchNumber;
 end;
 
 function TContestJockWhiteFieldDay.GetCabrilloSentExchange(const aMy: TMyStationExchange;
                                                            const aQso: ContestExchange;
                                                            const aCtx: TCabrilloQSOContext): string;
+var
+   my: TMyStationExchange;
 begin
    (* RS(T), serial, branch -- rule 8 (issue 368; NY4I: the sponsor accepts
       Cabrillo). The sponsor publishes no QSO-line layout, so the order is
-      the rule's own sentence. *)
-   Result := CabrilloSentRSTQSONumberZone(aMy, aQso, aCtx);
+      the rule's own sentence. The branch goes in the two-digit column. *)
+   my := aMy;
+   my.MyZone := aMy.MyBranchNumber;
+   Result := CabrilloSentRSTQSONumberZone(my, aQso, aCtx);
 end;
 
 function TContestJockWhiteFieldDay.GetCabrilloReceivedExchange(const aMy: TMyStationExchange;
@@ -319,7 +338,7 @@ end;
    TContestBase.CQExchangeDefault. *)
 function TContestJockWhiteFieldDay.CQExchangeDefault(const aStation: TStationContext): string;
 begin
-   Result := ' 5NN # ' + aStation.MyZoneText;
+   Result := ' 5NN # ' + aStation.MyBranchNumber;
 end;
 
 (* THE NEW CONTEST DIALOG'S PROMPTS -- uNewContest's two
@@ -328,18 +347,12 @@ end;
    ones on ticking its "I am in" box. See
    TContestBase.DescribeNewContestPrompts.
 
-   THE ROW SAYS WHAT IT EDITS: MY ZONE (issue 287; NY4I's ruling on issue
-   320, 2026-11-14). The NZART branch number (rule 8: "plus an NZART Branch
-   number") is still KEPT in MY ZONE -- the zone multiplier, the own-branch
-   rule and the CQ exchange read it -- and "every label that shows it says
-   Zone": a "MY BRANCH NUMBER" caption over the zone value (2026-11-12 to
-   2026-11-15) was the wrong half to rename. The prompt beside it still asks
-   for the branch number. Issue 320 gives the branch a setting of its own,
-   MY BRANCH NUMBER; this row then queues that command and its own name is
-   the right caption, so no label is stated here either way. *)
+   THE ROW IS MY BRANCH NUMBER, a setting of its own (issues 287 and 320), so
+   its command name is the right caption and no label is stated. Rule 8: "plus
+   an NZART Branch number". *)
 procedure TContestJockWhiteFieldDay.DescribeNewContestPrompts(aPrompts: TNewContestPrompts);
 begin
-   aPrompts.AskFieldWithComment(TC_ENTERYOURBRANCHNUMBER, ncfMyZone);
+   aPrompts.AskFieldWithComment(TC_ENTERYOURBRANCHNUMBER, ncfMyBranchNumber);
 end;
 
 (* THE ZONE MULTIPLIER -- M11 S5, 2026-10-14: the NZART branches, 1 to 99.

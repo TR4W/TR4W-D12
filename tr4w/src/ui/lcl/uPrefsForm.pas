@@ -427,6 +427,9 @@ type
         column, below the power class. *)
       lblMyMemberNo: TInputCaption;
       edtMyMemberNo: TEdit;
+      (* MY BRANCH NUMBER (issue 320), the Jock White Field Day's. *)
+      lblMyBranchNumber: TInputCaption;
+      edtMyBranchNumber: TEdit;
       (* MAIN CALLSIGN, DESIGNED HERE (issue 278). It was the one generated row
         on this page, and a generated row's caption is a TLabel -- no window,
         so UI Automation named the box nothing. Designed, it gets the same
@@ -8560,7 +8563,8 @@ begin
       MakeStationField('MY LICENSE YEAR', edtMyLicenseYear),
       MakeStationField('MY PREFECTURE',   edtMyPrefecture),
       MakeStationField('MY POWER CLASS',  edtMyPowerClass),
-      MakeStationField('MY MEMBER NO',    edtMyMemberNo)
+      MakeStationField('MY MEMBER NO',    edtMyMemberNo),
+      MakeStationField('MY BRANCH NUMBER', edtMyBranchNumber)
    ];
 end;
 

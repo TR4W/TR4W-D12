@@ -90,7 +90,9 @@ const
       (* sfLicenseYear *)(Keeping: sfkAsSent;    Column: 'year_sent';      Reason: ''),
       (* sfPrefecture *) (Keeping: sfkAsTyped;   Column: 'my_prefecture';  Reason: ''),
       (* sfPowerClass *) (Keeping: sfkAsTyped;   Column: 'my_power_class'; Reason: ''),
-      (* sfMemberNo *)   (Keeping: sfkAsTyped;   Column: 'my_member_no';   Reason: ''));
+      (* sfMemberNo *)   (Keeping: sfkAsTyped;   Column: 'my_member_no';   Reason: ''),
+      (* sfBranchNumber *) (Keeping: sfkNotPerQso; Column: '';
+         Reason: 'the qso table has no column for it; one branch is stated for the whole log'));
 
 type
    (* ONE CORRECTION OF LOGGED QSOs -- schema 9 phase 2: the rows that sent
@@ -185,6 +187,7 @@ const
         sfLicenseYear  year_sent is an INTEGER with its own rule and its own
                        correction (Preferences, uLicenseYearChange), and a peer's
                        row is never ours (SentYearSourceOf).
+        sfBranchNumber it is not kept on the QSO, so there is no row to set.
      And never offered at all, because they are not TStationFacts: my_call
      (the identity the exports sign with; issue 223 rules it out), my_county,
      my_country and my_continent (worked out from CTY.DAT or the county file,
@@ -210,7 +213,8 @@ const
       (* sfLicenseYear *) False,
       (* sfPrefecture *)  True,
       (* sfPowerClass *)  True,
-      (* sfMemberNo *)    True);
+      (* sfMemberNo *)    True,
+      (* sfBranchNumber *) False);
 
 (* IS aFact's COLUMN AN INTEGER ZONE (my_cq_zone, my_itu_zone)? Every other
   bulk-correctable fact is TEXT. *)
@@ -257,6 +261,7 @@ begin
       sfPrefecture:  Result := SEditQSOMyPrefecture;
       sfPowerClass:  Result := SEditQSOMyPowerClass;
       sfMemberNo:    Result := SEditQSOMyMemberNo;
+      sfBranchNumber: Result := SStationFactBranchNumber;
    end;
 end;
 

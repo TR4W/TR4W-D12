@@ -586,6 +586,11 @@ resourcestring
       'MY LICENSE YEAR is empty and this contest sends the year you were ' +
       'first licensed.';
 
+   (* The Jock White Field Day (issue 320). *)
+   SReadinessMyBranchNumberMissing =
+      'MY BRANCH NUMBER is empty and this contest sends your NZART branch ' +
+      'number. A home station uses 00.';
+
    SReadinessMyGridMissing =
       'MY GRID is empty and this contest sends your grid square.';
 
@@ -1324,6 +1329,8 @@ resourcestring
       'The power is up to eight letters, digits or decimal points: 100, KW, H.';
    SStationFieldLicenseYear =
       'The license year is up to four digits: 1985, 85, or a number of years.';
+   SStationFieldBranchNumber =
+      'The branch number is two digits, 00 to 99. A home station uses 00.';
    (* The line under the Station fields when a save is refused because a field
      is still wrong: %s is that field's caption and its reason. Nothing on the
      Station page is written until every field is right. *)
@@ -2344,6 +2351,7 @@ resourcestring
    SEditQSOMyMemberNo           = 'Member number';
    SEditQSOMyIota             = 'IOTA';
    SStationFactLicenseYear      = 'License year';
+   SStationFactBranchNumber     = 'Branch number';
    (* A changed value of our station that its field's rule refuses
      (uStationFactRecord.EditedStationFactProblem): %0:s the field's name,
      %1:s the text typed, %2:s the rule's reason. Shown as a bad call is,

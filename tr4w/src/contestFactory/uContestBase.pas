@@ -307,6 +307,14 @@ type
          field existed. *)
       MyPower: tCategoryPower;
 
+      (* THE ENTRANT'S OWN STATION CATEGORY -- Cabrillo CATEGORY-STATION, as
+         the file will declare it (uCbrSum.StationCategoryInForce): FIXED,
+         MOBILE, PORTABLE, ROVER, EXPEDITION ...; '' when none is stated.
+         Issue 133: several QSO parties pay a mobile for each county it
+         operates from. Compared without case, as IsMobileOrPortableEntry
+         does. *)
+      MyStationCategory: string;
+
       (* THE FOUR `QSO POINTS ...` OVERRIDES the operator has stated.
 
          Added at M3 (2026-10-01), when ScoreQSO became the one scoring entry
@@ -413,6 +421,9 @@ type
          the MyStateStatedForContest question, for the same reason. *)
       MyMemberNo: string;
       MyMemberNoStatedForContest: boolean;
+      (* MY BRANCH NUMBER, resolved, as typed -- the Jock White Field Day's
+         NZART branch (issue 320). '' when unset. *)
+      MyBranchNumber: string;
 
       (* MY ZONE AS THE SETTING HOLDS IT -- the text, not MyZone's integer.
 
@@ -523,6 +534,8 @@ type
       MyPowerClass: string;
       (* MY MEMBER NO -- a club member number (log schema 15). *)
       MyMemberNo: string;
+      (* MY BRANCH NUMBER -- the whole log's, not kept on the QSO (issue 320). *)
+      MyBranchNumber: string;
       (* THE STATE THE OPERATOR GAVE FOR THIS LOG, '' when nobody was asked --
          POTA, issue 400. NOT MyState, which falls back to the station's usual
          state: an activation is often in another one, and its export must not
@@ -1483,7 +1496,9 @@ type
                        (* MY MEMBER NO, a club member number (schema 15,
                          2026-12-10). The PCC, Arktika Spring and the
                          Marconi Club QSO Party ask it. *)
-                       ncfMyMemberNo);
+                       ncfMyMemberNo,
+                       (* MY BRANCH NUMBER -- the Jock White Field Day. *)
+                       ncfMyBranchNumber);
 
    (* WHAT ONE STEP OF A PROMPT DOES, in the dialog's own terms:
         npkField             offer the field's row (the next free one);
@@ -1744,7 +1759,7 @@ type
    TSentPart = (sepRST, sepSerial, sepCall, sepName, sepLocation, sepZone,
                 sepGrid, sepClass, sepSection, sepPrecedence, sepCheck,
                 sepPrefecture, sepMemberNo, sepPostalCode, sepYear, sepTime,
-                sepAge, sepCoordinates);
+                sepAge, sepCoordinates, sepBranchNumber);
 
    (* THE EXCHANGE WE SEND, AS THE CONTEST STATES IT -- issue 577; NY4I,
       2026-12-26: "shouldn't the exchange info all come from the contest class".
@@ -1789,6 +1804,7 @@ type
       procedure Check;
       procedure Prefecture(const aText: string);
       procedure MemberNo(const aText: string);
+      procedure BranchNumber;
       procedure PostalCode;
       procedure Year(const aText: string);
       procedure TimeUTC(const aText: string);
@@ -4906,6 +4922,14 @@ type
                                       aBand: BandType;
                                       aMode: ModeType): boolean;
    protected
+      (* MULTIPLIERS THE ENTRANT EARNS BY WHERE IT OPERATED, not by a station
+         it worked (issue 133): a mobile's county with enough contacts sent
+         from it. Whole-log, so the multiplier sheet cannot hold them;
+         FinalScore adds them to the domestic multipliers before the formula.
+         The class counts only what the sheet did not already count. Base 0. *)
+      function ActivatedMultipliers(const aTotals: TScoreTotals;
+                                    aView: TLoggedQSOView): integer; virtual;
+
       (* THE CONTEST'S OWN PER-QSO RULE -- step 4 of ScoreQSO, and only that.
 
          Sets aQso.QSOPoints, and the fields the rule it replaced wrote (see
@@ -7477,7 +7501,8 @@ const
       sfPrefecture,   (* ncfMyPrefecture *)
       sfPowerClass,   (* ncfMyPowerClass *)
       sfPowerClass,   (* ncfMyPower *)
-      sfMemberNo);    (* ncfMyMemberNo *)
+      sfMemberNo,     (* ncfMyMemberNo *)
+      sfBranchNumber); (* ncfMyBranchNumber *)
 
 function StartUpFieldValueAccepted(const aPattern, aValue: string): boolean;
 begin
@@ -8875,8 +8900,19 @@ end;
 
 function TContestBase.FinalScore(const aTotals: TScoreTotals;
                                  aView: TLoggedQSOView): longint;
+var
+   totals: TScoreTotals;
 begin
-   Result := CombineScore(aTotals) + BonusPoints(aTotals, aView);
+   totals := aTotals;
+   Inc(totals.Mults[totals.ScoredBand, Both, rmDomestic],
+       ActivatedMultipliers(aTotals, aView));
+   Result := CombineScore(totals) + BonusPoints(totals, aView);
+end;
+
+function TContestBase.ActivatedMultipliers(const aTotals: TScoreTotals;
+                                           aView: TLoggedQSOView): integer;
+begin
+   Result := 0;
 end;
 
 function TContestBase.CombineScore(const aTotals: TScoreTotals): longint;
@@ -9947,6 +9983,11 @@ end;
 procedure TSentExchange.MemberNo(const aText: string);
 begin
    Add(sepMemberNo, aText);
+end;
+
+procedure TSentExchange.BranchNumber;
+begin
+   Add(sepBranchNumber, FMy.MyBranchNumber);
 end;
 
 procedure TSentExchange.PostalCode;

@@ -110,6 +110,7 @@ begin
          Result.MyGrid := 'EL88AA';
          Result.MyName := 'TOM';
          Result.MyZone := '5';
+         Result.MyBranchNumber := '5';
          Result.MyFDClass := '1D';
          Result.MySection := 'WCF';
          Result.MyCheck := '84';
@@ -128,6 +129,7 @@ begin
          Result.MyGrid := 'EL88AA55JJ';
          Result.MyName := 'TOMASZ-THE-VERY-LONG-NAME';
          Result.MyZone := '12';
+         Result.MyBranchNumber := '12';
          Result.MyFDClass := '1D';
          Result.MySection := 'WCF';
          Result.MyCheck := '84';
@@ -142,6 +144,7 @@ begin
          Result.MyGrid := 'EL88AA';
          Result.MyName := 'TOM';
          Result.MyZone := '5';
+         Result.MyBranchNumber := '5';
          end;
       5:
          begin
@@ -149,6 +152,7 @@ begin
          Result.MyGrid := 'EL88AA';
          Result.MyName := 'TOM';
          Result.MyZone := '5';
+         Result.MyBranchNumber := '5';
          Result.MyFDClass := '1D';
          Result.MySection := 'WCF';
          Result.MyCheck := '84';
@@ -158,6 +162,7 @@ begin
       6:
          begin
          Result.MyZone := '9';
+         Result.MyBranchNumber := '9';
          Result.MyName := 'TOM';
          Result.MyGrid := 'EL88AA';
          Result.MyPostalCode := '33701';
@@ -166,6 +171,7 @@ begin
          begin
          Result.MyState := 'FL';
          Result.MyZone := '5';
+         Result.MyBranchNumber := '5';
          Result.MyName := 'TOM';
          Result.MyGrid := 'EL88AA';
          end;
@@ -331,8 +337,8 @@ begin
       NZFIELDDAY:
          begin
          (* RS(T), serial, branch -- issue 368. Serial and zone variants as
-            the CQ WW and APSPRINT rows above: the branch is MY ZONE / the
-            record's zone, two digits. *)
+            the CQ WW and APSPRINT rows above: the branch is MY BRANCH NUMBER
+            (issue 320) / the record's zone, two digits. *)
          Take(aVariant,
               ['599 007 05 ',
                '59  123 00 ',

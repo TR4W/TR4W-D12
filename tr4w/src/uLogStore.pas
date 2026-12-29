@@ -559,7 +559,7 @@ function LogStoreCorrectLoggedValues(const aItems: TLoggedValueCorrections;
   "Logged contacts" column): a station fact's column (every fact, the park
   and the license year included), or for the Operator row the operator call
   of the QSOs logged at THIS station. nil when the log cannot be read (logged;
-  the store stays enabled). The caller frees it. *)
+  the store stays enabled), and for a fact the QSOs do not keep. The caller frees it. *)
 function LogStoreTallyLoggedValues(const aValue: TLoggedValueKey): TLoggedValueTally;
 
 (* EMPTY THE LOG. False if there was no usable store to empty, so a caller can
@@ -6540,6 +6540,11 @@ begin
    else
       begin
       column := AnsiString(STATION_FACT_IN_RECORD[aValue.Fact].Column);
+      (* A fact the QSOs do not keep: they hold nothing to tally. *)
+      if column = '' then
+         begin
+         Exit;
+         end;
       end;
    Result := TLoggedValueTally.Create;
    try

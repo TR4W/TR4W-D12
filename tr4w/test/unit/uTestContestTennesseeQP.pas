@@ -42,6 +42,7 @@ type
       procedure Test_TennesseeBands;
       procedure Test_TennesseeCountyLineIsTwo;
       procedure Test_TennesseeK4TCGBonus;
+      procedure Test_TennesseeMobileAndRoverCounties;
       procedure Test_TennesseeRealEngineTakesDXInStateOnly;
       procedure Test_TennesseeRefusesTheFTModes;
    end;
@@ -151,6 +152,38 @@ begin
       CheckEquals(90 * 10 + 300, contestObject.FinalScore(t, view), 'the bonus is added last');
    finally
       contestObject.Free;
+      view.Free;
+   end;
+end;
+
+(* "Tennessee mobiles and rovers may claim one multiplier for any Tennessee
+   county from which they complete at least 10 QSOs if they do not earn a
+   multiplier for that county otherwise" and "500 bonus points for each" --
+   issue 133. *)
+procedure TContestTennesseeQPTests.Test_TennesseeMobileAndRoverCounties;
+var
+   party: TContestBase;
+   view: TLoggedQSOList;
+   t: TScoreTotals;
+begin
+   BeginTest('Test_TennesseeMobileAndRoverCounties');
+   t := HundredPointsTenMultipliers;
+   view := TLoggedQSOList.Create;
+   party := Make(TENNESSEEQSOPARTY, EntrantIn('ANDE', 'ROVER'));
+   try
+      AddSentFrom(view, 'ANDE', 'BENT', 9);
+      CheckEquals(100 * 10, party.FinalScore(t, view), 'nine: nothing');
+      AddSentFrom(view, 'ANDE', 'BENT', 1);
+      CheckEquals(100 * 11 + 500, party.FinalScore(t, view), 'ten: a multiplier and 500');
+      AddSentFrom(view, 'BENT', 'BENT', 10);
+      CheckEquals(100 * 11 + 1000, party.FinalScore(t, view),
+                  'BENT was worked: 500 and no second multiplier');
+      party.SetStation(EntrantIn('ANDE', 'MOBILE'));
+      CheckEquals(100 * 11 + 1000, party.FinalScore(t, view), 'a mobile the same');
+      party.SetStation(EntrantIn('ANDE', 'PORTABLE'));
+      CheckEquals(100 * 10, party.FinalScore(t, view), 'a portable competes as fixed');
+   finally
+      party.Free;
       view.Free;
    end;
 end;
@@ -266,6 +299,7 @@ begin
    Test_TennesseeBands;
    Test_TennesseeCountyLineIsTwo;
    Test_TennesseeK4TCGBonus;
+   Test_TennesseeMobileAndRoverCounties;
    Test_TennesseeRealEngineTakesDXInStateOnly;
 end;
 

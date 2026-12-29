@@ -1256,6 +1256,8 @@ begin
        issue 298. The contest's statements are all in by now (the .cfg, the
        New Contest queue, the log's own rows), and the contest is known. *)
      AdoptLegacyLicenseYear(definition.ReceivedYearKind);
+     (* The Jock White Field Day's branch number, the same (issue 320). *)
+     AdoptLegacyBranchNumber(definition);
      ApplyContestTraits(definition);
 
      RecalculateMyCountryContinentAndZoneNew(UTF8Encode(Settings.My.Call));

@@ -2637,10 +2637,10 @@ type
    TStationFact = (sfState, sfSection, sfZone, sfItuZone, sfGrid, sfName,
                    sfFdClass, sfCheck, sfPrec, sfPark, sfIota, sfPostalCode,
                    sfFocNumber, sfLicenseYear, sfPrefecture, sfPowerClass,
-                   sfMemberNo);
+                   sfMemberNo, sfBranchNumber);
 
    (*
-     THE STATION'S OWN FACTS -- the seventeen MY ... commands.
+     THE STATION'S OWN FACTS -- the MY ... commands.
 
      THE GROUP IS CALLED My, AND THAT IS NOT A STYLE CHOICE. Sixteen of the
      seventeen legacy names derive EXACTLY from it -- MY CALL, MY GRID,
@@ -2685,6 +2685,7 @@ type
       FPrefecture: string;
       FPowerClass: string;
       FMemberNo: string;
+      FBranchNumber: string;
       FGrid: string;
       FZone: string;
       FZoneWasSet: boolean;
@@ -2774,6 +2775,7 @@ type
       property ResolvedPrefecture: string index Ord(sfPrefecture) read GetResolvedText;
       property ResolvedPowerClass: string index Ord(sfPowerClass) read GetResolvedText;
       property ResolvedMemberNo: string index Ord(sfMemberNo) read GetResolvedText;
+      property ResolvedBranchNumber: string index Ord(sfBranchNumber) read GetResolvedText;
       (* MY ITU ZONE resolved; 0 still means "use CTY.DAT". *)
       property ResolvedItuZone: integer read GetResolvedItuZone;
 
@@ -2884,6 +2886,10 @@ type
         fact, so no contest overloads MY STATE with it. Any shape is legal
         here; a contest that sends it judges its own. *)
       property MemberNo: string read FMemberNo write FMemberNo;
+      (* THE NZART BRANCH NUMBER THIS STATION SENDS -- MY BRANCH NUMBER, the
+        Jock White Field Day (issue 320). Text, so 05 is sent as typed. It
+        was kept in MY ZONE, which is a CQ zone. *)
+      property BranchNumber: string read FBranchNumber write FBranchNumber;
       (* Was the global MyGrid in LOGGRID -- the operator's own Maidenhead
         locator, used for beam headings, for grid-square distance scoring,
         and as the sent exchange in the VHF and Makrothen contests.
@@ -4949,7 +4955,8 @@ const
    STATION_FACT_PROPERTY: array[TStationFact] of string = (
       'State', 'Section', 'Zone', 'ItuZone', 'Grid', 'Name',
       'FdClass', 'Check', 'Prec', 'Park', 'Iota', 'PostalCode',
-      'FocNumber', 'LicenseYear', 'Prefecture', 'PowerClass', 'MemberNo');
+      'FocNumber', 'LicenseYear', 'Prefecture', 'PowerClass', 'MemberNo',
+      'BranchNumber');
 
    (* THE HAMSCORE UPLOAD ADDRESS A NEVER-SET HAMSCORE URL GETS (issue 250,
      NY4I 2026-11-09). It is the direct hamscore.com endpoint, over https, so
@@ -6250,6 +6257,7 @@ begin
    FPrefecture := '';
    FPowerClass := '';
    FMemberNo   := '';
+   FBranchNumber := '';
    FGrid       := '';
    FZone          := '';
    FZoneWasSet    := False;
@@ -6382,6 +6390,10 @@ begin
       sfMemberNo:
          begin
          Result := FMemberNo;
+         end;
+      sfBranchNumber:
+         begin
+         Result := FBranchNumber;
          end;
    end;
 end;

@@ -103,6 +103,7 @@ begin
    Result.MyPrec := 'A';
    Result.MyCheck := '99';
    Result.MyZoneText := '04';
+   Result.MyBranchNumber := '07';
    Result.MyZone := 4;
    Result.MyZoneValid := True;
 end;
@@ -475,7 +476,7 @@ begin
    CheckEquals(EXCHANGE_MESSAGE, CQDefault(RFCHAMPIONSHIPCW, KansasStation), 'RF Championship');
    CheckEquals(' # KS', CQDefault(CALQSOPARTY, KansasStation), 'California');
    CheckEquals(EXCHANGE_MESSAGE, CQDefault(WISCONSINQSOPARTY, KansasStation), 'Wisconsin');
-   CheckEquals(' 5NN # 04', CQDefault(NZFIELDDAY, KansasStation), 'Jock White Field Day');
+   CheckEquals(' 5NN # 07', CQDefault(NZFIELDDAY, KansasStation), 'Jock White Field Day');
    CheckEquals(' 5NN # EM17', CQDefault(OZHCRVHF, KansasStation), 'OZHCR VHF sends the whole grid');
    CheckEquals(' 5NN # KS', CQDefault(NRAUBALTICCW, KansasStation), 'NRAU-Baltic CW');
    CheckEquals(' 5NN # KS', CQDefault(NRAUBALTICSSB, KansasStation), 'NRAU-Baltic SSB');

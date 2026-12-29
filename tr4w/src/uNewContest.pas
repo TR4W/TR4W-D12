@@ -250,7 +250,8 @@ const
     'MY PREFECTURE',
     'MY POWER CLASS',
     'MY POWER',
-    'MY MEMBER NO'
+    'MY MEMBER NO',
+    'MY BRANCH NUMBER'
     );
 
 var

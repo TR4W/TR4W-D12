@@ -228,6 +228,14 @@ the target shape, the M-step migration order and the open questions.
   the plain and OrDX parts by station (Arizona, Texas, New England, 7QP,
   Salmon Run, ARRL 160) makes the same choice in both statements. The parties
   whose DX entrant sends its country (ND, OK, NM, ON) are unchanged.
+- **THE ENTRANT'S STATION CATEGORY IS `Station.MyStationCategory`** (issue
+  133, 2026-12-29): CATEGORY-STATION as the Cabrillo header declares it. A
+  party that pays a mobile for the counties it operated from calls the party
+  base's `CountiesActivated` (a bonus, in `BonusPoints`: Oklahoma, Tennessee,
+  Louisiana) or `ActivatedCountiesNotWorked` (a multiplier, in the base
+  virtual `ActivatedMultipliers`, which `FinalScore` adds before the formula:
+  Missouri, Tennessee). The multiplier sheet and its totals window do not show
+  the latter. Wisconsin (home county) and South Carolina wait on a ruling.
 - **`QSO POINT METHOD` IS RETIRED (M10 S2, 2026-10-14)**, with `EXCHANGE
   RECEIVED`, `INITIAL EXCHANGE` and the four multiplier commands -- names in
   `uCFG.RETIRED_COMMANDS`, no effect. The class decides all seven. The four
@@ -1351,10 +1359,10 @@ the target shape, the M-step migration order and the open questions.
   NAME ITS ROW (`AskFieldWithCommentAndLabel`, `TNewContestPrompt.RowLabel`,
   2026-11-11: EUHFC and KVP label their MY ZONE row "MY LICENSE YEAR", the
   CWT its MY STATE row "MY QTH OR MEMBER NO" -- `uAppStrings`
-  resourcestrings. The Jock White Field Day's branch row reads MY ZONE ON
-  PURPOSE (issue 287, 2026-11-15; NY4I on issue 320: a label over the zone
-  value says Zone -- its 2026-11-12 "MY BRANCH NUMBER" label is withdrawn;
-  the branch gets its own MY BRANCH NUMBER setting under issue 320); Locust and the NCCC Sprint take no member
+  resourcestrings. The Jock White Field Day's row
+  IS MY BRANCH NUMBER since issue 320 (2026-12-29): its own station fact, read
+  as `Station.MyBranchNumber`, never the zone; `AdoptLegacyBranchNumber` moves
+  an old log's MY ZONE statement, and the QSO row holds no sent branch; Locust and the NCCC Sprint take no member
   number (issue 290, sponsor rules), so they ask `SNewContestEnterNameAndQTH`
   -- the CWT's text without "or member number" -- and keep the MY STATE
   label; the CWT alone keeps `TC_ENTERYOURNAMEANDQTH`; the prompts table

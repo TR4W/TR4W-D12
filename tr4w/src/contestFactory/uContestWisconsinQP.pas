@@ -69,8 +69,9 @@ http://www.gnu.org/licenses/gpl-3.0.txt
     to points times multipliers, before the separately added W9FK bonus.
 
   NOT BUILT, listed on #88:
-    * THE MOBILE/PORTABLE 500-POINT COUNTY BONUS: it needs the entrant's
-      CATEGORY-STATION and home county, which do not reach scoring.
+    * THE MOBILE/PORTABLE 500-POINT COUNTY BONUS: the
+      entrant's category reaches scoring (issue 133), but "outside the home
+      county" needs the home county, which no setting holds.
   A WISCONSIN ENTRANT'S DX QSO (built 2026-11-20): "Non-Wisconsin stations
     send State or Province or Country" and "DX countries worked count for QSO
     points but not as multipliers". A Wisconsin entrant is given the

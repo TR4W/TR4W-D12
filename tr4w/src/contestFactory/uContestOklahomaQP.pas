@@ -122,11 +122,11 @@ http://www.gnu.org/licenses/gpl-3.0.txt
   SCORE -- "Multiply total QSO Points by total Multipliers": the base's
     CombineWithMultipliers. No power multiplier.
 
-  NOT BUILT -- THE MOBILE BONUS, issue #133: "Oklahoma Mobile stations can
-    earn 500 points per county by making at least 10 QSO in the county"
-    (added after multiplying -- the sponsor's 2026 results). It needs the
-    entrant's station category in scoring, which TStationContext does not
-    carry. Until #133 the score is points x multipliers only.
+  THE MOBILE BONUS (issue #133, 2026-12-29): "Oklahoma Mobile stations can
+    earn 500 points per county by making at least 10 QSO in the county",
+    added after multiplying -- the sponsor's 2026 results (168 x 30 +
+    1000). For an Oklahoma entrant whose CATEGORY-STATION is MOBILE; the
+    county is the one each QSO was sent from. BonusPoints.
 
   NOT REPRESENTABLE, CONDUCT RULES ONLY -- "Two mobiles traveling together
     may work each other one time from each county combination"; "Pack
@@ -218,6 +218,10 @@ type
          TContestBase: ScoreQSO is the one public scoring entry. *)
       procedure CalculateQSOPoints(var aQso: ContestExchange); override;
    public
+      (* THE MOBILE BONUS -- the header. *)
+      function BonusPoints(const aTotals: TScoreTotals;
+                           aView: TLoggedQSOView): longint; override;
+
       (* 80, 40, 20, 15, 10, 6 and 2 m -- the header. *)
       function UsesBand(aBand: BandType): boolean; override;
 
@@ -267,6 +271,7 @@ type
 implementation
 
 uses
+   SysUtils,   (* UnicodeSameText *)
    uExchangeFields,
    uCabrilloExchange,
    (* DXCCKeyExceptUSACanadaHawaiiAlaska, DXCCCountryMode -- issue #136. *)
@@ -438,6 +443,22 @@ begin
          begin
          aQso.QSOPoints := 0;
          end;
+      end;
+end;
+
+const
+   (* "500 points per county by making at least 10 QSO in the county". *)
+   OKLAHOMA_MOBILE_COUNTY_POINTS = 500;
+   OKLAHOMA_MOBILE_COUNTY_QSOS = 10;
+
+function TContestOklahomaQP.BonusPoints(const aTotals: TScoreTotals;
+                                        aView: TLoggedQSOView): longint;
+begin
+   Result := inherited BonusPoints(aTotals, aView);
+   if UnicodeSameText(Station.MyStationCategory, 'MOBILE') then
+      begin
+      Result := Result + OKLAHOMA_MOBILE_COUNTY_POINTS *
+                Length(CountiesActivated(aTotals, aView, OKLAHOMA_MOBILE_COUNTY_QSOS));
       end;
 end;
 

@@ -2630,6 +2630,7 @@ begin
    Result.MyPowerClass := Settings.My.ResolvedPowerClass;
    (* Only a number stated for THIS contest -- see SessionMemberNoSent. *)
    Result.MyMemberNo   := SessionMemberNoSent;
+   Result.MyBranchNumber := Settings.My.ResolvedBranchNumber;
    (* Only a state stated for THIS log -- see TMyStationExchange. *)
    Result.MyStatedState := '';
    if Settings.My.HasContestOverride(sfState) then

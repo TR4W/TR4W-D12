@@ -19,14 +19,14 @@ from preferences_audit import focus_info
 from bench_preferences import search_control
 from bench_uia278 import dlgcode
 
-# The 19 Station captions in their designed Tab order (uPrefsForm.lfm). The
-# left column is the first ten, the right column the last nine. There is no
+# The Station captions in their designed Tab order (uPrefsForm.lfm). The
+# left column is the first ten, the right column the rest. There is no
 # park: parks belong to the POTA log (issue 512).
 CAPTIONS = ("Callsign:", "First name:", "Grid square:", "Continent:", "CQ zone:", "ITU zone:",
    "State/Province:", "ARRL section:", "Country:", "Postal code:",
    "Check:", "Precedence:", "FD class:", "FOC number:", "IOTA:", "License year:", "Prefecture:", "Power class:",
-   "Member number:")
-ENDS = ("Callsign:", "Postal code:", "Check:", "Member number:")
+   "Member number:", "Branch number:")
+ENDS = ("Callsign:", "Postal code:", "Check:", "Branch number:")
 
 
 def uia_facts(handle):

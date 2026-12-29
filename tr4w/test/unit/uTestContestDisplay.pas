@@ -656,8 +656,7 @@ begin
          end;
       NZFIELDDAY:
          begin
-         (* The branch is kept in MY ZONE and the row says so (issue 287). *)
-         Result := StepComment(TC_ENTERYOURBRANCHNUMBER, ncfMyZone);
+         Result := StepComment(TC_ENTERYOURBRANCHNUMBER, ncfMyBranchNumber);
          end;
       OKDX:
          begin
@@ -1137,10 +1136,8 @@ end;
       SNewContestQTHOrMemberLabel.
   The Locust QSO Party and the NCCC Sprint show the same prompt words but
   take no member number (a name and a QTH), so their rows keep MY STATE.
-  The Jock White Field Day asks for its NZART branch number, kept in MY
-  ZONE, and its row reads MY ZONE ON PURPOSE (issue 287, NY4I's ruling on
-  issue 320: "every label that shows it says Zone"); issue 320 moves the
-  branch to its own MY BRANCH NUMBER setting.
+  The Jock White Field Day asks for its NZART branch number, kept in its own
+  MY BRANCH NUMBER setting (issue 320), so its row needs no label.
   PCC and Arktika Spring label the row they ask on TICKING (issue 51) --
   ExpectedInsideRowLabel below -- and so does the ARRL 160 (2026-12-02):
   its W/VE entrant sends an ARRL/RAC section, kept in MY STATE, so its
@@ -1466,11 +1463,10 @@ begin
                'ARRL 10: the ticked row reads MY STATE/PROV');
 
    (* THE JOCK WHITE FIELD DAY BY NAME (issue 287): the branch-number prompt
-      sits beside a row that says what it edits -- MY ZONE, unlabelled, since
-      the branch is kept in the zone until issue 320. *)
-   CheckEquals(StepComment(TC_ENTERYOURBRANCHNUMBER, ncfMyZone),
+      sits beside a row that says what it edits, MY BRANCH NUMBER (320). *)
+   CheckEquals(StepComment(TC_ENTERYOURBRANCHNUMBER, ncfMyBranchNumber),
                RenderedPrompts(NZFIELDDAY, False),
-               'JWFD: the branch prompt beside the MY ZONE row');
+               'JWFD: the branch prompt beside the MY BRANCH NUMBER row');
 
    (* ONLY THE CWT ASKS FOR A MEMBER NUMBER (issue 290): the Locust QSO Party
       and the NCCC Sprint take a name and a QTH, so their prompt does not

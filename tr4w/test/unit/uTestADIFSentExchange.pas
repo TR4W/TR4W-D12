@@ -114,6 +114,7 @@ begin
          Result.MyGrid := 'EL88AA';
          Result.MyName := 'TOM';
          Result.MyZone := '5';
+         Result.MyBranchNumber := '5';
          Result.MyFDClass := '1D';
          Result.MySection := 'WCF';
          Result.MyCheck := '84';
@@ -132,6 +133,7 @@ begin
          Result.MyGrid := 'EL88AA55JJ';
          Result.MyName := 'TOMASZ-THE-VERY-LONG-NAME';
          Result.MyZone := '12';
+         Result.MyBranchNumber := '12';
          Result.MyFDClass := '1D';
          Result.MySection := 'WCF';
          Result.MyCheck := '84';
@@ -146,6 +148,7 @@ begin
          Result.MyGrid := 'EL88AA';
          Result.MyName := 'TOM';
          Result.MyZone := '5';
+         Result.MyBranchNumber := '5';
          end;
    end;
 end;

@@ -2181,6 +2181,7 @@ initialization
    RegisterOpenContestHasParks(@OpenContestOffersParkTools);
    RegisterSettingValueCheck('My.Country', @MyCountryIsAKnownPrefix);
    RegisterSettingValueCheck('My.LicenseYear', @LicenseYearIsDigits);
+   RegisterSettingValueCheck('My.BranchNumber', @BranchNumberIsAcceptable);
    (* Schema 14, the ALL JA: the shapes only (uStationFieldCheck). *)
    RegisterSettingValueCheck('My.Prefecture', @PrefectureIsAcceptable);
    RegisterSettingValueCheck('My.PowerClass', @PowerClassIsAcceptable);

@@ -1095,6 +1095,7 @@ begin
       Settings.Contest.CategoryStation := 'MOBILE';
       CheckEquals('MOBILE', CabrilloTagText(ctCategoryStation), 'the header reads the setting');
       CheckEquals('MOBILE', StationCategoryInForce, 'and so does the window''s selection');
+      CheckEquals('MOBILE', CurrentStation.MyStationCategory, 'and so does scoring (issue 133)');
       CheckEquals('CATEGORY-STATION: MOBILE' + #13#10,
                   CabrilloHeaderTagLine(ctCategoryStation, CabrilloTagText(ctCategoryStation)),
                   'the line');
