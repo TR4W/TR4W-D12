@@ -91,6 +91,7 @@ import re
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import po_dedupe
 import po_source
 import pofile
 
@@ -187,9 +188,14 @@ def template_covers(english):
    return lambda identifier: po_source.unit_of(identifier) in units
 
 
-def drop_identifiers(entry, identifiers):
-   """Take these identifiers off an entry's `#:` lines. A `path:line` token and
-   every other identifier stay; a line with nothing left goes."""
+def drop_identifiers(entry, identifiers, today):
+   """Take these identifiers off an entry that other identifiers still use.
+
+   Off its `#:` lines: a `path:line` token and every other identifier stay; a
+   line with nothing left goes. And off its msgctxt: the entry is then keyed by
+   an identifier it keeps, and a dated comment says which name it had. The text
+   is not touched. True when the msgctxt changed: the caller then calls
+   join_twins."""
    def is_dropped(token):
       return po_source.qualified(token.lower().replace(':', '.')) in identifiers
 
@@ -200,9 +206,22 @@ def drop_identifiers(entry, identifiers):
          lines.append(ref)
       elif kept:
          lines.append(' '.join(kept))
-   changed = lines != entry.refs
    entry.refs = lines
-   return changed
+
+   kept = {po_source.qualified(i) for i in claimed_identifiers(entry)} - identifiers
+   if not (kept and entry.key and po_source.qualified(entry.key.lower()) in identifiers):
+      return False
+   entry.comments.append('# %s: was "%s", a name that no longer uses this text.'
+                         % (today, entry.key))
+   entry.key = sorted(kept)[0]
+   return True
+
+
+def join_twins(entries, today):
+   """One entry again where a new msgctxt met an entry that already had it with the
+   same English: Polish holds hundreds of names in two live entries. po_dedupe's
+   rule decides, so a reviewed text wins and a different one stays as a comment."""
+   entries[:] = po_dedupe.dedupe(entries, datetime.date.fromisoformat(today))[0]
 
 
 class Changes:
@@ -212,7 +231,6 @@ class Changes:
       self.retired = []        # (identifiers, English, text kept is a translator's)
       self.unnamed = []        # (identifiers, English): taken off a live entry
       self.reworded = []       # (identifiers, old English, new English, what became of the text)
-      self.by_hand = []        # (identifiers, English)
       self.to_seed = set()     # identifiers left without text
 
 
@@ -220,12 +238,13 @@ def retire_gone(entries, english, covers, today, human_texts, changes):
    """Mark obsolete every live entry whose identifiers have all left `english`.
 
    An entry that answers for a gone identifier AND a live one stays: only the
-   gone name comes off its `#:` lines. An entry whose English is not language
+   gone name comes off it (drop_identifiers). An entry whose English is not language
    ('SCP', '8') is never judged, because a template leaves those out on purpose.
    Nothing is deleted: the text stays in the #~ block, whoever wrote it."""
    def is_gone(identifier):
       return covers(identifier) and not pofile.is_translatable(english.get(identifier, ''))
 
+   renamed = False
    for e in entries:
       if e.obsolete or not pofile.is_translatable(e.source):
          continue
@@ -238,8 +257,11 @@ def retire_gone(entries, english, covers, today, human_texts, changes):
                                  and not pofile.is_machine_draft(e, human_texts)))
          e.obsolete = True
          e.comments.append('# %s: obsolete -- no longer in the source.' % today)
-      elif drop_identifiers(e, gone):
+      else:
+         renamed = drop_identifiers(e, gone, today) or renamed
          changes.unnamed.append((sorted(gone), e.source))
+   if renamed:
+      join_twins(entries, today)
 
 
 def reword(entries, english, today, human_texts, changes):
@@ -251,15 +273,13 @@ def reword(entries, english, today, human_texts, changes):
    ... to English that another  its identifiers join that entry, as a new string
    entry already has            would (issue 156), and it becomes obsolete.
    Only some of its names,      those names come off it, and the merge adds them
-   or each to its own English   as new strings.
-
-   A name that is the entry's msgctxt cannot come off; that one is reported for
-   a person."""
+   or each to its own English   as new strings."""
    by_pair = {}
    for e in entries:
       if not e.obsolete:
          by_pair.setdefault(pair_of(e), e)
 
+   renamed = False
    for e in entries:
       if e.obsolete:
          continue
@@ -273,10 +293,7 @@ def reword(entries, english, today, human_texts, changes):
       names = sorted(changed)
 
       if changed != identifiers or len(texts) > 1:
-         if e.key and po_source.qualified(e.key.lower()) in changed:
-            changes.by_hand.append((names, e.source))
-            continue
-         drop_identifiers(e, changed)
+         renamed = drop_identifiers(e, changed, today) or renamed
          if changed == identifiers:
             # Two names, two new texts: nobody is left to use the old one.
             e.obsolete = True
@@ -317,6 +334,8 @@ def reword(entries, english, today, human_texts, changes):
       e.fuzzy = True
       changes.reworded.append((names, old, new, became))
       by_pair.setdefault(pair_of(e), e)
+   if renamed:
+      join_twins(entries, today)
 
 
 def catalogue_code(path):
@@ -538,9 +557,6 @@ def report(all_changes, marked, add_only):
                                             else 'msgid replaced, fuzzy'), all_changes,
               lambda c: [(ids, '%r -> %r' % (old[:40], new[:40]))
                          for ids, old, new, _became in c.reworded])
-   print_rows('REWORDED, NOT CHANGED: the msgctxt is one of several names; split the '
-              'entry by hand', all_changes,
-              lambda c: [(ids, repr(source[:50])) for ids, source in c.by_hand])
    if add_only:
       return
    outcomes = {}

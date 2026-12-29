@@ -132,6 +132,29 @@ class RetireRules(Scratch):
       self.assertEqual(changes.retired, [(['uappstrings.sgone'], 'Gone', True)])
       self.assertEqual(self.text(path), before)
 
+   def test_a_removed_msgctxt_leaves_its_text_on_the_name_that_stays(self):
+      path = self.catalogue([entry(['tfrma.btn.caption'], 'Exit', 'Quitter',
+                                   key='uappstrings.sgone')])
+      entries, changes = self.merge(path, self.TEMPLATE, retire=True)
+      left, = named(entries, 'tfrma.btn.caption')
+      self.assertEqual((left.key, left.obsolete, left.target, left.fuzzy),
+                       ('tfrma.btn.caption', False, 'Quitter', False))
+      self.assertEqual(named(entries, 'uappstrings.sgone'), [])
+      self.assertIn('uappstrings.sgone', left.comments[-1])
+      self.assertEqual(changes.unnamed, [(['uappstrings.sgone'], 'Exit')])
+      again = self.text(path)
+      self.merge(path, self.TEMPLATE, retire=True)
+      self.assertEqual(self.text(path), again)
+
+   def test_a_removed_msgctxt_joins_the_entry_that_already_has_the_name(self):
+      path = self.catalogue([
+         entry(['tfrma.btn.caption'], 'Exit', 'Sortie', fuzzy=True, key='tfrma.btn.caption'),
+         entry(['tfrma.btn.caption'], 'Exit', 'Quitter', key='uappstrings.sgone')])
+      entries, _ = self.merge(path, self.TEMPLATE, retire=True)
+      left, = named(entries, 'tfrma.btn.caption')
+      self.assertEqual((left.target, left.fuzzy), ('Quitter', False))
+      self.assertTrue(any('Sortie' in c for c in left.comments))
+
    def test_a_shared_entry_loses_only_the_name_that_left(self):
       path = self.catalogue([entry(['tfrma.btn.caption uappstrings.sgone src/a.pas:12'],
                                    'Exit', 'Quitter')])
@@ -263,12 +286,16 @@ class Reworded(Scratch):
       gone = [e for e in entries if e.obsolete]
       self.assertEqual([(e.source, e.target) for e in gone], [('Old text', 'Vieux')])
 
-   def test_a_msgctxt_that_is_one_of_several_names_is_left_for_a_person(self):
+   def test_a_reworded_msgctxt_moves_and_the_other_name_keeps_the_text(self):
       entries, changes = self.reworded(
          [entry(['tfrma.btn.caption'], 'Old', 'Vieux', key='uappstrings.sx')],
          [entry(['uappstrings.sx'], 'New', '')])
-      self.assertEqual(len(changes.by_hand), 1)
-      self.assertEqual(named(entries, 'uappstrings.sx')[0].source, 'Old')
+      kept, = named(entries, 'tfrma.btn.caption')
+      self.assertEqual((kept.key, kept.source, kept.target, kept.fuzzy),
+                       ('tfrma.btn.caption', 'Old', 'Vieux', False))
+      moved, = named(entries, 'uappstrings.sx')
+      self.assertEqual((moved.source, moved.target), ('New', ''))
+      self.assertIn('uappstrings.sx', changes.to_seed)
 
 
 class SourceCheck(Scratch):
