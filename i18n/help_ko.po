@@ -949,8 +949,8 @@ msgstr "값: 모든 문자열. 이 명령을 사용하기 전에 CONTEST 교환�
 #. Config command: MY POSTAL CODE   (default: NONE)
 #, fuzzy
 msgctxt "TC_HELP_MY_POSTAL_CODE"
-msgid "Values: Any string. Used in the RSGB ROPOCO (Rotating Post Code) contest as the postcode sent in the first QSO."
-msgstr "값: 모든 문자열. RSGB ROPOCO (Rotating Post Code) 대회에서 처음 QSO에서 보낸 우편 번호로 사용됩니다."
+msgid "Values: Any string. Your postal code. No contest uses it at present."
+msgstr "값: 임의의 문자열. 우편번호입니다. 현재 이 값을 사용하는 콘테스트는 없습니다."
 
 #. Config command: MY PREC   (default: NONE)
 #, fuzzy
@@ -3149,4 +3149,10 @@ msgstr "TR4W가 메시지를 보내는 동안 다른 무전기가 들립니다. 
 msgctxt "TC_HELP_YCCC_SPLIT_STEREO"
 msgid "You hear both radios whenever you transmit on one and listen to the other. With Latch, whenever TR4W sends a message. Not in Symmetric."
 msgstr "한 무전기로 송신하고 다른 무전기를 들을 때 두 무전기가 모두 들립니다. Latch가 켜져 있으면 TR4W가 메시지를 보낼 때마다. 대칭에서는 안 됩니다."
+
+#. Config command: MY BRANCH NUMBER   (default: NONE)
+#, fuzzy
+msgctxt "TC_HELP_MY_BRANCH_NUMBER"
+msgid "Values: 00 to 99, or empty. Your NZART branch number, which the Jock White Memorial Field Day exchanges. A home station uses 00. A contest may state its own value; this is the default."
+msgstr "값: 00부터 99까지 또는 비워 둠. Jock White Memorial Field Day에서 교환하는 NZART 지부 번호입니다. 가정국은 00을 사용합니다. 콘테스트가 자체 값을 정할 수 있으며, 이 값은 기본값입니다."
 

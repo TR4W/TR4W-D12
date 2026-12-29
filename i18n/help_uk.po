@@ -837,9 +837,10 @@ msgid "Values: Any string. Use this command before the CONTEST statement if you 
 msgstr "Використовуйте цю команду перед CONTEST у змаганнях, які використовують ваше ім'я як частину обміну. Програма використовує цю інформацію для налаштування повідомлень CW. Це ім'я також використовується в Internet Sprint Contest, щоб визначити перше ім'я, яке буде надіслано при використанні спеціального символу CW (щоб передати ім'я, отримане у вашому попередньому QSO)."
 
 #. Config command: MY POSTAL CODE   (default: NONE)
+#, fuzzy
 msgctxt "TC_HELP_MY_POSTAL_CODE"
-msgid "Values: Any string. Used in the RSGB ROPOCO (Rotating Post Code) contest as the postcode sent in the first QSO."
-msgstr "Команда потрібна для налаштування RSGB ROPOCO (Rotating Post Code) contest."
+msgid "Values: Any string. Your postal code. No contest uses it at present."
+msgstr "Значення: будь-який текст. Ваш поштовий індекс. Зараз його не використовує жодне змагання."
 
 #. Config command: MY PREC   (default: NONE)
 msgctxt "TC_HELP_MY_PREC"
@@ -2958,4 +2959,10 @@ msgstr "Поки TR4W передає повідомлення, чути інши
 msgctxt "TC_HELP_YCCC_SPLIT_STEREO"
 msgid "You hear both radios whenever you transmit on one and listen to the other. With Latch, whenever TR4W sends a message. Not in Symmetric."
 msgstr "Чути обидва трансивери, коли ви передаєте на одному й слухаєте інший. З Latch — щоразу, коли TR4W передає повідомлення. Не в симетричному режимі."
+
+#. Config command: MY BRANCH NUMBER   (default: NONE)
+#, fuzzy
+msgctxt "TC_HELP_MY_BRANCH_NUMBER"
+msgid "Values: 00 to 99, or empty. Your NZART branch number, which the Jock White Memorial Field Day exchanges. A home station uses 00. A contest may state its own value; this is the default."
+msgstr "Значення: від 00 до 99 або порожньо. Номер вашого відділення NZART, який передається в Jock White Memorial Field Day. Домашня станція використовує 00. Змагання може мати власне значення; це значення типове."
 

@@ -841,9 +841,10 @@ msgid "Values: Any string. Use this command before the CONTEST statement if you 
 msgstr "Valori: orice şir. Utilizați această comandă înainte de declarația CONTEST dacă sunteți de operare un concurs care utilizează numele tău ca parte a schimbului. În concursurile în care schimbul include denumirea primită în QSO anterior (folosind caracterul special CW (), TR4W va utiliza această valoare ca denumire care este trimisă în primul QSO."
 
 #. Config command: MY POSTAL CODE   (default: NONE)
+#, fuzzy
 msgctxt "TC_HELP_MY_POSTAL_CODE"
-msgid "Values: Any string. Used in the RSGB ROPOCO (Rotating Post Code) contest as the postcode sent in the first QSO."
-msgstr "Values: Orice sir de caractere. Folosit concursul RSGB ROPOCO."
+msgid "Values: Any string. Your postal code. No contest uses it at present."
+msgstr "Valori: orice text. Codul poștal. În prezent niciun concurs nu îl folosește."
 
 #. Config command: MY PREC   (default: NONE)
 msgctxt "TC_HELP_MY_PREC"
@@ -2966,4 +2967,10 @@ msgstr "Cât timp TR4W transmite un mesaj, auziți celălalt radio. Manipulatoru
 msgctxt "TC_HELP_YCCC_SPLIT_STEREO"
 msgid "You hear both radios whenever you transmit on one and listen to the other. With Latch, whenever TR4W sends a message. Not in Symmetric."
 msgstr "Auziți ambele radiouri când emiteți pe unul și îl ascultați pe celălalt. Cu Latch, ori de câte ori TR4W transmite un mesaj. Nu în Simetric."
+
+#. Config command: MY BRANCH NUMBER   (default: NONE)
+#, fuzzy
+msgctxt "TC_HELP_MY_BRANCH_NUMBER"
+msgid "Values: 00 to 99, or empty. Your NZART branch number, which the Jock White Memorial Field Day exchanges. A home station uses 00. A contest may state its own value; this is the default."
+msgstr "Valori: de la 00 la 99 sau gol. Numărul filialei NZART, transmis în Jock White Memorial Field Day. O stație fixă folosește 00. Un concurs poate avea propria valoare; aceasta este cea implicită."
 

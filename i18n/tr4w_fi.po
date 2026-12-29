@@ -16474,3 +16474,144 @@ msgstr "RX: radio %d"
 #, fuzzy
 msgid "TX: radio %d"
 msgstr "TX: radio %d"
+
+#: uappstrings.shamscoreconfirmed
+#, fuzzy
+msgid "CFM -- %d QSO(s) confirmed"
+msgstr "CFM -- %d QSO:ta vahvistettu"
+
+#: uappstrings.shamscoreconfirmedwarning
+#, fuzzy
+msgid "CFM (warning: %0:s) -- %1:d QSO(s) confirmed"
+msgstr "CFM (varoitus: %0:s) -- %1:d QSO:ta vahvistettu"
+
+#: uappstrings.shamscoredisabled
+#, fuzzy
+msgctxt "uappstrings.shamscoredisabled"
+msgid "Disabled"
+msgstr "Pois käytöstä"
+
+#: uappstrings.shamscoreexception
+#, fuzzy
+msgid "Exception: %s"
+msgstr "Poikkeus: %s"
+
+#: uappstrings.shamscorehttpstatus
+#, fuzzy
+msgid "HTTP %0:d -- %1:d QSO(s) retained"
+msgstr "HTTP %0:d -- %1:d QSO:ta jäi jonoon"
+
+#: uappstrings.shamscorelastcycleline
+#, fuzzy
+msgid "Last cycle: %s"
+msgstr "Viimeisin ajo: %s"
+
+#: uappstrings.shamscorelastcyclenever
+#, fuzzy
+msgid "Last cycle: never"
+msgstr "Viimeisin ajo: ei koskaan"
+
+#: uappstrings.shamscorenetworkerror
+#, fuzzy
+msgid "Network error -- %d QSO(s) retained"
+msgstr "Verkkovirhe -- %d QSO:ta jäi jonoon"
+
+#: uappstrings.shamscorenotpermitted
+#, fuzzy
+msgid "Score posting is not permitted for this contest"
+msgstr "Pisteiden lähetys ei ole sallittu tässä kilpailussa"
+
+#: uappstrings.shamscorenotyetrun
+#, fuzzy
+msgid "Not yet run"
+msgstr "Ei vielä ajettu"
+
+#: uappstrings.shamscorepushsignaled
+#, fuzzy
+msgid "Push Now signaled -- cycle will run shortly"
+msgstr "Välitön lähetys pyydetty -- ajo alkaa pian"
+
+#: uappstrings.shamscoreresyncrequested
+#, fuzzy
+msgid "ResyncLog requested -- use \"%s\" in the Tools menu"
+msgstr "ResyncLog pyydetty -- käytä \"%s\" Työkalut-valikossa"
+
+#: uappstrings.shamscorescoreaccepted
+#, fuzzy
+msgid "OK -- score-only post accepted"
+msgstr "OK -- pelkkien pisteiden lähetys hyväksytty"
+
+#: uappstrings.shamscoreservererror
+#, fuzzy
+msgid "Server error: %s"
+msgstr "Palvelinvirhe: %s"
+
+#: uappstrings.shamscoreunexpectedresponse
+#, fuzzy
+msgid "Unexpected response -- %d QSO(s) retained"
+msgstr "Odottamaton vastaus -- %d QSO:ta jäi jonoon"
+
+#: uappstrings.shamscoreurlline
+#, fuzzy
+msgid "URL: %s"
+msgstr "URL: %s"
+
+#: uappstrings.shamscoreurlnotrunning
+#, fuzzy
+msgid "URL: (uploader not running -- HAMSCORE ENABLE = FALSE or password missing)"
+msgstr "URL: (lähetys ei ole käynnissä -- HAMSCORE ENABLE = FALSE tai salasana puuttuu)"
+
+#: uappstrings.shamscoreuserdefaultline
+#, fuzzy
+msgid "User: %s (default; HAMSCORE USERNAME empty)"
+msgstr "Käyttäjä: %s (oletus; HAMSCORE USERNAME on tyhjä)"
+
+#: uappstrings.shamscoreuserline
+#, fuzzy
+msgid "User: %s"
+msgstr "Käyttäjä: %s"
+
+#: uappstrings.shamscoreusernone
+#, fuzzy
+msgid "User: --"
+msgstr "Käyttäjä: --"
+
+#: uappstrings.sreadinessmybranchnumbermissing
+#, fuzzy
+msgid "MY BRANCH NUMBER is empty and this contest sends your NZART branch number. A home station uses 00."
+msgstr "MY BRANCH NUMBER on tyhjä, ja tässä kilpailussa lähetetään NZART-osastosi numero. Kotiasema käyttää numeroa 00."
+
+#: uappstrings.ssixcharacterlocatorrequired
+#, fuzzy
+msgid "A six-character locator is required (IO91IB)"
+msgstr "Tarvitaan kuuden merkin lokaattori (IO91IB)"
+
+#: uappstrings.sstationfactbranchnumber
+#, fuzzy
+msgid "Branch number"
+msgstr "Osaston numero"
+
+#: uappstrings.sstationfieldbranchnumber
+#, fuzzy
+msgid "The branch number is two digits, 00 to 99. A home station uses 00."
+msgstr "Osaston numerossa on kaksi numeroa, 00-99. Kotiasema käyttää numeroa 00."
+
+#: uappstrings.sstatisticslasthour
+#, fuzzy
+msgid "Last 60 min"
+msgstr "Viimeiset 60 min"
+
+#: uappstrings.sstatisticsoperators
+#, fuzzy
+msgid "Operators"
+msgstr "Operaattorit"
+
+#: uappstrings.sstatisticswindowtitle
+#, fuzzy
+msgid "Statistics"
+msgstr "Tilastot"
+
+#: tprefsform.lblmybranchnumber.caption
+#, fuzzy
+msgid "Branch number:"
+msgstr "Osaston numero:"

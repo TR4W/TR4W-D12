@@ -949,8 +949,8 @@ msgstr "Värden: Alla strängar. Använd detta kommando före CONTEST om du driv
 #. Config command: MY POSTAL CODE   (default: NONE)
 #, fuzzy
 msgctxt "TC_HELP_MY_POSTAL_CODE"
-msgid "Values: Any string. Used in the RSGB ROPOCO (Rotating Post Code) contest as the postcode sent in the first QSO."
-msgstr "Värden: Alla strängar. Används i tävlingen RSGB ROPOCO (Rotating Post Code) som postkoden som skickas i den första QSO."
+msgid "Values: Any string. Your postal code. No contest uses it at present."
+msgstr "Värden: valfri text. Ditt postnummer. Ingen test använder det för närvarande."
 
 #. Config command: MY PREC   (default: NONE)
 #, fuzzy
@@ -3149,4 +3149,10 @@ msgstr "När TR4W sänder ett meddelande hör du den andra radion. Paddel, mikro
 msgctxt "TC_HELP_YCCC_SPLIT_STEREO"
 msgid "You hear both radios whenever you transmit on one and listen to the other. With Latch, whenever TR4W sends a message. Not in Symmetric."
 msgstr "Du hör båda radiostationerna när du sänder på den ena och lyssnar på den andra. Med Latch, när TR4W sänder ett meddelande. Inte i Symmetrisk."
+
+#. Config command: MY BRANCH NUMBER   (default: NONE)
+#, fuzzy
+msgctxt "TC_HELP_MY_BRANCH_NUMBER"
+msgid "Values: 00 to 99, or empty. Your NZART branch number, which the Jock White Memorial Field Day exchanges. A home station uses 00. A contest may state its own value; this is the default."
+msgstr "Värden: 00 till 99, eller tomt. Ditt NZART-avdelningsnummer, som utväxlas i Jock White Memorial Field Day. En hemmastation använder 00. En test kan ange ett eget värde; det här är standardvärdet."
 

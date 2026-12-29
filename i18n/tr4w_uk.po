@@ -16268,3 +16268,144 @@ msgstr "RX: радіо %d"
 #, fuzzy
 msgid "TX: radio %d"
 msgstr "TX: радіо %d"
+
+#: uappstrings.shamscoreconfirmed
+#, fuzzy
+msgid "CFM -- %d QSO(s) confirmed"
+msgstr "CFM -- підтверджено QSO: %d"
+
+#: uappstrings.shamscoreconfirmedwarning
+#, fuzzy
+msgid "CFM (warning: %0:s) -- %1:d QSO(s) confirmed"
+msgstr "CFM (попередження: %0:s) -- підтверджено QSO: %1:d"
+
+#: uappstrings.shamscoredisabled
+#, fuzzy
+msgctxt "uappstrings.shamscoredisabled"
+msgid "Disabled"
+msgstr "Вимкнено"
+
+#: uappstrings.shamscoreexception
+#, fuzzy
+msgid "Exception: %s"
+msgstr "Виняток: %s"
+
+#: uappstrings.shamscorehttpstatus
+#, fuzzy
+msgid "HTTP %0:d -- %1:d QSO(s) retained"
+msgstr "HTTP %0:d -- залишено QSO: %1:d"
+
+#: uappstrings.shamscorelastcycleline
+#, fuzzy
+msgid "Last cycle: %s"
+msgstr "Останній цикл: %s"
+
+#: uappstrings.shamscorelastcyclenever
+#, fuzzy
+msgid "Last cycle: never"
+msgstr "Останній цикл: ще не було"
+
+#: uappstrings.shamscorenetworkerror
+#, fuzzy
+msgid "Network error -- %d QSO(s) retained"
+msgstr "Помилка мережі -- залишено QSO: %d"
+
+#: uappstrings.shamscorenotpermitted
+#, fuzzy
+msgid "Score posting is not permitted for this contest"
+msgstr "У цьому змаганні надсилання результату не дозволено"
+
+#: uappstrings.shamscorenotyetrun
+#, fuzzy
+msgid "Not yet run"
+msgstr "Ще не виконувалося"
+
+#: uappstrings.shamscorepushsignaled
+#, fuzzy
+msgid "Push Now signaled -- cycle will run shortly"
+msgstr "Запитано негайне надсилання -- цикл невдовзі почнеться"
+
+#: uappstrings.shamscoreresyncrequested
+#, fuzzy
+msgid "ResyncLog requested -- use \"%s\" in the Tools menu"
+msgstr "Запитано ResyncLog -- виберіть \"%s\" у меню «Інструменти»"
+
+#: uappstrings.shamscorescoreaccepted
+#, fuzzy
+msgid "OK -- score-only post accepted"
+msgstr "OK -- надсилання лише результату прийнято"
+
+#: uappstrings.shamscoreservererror
+#, fuzzy
+msgid "Server error: %s"
+msgstr "Помилка сервера: %s"
+
+#: uappstrings.shamscoreunexpectedresponse
+#, fuzzy
+msgid "Unexpected response -- %d QSO(s) retained"
+msgstr "Неочікувана відповідь -- залишено QSO: %d"
+
+#: uappstrings.shamscoreurlline
+#, fuzzy
+msgid "URL: %s"
+msgstr "URL: %s"
+
+#: uappstrings.shamscoreurlnotrunning
+#, fuzzy
+msgid "URL: (uploader not running -- HAMSCORE ENABLE = FALSE or password missing)"
+msgstr "URL: (надсилання не працює -- HAMSCORE ENABLE = FALSE або не задано пароль)"
+
+#: uappstrings.shamscoreuserdefaultline
+#, fuzzy
+msgid "User: %s (default; HAMSCORE USERNAME empty)"
+msgstr "Користувач: %s (типово; HAMSCORE USERNAME не задано)"
+
+#: uappstrings.shamscoreuserline
+#, fuzzy
+msgid "User: %s"
+msgstr "Користувач: %s"
+
+#: uappstrings.shamscoreusernone
+#, fuzzy
+msgid "User: --"
+msgstr "Користувач: --"
+
+#: uappstrings.sreadinessmybranchnumbermissing
+#, fuzzy
+msgid "MY BRANCH NUMBER is empty and this contest sends your NZART branch number. A home station uses 00."
+msgstr "MY BRANCH NUMBER не задано, а в цьому змаганні передається номер вашого відділення NZART. Домашня станція використовує 00."
+
+#: uappstrings.ssixcharacterlocatorrequired
+#, fuzzy
+msgid "A six-character locator is required (IO91IB)"
+msgstr "Потрібен шестизначний локатор (IO91IB)"
+
+#: uappstrings.sstationfactbranchnumber
+#, fuzzy
+msgid "Branch number"
+msgstr "Номер відділення"
+
+#: uappstrings.sstationfieldbranchnumber
+#, fuzzy
+msgid "The branch number is two digits, 00 to 99. A home station uses 00."
+msgstr "Номер відділення складається з двох цифр, від 00 до 99. Домашня станція використовує 00."
+
+#: uappstrings.sstatisticslasthour
+#, fuzzy
+msgid "Last 60 min"
+msgstr "Останні 60 хв"
+
+#: uappstrings.sstatisticsoperators
+#, fuzzy
+msgid "Operators"
+msgstr "Оператори"
+
+#: uappstrings.sstatisticswindowtitle
+#, fuzzy
+msgid "Statistics"
+msgstr "Статистика"
+
+#: tprefsform.lblmybranchnumber.caption
+#, fuzzy
+msgid "Branch number:"
+msgstr "Номер відділення:"

@@ -16781,3 +16781,144 @@ msgstr "RX: Radio %d"
 #, fuzzy
 msgid "TX: radio %d"
 msgstr "TX: Radio %d"
+
+#: uappstrings.shamscoreconfirmed
+#, fuzzy
+msgid "CFM -- %d QSO(s) confirmed"
+msgstr "CFM -- %d QSO(s) bestätigt"
+
+#: uappstrings.shamscoreconfirmedwarning
+#, fuzzy
+msgid "CFM (warning: %0:s) -- %1:d QSO(s) confirmed"
+msgstr "CFM (Warnung: %0:s) -- %1:d QSO(s) bestätigt"
+
+#: uappstrings.shamscoredisabled
+#, fuzzy
+msgctxt "uappstrings.shamscoredisabled"
+msgid "Disabled"
+msgstr "Deaktiviert"
+
+#: uappstrings.shamscoreexception
+#, fuzzy
+msgid "Exception: %s"
+msgstr "Ausnahmefehler: %s"
+
+#: uappstrings.shamscorehttpstatus
+#, fuzzy
+msgid "HTTP %0:d -- %1:d QSO(s) retained"
+msgstr "HTTP %0:d -- %1:d QSO(s) zurückbehalten"
+
+#: uappstrings.shamscorelastcycleline
+#, fuzzy
+msgid "Last cycle: %s"
+msgstr "Letzter Durchlauf: %s"
+
+#: uappstrings.shamscorelastcyclenever
+#, fuzzy
+msgid "Last cycle: never"
+msgstr "Letzter Durchlauf: noch nie"
+
+#: uappstrings.shamscorenetworkerror
+#, fuzzy
+msgid "Network error -- %d QSO(s) retained"
+msgstr "Netzwerkfehler -- %d QSO(s) zurückbehalten"
+
+#: uappstrings.shamscorenotpermitted
+#, fuzzy
+msgid "Score posting is not permitted for this contest"
+msgstr "Für diesen Contest darf kein Punktestand gesendet werden"
+
+#: uappstrings.shamscorenotyetrun
+#, fuzzy
+msgid "Not yet run"
+msgstr "Noch nicht gelaufen"
+
+#: uappstrings.shamscorepushsignaled
+#, fuzzy
+msgid "Push Now signaled -- cycle will run shortly"
+msgstr "Sofortiges Senden angefordert -- der Durchlauf beginnt gleich"
+
+#: uappstrings.shamscoreresyncrequested
+#, fuzzy
+msgid "ResyncLog requested -- use \"%s\" in the Tools menu"
+msgstr "ResyncLog angefordert -- \"%s\" im Menü Tools verwenden"
+
+#: uappstrings.shamscorescoreaccepted
+#, fuzzy
+msgid "OK -- score-only post accepted"
+msgstr "OK -- Punktestand ohne QSOs angenommen"
+
+#: uappstrings.shamscoreservererror
+#, fuzzy
+msgid "Server error: %s"
+msgstr "Serverfehler: %s"
+
+#: uappstrings.shamscoreunexpectedresponse
+#, fuzzy
+msgid "Unexpected response -- %d QSO(s) retained"
+msgstr "Unerwartete Antwort -- %d QSO(s) zurückbehalten"
+
+#: uappstrings.shamscoreurlline
+#, fuzzy
+msgid "URL: %s"
+msgstr "URL: %s"
+
+#: uappstrings.shamscoreurlnotrunning
+#, fuzzy
+msgid "URL: (uploader not running -- HAMSCORE ENABLE = FALSE or password missing)"
+msgstr "URL: (Übertragung läuft nicht -- HAMSCORE ENABLE = FALSE oder Passwort fehlt)"
+
+#: uappstrings.shamscoreuserdefaultline
+#, fuzzy
+msgid "User: %s (default; HAMSCORE USERNAME empty)"
+msgstr "Benutzer: %s (Vorgabe; HAMSCORE USERNAME ist leer)"
+
+#: uappstrings.shamscoreuserline
+#, fuzzy
+msgid "User: %s"
+msgstr "Benutzer: %s"
+
+#: uappstrings.shamscoreusernone
+#, fuzzy
+msgid "User: --"
+msgstr "Benutzer: --"
+
+#: uappstrings.sreadinessmybranchnumbermissing
+#, fuzzy
+msgid "MY BRANCH NUMBER is empty and this contest sends your NZART branch number. A home station uses 00."
+msgstr "MY BRANCH NUMBER ist leer, und dieser Contest sendet Ihre NZART-Ortsverbandsnummer. Eine Heimstation verwendet 00."
+
+#: uappstrings.ssixcharacterlocatorrequired
+#, fuzzy
+msgid "A six-character locator is required (IO91IB)"
+msgstr "Ein sechsstelliger Locator ist erforderlich (IO91IB)"
+
+#: uappstrings.sstationfactbranchnumber
+#, fuzzy
+msgid "Branch number"
+msgstr "Ortsverbandsnummer"
+
+#: uappstrings.sstationfieldbranchnumber
+#, fuzzy
+msgid "The branch number is two digits, 00 to 99. A home station uses 00."
+msgstr "Die Ortsverbandsnummer hat zwei Ziffern, 00 bis 99. Eine Heimstation verwendet 00."
+
+#: uappstrings.sstatisticslasthour
+#, fuzzy
+msgid "Last 60 min"
+msgstr "Letzte 60 Min."
+
+#: uappstrings.sstatisticsoperators
+#, fuzzy
+msgid "Operators"
+msgstr "Operatoren"
+
+#: uappstrings.sstatisticswindowtitle
+#, fuzzy
+msgid "Statistics"
+msgstr "Statistik"
+
+#: tprefsform.lblmybranchnumber.caption
+#, fuzzy
+msgid "Branch number:"
+msgstr "Ortsverbandsnummer:"

@@ -949,8 +949,8 @@ msgstr "Τιμές: Οποιαδήποτε συμβολοσειρά. Χρήση 
 #. Config command: MY POSTAL CODE   (default: NONE)
 #, fuzzy
 msgctxt "TC_HELP_MY_POSTAL_CODE"
-msgid "Values: Any string. Used in the RSGB ROPOCO (Rotating Post Code) contest as the postcode sent in the first QSO."
-msgstr "Τιμές: Οποιαδήποτε συμβολοσειρά. Χρησιμοποιείται στο διαγωνισμό RSGB ROPOCO (Rotating Post Code) ως ο ταχυδρομικός κώδικας που στάλθηκε στο πρώτο QSO."
+msgid "Values: Any string. Your postal code. No contest uses it at present."
+msgstr "Τιμές: οποιοδήποτε κείμενο. Ο ταχυδρομικός σας κώδικας. Κανένας διαγωνισμός δεν τον χρησιμοποιεί προς το παρόν."
 
 #. Config command: MY PREC   (default: NONE)
 #, fuzzy
@@ -3149,4 +3149,10 @@ msgstr "Όσο το TR4W στέλνει μήνυμα, ακούτε τον άλλ
 msgctxt "TC_HELP_YCCC_SPLIT_STEREO"
 msgid "You hear both radios whenever you transmit on one and listen to the other. With Latch, whenever TR4W sends a message. Not in Symmetric."
 msgstr "Ακούτε και τους δύο πομποδέκτες όταν εκπέμπετε στον έναν και ακούτε τον άλλο. Με Latch, όποτε το TR4W στέλνει μήνυμα. Όχι στη Συμμετρική."
+
+#. Config command: MY BRANCH NUMBER   (default: NONE)
+#, fuzzy
+msgctxt "TC_HELP_MY_BRANCH_NUMBER"
+msgid "Values: 00 to 99, or empty. Your NZART branch number, which the Jock White Memorial Field Day exchanges. A home station uses 00. A contest may state its own value; this is the default."
+msgstr "Τιμές: 00 έως 99, ή κενό. Ο αριθμός του τμήματός σας NZART, που ανταλλάσσεται στο Jock White Memorial Field Day. Ένας σταθμός βάσης χρησιμοποιεί 00. Ένας διαγωνισμός μπορεί να ορίζει δική του τιμή· αυτή είναι η προεπιλογή."
 

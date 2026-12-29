@@ -949,8 +949,8 @@ msgstr "Arvot: Mikä tahansa merkkijono. Käytä tätä komentoa ennen CONTEST l
 #. Config command: MY POSTAL CODE   (default: NONE)
 #, fuzzy
 msgctxt "TC_HELP_MY_POSTAL_CODE"
-msgid "Values: Any string. Used in the RSGB ROPOCO (Rotating Post Code) contest as the postcode sent in the first QSO."
-msgstr "Arvot: Mikä tahansa merkkijono. Käytetään RSGB ROPOCO (Rotating Post Code) -kilpailussa postinumerona, joka lähetettiin ensimmäisessä QSO:ssa."
+msgid "Values: Any string. Your postal code. No contest uses it at present."
+msgstr "Arvot: mikä tahansa teksti. Postinumerosi. Mikään kilpailu ei käytä sitä tällä hetkellä."
 
 #. Config command: MY PREC   (default: NONE)
 #, fuzzy
@@ -3149,4 +3149,10 @@ msgstr "Kun TR4W lähettää viestiä, kuulet toisen radion. Avainta, mikrofonia
 msgctxt "TC_HELP_YCCC_SPLIT_STEREO"
 msgid "You hear both radios whenever you transmit on one and listen to the other. With Latch, whenever TR4W sends a message. Not in Symmetric."
 msgstr "Kuulet molemmat radiot aina, kun lähetät yhdellä ja kuuntelet toista. Latch päällä aina, kun TR4W lähettää viestiä. Ei symmetrisessä tilassa."
+
+#. Config command: MY BRANCH NUMBER   (default: NONE)
+#, fuzzy
+msgctxt "TC_HELP_MY_BRANCH_NUMBER"
+msgid "Values: 00 to 99, or empty. Your NZART branch number, which the Jock White Memorial Field Day exchanges. A home station uses 00. A contest may state its own value; this is the default."
+msgstr "Arvot: 00-99 tai tyhjä. NZART-osastosi numero, joka vaihdetaan Jock White Memorial Field Day -kilpailussa. Kotiasema käyttää numeroa 00. Kilpailulla voi olla oma arvonsa; tämä on oletus."
 

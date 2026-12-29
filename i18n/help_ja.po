@@ -949,8 +949,8 @@ msgstr "値: 任意の文字列。 前のコマンドを使用する CONTEST 取
 #. Config command: MY POSTAL CODE   (default: NONE)
 #, fuzzy
 msgctxt "TC_HELP_MY_POSTAL_CODE"
-msgid "Values: Any string. Used in the RSGB ROPOCO (Rotating Post Code) contest as the postcode sent in the first QSO."
-msgstr "値: 任意の文字列。 RSGB ROPOCO(Rotating Post Code)コンテストで最初のQSOに送られたポストコードとして使用されます。"
+msgid "Values: Any string. Your postal code. No contest uses it at present."
+msgstr "値: 任意の文字列。郵便番号です。現在これを使うコンテストはありません。"
 
 #. Config command: MY PREC   (default: NONE)
 #, fuzzy
@@ -3149,4 +3149,10 @@ msgstr "TR4W がメッセージを送信している間、もう一方の無線�
 msgctxt "TC_HELP_YCCC_SPLIT_STEREO"
 msgid "You hear both radios whenever you transmit on one and listen to the other. With Latch, whenever TR4W sends a message. Not in Symmetric."
 msgstr "一方で送信し、もう一方を聞いているときは、両方の無線機が聞こえます。Latch がオンなら、TR4W のメッセージ送信中は常に。対称では使えません。"
+
+#. Config command: MY BRANCH NUMBER   (default: NONE)
+#, fuzzy
+msgctxt "TC_HELP_MY_BRANCH_NUMBER"
+msgid "Values: 00 to 99, or empty. Your NZART branch number, which the Jock White Memorial Field Day exchanges. A home station uses 00. A contest may state its own value; this is the default."
+msgstr "値: 00 から 99、または空。Jock White Memorial Field Day で交換する NZART の支部番号です。自宅の局は 00 を使います。コンテストごとに別の値を指定できます。これは既定値です。"
 

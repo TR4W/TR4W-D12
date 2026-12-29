@@ -839,9 +839,10 @@ msgid "Values: Any string. Use this command before the CONTEST statement if you 
 msgstr "hodnota: text. Používá se v závodech,kde je jméno operátora součástí kontrolního kódu. Program použije tuto informaci také při vložení jména operátora do kódu při prvním QSO, přičemž použije speciální telegrafní znak (, jestliže kontrolní kód obsahuje jméno, přijaté v předchozím QSO. Je vhodné zapsat řádek s tímto příkazem do konfiguračního souboru zvoleného závodu před příkaz CONTEST =...."
 
 #. Config command: MY POSTAL CODE   (default: NONE)
+#, fuzzy
 msgctxt "TC_HELP_MY_POSTAL_CODE"
-msgid "Values: Any string. Used in the RSGB ROPOCO (Rotating Post Code) contest as the postcode sent in the first QSO."
-msgstr "hodnota: text. Používá se v závodu RSGB ROPOCO (Rotating Post Code) jako první odeslané poštovní směrovací číslo (mezinárodní PSČ)."
+msgid "Values: Any string. Your postal code. No contest uses it at present."
+msgstr "Hodnoty: libovolný text. Vaše poštovní směrovací číslo. Nyní ho nepoužívá žádný závod."
 
 #. Config command: MY PREC   (default: NONE)
 msgctxt "TC_HELP_MY_PREC"
@@ -3471,4 +3472,10 @@ msgstr "Když TR4W vysílá zprávu, slyšíte druhé rádio. Pastička, mikrofo
 msgctxt "TC_HELP_YCCC_SPLIT_STEREO"
 msgid "You hear both radios whenever you transmit on one and listen to the other. With Latch, whenever TR4W sends a message. Not in Symmetric."
 msgstr "Slyšíte obě rádia, kdykoli vysíláte na jednom a posloucháte druhé. S volbou Latch vždy, když TR4W vysílá zprávu. Ne v symetrickém režimu."
+
+#. Config command: MY BRANCH NUMBER   (default: NONE)
+#, fuzzy
+msgctxt "TC_HELP_MY_BRANCH_NUMBER"
+msgid "Values: 00 to 99, or empty. Your NZART branch number, which the Jock White Memorial Field Day exchanges. A home station uses 00. A contest may state its own value; this is the default."
+msgstr "Hodnoty: 00 až 99, nebo prázdné. Číslo vaší pobočky NZART, které se předává v Jock White Memorial Field Day. Domácí stanice používá 00. Závod může mít vlastní hodnotu; tato je výchozí."
 

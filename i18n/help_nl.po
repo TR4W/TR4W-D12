@@ -950,8 +950,8 @@ msgstr "Waarden: Elke tekenreeks. Gebruik dit commando vóór de CONTEST stateme
 #. Config command: MY POSTAL CODE   (default: NONE)
 #, fuzzy
 msgctxt "TC_HELP_MY_POSTAL_CODE"
-msgid "Values: Any string. Used in the RSGB ROPOCO (Rotating Post Code) contest as the postcode sent in the first QSO."
-msgstr "Waarden: Elke tekenreeks. Gebruikt in de RSGB ROPOCO (Rotating Post Code) wedstrijd als de postcode verzonden in de eerste QSO."
+msgid "Values: Any string. Your postal code. No contest uses it at present."
+msgstr "Waarden: elke tekst. Uw postcode. Op dit moment gebruikt geen enkele contest deze."
 
 #. Config command: MY PREC   (default: NONE)
 #, fuzzy
@@ -3150,4 +3150,10 @@ msgstr "Terwijl TR4W een bericht verzendt, hoort u de andere radio. Paddle, micr
 msgctxt "TC_HELP_YCCC_SPLIT_STEREO"
 msgid "You hear both radios whenever you transmit on one and listen to the other. With Latch, whenever TR4W sends a message. Not in Symmetric."
 msgstr "U hoort beide radio's als u op de ene zendt en naar de andere luistert. Met Latch altijd als TR4W een bericht verzendt. Niet in Symmetrisch."
+
+#. Config command: MY BRANCH NUMBER   (default: NONE)
+#, fuzzy
+msgctxt "TC_HELP_MY_BRANCH_NUMBER"
+msgid "Values: 00 to 99, or empty. Your NZART branch number, which the Jock White Memorial Field Day exchanges. A home station uses 00. A contest may state its own value; this is the default."
+msgstr "Waarden: 00 t/m 99, of leeg. Uw NZART-afdelingsnummer, dat in de Jock White Memorial Field Day wordt uitgewisseld. Een thuisstation gebruikt 00. Een contest kan een eigen waarde opgeven; dit is de standaardwaarde."
 
