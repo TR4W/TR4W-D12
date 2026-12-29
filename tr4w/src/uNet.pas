@@ -1022,6 +1022,8 @@ begin
          Exit;
          end;
    end;
+   (* The log on the screen has one more row, as after a contact of this station. *)
+   ShowRecordsAppendedToLog(1);
    ProcessStoredPeerRow(rowId);
 end;
 
@@ -1710,19 +1712,30 @@ var
    GStationStateLock: SyncObjs.TCriticalSection = nil;
    GNetDrainer: TNetDrainer = nil;
    GNetPending: TBytes;   { nil to begin with -- a dynamic array is }
+   (* Counts the times GNetPending was thrown away with its link: bytes that come
+     after that belong to another link. Under GNetLock. *)
+   GNetPendingDropped: integer = 0;
+   (* DrainBuffer is at work. A message box opened by a message runs the event
+     loop, and so the next Drain, before that message is off the buffer. *)
+   GNetDraining: boolean = False;
    (* Bytes have arrived that the main thread has not parsed yet. A reply may be
      among them, so silence is not judged while this is set. Under GNetLock. *)
    GNetUnparsed: boolean = False;
 
 procedure TNetDrainer.Drain(Data: PtrInt);
 begin
-   GNetLock.Acquire;
+   (* The Drain already running takes what has come since: it goes on until the
+     buffer holds nothing whole. *)
+   if GNetDraining then
+      begin
+      Exit;
+      end;
+   GNetDraining := True;
    try
-      GNetUnparsed := False;
+      DrainBuffer;
    finally
-      GNetLock.Release;
+      GNetDraining := False;
    end;
-   DrainBuffer;
    (* THE ROWS THE REPLIES IN THAT READ CONFIRMED, written down in one go and
      before the resend asks the log what is still owed. *)
    SettleServerProgress;
@@ -1742,13 +1755,15 @@ end;
 
 procedure TNetDrainer.DrainBuffer;
 var
-   take, used: integer;
-   desync: boolean;
+   take, used, dropped: integer;
+   desync, linkWent: boolean;
 begin
    while True do
       begin
       GNetLock.Acquire;
       try
+         GNetUnparsed := False;
+         dropped := GNetPendingDropped;
          take := Length(GNetPending);
          if take > SizeOf(NetBuffer) then
             begin
@@ -1764,6 +1779,18 @@ begin
       end;
 
       used := ConsumeNetBuffer(take, desync);
+
+      GNetLock.Acquire;
+      try
+         linkWent := dropped <> GNetPendingDropped;
+      finally
+         GNetLock.Release;
+      end;
+      if linkWent then
+         begin
+         (* What was handled went with its link; what is there now is new. *)
+         Continue;
+         end;
 
       if desync then
          begin
@@ -2013,8 +2040,14 @@ begin
      begin
      NetClient.Disconnect;
      end;
-  GNetPending := nil;
-  GNetUnparsed := False;
+  GNetLock.Acquire;
+  try
+     GNetPending := nil;
+     GNetUnparsed := False;
+     inc(GNetPendingDropped);
+  finally
+     GNetLock.Release;
+  end;
   ServerSerialNumber := 0;
   FillChar(MF, SizeOf(MultsFrequencies), 0);
   NetLinkChanged;

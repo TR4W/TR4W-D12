@@ -606,6 +606,9 @@ What to keep true:
   over `WRITE_STALL_LIMIT_MS` (8 s) is cut by the READER thread (it wakes every
   250 ms): `Binding.CloseSocket`, the write fails, the reader sees the drop, the
   ordinary reconnect runs.
+- **`TNetDrainer.Drain` does not nest** (issue 542): a message box opened by a message runs the event loop, and the
+  bytes of that message are still in `GNetPending`. The inner `Drain` leaves; the outer one goes on until nothing whole
+  is left. `NetDisconnect` counts `GNetPendingDropped`, so that bytes of a new link are never cut by the old one.
 - **`Disconnect` is bounded** (250 ms drain on a live link, 750 ms after a cut)
   and stops the writer's work BEFORE the reader and the IOHandler go. The queue
   and its thread live as long as the client; `Destroy` shuts the queue down

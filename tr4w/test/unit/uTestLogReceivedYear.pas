@@ -92,6 +92,7 @@ type
       procedure Test_APeersSentYearTravelsAndIsStored;
       procedure Test_APeersRowIsStoredWithItsGuidAndFactsVerbatim;
       procedure Test_ABadRowIsDroppedAndTheLinkIsKept;
+      procedure Test_AMessageIsHandledOnceWhenABoxOpensOverIt;
       procedure Test_APeersEditReplacesTheRowAndAnUnheldEditIsStoredAsNew;
    public
       procedure RunAllTests; override;
@@ -106,7 +107,7 @@ function QueryText(aDb: TLogDatabase; const aSql: string): string;
 implementation
 
 uses
-   SysUtils, Classes, sqldb,
+   SysUtils, Classes, sqldb, Forms, IdGlobal,
    TF,
    uLogSchema, uLogRepository, uLogImport, uLogBinaryFile,
    uLogStore,
@@ -1301,7 +1302,7 @@ var
    desync: boolean;
    sent, stored: TWireValues;
    savedList: TCallsignsList;
-   before, dupes, i: integer;
+   before, shown, dupes, i: integer;
    same: boolean;
 begin
    BeginTest('a peer''s QSO is stored under its guid with its station facts verbatim; a repeat and an echo are ignored');
@@ -1322,9 +1323,12 @@ begin
       SetWireValue(sent, 'operator_call', 'W1AW');
 
       before := LogRowCount;
+      shown := tRestartInfo.riTotalRecordsInLog;
       FeedWireMessage(NET_WIRE_QSO_ID, PEER, sent, desync);
       CheckFalse(desync, 'the stream stayed on a message boundary');
       CheckEquals(before + 1, LogRowCount, 'one row was added');
+      CheckEquals(shown + 1, tRestartInfo.riTotalRecordsInLog,
+                  'and the windows that show the log were told');
 
       CheckTrue(LogStoreReadWireValues(LogStoreRowIdByGuid(WireValue(sent, 'guid')), stored),
                 'it is stored under the SENDER''s guid');
@@ -1357,6 +1361,67 @@ begin
       CallsignsList.Free;
       CallsignsList := savedList;
       ReleaseTestMainForm;
+      CloseScratchStore;
+   end;
+end;
+
+(* A MESSAGE BOX RUNS THE EVENT LOOP. More bytes can arrive while a message is
+  still being handled; the first message must not be handled again. The notice
+  here stands for the box, and brings the second message. *)
+var
+   GBoxClient: TNetClient = nil;
+   GBoxPacket: TBytes;
+
+procedure DeliverBytes(const aPacket: TBytes);
+var
+   bytes: TIdBytes;
+   i: integer;
+begin
+   bytes := nil;
+   SetLength(bytes, Length(aPacket));
+   for i := 0 to High(aPacket) do
+      begin
+      bytes[i] := aPacket[i];
+      end;
+   GBoxClient.OnData(bytes);
+   Application.ProcessMessages;
+end;
+
+procedure BoxOverAMessage(const aText: string);
+begin
+   DeliverBytes(GBoxPacket);
+end;
+
+procedure TNetReceivedYearTests.Test_AMessageIsHandledOnceWhenABoxOpensOverIt;
+var
+   values: TWireValues;
+begin
+   BeginTest('a message that opens a box is handled once, and the next one after it');
+   OpenScratchStore;
+   GBoxClient := TNetClient.Create;
+   AttachNetClient(GBoxClient);
+   NetBeginLinkSession;
+   PeerQsoRefusedNoticeSink := @BoxOverAMessage;
+   try
+      FeedHello(PEER, ContestId(Contest));
+      CheckTrue(LogStoreEnsureOpen, 'the scratch log opens');
+      LogStoreRepository.Database.Connection.ExecuteDirect(
+         'CREATE TRIGGER refuse_all BEFORE INSERT ON qso ' +
+         'BEGIN SELECT RAISE(ABORT, ''refused by the test''); END');
+      LogStoreRepository.Commit;
+      values := YearWireRow('00000000-0000-4000-8000-0000000000e2', 'S62BB', '', '');
+      GBoxPacket := BuildWireMessage(NET_WIRE_QSO_ID, PEER, QsoWireColumns, values);
+      values := YearWireRow('00000000-0000-4000-8000-0000000000e1', 'S62AA', '', '');
+      DeliverBytes(BuildWireMessage(NET_WIRE_QSO_ID, PEER, QsoWireColumns, values));
+
+      (* The log takes no contact, so each is refused, and counted, once. *)
+      CheckEquals(2, PeerQsosRefusedOnThisLink, 'two messages, two refusals');
+   finally
+      PeerQsoRefusedNoticeSink := nil;
+      GBoxPacket := nil;
+      FreeAndNil(GBoxClient);
+      NetBeginLinkSession;
+      LogStoreForgetFailureForTests;
       CloseScratchStore;
    end;
 end;
@@ -1474,6 +1539,7 @@ begin
    Test_APeersSentYearTravelsAndIsStored;
    Test_APeersRowIsStoredWithItsGuidAndFactsVerbatim;
    Test_ABadRowIsDroppedAndTheLinkIsKept;
+   Test_AMessageIsHandledOnceWhenABoxOpensOverIt;
    Test_APeersEditReplacesTheRowAndAnUnheldEditIsStoredAsNew;
 end;
 
