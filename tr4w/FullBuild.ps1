@@ -291,37 +291,10 @@ else
    {
    Phase 'Unit tests'
 
-   & (Join-Path $BUILD_DIR 'Build-Tests.ps1') -Fpc $tc.FpcExe -Laz $tc.LazDir | Out-Host
-   if ($LASTEXITCODE -ne 0) { Fail 'unit test build failed' }
-
-   # Run from tr4w\test\unit: several suites resolve their data relative to the
-   # BINARY (ExtractFilePath(ParamStr(0)) + 'fixtures\' and '..\..\target\'),
-   # which is why fpc-build-tests.ps1 emits the exe there.
-   $testExe = Join-Path $TR4W_DIR 'test\unit\tr4w_unit_tests_fpc.exe'
-   if (-not (Test-Path $testExe)) { Fail "unit test binary missing at $testExe" }
-
-   Write-Host '  running the unit tests; a progress line is printed each minute'
-
-   Push-Location (Split-Path $testExe -Parent)
-   try
-      {
-      $testOut = & $testExe 2>&1
-      $testRc  = $LASTEXITCODE
-      }
-   finally
-      {
-      Pop-Location
-      }
-
-   $summary = $testOut | Select-String 'PASSED:' | Select-Object -Last 1
-   if ($summary) { Write-Host "  $($summary.Line.Trim())" }
-
-   if ($testRc -ne 0)
-      {
-      $testOut | Select-String '\[FAIL\]' | Select-Object -First 20 |
-         ForEach-Object { Write-Host "  $($_.Line.Trim())" -ForegroundColor Red }
-      Fail 'unit tests failed -- app build aborted'
-      }
+   # Build-Tests.ps1 builds AND runs them: the run was written here a second time, and
+   # that copy ended the build at the first line a test's helper wrote to stderr.
+   & (Join-Path $BUILD_DIR 'Build-Tests.ps1') -Run -Fpc $tc.FpcExe -Laz $tc.LazDir | Out-Host
+   if ($LASTEXITCODE -ne 0) { Fail 'unit tests failed -- app build aborted' }
 
    # -----------------------------------------------------------------------
    # The CHECKED unit tests: the same suite compiled with -gt (trash locals)
