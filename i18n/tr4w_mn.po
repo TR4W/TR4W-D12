@@ -16412,3 +16412,33 @@ msgstr ""
 #, fuzzy
 msgid "Headphones: %0:s, blend %1:d (only with Both)"
 msgstr ""
+
+#: uappstrings.sycccwinbyswitch
+#, fuzzy
+msgid "* (switch on the box)"
+msgstr ""
+
+#: uappstrings.sycccwininhibit
+#, fuzzy
+msgid "INHIBIT"
+msgstr ""
+
+#: uappstrings.sycccwininhibithint
+#, fuzzy
+msgid "The TX switch on the box selects the other radio: the box sends no CW and no PTT for TR4W."
+msgstr ""
+
+#: uappstrings.sycccwinrxboth
+#, fuzzy
+msgid "RX: both radios"
+msgstr ""
+
+#: uappstrings.sycccwinrxradio
+#, fuzzy
+msgid "RX: radio %d"
+msgstr ""
+
+#: uappstrings.sycccwintxradio
+#, fuzzy
+msgid "TX: radio %d"
+msgstr ""

@@ -16444,3 +16444,33 @@ msgstr "Kuulokkeet: %0:s, Blend %1:d"
 #, fuzzy
 msgid "Headphones: %0:s, blend %1:d (only with Both)"
 msgstr "Kuulokkeet: %0:s, Blend %1:d (vain kun valittu: Molemmat)"
+
+#: uappstrings.sycccwinbyswitch
+#, fuzzy
+msgid "* (switch on the box)"
+msgstr "* (laatikon kytkin)"
+
+#: uappstrings.sycccwininhibit
+#, fuzzy
+msgid "INHIBIT"
+msgstr "ESTETTY"
+
+#: uappstrings.sycccwininhibithint
+#, fuzzy
+msgid "The TX switch on the box selects the other radio: the box sends no CW and no PTT for TR4W."
+msgstr "Laatikon TX-kytkin valitsee toisen radion: laatikko ei lähetä CW:tä eikä PTT:tä TR4W:lle."
+
+#: uappstrings.sycccwinrxboth
+#, fuzzy
+msgid "RX: both radios"
+msgstr "RX: molemmat radiot"
+
+#: uappstrings.sycccwinrxradio
+#, fuzzy
+msgid "RX: radio %d"
+msgstr "RX: radio %d"
+
+#: uappstrings.sycccwintxradio
+#, fuzzy
+msgid "TX: radio %d"
+msgstr "TX: radio %d"

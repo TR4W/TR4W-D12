@@ -17153,3 +17153,33 @@ msgstr "헤드폰: %0:s, Blend %1:d"
 #, fuzzy
 msgid "Headphones: %0:s, blend %1:d (only with Both)"
 msgstr "헤드폰: %0:s, Blend %1:d ('둘 다'일 때만)"
+
+#: uappstrings.sycccwinbyswitch
+#, fuzzy
+msgid "* (switch on the box)"
+msgstr "* (박스의 스위치)"
+
+#: uappstrings.sycccwininhibit
+#, fuzzy
+msgid "INHIBIT"
+msgstr "송신 금지"
+
+#: uappstrings.sycccwininhibithint
+#, fuzzy
+msgid "The TX switch on the box selects the other radio: the box sends no CW and no PTT for TR4W."
+msgstr "박스의 TX 스위치가 다른 무전기를 선택했습니다. 박스는 TR4W의 CW와 PTT를 보내지 않습니다."
+
+#: uappstrings.sycccwinrxboth
+#, fuzzy
+msgid "RX: both radios"
+msgstr "RX: 두 무전기 모두"
+
+#: uappstrings.sycccwinrxradio
+#, fuzzy
+msgid "RX: radio %d"
+msgstr "RX: 무전기 %d"
+
+#: uappstrings.sycccwintxradio
+#, fuzzy
+msgid "TX: radio %d"
+msgstr "TX: 무전기 %d"

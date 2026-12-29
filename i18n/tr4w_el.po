@@ -16444,3 +16444,33 @@ msgstr "Ακουστικά: %0:s, Blend %1:d"
 #, fuzzy
 msgid "Headphones: %0:s, blend %1:d (only with Both)"
 msgstr "Ακουστικά: %0:s, Blend %1:d (μόνο με Και τα δύο)"
+
+#: uappstrings.sycccwinbyswitch
+#, fuzzy
+msgid "* (switch on the box)"
+msgstr "* (διακόπτης στο κουτί)"
+
+#: uappstrings.sycccwininhibit
+#, fuzzy
+msgid "INHIBIT"
+msgstr "ΑΠΟΚΛΕΙΣΜΟΣ"
+
+#: uappstrings.sycccwininhibithint
+#, fuzzy
+msgid "The TX switch on the box selects the other radio: the box sends no CW and no PTT for TR4W."
+msgstr "Ο διακόπτης TX στο κουτί επιλέγει τον άλλο πομποδέκτη: το κουτί δεν στέλνει ούτε CW ούτε PTT για το TR4W."
+
+#: uappstrings.sycccwinrxboth
+#, fuzzy
+msgid "RX: both radios"
+msgstr "RX: και οι δύο πομποδέκτες"
+
+#: uappstrings.sycccwinrxradio
+#, fuzzy
+msgid "RX: radio %d"
+msgstr "RX: πομποδέκτης %d"
+
+#: uappstrings.sycccwintxradio
+#, fuzzy
+msgid "TX: radio %d"
+msgstr "TX: πομποδέκτης %d"

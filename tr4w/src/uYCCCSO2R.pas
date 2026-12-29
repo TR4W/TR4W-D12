@@ -90,6 +90,7 @@ type
       Stereo:     boolean;      (* both are heard *)
       TxSwitch:   integer;      (* the front switch: 0 is AUTO *)
       RxSwitch:   integer;
+      Inhibited:  boolean;      (* YCCCSwitchRefuses *)
       HeadphonesKnown: boolean; (* the box has said the next three *)
       Headphones:      TYCCCHeadphones;
       Blend:           boolean;
@@ -108,6 +109,10 @@ var
 function YCCCBoxIsPresent: boolean;
 (* The box that was open is not there any more, or none was opened. *)
 function YCCCBoxIsGone: boolean;
+
+(* THE BOX SENDS NO CW AND NO PTT FOR THE COMPUTER while its TX switch is on the other radio
+  (the box notes, Keyer Status). aTxSwitch: 0 is AUTO. *)
+function YCCCSwitchRefuses(const aTxSwitch, aComputerTx: integer): boolean;
 
 (* FOR SWITCHING, once at the start. Logs why when it fails, and goes on looking: a box
   that is plugged in later, or again, is opened within seconds and told which radio is
@@ -238,6 +243,11 @@ begin
       begin
       Result := Result or SO2R_STEREO;
       end;
+end;
+
+function YCCCSwitchRefuses(const aTxSwitch, aComputerTx: integer): boolean;
+begin
+   Result := (aTxSwitch in [1, 2]) and (aTxSwitch <> aComputerTx);
 end;
 
 procedure TYCCCStatus.ReadBytes(const aState, aSwitches, aConfig, aBlend: byte);
@@ -923,6 +933,7 @@ begin
    aStatus.SplitStereo := Settings.Yccc.SplitStereo;
    aStatus.HeadphonesKnown := (aStatus.Link = ylConnected) and FConfigHeard and FBlendHeard;
    aStatus.ReadBytes(FHeardState, FHeardSwitch, FHeardConfig, FHeardBlend);
+   aStatus.Inhibited := YCCCSwitchRefuses(aStatus.TxSwitch, YCCCTxRadio);
 end;
 
 function YCCCSetHeadphones(const aMode: TYCCCHeadphones; const aBlend: boolean;

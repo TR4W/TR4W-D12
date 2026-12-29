@@ -767,6 +767,8 @@ output lapses until OTRSP AUX is wired.
   their audio another way (NY4I, 2026-12-28).
 - **The YCCC SO2R box window** (`uYCCCBoxForm`) shows what the box DOES: a front switch off AUTO overrides TR4W.
   Its red arrows swap the radios; they never move the transmitter alone, which would log on the wrong radio.
+  INHIBIT there is `YCCCSwitchRefuses`, the same rule the keyer port asks: the TX switch is on the radio TR4W did
+  not select, so the box refuses its CW and PTT. The box sends no such message; TR4W works it out from `$32`.
 - **The headphones (NY4I tried them on the box, 2026-12-29).** `$31` holds the mode (bits 0-2) and blend (bit 3),
   `$33` the amount: the box keeps those, so `YCCCSetHeadphones` writes only what differs and leaves the other bits alone.
 - **Latch and Split Stereo have no box command**: TR4W does them (`Settings.Yccc`). `YCCCStateToSend` makes the byte for

@@ -16265,3 +16265,33 @@ msgstr "Auriculares: %0:s, Blend %1:d"
 #, fuzzy
 msgid "Headphones: %0:s, blend %1:d (only with Both)"
 msgstr "Auriculares: %0:s, Blend %1:d (solo con Ambas)"
+
+#: uappstrings.sycccwinbyswitch
+#, fuzzy
+msgid "* (switch on the box)"
+msgstr "* (interruptor de la caja)"
+
+#: uappstrings.sycccwininhibit
+#, fuzzy
+msgid "INHIBIT"
+msgstr "BLOQUEADO"
+
+#: uappstrings.sycccwininhibithint
+#, fuzzy
+msgid "The TX switch on the box selects the other radio: the box sends no CW and no PTT for TR4W."
+msgstr "El interruptor TX de la caja selecciona la otra radio: la caja no envía ni CW ni PTT para TR4W."
+
+#: uappstrings.sycccwinrxboth
+#, fuzzy
+msgid "RX: both radios"
+msgstr "RX: ambas radios"
+
+#: uappstrings.sycccwinrxradio
+#, fuzzy
+msgid "RX: radio %d"
+msgstr "RX: radio %d"
+
+#: uappstrings.sycccwintxradio
+#, fuzzy
+msgid "TX: radio %d"
+msgstr "TX: radio %d"

@@ -3353,8 +3353,13 @@ resourcestring
    SYCCCWinFailed             = 'Did not open (see tr4w.log)';
    SYCCCWinOff                = 'Off in Preferences (Hardware)';
    SYCCCWinBoth               = 'Both';
-   SYCCCWinTxSwitch           = 'TX switch on the box: %d';
-   SYCCCWinRxSwitch           = 'RX switch on the box: %d';
+   SYCCCWinTxRadio            = 'TX: radio %d';
+   SYCCCWinRxRadio            = 'RX: radio %d';
+   SYCCCWinRxBoth             = 'RX: both radios';
+   (* Follows one of the first two while the switch on the front of the box decides. *)
+   SYCCCWinBySwitch           = '* (switch on the box)';
+   SYCCCWinInhibit            = 'INHIBIT';
+   SYCCCWinInhibitHint        = 'The TX switch on the box selects the other radio: the box sends no CW and no PTT for TR4W.';
    (* The line under the arrows. %s is Normal, Symmetric or Spatial, %d the blend, 0 to 255.
      "Both" is the button in the window: blend does nothing unless both radios are heard. *)
    SYCCCWinHeadphones         = 'Headphones: %s';

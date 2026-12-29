@@ -35,7 +35,9 @@ type
       lblRx2: TLabel;
       btnBoth: TSpeedButton;
       lblHeadphones: TLabel;
-      lblSwitch: TLabel;
+      lblTxRadio: TLabel;
+      lblInhibit: TLabel;
+      lblRxRadio: TLabel;
       tmrRefresh: TTimer;
       procedure HandleCreate(Sender: TObject);
       procedure HandleShow(Sender: TObject);
@@ -168,21 +170,25 @@ begin
       end;
 end;
 
-(* Empty when both are on AUTO. *)
-function SwitchesText(const aStatus: TYCCCStatus): string;
+(* With an asterisk while the switch on the front of the box decides. *)
+function RadioText(const aText: string; const aRadio, aSwitch: integer): string;
 begin
-   Result := '';
-   if aStatus.TxSwitch <> 0 then
+   Result := UnicodeFormat(aText, [aRadio]);
+   if aSwitch <> 0 then
       begin
-      Result := UnicodeFormat(SYCCCWinTxSwitch, [aStatus.TxSwitch]);
+      Result := Result + ' ' + SYCCCWinBySwitch;
       end;
-   if aStatus.RxSwitch <> 0 then
+end;
+
+function ReceiveText(const aStatus: TYCCCStatus): string;
+begin
+   if aStatus.Stereo then
       begin
-      if Result <> '' then
-         begin
-         Result := Result + LineEnding;
-         end;
-      Result := Result + UnicodeFormat(SYCCCWinRxSwitch, [aStatus.RxSwitch]);
+      Result := SYCCCWinRxBoth;
+      end
+   else
+      begin
+      Result := RadioText(SYCCCWinRxRadio, aStatus.RxRadio, aStatus.RxSwitch);
       end;
 end;
 
@@ -241,6 +247,8 @@ begin
    lblRx.Caption := 'RX';
    btnBoth.Caption := UTF8Encode(SYCCCWinBoth);
    btnBoth.Hint := UTF8Encode(SYCCCWinBothHint);
+   lblInhibit.Caption := UTF8Encode(SYCCCWinInhibit);
+   lblInhibit.Hint := UTF8Encode(SYCCCWinInhibitHint);
    shpTx1.Hint := UTF8Encode(UnicodeFormat(SYCCCWinTxHint, [1]));
    shpTx2.Hint := UTF8Encode(UnicodeFormat(SYCCCWinTxHint, [2]));
    shpRx1.Hint := UTF8Encode(UnicodeFormat(SYCCCWinRxHint, [1]));
@@ -300,8 +308,11 @@ begin
    lblHeadphones.Caption := UTF8Encode(HeadphonesText(aStatus) + HeadphoneRulesText(aStatus));
    btnBoth.Enabled := connected and (aStatus.Headphones <> yhSymmetric);
 
-   lblSwitch.Visible := connected;
-   lblSwitch.Caption := UTF8Encode(SwitchesText(aStatus));
+   lblTxRadio.Visible := connected;
+   lblTxRadio.Caption := UTF8Encode(RadioText(SYCCCWinTxRadio, aStatus.TxRadio, aStatus.TxSwitch));
+   lblInhibit.Visible := connected and aStatus.Inhibited;
+   lblRxRadio.Visible := connected;
+   lblRxRadio.Caption := UTF8Encode(ReceiveText(aStatus));
 end;
 
 (* The Tag of an arrow is its radio. *)

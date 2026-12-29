@@ -454,7 +454,7 @@ end;
 function TYCCCKeyerPort.TransmitSwitchRefuses(out aRadio: integer): Boolean;
 begin
    aRadio := FSwitches and $03;      (* 1, 2, or 0: auto *)
-   Result := (aRadio in [1, 2]) and (aRadio <> TransmitsOn);
+   Result := YCCCSwitchRefuses(aRadio, TransmitsOn);
 end;
 
 procedure TYCCCKeyerPort.SendWaiting;

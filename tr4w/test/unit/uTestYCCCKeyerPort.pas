@@ -650,6 +650,18 @@ begin
       status.ReadBytes($00, $00, $00, 128);
       form.ShowStatus(status);
       CheckEquals('Headphones: Normal' + LineEnding + 'On: Latch, Split Stereo', string(form.lblHeadphones.Caption), 'both rules');
+
+      CheckEquals('TX: radio 1', string(form.lblTxRadio.Caption), 'TX on AUTO');
+      CheckEquals('RX: radio 1', string(form.lblRxRadio.Caption), 'RX on AUTO');
+      CheckFalse(form.lblInhibit.Visible, 'nothing in the way');
+      status.ReadBytes($00, $0A, $00, 128);
+      status.Inhibited := YCCCSwitchRefuses(status.TxSwitch, 1);
+      form.ShowStatus(status);
+      CheckEquals('TX: radio 2 * (switch on the box)', string(form.lblTxRadio.Caption), 'TX switch on 2');
+      CheckEquals('RX: radio 2 * (switch on the box)', string(form.lblRxRadio.Caption), 'RX switch on 2');
+      CheckTrue(form.lblInhibit.Visible, 'and TR4W is on 1');
+      CheckFalse(YCCCSwitchRefuses(2, 2), 'the same radio');
+      CheckFalse(YCCCSwitchRefuses(0, 2), 'AUTO');
    finally
       status.Free;
       form.Free;
