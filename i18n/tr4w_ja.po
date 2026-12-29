@@ -17012,3 +17012,68 @@ msgstr "セルフスポットを拒否しました: このコンテストで許�
 #, fuzzy
 msgid "Saved, but the log could not be rescored: points may be wrong, and other programs may not have been told. Rescore the log. See tr4w.log."
 msgstr "保存しましたが、ログを再計算できませんでした。得点が正しくない可能性があり、他のプログラムに通知されていない可能性があります。ログを再計算してください。tr4w.log を参照してください。"
+
+#: uappstrings.sycccnotsentnobox
+#, fuzzy
+msgid "Not sent: the YCCC SO2R box is not connected."
+msgstr "未送信: YCCC SO2R ボックスが接続されていません。"
+
+#: uappstrings.sycccswapnotswitched
+#, fuzzy
+msgid "The YCCC SO2R box is not connected: it did not switch radios."
+msgstr "YCCC SO2R ボックスが接続されていないため、無線機は切り替わりませんでした。"
+
+#: uappstrings.sycccwinboth
+#, fuzzy
+msgid "Both"
+msgstr "両方"
+
+#: uappstrings.sycccwinbothhint
+#, fuzzy
+msgid "Listen to both radios"
+msgstr "両方の無線機を聞く"
+
+#: uappstrings.sycccwinconnected
+#, fuzzy
+msgid "Connected"
+msgstr "接続済み"
+
+#: uappstrings.sycccwinfailed
+#, fuzzy
+msgid "Did not open (see tr4w.log)"
+msgstr "開けませんでした (tr4w.log を参照)"
+
+#: uappstrings.sycccwininuse
+#, fuzzy
+msgid "In use by another program"
+msgstr "別のプログラムが使用中"
+
+#: uappstrings.sycccwinnotfound
+#, fuzzy
+msgid "Not connected"
+msgstr "未接続"
+
+#: uappstrings.sycccwinoff
+#, fuzzy
+msgid "Off in Preferences (Hardware)"
+msgstr "環境設定でオフ (ハードウェア)"
+
+#: uappstrings.sycccwinrxhint
+#, fuzzy
+msgid "Listen to radio %d"
+msgstr "無線機 %d を聞く"
+
+#: uappstrings.sycccwinrxswitch
+#, fuzzy
+msgid "RX switch on the box: %d"
+msgstr "ボックスの RX スイッチ: %d"
+
+#: uappstrings.sycccwintxhint
+#, fuzzy
+msgid "Transmit on radio %d (swaps the radios)"
+msgstr "無線機 %d で送信 (無線機を入れ替えます)"
+
+#: uappstrings.sycccwintxswitch
+#, fuzzy
+msgid "TX switch on the box: %d"
+msgstr "ボックスの TX スイッチ: %d"

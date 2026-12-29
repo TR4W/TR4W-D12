@@ -72,6 +72,22 @@ type
    (* What the box said, on its reading thread. *)
    TYCCCReport = procedure(aCommand, aValue: Byte) of object;
 
+   (* ylOff: neither the switching nor the keyer has asked for the box. *)
+   TYCCCLink = (ylOff, ylConnected, ylNotFound, ylInUse, ylFailed);
+
+   (* WHAT THE BOX LAST SAID OF ITSELF, for a display. TxRadio and RxRadio are what the
+     box does: a switch on its front that is not on AUTO has the last word. *)
+   TYCCCStatus = class(TObject)
+   public
+      Link:       TYCCCLink;
+      TxRadio:    integer;      (* 1 or 2, as the next *)
+      RxRadio:    integer;
+      Stereo:     boolean;      (* both are heard *)
+      TxSwitch:   integer;      (* the front switch: 0 is AUTO *)
+      RxSwitch:   integer;
+      procedure ReadBytes(const aState, aSwitches: byte);
+   end;
+
 var
    (* THE BOX SWITCHES RADIOS: YCCC SO2R ENABLE is on and the box is open. It says
      nothing of the keyer, which is a WinKeyer to the rest of the program. *)
@@ -82,8 +98,15 @@ function YCCCBoxIsPresent: boolean;
 (* The box that was open is not there any more, or none was opened. *)
 function YCCCBoxIsGone: boolean;
 
-(* FOR SWITCHING, once at the start. Logs why when it fails. *)
+(* FOR SWITCHING, once at the start. Logs why when it fails, and goes on looking: a box
+  that is plugged in later, or again, is opened within seconds and told which radio is
+  active. *)
 function YCCCOpen: boolean;
+(* The switching was asked for, whether or not the box is there. What is set below while
+  it is not there is what it is told when it comes. *)
+function YCCCSwitchingWanted: boolean;
+(* Any thread. Sends nothing. *)
+procedure YCCCReadStatus(const aStatus: TYCCCStatus);
 
 (* FOR THE KEYER. The box is closed when neither uses it. *)
 function YCCCOpenForKeyer(out aReason: string): boolean;
@@ -115,12 +138,57 @@ procedure YCCCSetRxMode(rx2: boolean; stereo: boolean);
 implementation
 
 {$IFDEF WINDOWS}
-
 uses
    Windows,
    SyncObjs,
    Log4D, SysUtils,
    TF;   { tCreateThread -- guarded worker threads }
+{$ENDIF}
+
+const
+   SO2R_TX2    = $01;
+   SO2R_RX2    = $02;
+   SO2R_STEREO = $04;
+   SO2R_PTT    = $08;
+
+   SWITCH_TX1  = $01;
+   SWITCH_TX2  = $02;
+   SWITCH_RX1  = $04;
+   SWITCH_RX2  = $08;
+
+(* 1 or 2 when one of the two bits is set, else 0. *)
+function OneOrTwo(const aValue, aOne, aTwo: byte): integer;
+begin
+   Result := 0;
+   if (aValue and aOne) <> 0 then
+      begin
+      Result := 1;
+      end
+   else if (aValue and aTwo) <> 0 then
+      begin
+      Result := 2;
+      end;
+end;
+
+procedure TYCCCStatus.ReadBytes(const aState, aSwitches: byte);
+begin
+   TxSwitch := OneOrTwo(aSwitches, SWITCH_TX1, SWITCH_TX2);
+   RxSwitch := OneOrTwo(aSwitches, SWITCH_RX1, SWITCH_RX2);
+   TxRadio := 1 + Ord((aState and SO2R_TX2) <> 0);
+   if TxSwitch <> 0 then
+      begin
+      TxRadio := TxSwitch;
+      end;
+   RxRadio := 1 + Ord((aState and SO2R_RX2) <> 0);
+   Stereo := (aState and SO2R_STEREO) <> 0;
+   if RxSwitch <> 0 then
+      begin
+      RxRadio := RxSwitch;
+      Stereo := False;
+      end;
+end;
+
+{$IFDEF WINDOWS}
 
 (* docs/protocol/SO2R_Box_notes, the designer's own. Every message is a report number,
   always 0, a command and a value. A query names the command whose value is asked for
@@ -129,14 +197,10 @@ const
    YCCC_VENDOR_ID  = $16C0;
    YCCC_PRODUCT_ID = $065E;
 
-   SO2R_TX2    = $01;
-   SO2R_RX2    = $02;
-   SO2R_STEREO = $04;
-   SO2R_PTT    = $08;
-
    HID_PACKET_SIZE  = 3;
    WRITE_QUEUE_SIZE = 256;
    WRITE_TIMEOUT_MS = 100;
+   LOOK_AGAIN_MS    = 3000;
 
 { ---- Windows SetupAPI / HID type declarations --------------------------- }
 
@@ -236,6 +300,16 @@ var
 
    FFirmware:   byte = 0;             (* the reading thread's *)
    FPatchLevel: byte = 0;
+
+   (* For YCCCReadStatus: a byte each, written whole by one thread and read by any. *)
+   FLink:         TYCCCLink = ylOff;
+   FHeardState:   byte = 0;
+   FHeardSwitch:  byte = 0;
+
+   (* The thread that looks for a missing box. *)
+   FLookStop:     SyncObjs.TEvent = nil;
+   FLookThread:   TThreadID;
+   FLookThID:     TThreadID = 0;
 
    FWriteQueue:     array[0..WRITE_QUEUE_SIZE - 1] of TWriteEntry;
    FWriteQueueHead: integer = 0;
@@ -362,25 +436,11 @@ begin
 end;
 
 function SwitchesText(const aValue: byte): string;
-
-   function Side(const aOne, aTwo: byte): string;
-   begin
-      if (aValue and aOne) <> 0 then
-         begin
-         Result := '1';
-         end
-      else if (aValue and aTwo) <> 0 then
-         begin
-         Result := '2';
-         end
-      else
-         begin
-         Result := 'auto';
-         end;
-   end;
-
+const
+   POSITION: array[0..2] of string = ('auto', '1', '2');
 begin
-   Result := 'TX ' + Side($01, $02) + ', RX ' + Side($04, $08);
+   Result := 'TX ' + POSITION[OneOrTwo(aValue, SWITCH_TX1, SWITCH_TX2)] +
+             ', RX ' + POSITION[OneOrTwo(aValue, SWITCH_RX1, SWITCH_RX2)];
 end;
 
 procedure HeardFromBox(const aCmd, aValue: byte);
@@ -407,8 +467,13 @@ begin
                      [Integer(FFirmware shr 4), Integer(FFirmware and $0F),
                       Integer(FPatchLevel), Integer(aValue)]);
          end;
+      YCCC_SO2R_STATE:
+         begin
+         FHeardState := aValue;
+         end;
       YCCC_SWITCHES:
          begin
+         FHeardSwitch := aValue;
          logger.Info('YCCC SO2R box switches: %s', [SwitchesText(aValue)]);
          end;
       YCCC_UNKNOWN_COMMAND:
@@ -467,6 +532,7 @@ begin
    if not stopped then
       begin
       FGone := True;
+      FLink := ylNotFound;
       ycccActive := False;
       logger.Error('YCCC: the box is gone: error %d', [Integer(err)]);
       end;
@@ -590,6 +656,7 @@ begin
       FLock.Leave;
    end;
    CloseHandle(h);
+   FLink := ylOff;
    CloseOneHandle(FReadOvl.hEvent);
    CloseOneHandle(FWriteOvl.hEvent);
    CloseOneHandle(FWriteEvent);
@@ -614,6 +681,7 @@ begin
    path := FindBoxPath;
    if path = '' then
       begin
+      FLink := ylNotFound;
       aReason := 'no YCCC SO2R box is plugged in';
       Exit;
       end;
@@ -626,10 +694,12 @@ begin
       err := GetLastError;
       if err = ERROR_SHARING_VIOLATION then
          begin
+         FLink := ylInUse;
          aReason := 'another program has the YCCC SO2R box open';
          end
       else
          begin
+         FLink := ylFailed;
          aReason := UnicodeFormat('the YCCC SO2R box could not be opened: error %d', [Integer(err)]);
          end;
       Exit;
@@ -647,6 +717,10 @@ begin
       FGone := False;
       FWriteQueueHead := 0;
       FWriteQueueTail := 0;
+      (* A box that went while PTT was on does not come back transmitting. *)
+      FSO2RState := FSO2RState and not SO2R_PTT;
+      FHeardState := FSO2RState;
+      FHeardSwitch := 0;
    finally
       FLock.Leave;
    end;
@@ -657,6 +731,7 @@ begin
       begin
       aReason := 'a thread for the YCCC SO2R box could not be started';
       CloseBox;
+      FLink := ylFailed;
       Exit;
       end;
 
@@ -665,6 +740,7 @@ begin
    YCCCSendCmd(YCCC_QUERY, YCCC_SPECIAL_VERSION);
    YCCCSendCmd(YCCC_QUERY, YCCC_SWITCHES);
    YCCCSendCmd(YCCC_SO2R_STATE, FSO2RState);
+   FLink := ylConnected;
    Result := True;
 end;
 
@@ -676,6 +752,51 @@ end;
 function YCCCBoxIsGone: boolean;
 begin
    Result := FGone or (FHandle = INVALID_HANDLE_VALUE);
+end;
+
+(* ONLY WHILE THE KEYER DOES NOT USE THE BOX: the keyer opens a box that comes back
+  itself and brings the switching with it, and must see that it was gone. *)
+function LookAgainProc(param: Pointer): DWORD; stdcall;
+var
+   reason: string;
+begin
+   while FLookStop.WaitFor(LOOK_AGAIN_MS) = wrTimeout do
+      begin
+      if YCCCBoxIsGone then
+         begin
+         FOpenLock.Enter;
+         try
+            if (FUses = [yuSwitching]) and OpenBox(reason) then
+               begin
+               ycccActive := True;
+               logger.Info('YCCC: the box is there now, radio switching is on');
+               end;
+         finally
+            FOpenLock.Leave;
+         end;
+         end;
+      end;
+   Result := 0;
+end;
+
+procedure StopLooking;
+begin
+   if FLookStop <> nil then
+      begin
+      FLookStop.SetEvent;
+      EndThreadOf(FLookThread);
+      end;
+end;
+
+function YCCCSwitchingWanted: boolean;
+begin
+   Result := yuSwitching in FUses;
+end;
+
+procedure YCCCReadStatus(const aStatus: TYCCCStatus);
+begin
+   aStatus.Link := FLink;
+   aStatus.ReadBytes(FHeardState, FHeardSwitch);
 end;
 
 function YCCCOpen: boolean;
@@ -691,7 +812,12 @@ begin
       ycccActive := Result;
       if not Result then
          begin
-         logger.Error('YCCC: radio switching is off: %s', [reason]);
+         logger.Error('YCCC: radio switching is off until the box is found: %s', [reason]);
+         end;
+      if FLookStop = nil then
+         begin
+         FLookStop := SyncObjs.TEvent.Create(nil, True, False, '');
+         FLookThread := tCreateThread(LookAgainProc, FLookThID);
          end;
    finally
       FOpenLock.Leave;
@@ -731,6 +857,7 @@ end;
 procedure YCCCShutDown;
 begin
    YCCCReportTo(nil);
+   StopLooking;      (* before the lock, which it takes *)
    FOpenLock.Enter;
    try
       FUses := [];
@@ -848,6 +975,8 @@ initialization
    FLock       := SyncObjs.TCriticalSection.Create;
 
 finalization
+   StopLooking;
+   FreeAndNil(FLookStop);
    FOpenLock.Enter;
    try
       FReport := nil;
@@ -897,6 +1026,17 @@ end;
 
 procedure YCCCReportTo(const aReport: TYCCCReport);
 begin
+end;
+
+function YCCCSwitchingWanted: boolean;
+begin
+   Result := False;
+end;
+
+procedure YCCCReadStatus(const aStatus: TYCCCStatus);
+begin
+   aStatus.Link := ylOff;
+   aStatus.ReadBytes(0, 0);
 end;
 
 procedure YCCCSendCmd(cmd, val: byte);

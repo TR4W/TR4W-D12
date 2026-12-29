@@ -17016,3 +17016,68 @@ msgstr "Auto-spot refusé : ce concours ne l'autorise que pour ses indicatifs sp
 #, fuzzy
 msgid "Saved, but the log could not be rescored: points may be wrong, and other programs may not have been told. Rescore the log. See tr4w.log."
 msgstr "Enregistré, mais le log n'a pas pu être recalculé : les points peuvent être faux et d'autres programmes n'ont peut-être pas été informés. Recalculez le log. Voir tr4w.log."
+
+#: uappstrings.sycccnotsentnobox
+#, fuzzy
+msgid "Not sent: the YCCC SO2R box is not connected."
+msgstr "Non envoyé : le boîtier YCCC SO2R n'est pas connecté."
+
+#: uappstrings.sycccswapnotswitched
+#, fuzzy
+msgid "The YCCC SO2R box is not connected: it did not switch radios."
+msgstr "Le boîtier YCCC SO2R n'est pas connecté : il n'a pas commuté les radios."
+
+#: uappstrings.sycccwinboth
+#, fuzzy
+msgid "Both"
+msgstr "Les deux"
+
+#: uappstrings.sycccwinbothhint
+#, fuzzy
+msgid "Listen to both radios"
+msgstr "Écouter les deux radios"
+
+#: uappstrings.sycccwinconnected
+#, fuzzy
+msgid "Connected"
+msgstr "Connecté"
+
+#: uappstrings.sycccwinfailed
+#, fuzzy
+msgid "Did not open (see tr4w.log)"
+msgstr "Ne s'est pas ouvert (voir tr4w.log)"
+
+#: uappstrings.sycccwininuse
+#, fuzzy
+msgid "In use by another program"
+msgstr "Utilisé par un autre programme"
+
+#: uappstrings.sycccwinnotfound
+#, fuzzy
+msgid "Not connected"
+msgstr "Non connecté"
+
+#: uappstrings.sycccwinoff
+#, fuzzy
+msgid "Off in Preferences (Hardware)"
+msgstr "Désactivé dans les Préférences (Hardware)"
+
+#: uappstrings.sycccwinrxhint
+#, fuzzy
+msgid "Listen to radio %d"
+msgstr "Écouter la radio %d"
+
+#: uappstrings.sycccwinrxswitch
+#, fuzzy
+msgid "RX switch on the box: %d"
+msgstr "Commutateur RX du boîtier : %d"
+
+#: uappstrings.sycccwintxhint
+#, fuzzy
+msgid "Transmit on radio %d (swaps the radios)"
+msgstr "Émettre sur la radio %d (permute les radios)"
+
+#: uappstrings.sycccwintxswitch
+#, fuzzy
+msgid "TX switch on the box: %d"
+msgstr "Commutateur TX du boîtier : %d"

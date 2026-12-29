@@ -16967,3 +16967,68 @@ msgstr "Self-spot geweigerd: deze contest staat het alleen toe voor zijn special
 #, fuzzy
 msgid "Saved, but the log could not be rescored: points may be wrong, and other programs may not have been told. Rescore the log. See tr4w.log."
 msgstr "Opgeslagen, maar het log kon niet opnieuw worden berekend: punten kunnen onjuist zijn en andere programma's zijn mogelijk niet ingelicht. Bereken het log opnieuw. Zie tr4w.log."
+
+#: uappstrings.sycccnotsentnobox
+#, fuzzy
+msgid "Not sent: the YCCC SO2R box is not connected."
+msgstr "Niet verzonden: de YCCC SO2R-box is niet verbonden."
+
+#: uappstrings.sycccswapnotswitched
+#, fuzzy
+msgid "The YCCC SO2R box is not connected: it did not switch radios."
+msgstr "De YCCC SO2R-box is niet verbonden: hij heeft niet van radio gewisseld."
+
+#: uappstrings.sycccwinboth
+#, fuzzy
+msgid "Both"
+msgstr "Beide"
+
+#: uappstrings.sycccwinbothhint
+#, fuzzy
+msgid "Listen to both radios"
+msgstr "Luisteren naar beide radio's"
+
+#: uappstrings.sycccwinconnected
+#, fuzzy
+msgid "Connected"
+msgstr "Verbonden"
+
+#: uappstrings.sycccwinfailed
+#, fuzzy
+msgid "Did not open (see tr4w.log)"
+msgstr "Niet geopend (zie tr4w.log)"
+
+#: uappstrings.sycccwininuse
+#, fuzzy
+msgid "In use by another program"
+msgstr "In gebruik door een ander programma"
+
+#: uappstrings.sycccwinnotfound
+#, fuzzy
+msgid "Not connected"
+msgstr "Niet verbonden"
+
+#: uappstrings.sycccwinoff
+#, fuzzy
+msgid "Off in Preferences (Hardware)"
+msgstr "Uit in Voorkeuren (Hardware)"
+
+#: uappstrings.sycccwinrxhint
+#, fuzzy
+msgid "Listen to radio %d"
+msgstr "Luisteren naar radio %d"
+
+#: uappstrings.sycccwinrxswitch
+#, fuzzy
+msgid "RX switch on the box: %d"
+msgstr "RX-schakelaar op de box: %d"
+
+#: uappstrings.sycccwintxhint
+#, fuzzy
+msgid "Transmit on radio %d (swaps the radios)"
+msgstr "Zenden op radio %d (wisselt de radio's)"
+
+#: uappstrings.sycccwintxswitch
+#, fuzzy
+msgid "TX switch on the box: %d"
+msgstr "TX-schakelaar op de box: %d"

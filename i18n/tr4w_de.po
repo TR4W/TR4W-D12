@@ -16551,3 +16551,68 @@ msgstr "Self-Spot abgelehnt: Dieser Contest erlaubt ihn nur für seine besondere
 #, fuzzy
 msgid "Saved, but the log could not be rescored: points may be wrong, and other programs may not have been told. Rescore the log. See tr4w.log."
 msgstr "Gespeichert, aber das Log konnte nicht neu berechnet werden: Punkte können falsch sein, und andere Programme wurden möglicherweise nicht informiert. Log neu berechnen. Siehe tr4w.log."
+
+#: uappstrings.sycccnotsentnobox
+#, fuzzy
+msgid "Not sent: the YCCC SO2R box is not connected."
+msgstr "Nicht gesendet: Die YCCC-SO2R-Box ist nicht verbunden."
+
+#: uappstrings.sycccswapnotswitched
+#, fuzzy
+msgid "The YCCC SO2R box is not connected: it did not switch radios."
+msgstr "Die YCCC-SO2R-Box ist nicht verbunden: Sie hat die Funkgeräte nicht umgeschaltet."
+
+#: uappstrings.sycccwinboth
+#, fuzzy
+msgid "Both"
+msgstr "Beide"
+
+#: uappstrings.sycccwinbothhint
+#, fuzzy
+msgid "Listen to both radios"
+msgstr "Beide Funkgeräte hören"
+
+#: uappstrings.sycccwinconnected
+#, fuzzy
+msgid "Connected"
+msgstr "Verbunden"
+
+#: uappstrings.sycccwinfailed
+#, fuzzy
+msgid "Did not open (see tr4w.log)"
+msgstr "Nicht geöffnet (siehe tr4w.log)"
+
+#: uappstrings.sycccwininuse
+#, fuzzy
+msgid "In use by another program"
+msgstr "Von einem anderen Programm benutzt"
+
+#: uappstrings.sycccwinnotfound
+#, fuzzy
+msgid "Not connected"
+msgstr "Nicht verbunden"
+
+#: uappstrings.sycccwinoff
+#, fuzzy
+msgid "Off in Preferences (Hardware)"
+msgstr "Aus in den Einstellungen (Hardware)"
+
+#: uappstrings.sycccwinrxhint
+#, fuzzy
+msgid "Listen to radio %d"
+msgstr "Funkgerät %d hören"
+
+#: uappstrings.sycccwinrxswitch
+#, fuzzy
+msgid "RX switch on the box: %d"
+msgstr "RX-Schalter an der Box: %d"
+
+#: uappstrings.sycccwintxhint
+#, fuzzy
+msgid "Transmit on radio %d (swaps the radios)"
+msgstr "Auf Funkgerät %d senden (tauscht die Funkgeräte)"
+
+#: uappstrings.sycccwintxswitch
+#, fuzzy
+msgid "TX switch on the box: %d"
+msgstr "TX-Schalter an der Box: %d"

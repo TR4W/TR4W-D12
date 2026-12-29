@@ -16187,3 +16187,68 @@ msgstr ""
 #, fuzzy
 msgid "Saved, but the log could not be rescored: points may be wrong, and other programs may not have been told. Rescore the log. See tr4w.log."
 msgstr ""
+
+#: uappstrings.sycccnotsentnobox
+#, fuzzy
+msgid "Not sent: the YCCC SO2R box is not connected."
+msgstr ""
+
+#: uappstrings.sycccswapnotswitched
+#, fuzzy
+msgid "The YCCC SO2R box is not connected: it did not switch radios."
+msgstr ""
+
+#: uappstrings.sycccwinboth
+#, fuzzy
+msgid "Both"
+msgstr ""
+
+#: uappstrings.sycccwinbothhint
+#, fuzzy
+msgid "Listen to both radios"
+msgstr ""
+
+#: uappstrings.sycccwinconnected
+#, fuzzy
+msgid "Connected"
+msgstr ""
+
+#: uappstrings.sycccwinfailed
+#, fuzzy
+msgid "Did not open (see tr4w.log)"
+msgstr ""
+
+#: uappstrings.sycccwininuse
+#, fuzzy
+msgid "In use by another program"
+msgstr ""
+
+#: uappstrings.sycccwinnotfound
+#, fuzzy
+msgid "Not connected"
+msgstr ""
+
+#: uappstrings.sycccwinoff
+#, fuzzy
+msgid "Off in Preferences (Hardware)"
+msgstr ""
+
+#: uappstrings.sycccwinrxhint
+#, fuzzy
+msgid "Listen to radio %d"
+msgstr ""
+
+#: uappstrings.sycccwinrxswitch
+#, fuzzy
+msgid "RX switch on the box: %d"
+msgstr ""
+
+#: uappstrings.sycccwintxhint
+#, fuzzy
+msgid "Transmit on radio %d (swaps the radios)"
+msgstr ""
+
+#: uappstrings.sycccwintxswitch
+#, fuzzy
+msgid "TX switch on the box: %d"
+msgstr ""

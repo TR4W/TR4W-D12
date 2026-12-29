@@ -1898,6 +1898,7 @@ msgstr "Allt mörkt"
 #. Section: UMIXW
 #: tr4w/src/lang/tr4w_consts_eng.pas:430
 #: utr4wstrings.tc_mixw_connected
+#: uappstrings.sycccwinconnected
 msgid "Connected"
 msgstr "Ansluten"
 
@@ -14362,3 +14363,63 @@ msgstr "Self-spot nekades: denna tävling tillåter det bara för sina särskild
 #, fuzzy
 msgid "Saved, but the log could not be rescored: points may be wrong, and other programs may not have been told. Rescore the log. See tr4w.log."
 msgstr "Sparat, men loggen kunde inte räknas om: poängen kan vara fel och andra program kanske inte har underrättats. Räkna om loggen. Se tr4w.log."
+
+#: uappstrings.sycccnotsentnobox
+#, fuzzy
+msgid "Not sent: the YCCC SO2R box is not connected."
+msgstr "Inte skickat: YCCC SO2R-boxen är inte ansluten."
+
+#: uappstrings.sycccswapnotswitched
+#, fuzzy
+msgid "The YCCC SO2R box is not connected: it did not switch radios."
+msgstr "YCCC SO2R-boxen är inte ansluten: den bytte inte radio."
+
+#: uappstrings.sycccwinboth
+#, fuzzy
+msgid "Both"
+msgstr "Båda"
+
+#: uappstrings.sycccwinbothhint
+#, fuzzy
+msgid "Listen to both radios"
+msgstr "Lyssna på båda radiostationerna"
+
+#: uappstrings.sycccwinfailed
+#, fuzzy
+msgid "Did not open (see tr4w.log)"
+msgstr "Öppnades inte (se tr4w.log)"
+
+#: uappstrings.sycccwininuse
+#, fuzzy
+msgid "In use by another program"
+msgstr "Används av ett annat program"
+
+#: uappstrings.sycccwinnotfound
+#, fuzzy
+msgid "Not connected"
+msgstr "Inte ansluten"
+
+#: uappstrings.sycccwinoff
+#, fuzzy
+msgid "Off in Preferences (Hardware)"
+msgstr "Av i Inställningar (Hardware)"
+
+#: uappstrings.sycccwinrxhint
+#, fuzzy
+msgid "Listen to radio %d"
+msgstr "Lyssna på radio %d"
+
+#: uappstrings.sycccwinrxswitch
+#, fuzzy
+msgid "RX switch on the box: %d"
+msgstr "RX-omkopplare på boxen: %d"
+
+#: uappstrings.sycccwintxhint
+#, fuzzy
+msgid "Transmit on radio %d (swaps the radios)"
+msgstr "Sänd på radio %d (byter plats på radiostationerna)"
+
+#: uappstrings.sycccwintxswitch
+#, fuzzy
+msgid "TX switch on the box: %d"
+msgstr "TX-omkopplare på boxen: %d"

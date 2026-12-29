@@ -759,10 +759,17 @@ output lapses until OTRSP AUX is wired.
   box with a WinKeyer on a TCP socket. That is one more line there.
 - `uYCCCSO2R` owns the one USB connection, for switching and for the keyer, exclusively. The box is closed
   when neither uses it. A box that comes back brings the switching with it if there is a keyer to reopen it;
-  **with switching alone nothing reopens it** (open).
+  with switching alone a thread in `uYCCCSO2R` looks every 3 s (`LookAgainProc`). It stands aside while the keyer
+  uses the box: the keyer must see that the box was gone.
+- **A box that is not there is still told** (`YCCCSwitchingWanted`): the state is kept and sent when it opens.
+  PTT is not kept.
+- `OTRSP` and a radio swap say that the box is missing, **only with YCCC SO2R ENABLE on**: other stations split
+  their audio another way (NY4I, 2026-12-28).
+- **The YCCC SO2R box window** (`uYCCCBoxForm`) shows what the box DOES: a front switch off AUTO overrides TR4W.
+  Its red arrows swap the radios; they never move the transmitter alone, which would log on the wrong radio.
 - The stored type YCCC is read as port `YCCC SO2R BOX`. `uCWKeyerYCCC` and `KeyerYCCC` are gone.
-- Its TX switch not on AUTO: CW for the other radio is refused aloud. Following the switches, and showing the
-  state of the box, is NY4I's to decide.
+- Its TX switch not on AUTO: CW for the other radio is refused aloud. Making TR4W's active radio follow
+  the switches is NY4I's to decide.
 
 ## There is no YCCC box off Windows (issue #141, 2026-10-27)
 

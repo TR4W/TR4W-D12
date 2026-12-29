@@ -1020,6 +1020,7 @@ uses
   uExternalLoggersStatusForm, // CreateTR4WExternalLoggersWindow
   uRotatorForm,               // CreateTR4WRotatorWindow
   uDigitalForm,               // CreateTR4WDigitalWindow (issue 460)
+  uYCCCBoxForm,               // CreateTR4WYCCCBoxWindow
   uDigitalProgramLaunch,      // StopDigitalProgramIfOwned -- the program TR4W started comes down at exit
   uRotatorControl,           // RotatorPathHeading
   uVerificationForm,       // ShowVerificationChecks -- Tools menu
@@ -6363,7 +6364,7 @@ begin
   LowordWparam := LoWord(menuID);
 
   if LowordWparam >= menu_windows_bandmap then
-    if LowordWparam <= menu_windows_digital then
+    if LowordWparam <= menu_windows_ycccbox then
        begin
        ID := WindowsType(LowordWparam - menu_windows_bandmap + 1);
 
@@ -8063,6 +8064,7 @@ const
     tw_EXTLOGGERSWINDOW_INDEX, // 2026-11-24 -- External loggers window
     tw_ROTATORWINDOW_INDEX,
     tw_DIGITALWINDOW_INDEX,
+    tw_YCCCBOXWINDOW_INDEX,
     tw_Dummy11
     );
 var
@@ -8211,6 +8213,11 @@ begin
      (* The enable-Digital-mode question is for an operator's open, not a
        layout restore at start-up (which passes aTakeFocusBack = False). *)
      TR4WDigitalForm.AskToEnable := aTakeFocusBack;
+     end
+  else if ID = tw_YCCCBOXWINDOW_INDEX then
+     begin
+     CreateTR4WYCCCBoxWindow;
+     lclForm := TR4WYCCCBoxForm;
      end
   else if ID = tw_POSTSCORESWINDOW_INDEX then
      begin

@@ -113,6 +113,7 @@ procedure scSENDTOCLUSTER;
 procedure scSPOTME;
 procedure scNEXTBANDMAPINACTIVE;
 procedure scDUPECHECK;
+procedure scOTRSP;
 procedure scBOOLSWAP;
 procedure scSPAN;
 
@@ -150,7 +151,7 @@ const
     (caCommand: 'SWAPRADIOS'; caAddress: SwapRadios),
     (caCommand: 'TOGGLEMODES'; caAddress: ToggleModes),
     (caCommand: 'TOGGLESTEREOPIN'; caAddress: ToggleStereoPin),
-    (caCommand: 'OTRSP'; caAddress: OTRSPCommand),   // issue 61: OTRSP RX focus
+    (caCommand: 'OTRSP'; caAddress: scOTRSP),   // issue 61: OTRSP RX focus
     (caCommand: 'SPAN'; caAddress: scSPAN),   // issue 192: the panadapter
     (caCommand: 'TOGGLECW'; caAddress: scTOGGLECW),
     (caCommand: 'BANDUP'; caAddress: scBANDUP),
@@ -259,6 +260,7 @@ uses
    uSpectrumTypes,     // SPAN: SpectrumParseSpanCommand
    uSelfSpotRule,      // SPOTME: TSelfSpotTrigger
    uSelfSpot,          // SPOTME: SelfSpotNow
+   uYCCCSO2R,          // OTRSP: YCCCSetRxMode
    Contnrs,            // TObjectList -- the parsed message's parts
    uMessageText,       // ParseMessage, RegisterMessageCommandWord -- brace words
    uAppStrings;        // SMessageUnknownWordSkipped, SMessageRadioWordNotFirst
@@ -838,6 +840,45 @@ end;
 procedure scSPOTME;
 begin
    GCommandNoticeIsError := not SelfSpotNow(sstMacro, GCommandNotice);
+end;
+
+(* OTRSP=RX1, RX2, RXA, RXI, STEREO -- which radio the YCCC box lets be heard. With no
+  box to tell, the notice says so, but only to a station that has YCCC SO2R ENABLE on:
+  others split their audio another way (NY4I, 2026-12-28). *)
+procedure scOTRSP;
+var
+   what: string;
+begin
+   if not ycccActive then
+      begin
+      if Settings.Yccc.So2rEnable then
+         begin
+         GCommandNotice := SYCCCNotSentNoBox;
+         GCommandNoticeIsError := True;
+         end;
+      Exit;
+      end;
+   what := UnicodeUpperCase(string(scFileName));
+   if what = 'RX1' then
+      begin
+      YCCCSetRxMode(False, False);
+      end
+   else if what = 'RX2' then
+      begin
+      YCCCSetRxMode(True, False);
+      end
+   else if what = 'STEREO' then
+      begin
+      YCCCSetRxMode(False, True);
+      end
+   else if what = 'RXA' then
+      begin
+      YCCCSetRxMode(ActiveRadio = RadioTwo, False);
+      end
+   else if what = 'RXI' then
+      begin
+      YCCCSetRxMode(ActiveRadio = RadioOne, False);
+      end;
 end;
 {
 procedure CheckNumber;

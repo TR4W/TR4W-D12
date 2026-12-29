@@ -17008,3 +17008,68 @@ msgstr "Self-spot recusado: este concurso só o permite aos seus indicativos esp
 #, fuzzy
 msgid "Saved, but the log could not be rescored: points may be wrong, and other programs may not have been told. Rescore the log. See tr4w.log."
 msgstr "Guardado, mas não foi possível recalcular o log: os pontos podem estar errados e outros programas podem não ter sido informados. Recalcule o log. Veja tr4w.log."
+
+#: uappstrings.sycccnotsentnobox
+#, fuzzy
+msgid "Not sent: the YCCC SO2R box is not connected."
+msgstr "Não enviado: a caixa YCCC SO2R não está ligada."
+
+#: uappstrings.sycccswapnotswitched
+#, fuzzy
+msgid "The YCCC SO2R box is not connected: it did not switch radios."
+msgstr "A caixa YCCC SO2R não está ligada: não trocou de rádio."
+
+#: uappstrings.sycccwinboth
+#, fuzzy
+msgid "Both"
+msgstr "Ambos"
+
+#: uappstrings.sycccwinbothhint
+#, fuzzy
+msgid "Listen to both radios"
+msgstr "Ouvir os dois rádios"
+
+#: uappstrings.sycccwinconnected
+#, fuzzy
+msgid "Connected"
+msgstr "Ligada"
+
+#: uappstrings.sycccwinfailed
+#, fuzzy
+msgid "Did not open (see tr4w.log)"
+msgstr "Não abriu (ver tr4w.log)"
+
+#: uappstrings.sycccwininuse
+#, fuzzy
+msgid "In use by another program"
+msgstr "Em uso por outro programa"
+
+#: uappstrings.sycccwinnotfound
+#, fuzzy
+msgid "Not connected"
+msgstr "Não ligada"
+
+#: uappstrings.sycccwinoff
+#, fuzzy
+msgid "Off in Preferences (Hardware)"
+msgstr "Desligada nas Preferências (Hardware)"
+
+#: uappstrings.sycccwinrxhint
+#, fuzzy
+msgid "Listen to radio %d"
+msgstr "Ouvir rádio %d"
+
+#: uappstrings.sycccwinrxswitch
+#, fuzzy
+msgid "RX switch on the box: %d"
+msgstr "Interruptor RX na caixa: %d"
+
+#: uappstrings.sycccwintxhint
+#, fuzzy
+msgid "Transmit on radio %d (swaps the radios)"
+msgstr "Transmitir no rádio %d (troca os rádios)"
+
+#: uappstrings.sycccwintxswitch
+#, fuzzy
+msgid "TX switch on the box: %d"
+msgstr "Interruptor TX na caixa: %d"

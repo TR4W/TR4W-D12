@@ -214,7 +214,6 @@ procedure ToggleStereoPin; {KK1L: 6.71}
 (* The session's stereo state, told to the YCCC box (issue 487: the stereo key
   and a saved STEREO PIN HIGH both go through here; neither writes the setting). *)
 procedure SetStereoPinState(aHigh: boolean);
-procedure OTRSPCommand;
 (* TRUE WHEN THE QSO IS IN THE LOG (2026-11-18). False when the store refused
   or failed to save it: the caller must then leave everything as the operator
   typed it -- see MainUnit.TryLogContact. The refusal has already been put on
@@ -496,44 +495,10 @@ begin
   (* THE ONE WRITER OF THE SESSION VALUE (issue 487): the stereo key above,
     and a saved STEREO PIN HIGH pushed by uSettingsEffects. *)
   StereoPinState := aHigh;
-  if ycccActive then
+  if YCCCSwitchingWanted then
      begin
      YCCCSetStereo(StereoPinState);
      end;
-end;
-
-{ Handles OTRSP=RX1, OTRSP=RX2, OTRSP=RXA, OTRSP=RXI, OTRSP=STEREO function key commands }
-procedure OTRSPCommand;
-var
-   cmd: string;
-begin
-   if not ycccActive then
-      begin
-      Exit;
-      end;
-   cmd := UpperCase(scFileName);
-   if cmd = 'RX1' then
-      begin
-      YCCCSetRxMode(False, False);
-      end
-   else if cmd = 'RX2' then
-      begin
-      YCCCSetRxMode(True, False);
-      end
-   else if cmd = 'STEREO' then
-      begin
-      YCCCSetRxMode(False, True);
-      end
-   else if cmd = 'RXA' then
-      begin
-      { Follow active (TX) radio }
-      YCCCSetRxMode(ActiveRadio = RadioTwo, False);
-      end
-   else if cmd = 'RXI' then
-      begin
-      { Follow inactive radio - opposite of TX }
-      YCCCSetRxMode(ActiveRadio = RadioOne, False);
-      end;
 end;
 
 procedure ToggleModes;

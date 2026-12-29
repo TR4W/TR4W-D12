@@ -3339,6 +3339,24 @@ resourcestring
    (* The switch on the front of the box is not on AUTO. %d is 1 or 2. *)
    SYCCCTransmitSwitch        = 'CW not sent: the TX switch on the YCCC box selects radio %d.';
 
+   (* The box as a radio switch. The first answers an OTRSP command on a function key,
+     the second a radio swap. On the notice line: keep them short. *)
+   SYCCCNotSentNoBox          = 'Not sent: the YCCC SO2R box is not connected.';
+   SYCCCSwapNotSwitched       = 'The YCCC SO2R box is not connected: it did not switch radios.';
+   (* THE YCCC BOX WINDOW. Its title is SPrefsYCCCBoxHeading. The two switches are on the
+     front of the box, and shown only when one is not on AUTO; %d is 1 or 2. *)
+   SYCCCWinConnected          = 'Connected';
+   SYCCCWinNotFound           = 'Not connected';
+   SYCCCWinInUse              = 'In use by another program';
+   SYCCCWinFailed             = 'Did not open (see tr4w.log)';
+   SYCCCWinOff                = 'Off in Preferences (Hardware)';
+   SYCCCWinBoth               = 'Both';
+   SYCCCWinTxSwitch           = 'TX switch on the box: %d';
+   SYCCCWinRxSwitch           = 'RX switch on the box: %d';
+   SYCCCWinTxHint             = 'Transmit on radio %d (swaps the radios)';
+   SYCCCWinRxHint             = 'Listen to radio %d';
+   SYCCCWinBothHint           = 'Listen to both radios';
+
    (* THE STANDING POTA REMINDER (issue 507): shown on the main window, in a
      contest that offers the park tools, for as long as it is open. Ctrl-T is
      the Repeat parks command's key. *)

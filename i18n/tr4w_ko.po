@@ -16953,3 +16953,68 @@ msgstr "셀프 스폿 거부: 이 콘테스트는 특별 1x1 호출부호에만 
 #, fuzzy
 msgid "Saved, but the log could not be rescored: points may be wrong, and other programs may not have been told. Rescore the log. See tr4w.log."
 msgstr "저장했지만 로그를 다시 계산하지 못했습니다. 점수가 틀릴 수 있고 다른 프로그램에 알려지지 않았을 수 있습니다. 로그를 다시 계산하십시오. tr4w.log를 참조하십시오."
+
+#: uappstrings.sycccnotsentnobox
+#, fuzzy
+msgid "Not sent: the YCCC SO2R box is not connected."
+msgstr "전송 안 됨: YCCC SO2R 박스가 연결되어 있지 않습니다."
+
+#: uappstrings.sycccswapnotswitched
+#, fuzzy
+msgid "The YCCC SO2R box is not connected: it did not switch radios."
+msgstr "YCCC SO2R 박스가 연결되어 있지 않아 무전기를 전환하지 못했습니다."
+
+#: uappstrings.sycccwinboth
+#, fuzzy
+msgid "Both"
+msgstr "둘 다"
+
+#: uappstrings.sycccwinbothhint
+#, fuzzy
+msgid "Listen to both radios"
+msgstr "두 무전기 모두 듣기"
+
+#: uappstrings.sycccwinconnected
+#, fuzzy
+msgid "Connected"
+msgstr "연결됨"
+
+#: uappstrings.sycccwinfailed
+#, fuzzy
+msgid "Did not open (see tr4w.log)"
+msgstr "열리지 않음 (tr4w.log 참조)"
+
+#: uappstrings.sycccwininuse
+#, fuzzy
+msgid "In use by another program"
+msgstr "다른 프로그램에서 사용 중"
+
+#: uappstrings.sycccwinnotfound
+#, fuzzy
+msgid "Not connected"
+msgstr "연결 안 됨"
+
+#: uappstrings.sycccwinoff
+#, fuzzy
+msgid "Off in Preferences (Hardware)"
+msgstr "환경 설정에서 꺼짐 (하드웨어)"
+
+#: uappstrings.sycccwinrxhint
+#, fuzzy
+msgid "Listen to radio %d"
+msgstr "무전기 %d 듣기"
+
+#: uappstrings.sycccwinrxswitch
+#, fuzzy
+msgid "RX switch on the box: %d"
+msgstr "박스의 RX 스위치: %d"
+
+#: uappstrings.sycccwintxhint
+#, fuzzy
+msgid "Transmit on radio %d (swaps the radios)"
+msgstr "무전기 %d로 송신 (무전기를 맞바꿈)"
+
+#: uappstrings.sycccwintxswitch
+#, fuzzy
+msgid "TX switch on the box: %d"
+msgstr "박스의 TX 스위치: %d"

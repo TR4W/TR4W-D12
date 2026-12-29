@@ -11,6 +11,8 @@ uses
    SysUtils,
    uTR4WTestFramework,
    uSerialPort,
+   VC,                 (* WindowNames, menu_windows_ycccbox *)
+   uYCCCSO2R,          (* TYCCCStatus *)
    uYCCCKeyerPort;
 
 type
@@ -56,6 +58,8 @@ type
       procedure Test_TheTransmitSwitchRefusesAloud;
       procedure Test_ACharacterItDoesNotKnowIsPassedOver;
       procedure Test_BackspaceAndTune;
+      procedure Test_TheStatusIsWhatTheBoxDoes;
+      procedure Test_TheWindowSlot;
    public
       procedure RunAllTests; override;
    end;
@@ -539,6 +543,51 @@ begin
    end;
 end;
 
+(* The bytes are the ones the box sent on 2026-12-28 as its switches were turned. *)
+procedure TYCCCKeyerPortTests.Test_TheStatusIsWhatTheBoxDoes;
+var
+   status: TYCCCStatus;
+
+   procedure Check(const aState, aSwitches: Byte; const aExpected: string);
+   var
+      got: string;
+   begin
+      status.ReadBytes(aState, aSwitches);
+      got := UnicodeFormat('T%d R%d', [status.TxRadio, status.RxRadio]);
+      if status.Stereo then
+         begin
+         got := got + ' both';
+         end;
+      CheckEquals(aExpected, got, UnicodeFormat('state %d, switches %d',
+                                                [Integer(aState), Integer(aSwitches)]));
+   end;
+
+begin
+   BeginTest('Test_TheStatusIsWhatTheBoxDoes');
+   status := TYCCCStatus.Create;
+   try
+      Check($00, $00, 'T1 R1');
+      Check($03, $00, 'T2 R2');
+      Check($02, $00, 'T1 R2');
+      Check($04, $00, 'T1 R1 both');
+      Check($00, $02, 'T2 R1');
+      Check($00, $0A, 'T2 R2');
+      Check($03, $05, 'T1 R1');
+      Check($04, $08, 'T1 R2');      (* a switch off AUTO ends the stereo *)
+   finally
+      status.Free;
+   end;
+end;
+
+(* The menu id is the Windows-menu rule, and the name the saved-position key. *)
+procedure TYCCCKeyerPortTests.Test_TheWindowSlot;
+begin
+   BeginTest('Test_TheWindowSlot');
+   CheckEquals(10199 + Ord(tw_YCCCBOXWINDOW_INDEX), menu_windows_ycccbox, 'menu id');
+   CheckEquals('YCCCBox', WindowNames[tw_YCCCBOXWINDOW_INDEX], 'saved-position key');
+   CheckTrue(tw_YCCCBOXWINDOW_INDEX <= LastManagedWindow, 'restored and saved');
+end;
+
 procedure TYCCCKeyerPortTests.RunAllTests;
 begin
    Test_OpenAsksAndLeavesTheBoxAsItWas;
@@ -553,6 +602,8 @@ begin
    Test_TheTransmitSwitchRefusesAloud;
    Test_ACharacterItDoesNotKnowIsPassedOver;
    Test_BackspaceAndTune;
+   Test_TheStatusIsWhatTheBoxDoes;
+   Test_TheWindowSlot;
 end;
 
 end.

@@ -187,6 +187,7 @@ uses
   uRotatorForm,
   uDigitalClick,
   uDigitalForm,
+  uYCCCBoxForm,
   uIntercomForm,
   uRadioPanelForm,
   uPanadapterRestore,
@@ -3570,15 +3571,13 @@ begin
    if Settings.Yccc.So2rEnable then
       begin
       logger.Info('Opening YCCC SO2R box');
-      if YCCCOpen then
-         begin
-         (* It opens with stereo off, whatever STEREO PIN HIGH says (issue 487). *)
-         SetStereoPinState(StereoPinState);
-         end
-      else
+      if not YCCCOpen then
          begin
          logger.Warn('YCCC SO2R box not found or failed to open');
          end;
+      (* It opens with stereo off, whatever STEREO PIN HIGH says (issue 487). Also when it
+        is not there: a box that comes later is told this. *)
+      SetStereoPinState(StereoPinState);
       end;
 
   CD.MasterFileExists := SysUtils.FileExists(CharBufferBytes(CD.ActiveFilename));

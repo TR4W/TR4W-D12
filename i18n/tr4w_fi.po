@@ -2200,6 +2200,7 @@ msgstr "Kaikki tumma"
 #. Section: UMIXW
 #: tr4w/src/lang/tr4w_consts_eng.pas:430
 #: utr4wstrings.tc_mixw_connected
+#: uappstrings.sycccwinconnected
 #, fuzzy
 msgid "Connected"
 msgstr "Yhdistetty"
@@ -16248,3 +16249,63 @@ msgstr "Self-spot hylätty: tämä kilpailu sallii sen vain erityisille 1x1-kuts
 #, fuzzy
 msgid "Saved, but the log could not be rescored: points may be wrong, and other programs may not have been told. Rescore the log. See tr4w.log."
 msgstr "Tallennettu, mutta lokia ei voitu laskea uudelleen: pisteet voivat olla väärin, eikä muille ohjelmille ehkä ole ilmoitettu. Laske loki uudelleen. Katso tr4w.log."
+
+#: uappstrings.sycccnotsentnobox
+#, fuzzy
+msgid "Not sent: the YCCC SO2R box is not connected."
+msgstr "Ei lähetetty: YCCC SO2R -laatikkoa ei ole liitetty."
+
+#: uappstrings.sycccswapnotswitched
+#, fuzzy
+msgid "The YCCC SO2R box is not connected: it did not switch radios."
+msgstr "YCCC SO2R -laatikko ei ole yhteydessä: se ei vaihtanut radiota."
+
+#: uappstrings.sycccwinboth
+#, fuzzy
+msgid "Both"
+msgstr "Molemmat"
+
+#: uappstrings.sycccwinbothhint
+#, fuzzy
+msgid "Listen to both radios"
+msgstr "Kuuntele molempia radioita"
+
+#: uappstrings.sycccwinfailed
+#, fuzzy
+msgid "Did not open (see tr4w.log)"
+msgstr "Ei avautunut (ks. tr4w.log)"
+
+#: uappstrings.sycccwininuse
+#, fuzzy
+msgid "In use by another program"
+msgstr "Toisen ohjelman käytössä"
+
+#: uappstrings.sycccwinnotfound
+#, fuzzy
+msgid "Not connected"
+msgstr "Ei yhdistetty"
+
+#: uappstrings.sycccwinoff
+#, fuzzy
+msgid "Off in Preferences (Hardware)"
+msgstr "Pois päältä asetuksissa (Hardware)"
+
+#: uappstrings.sycccwinrxhint
+#, fuzzy
+msgid "Listen to radio %d"
+msgstr "Kuuntele radiota %d"
+
+#: uappstrings.sycccwinrxswitch
+#, fuzzy
+msgid "RX switch on the box: %d"
+msgstr "RX-kytkin laatikossa: %d"
+
+#: uappstrings.sycccwintxhint
+#, fuzzy
+msgid "Transmit on radio %d (swaps the radios)"
+msgstr "Lähetä radiolla %d (vaihtaa radiot)"
+
+#: uappstrings.sycccwintxswitch
+#, fuzzy
+msgid "TX switch on the box: %d"
+msgstr "TX-kytkin laatikossa: %d"

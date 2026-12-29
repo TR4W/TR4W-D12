@@ -2217,6 +2217,7 @@ msgstr "都变黑了"
 #. Section: UMIXW
 #: tr4w/src/lang/tr4w_consts_eng.pas:434
 #: utr4wstrings.tc_mixw_connected
+#: uappstrings.sycccwinconnected
 #, fuzzy
 msgid "Connected"
 msgstr "已连接"
@@ -15782,3 +15783,63 @@ msgstr "自我点报被拒绝:本比赛只允许其特别 1x1 呼号使用。未
 #, fuzzy
 msgid "Saved, but the log could not be rescored: points may be wrong, and other programs may not have been told. Rescore the log. See tr4w.log."
 msgstr "已保存,但无法重新计算日志:得分可能有误,其他程序可能未收到通知。请重新计算日志。请参阅 tr4w.log。"
+
+#: uappstrings.sycccnotsentnobox
+#, fuzzy
+msgid "Not sent: the YCCC SO2R box is not connected."
+msgstr "未发送:YCCC SO2R 盒未连接。"
+
+#: uappstrings.sycccswapnotswitched
+#, fuzzy
+msgid "The YCCC SO2R box is not connected: it did not switch radios."
+msgstr "YCCC SO2R 盒未连接:未切换电台。"
+
+#: uappstrings.sycccwinboth
+#, fuzzy
+msgid "Both"
+msgstr "两者"
+
+#: uappstrings.sycccwinbothhint
+#, fuzzy
+msgid "Listen to both radios"
+msgstr "收听两部电台"
+
+#: uappstrings.sycccwinfailed
+#, fuzzy
+msgid "Did not open (see tr4w.log)"
+msgstr "未能打开(见 tr4w.log)"
+
+#: uappstrings.sycccwininuse
+#, fuzzy
+msgid "In use by another program"
+msgstr "正被另一个程序使用"
+
+#: uappstrings.sycccwinnotfound
+#, fuzzy
+msgid "Not connected"
+msgstr "未连接"
+
+#: uappstrings.sycccwinoff
+#, fuzzy
+msgid "Off in Preferences (Hardware)"
+msgstr "已在首选项中关闭(硬件)"
+
+#: uappstrings.sycccwinrxhint
+#, fuzzy
+msgid "Listen to radio %d"
+msgstr "收听电台 %d"
+
+#: uappstrings.sycccwinrxswitch
+#, fuzzy
+msgid "RX switch on the box: %d"
+msgstr "盒上的 RX 开关:%d"
+
+#: uappstrings.sycccwintxhint
+#, fuzzy
+msgid "Transmit on radio %d (swaps the radios)"
+msgstr "用电台 %d 发射(交换电台)"
+
+#: uappstrings.sycccwintxswitch
+#, fuzzy
+msgid "TX switch on the box: %d"
+msgstr "盒上的 TX 开关:%d"

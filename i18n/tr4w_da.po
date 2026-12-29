@@ -2194,6 +2194,7 @@ msgstr "Alle mørke"
 #. Section: UMIXW
 #: tr4w/src/lang/tr4w_consts_eng.pas:430
 #: utr4wstrings.tc_mixw_connected
+#: uappstrings.sycccwinconnected
 #, fuzzy
 msgid "Connected"
 msgstr "Forbundet"
@@ -16233,3 +16234,63 @@ msgstr "Self-spot afvist: denne contest tillader det kun for sine særlige 1x1-k
 #, fuzzy
 msgid "Saved, but the log could not be rescored: points may be wrong, and other programs may not have been told. Rescore the log. See tr4w.log."
 msgstr "Gemt, men loggen kunne ikke genberegnes: point kan være forkerte, og andre programmer har måske ikke fået besked. Genberegn loggen. Se tr4w.log."
+
+#: uappstrings.sycccnotsentnobox
+#, fuzzy
+msgid "Not sent: the YCCC SO2R box is not connected."
+msgstr "Ikke sendt: YCCC SO2R-boksen er ikke forbundet."
+
+#: uappstrings.sycccswapnotswitched
+#, fuzzy
+msgid "The YCCC SO2R box is not connected: it did not switch radios."
+msgstr "YCCC SO2R-boksen er ikke forbundet: den skiftede ikke radio."
+
+#: uappstrings.sycccwinboth
+#, fuzzy
+msgid "Both"
+msgstr "Begge"
+
+#: uappstrings.sycccwinbothhint
+#, fuzzy
+msgid "Listen to both radios"
+msgstr "Lyt til begge radioer"
+
+#: uappstrings.sycccwinfailed
+#, fuzzy
+msgid "Did not open (see tr4w.log)"
+msgstr "Åbnede ikke (se tr4w.log)"
+
+#: uappstrings.sycccwininuse
+#, fuzzy
+msgid "In use by another program"
+msgstr "I brug af et andet program"
+
+#: uappstrings.sycccwinnotfound
+#, fuzzy
+msgid "Not connected"
+msgstr "Ikke forbundet"
+
+#: uappstrings.sycccwinoff
+#, fuzzy
+msgid "Off in Preferences (Hardware)"
+msgstr "Slået fra i Indstillinger (Hardware)"
+
+#: uappstrings.sycccwinrxhint
+#, fuzzy
+msgid "Listen to radio %d"
+msgstr "Lyt til radio %d"
+
+#: uappstrings.sycccwinrxswitch
+#, fuzzy
+msgid "RX switch on the box: %d"
+msgstr "RX-kontakt på boksen: %d"
+
+#: uappstrings.sycccwintxhint
+#, fuzzy
+msgid "Transmit on radio %d (swaps the radios)"
+msgstr "Send på radio %d (bytter radioerne)"
+
+#: uappstrings.sycccwintxswitch
+#, fuzzy
+msgid "TX switch on the box: %d"
+msgstr "TX-kontakt på boksen: %d"

@@ -9869,9 +9869,10 @@ msgid "Missing QTH and/or name!!"
 msgstr "Brak QTH i/lub imienia!"
 
 #: utr4wstrings.tc_mixw_connected
+#: uappstrings.sycccwinconnected
 #, fuzzy
 msgid "Connected"
-msgstr "Połączony"
+msgstr "Połączono"
 
 #: utr4wstrings.tc_mixw_disconnected
 #, fuzzy
@@ -19849,3 +19850,63 @@ msgstr "Self-spot odrzucony: te zawody zezwalają na niego tylko swoim specjalny
 #, fuzzy
 msgid "Saved, but the log could not be rescored: points may be wrong, and other programs may not have been told. Rescore the log. See tr4w.log."
 msgstr "Zapisano, ale nie udało się przeliczyć logu: punkty mogą być błędne, a inne programy mogły nie zostać powiadomione. Przelicz log. Zobacz tr4w.log."
+
+#: uappstrings.sycccnotsentnobox
+#, fuzzy
+msgid "Not sent: the YCCC SO2R box is not connected."
+msgstr "Nie wysłano: urządzenie YCCC SO2R nie jest podłączone."
+
+#: uappstrings.sycccswapnotswitched
+#, fuzzy
+msgid "The YCCC SO2R box is not connected: it did not switch radios."
+msgstr "Urządzenie YCCC SO2R nie jest podłączone: nie przełączyło radia."
+
+#: uappstrings.sycccwinboth
+#, fuzzy
+msgid "Both"
+msgstr "Oba"
+
+#: uappstrings.sycccwinbothhint
+#, fuzzy
+msgid "Listen to both radios"
+msgstr "Słuchaj obu radiów"
+
+#: uappstrings.sycccwinfailed
+#, fuzzy
+msgid "Did not open (see tr4w.log)"
+msgstr "Nie otwarto (zobacz tr4w.log)"
+
+#: uappstrings.sycccwininuse
+#, fuzzy
+msgid "In use by another program"
+msgstr "Używane przez inny program"
+
+#: uappstrings.sycccwinnotfound
+#, fuzzy
+msgid "Not connected"
+msgstr "Nie połączono"
+
+#: uappstrings.sycccwinoff
+#, fuzzy
+msgid "Off in Preferences (Hardware)"
+msgstr "Wyłączone w Preferencjach (Hardware)"
+
+#: uappstrings.sycccwinrxhint
+#, fuzzy
+msgid "Listen to radio %d"
+msgstr "Słuchaj radia %d"
+
+#: uappstrings.sycccwinrxswitch
+#, fuzzy
+msgid "RX switch on the box: %d"
+msgstr "Przełącznik RX na urządzeniu: %d"
+
+#: uappstrings.sycccwintxhint
+#, fuzzy
+msgid "Transmit on radio %d (swaps the radios)"
+msgstr "Nadawaj na radiu %d (zamienia radia)"
+
+#: uappstrings.sycccwintxswitch
+#, fuzzy
+msgid "TX switch on the box: %d"
+msgstr "Przełącznik TX na urządzeniu: %d"

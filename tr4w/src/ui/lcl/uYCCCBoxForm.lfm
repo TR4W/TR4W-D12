@@ -1,0 +1,160 @@
+object frmYCCCBox: TfrmYCCCBox
+  Left = 0
+  Height = 140
+  Top = 0
+  Width = 230
+  BorderStyle = bsSizeToolWin
+  Caption = '(assigned at run time)'
+  ClientHeight = 140
+  ClientWidth = 230
+  Constraints.MinHeight = 140
+  Constraints.MinWidth = 230
+  KeyPreview = True
+  LCLVersion = '4.8.0.0'
+  OnClose = HandleClose
+  OnCreate = HandleCreate
+  OnKeyDown = HandleKeyDown
+  OnShow = HandleShow
+  object shpLink: TShape
+    Left = 10
+    Height = 14
+    Top = 9
+    Width = 14
+    Brush.Color = clBtnFace
+    Pen.Color = clGrayText
+    Shape = stCircle
+  end
+  object lblLink: TLabel
+    Left = 32
+    Height = 15
+    Top = 8
+    Width = 14
+    Caption = '(assigned at run time)'
+  end
+  object lblTx: TLabel
+    Left = 10
+    Height = 15
+    Top = 37
+    Width = 14
+    Caption = '(assigned at run time)'
+    Font.Style = [fsBold]
+    ParentFont = False
+  end
+  object lblTx1: TLabel
+    Left = 42
+    Height = 15
+    Top = 37
+    Width = 14
+    Caption = '1'
+  end
+  object shpTx1: TShape
+    Cursor = crHandPoint
+    Tag = 1
+    Left = 56
+    Height = 24
+    Top = 32
+    Width = 36
+    Brush.Color = clBtnFace
+    ParentShowHint = False
+    Pen.Color = clGrayText
+    Shape = stTriangleLeft
+    ShowHint = True
+    OnMouseUp = TxMouseUp
+  end
+  object shpTx2: TShape
+    Cursor = crHandPoint
+    Tag = 2
+    Left = 98
+    Height = 24
+    Top = 32
+    Width = 36
+    Brush.Color = clBtnFace
+    ParentShowHint = False
+    Pen.Color = clGrayText
+    Shape = stTriangleRight
+    ShowHint = True
+    OnMouseUp = TxMouseUp
+  end
+  object lblTx2: TLabel
+    Left = 140
+    Height = 15
+    Top = 37
+    Width = 14
+    Caption = '2'
+  end
+  object lblRx: TLabel
+    Left = 10
+    Height = 15
+    Top = 69
+    Width = 14
+    Caption = '(assigned at run time)'
+    Font.Style = [fsBold]
+    ParentFont = False
+  end
+  object lblRx1: TLabel
+    Left = 42
+    Height = 15
+    Top = 69
+    Width = 14
+    Caption = '1'
+  end
+  object shpRx1: TShape
+    Cursor = crHandPoint
+    Tag = 1
+    Left = 56
+    Height = 24
+    Top = 64
+    Width = 36
+    Brush.Color = clBtnFace
+    ParentShowHint = False
+    Pen.Color = clGrayText
+    Shape = stTriangleLeft
+    ShowHint = True
+    OnMouseUp = RxMouseUp
+  end
+  object shpRx2: TShape
+    Cursor = crHandPoint
+    Tag = 2
+    Left = 98
+    Height = 24
+    Top = 64
+    Width = 36
+    Brush.Color = clBtnFace
+    ParentShowHint = False
+    Pen.Color = clGrayText
+    Shape = stTriangleRight
+    ShowHint = True
+    OnMouseUp = RxMouseUp
+  end
+  object lblRx2: TLabel
+    Left = 140
+    Height = 15
+    Top = 69
+    Width = 14
+    Caption = '2'
+  end
+  object btnBoth: TSpeedButton
+    Left = 160
+    Height = 24
+    Top = 64
+    Width = 60
+    AutoSize = True
+    Constraints.MinWidth = 60
+    Caption = '(assigned at run time)'
+    ParentShowHint = False
+    ShowHint = True
+    OnClick = BothClick
+  end
+  object lblSwitch: TLabel
+    Left = 10
+    Height = 15
+    Top = 96
+    Width = 14
+    Caption = '(assigned at run time)'
+  end
+  object tmrRefresh: TTimer
+    Enabled = False
+    Interval = 200
+    OnTimer = RefreshTick
+  end
+end

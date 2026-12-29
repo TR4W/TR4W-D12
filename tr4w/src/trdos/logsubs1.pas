@@ -772,9 +772,13 @@ begin
   RadioPanelsRefreshActive;
 
   wkSetKeyerOutput(ActiveRadioPtr);
-  if ycccActive then
+  if YCCCSwitchingWanted then
      begin
      YCCCSetActiveRadio(Integer(ActiveRadio)); { RadioOne=1, RadioTwo=2 }
+     if Settings.Yccc.So2rEnable and (not ycccActive) then
+        begin
+        QuickDisplayError(SYCCCSwapNotSwitched);
+        end;
      end;
 
   if Settings.Contest.QsoNumberByBand then
