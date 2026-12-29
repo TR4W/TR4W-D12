@@ -468,11 +468,19 @@ end;
 function StationCategoryInForce: string;
 begin
    Result := Trim(Settings.Contest.CategoryStation);
-   if (Result = '') and
-      (not Settings.CommandIsStated('CATEGORY-STATION')) then
+   if Result <> '' then
       begin
-      Result := Trim(HeaderValue(CABRILLOSECTION,
-                                 CabrilloTagsArray[ctCategoryStation].ctrTag));
+      Exit;
+      end;
+
+   (* KEEP THIS CHEAP: every contest lookup asks it, for each spot on the band
+     map too (CurrentStation). CommandIsStated would search the whole command
+     list each time, so the statement is asked by its property path. *)
+   Result := Trim(HeaderValue(CABRILLOSECTION,
+                              CabrilloTagsArray[ctCategoryStation].ctrTag));
+   if (Result <> '') and Settings.PathIsStated('Contest.CategoryStation') then
+      begin
+      Result := '';
       end;
 end;
 

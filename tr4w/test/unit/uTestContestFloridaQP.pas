@@ -79,6 +79,8 @@ uses
    uContestRegistry,
    uContestStateQSOPartyBase,
    uContestFloridaQP,
+   uCabrilloHeader,   (* SetHeaderValue -- an old header's category *)
+   uTR4WConfigFile,   (* TR4WConfigFileName *)
    (* CategoryValuesFor, OverlayValuesWith, CabrilloHeaderTagLine. *)
    uCbrSum,
    (* DomesticCountries -- the engine's domestic-country list. *)
@@ -1044,6 +1046,9 @@ var
    sponsor: TArray<string>;
    i: integer;
    saved: string;
+   savedHeader: string;
+   wasStated: boolean;
+   hadFile: boolean;
 begin
    BeginTest('Test_FloridaStationCategoryIsTheSponsorsSetAndTheContests');
 
@@ -1091,6 +1096,9 @@ begin
              'CATEGORY-STATION is contest-scoped: recorded in the contest log');
    CheckFalse(CabrilloSummaryIsOpen, 'the window is closed, so the header reads the setting');
    saved := Settings.Contest.CategoryStation;
+   savedHeader := HeaderValue(CABRILLOSECTION, CabrilloTagsArray[ctCategoryStation].ctrTag);
+   wasStated := Settings.CommandIsStated('CATEGORY-STATION');
+   hadFile := FileExists(TR4WConfigFileName);
    try
       Settings.Contest.CategoryStation := 'MOBILE';
       CheckEquals('MOBILE', CabrilloTagText(ctCategoryStation), 'the header reads the setting');
@@ -1099,7 +1107,24 @@ begin
       CheckEquals('CATEGORY-STATION: MOBILE' + #13#10,
                   CabrilloHeaderTagLine(ctCategoryStation, CabrilloTagText(ctCategoryStation)),
                   'the line');
+
+      (* AN OLD HEADER'S CATEGORY answers for a contest that stated none, and
+        not for one that stated a blank. *)
+      Settings.Contest.CategoryStation := '';
+      SetHeaderValue(CABRILLOSECTION, CabrilloTagsArray[ctCategoryStation].ctrTag, 'PORTABLE');
+      Settings.SetCommandStated('CATEGORY-STATION', False);
+      CheckEquals('PORTABLE', StationCategoryInForce, 'nothing stated: the old header answers');
+      Settings.SetCommandStated('CATEGORY-STATION', True);
+      CheckEquals('', StationCategoryInForce, 'a stated blank stays blank');
    finally
+      SetHeaderValue(CABRILLOSECTION, CabrilloTagsArray[ctCategoryStation].ctrTag, savedHeader);
+      (* The header store writes the settings file beside the test program:
+        leave none where there was none. *)
+      if not hadFile then
+         begin
+         DeleteFile(TR4WConfigFileName);
+         end;
+      Settings.SetCommandStated('CATEGORY-STATION', wasStated);
       Settings.Contest.CategoryStation := saved;
    end;
 end;
