@@ -693,6 +693,7 @@ uses
   (* ResetLoggedQSOs -- the final score's view of the log is emptied with
     the totals it is kept beside (M6). *)
   uScoreTotals,
+  uOperatorStats,   (* LogOperatorStats (issue 184) *)
   PostUnit,
 //  uStack,
   MainUnit, uAppLogger;
@@ -1317,6 +1318,7 @@ begin
   TotalDigitalQSOPoints := 0;
   (* THE VIEW A BONUS RULE READS GOES WITH THE TOTALS -- see uScoreTotals. *)
   ResetLoggedQSOs;
+  LogOperatorStats.Clear;
   TotalNamesSent := 0;
   tRestartInfo.riTotalRecordsInLog := 0;
   tUSQ := 0;

@@ -279,6 +279,7 @@ const
                                             + 1 (* Control -> Swap operator, issue 508 *)
                                             + 1 (* Windows -> External loggers, 2026-11-24 *)
                                             + 1 (* Windows -> Rotator *)
+                                            + 1 (* Windows -> Statistics, issue 184 *)
                                             + 1 (* Help -> How do I...?, issue 396 *)
                                             - 0 {Check for Updates taken OFF the menu 2026-08-28 -- see the row below};
 
@@ -400,6 +401,7 @@ var
     (mrText: ''; mrId: menu_windows_rotator),
     (mrText: ''; mrId: menu_windows_digital),  // issue 460
     (mrText: ''; mrId: menu_windows_ycccbox),
+    (mrText: ''; mrId: menu_windows_statistics),  // issue 184
     (mrText: ''; mrId: menu_windows_stations),
     (* The MP3 recorder row went with the recorder, 2026-09-07; the MMTTY window's
       row went with the window, 2026-12-14. *)
@@ -770,6 +772,7 @@ begin
    Inc(i); T_MENU_ARRAY[i].mrText := SRotatorWindowTitle;
    Inc(i); T_MENU_ARRAY[i].mrText := SDigitalWindowTitle;
    Inc(i); T_MENU_ARRAY[i].mrText := SPrefsYCCCBoxHeading;
+   Inc(i); T_MENU_ARRAY[i].mrText := SStatisticsWindowTitle;
    Inc(i); T_MENU_ARRAY[i].mrText := RC_STATIONS;
    (* RC_MP3REC stood here. Its ROW went with the MP3 recorder on 2026-09-07
      and this line did not, so every caption from MMTTY onwards was assigned

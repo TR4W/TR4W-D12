@@ -1,0 +1,72 @@
+object frmStatistics: TfrmStatistics
+  Left = 0
+  Height = 200
+  Top = 0
+  Width = 300
+  BorderStyle = bsSizeToolWin
+  Caption = '(assigned at run time)'
+  ClientHeight = 200
+  ClientWidth = 300
+  Constraints.MinHeight = 140
+  Constraints.MinWidth = 300
+  KeyPreview = True
+  LCLVersion = '4.8.0.0'
+  OnClose = HandleClose
+  OnCreate = HandleCreate
+  OnKeyDown = HandleKeyDown
+  OnShow = HandleShow
+  object pgcStatistics: TPageControl
+    Left = 0
+    Height = 200
+    Top = 0
+    Width = 300
+    ActivePage = tabOperators
+    Align = alClient
+    TabIndex = 0
+    TabOrder = 0
+    OnMouseUp = HandleMouseUp
+    object tabOperators: TTabSheet
+      Caption = '(assigned at run time)'
+      ClientHeight = 172
+      ClientWidth = 292
+      object grdOperators: TStringGrid
+        Left = 0
+        Height = 172
+        Top = 0
+        Width = 292
+        Align = alClient
+        ColCount = 3
+        Columns = <
+          item
+            ReadOnly = True
+            Title.Caption = '(assigned at run time)'
+            Width = 110
+          end
+          item
+            Alignment = taRightJustify
+            ReadOnly = True
+            Title.Alignment = taRightJustify
+            Title.Caption = '(assigned at run time)'
+            Width = 60
+          end
+          item
+            Alignment = taRightJustify
+            ReadOnly = True
+            Title.Alignment = taRightJustify
+            Title.Caption = '(assigned at run time)'
+            Width = 90
+          end>
+        FixedCols = 0
+        FocusRectVisible = False
+        Options = [goFixedVertLine, goFixedHorzLine, goVertLine, goHorzLine, goSmoothScroll, goThumbTracking]
+        RowCount = 1
+        TabOrder = 0
+        OnMouseUp = HandleMouseUp
+      end
+    end
+  end
+  object tmrRefresh: TTimer
+    Enabled = False
+    OnTimer = RefreshTick
+  end
+end

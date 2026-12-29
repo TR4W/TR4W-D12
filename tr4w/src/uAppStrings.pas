@@ -3371,6 +3371,13 @@ resourcestring
    SYCCCWinRxHint             = 'Listen to radio %d';
    SYCCCWinBothHint           = 'Listen to both radios';
 
+   (* THE STATISTICS WINDOW (issue 184): its title and menu row, its first tab, and that
+     tab's column of the contacts each operator made in the last 60 minutes. Keep the last
+     one short: it heads a narrow column. *)
+   SStatisticsWindowTitle     = 'Statistics';
+   SStatisticsOperators       = 'Operators';
+   SStatisticsLastHour        = 'Last 60 min';
+
    (* THE BOX'S HEADPHONES, on Hardware > SO2R box. Normal, Symmetric, Spatial and Blend are
      the words of the box's own manual. The four hints say what each does. *)
    SYCCCHeadphones            = 'Headphones';

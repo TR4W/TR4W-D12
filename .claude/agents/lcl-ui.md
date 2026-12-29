@@ -1794,6 +1794,13 @@ window can cover the main status line, so it passes a `TRecordingSay` and shows 
   and keeps its own colors, a dupe or not. The LCL's focus
   line is red by default (invisible on a red dupe) and drawn only with the focus.
 
+## The Statistics window (issue 184, 2026-12-29; NOT SEEN ON SCREEN YET)
+
+`uStatisticsForm` (slot `tw_STATISTICSWINDOW_INDEX`, Windows > Statistics) has one tab per
+statistic; Operators is the first. It reads no log: `uOperatorStats.LogOperatorStats` is emptied
+in `DisposeOfMemoryAndZeroTotals` and fed by `LoadinLog` and `LiveQSORelease`, BEFORE the X-QSO
+test, because `uOperatorList` counts an X-QSO. Keep a further statistic the same way.
+
 ## The YCCC SO2R box window and page (2026-12-29)
 
 - **Setting a brush's Color takes its Bitmap off.** The striped arrows (blend) were gone at the second refresh, and a

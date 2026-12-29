@@ -1024,6 +1024,8 @@ uses
   uRotatorForm,               // CreateTR4WRotatorWindow
   uDigitalForm,               // CreateTR4WDigitalWindow (issue 460)
   uYCCCBoxForm,               // CreateTR4WYCCCBoxWindow
+  uStatisticsForm,            // CreateTR4WStatisticsWindow (issue 184)
+  uOperatorStats,             // CountOperatorOf -- LoadinLog (issue 184)
   uDigitalProgramLaunch,      // StopDigitalProgramIfOwned -- the program TR4W started comes down at exit
   uRotatorControl,           // RotatorPathHeading
   uVerificationForm,       // ShowVerificationChecks -- Tools menu
@@ -6373,7 +6375,7 @@ begin
   LowordWparam := LoWord(menuID);
 
   if LowordWparam >= menu_windows_bandmap then
-    if LowordWparam <= menu_windows_ycccbox then
+    if LowordWparam <= menu_windows_statistics then
        begin
        ID := WindowsType(LowordWparam - menu_windows_bandmap + 1);
 
@@ -8074,6 +8076,7 @@ const
     tw_ROTATORWINDOW_INDEX,
     tw_DIGITALWINDOW_INDEX,
     tw_YCCCBOXWINDOW_INDEX,
+    tw_STATISTICSWINDOW_INDEX,
     tw_Dummy11
     );
 var
@@ -8227,6 +8230,11 @@ begin
      begin
      CreateTR4WYCCCBoxWindow;
      lclForm := TR4WYCCCBoxForm;
+     end
+  else if ID = tw_STATISTICSWINDOW_INDEX then
+     begin
+     CreateTR4WStatisticsWindow;
+     lclForm := TR4WStatisticsForm;
      end
   else if ID = tw_POSTSCORESWINDOW_INDEX then
      begin
@@ -9880,6 +9888,7 @@ begin
         IncrementQTCCount(TempRXData.Callsign);
         end;
      NumberQTCBooksSent := QTCSeriesHighWater(NumberQTCBooksSent, TempRXData);
+     CountOperatorOf(TempRXData);
 
      if TempRXData.ceRecordKind = rkQSO then
        if (not TempRXData.ceQSO_Deleted) and (TempRXData.Band <> NoBand) and

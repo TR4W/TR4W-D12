@@ -360,6 +360,8 @@ uses
    uTestSCPUpload in 'uTestSCPUpload.pas',
    uOperatorList in '..\..\src\uOperatorList.pas',
    uTestOperatorList in 'uTestOperatorList.pas',
+   uOperatorStats in '..\..\src\uOperatorStats.pas',
+   uTestOperatorStats in 'uTestOperatorStats.pas',
    uTestScore3830Report in 'uTestScore3830Report.pas',
    uScoreBreakdown in '..\..\src\uScoreBreakdown.pas',
    uTestScoreBreakdown in 'uTestScoreBreakdown.pas',
@@ -1789,6 +1791,7 @@ begin
    RegisterSuite(TSHA256Tests.Create('SHA256'));
    RegisterSuite(TSCPUploadTests.Create('SCPUpload'));
    RegisterSuite(TOperatorListTests.Create('OperatorList'));
+   RegisterSuite(TOperatorStatsTests.Create('OperatorStats'));
    RegisterSuite(TScore3830ReportTests.Create('Score3830Report'));
    RegisterSuite(TScoreBreakdownTests.Create('ScoreBreakdown'));
    RegisterSuite(TRadioDestructorTests.Create('RadioDestructors'));

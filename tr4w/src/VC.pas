@@ -2527,7 +2527,9 @@ type
    {23}tw_DIGITALWINDOW_INDEX,
    (* {24} The YCCC SO2R box window. Menu id 10199 + 24 = 10223. *)
    {24}tw_YCCCBOXWINDOW_INDEX,
-   {25}tw_Dummy11
+   (* {25} The Statistics window (issue 184). Menu id 10199 + 25 = 10224. *)
+   {25}tw_STATISTICSWINDOW_INDEX,
+   {26}tw_Dummy11
     );
 
 const
@@ -2556,7 +2558,8 @@ const
     'RemMults', 'Radio1', 'Radio2', 'Telnet', 'Network',
     'MMTTY', 'Intercom', 'PostScores', 'Stations', 'StationsRMDX',
     'StationsRMDOM', 'StationsRMZone', 'Unused17', 'StationsRMPrefix',
-    'DupeSheet2', 'HamScore', 'ExternalLoggers', 'Rotator', 'Digital', 'YCCCBox', 'Dummy11');
+    'DupeSheet2', 'HamScore', 'ExternalLoggers', 'Rotator', 'Digital', 'YCCCBox',
+    'Statistics', 'Dummy11');
 
 type
   LogColumnsType =
@@ -3024,6 +3027,7 @@ const
   menu_windows_rotator                 = 10221;
   menu_windows_digital                 = 10222;  // issue 460 -- the Digital window
   menu_windows_ycccbox                 = 10223;  // the YCCC SO2R box window
+  menu_windows_statistics              = 10224;  // issue 184 -- the Statistics window
   menu_check_latest_version             = 10611;  // 2026-08-22 -- Help menu
   menu_home_page                        = 10606;
 //  menu_send_bug                         = 10605;

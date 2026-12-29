@@ -46,6 +46,8 @@ const
    CABRILLO_OPERATORS_LINE_MAX = 75;
 
 type
+   TOperatorNames = array of string;
+
    TOperatorTally = class
    private
       FNames:  array of string;
@@ -53,6 +55,7 @@ type
       function IndexOfOperator(const aOperator: string): integer;
       function Precedes(aIndexA, aIndexB: integer): boolean;
    public
+      procedure Clear;
       (* Counts one contact for aOperator. A blank name is nobody and is
         ignored. Names match without regard to case; the first spelling seen
         is the one written. *)
@@ -63,7 +66,9 @@ type
       function ContactsOf(const aOperator: string): integer;
       (* How many different operators. *)
       function OperatorCount: integer;
-      (* The operators, most contacts first, joined by aSeparator. *)
+      (* The operators, most contacts first. *)
+      function Ordered: TOperatorNames;
+      (* The same, joined by aSeparator. *)
       function ListText(const aSeparator: string): string;
    end;
 
@@ -129,6 +134,12 @@ begin
          Exit;
          end;
       end;
+end;
+
+procedure TOperatorTally.Clear;
+begin
+   SetLength(FNames, 0);
+   SetLength(FCounts, 0);
 end;
 
 procedure TOperatorTally.Add(const aOperator: string);
@@ -212,12 +223,12 @@ begin
       end;
 end;
 
-function TOperatorTally.ListText(const aSeparator: string): string;
+function TOperatorTally.Ordered: TOperatorNames;
 var
    order: array of integer;
    i, j, held: integer;
 begin
-   Result := '';
+   Result := nil;
 
    SetLength(order, Length(FNames));
    for i := 0 to High(order) do
@@ -239,13 +250,27 @@ begin
       order[j + 1] := held;
       end;
 
+   SetLength(Result, Length(order));
    for i := 0 to High(order) do
+      begin
+      Result[i] := FNames[order[i]];
+      end;
+end;
+
+function TOperatorTally.ListText(const aSeparator: string): string;
+var
+   names: TOperatorNames;
+   i: integer;
+begin
+   Result := '';
+   names := Ordered;
+   for i := 0 to High(names) do
       begin
       if i > 0 then
          begin
          Result := Result + aSeparator;
          end;
-      Result := Result + FNames[order[i]];
+      Result := Result + names[i];
       end;
 end;
 

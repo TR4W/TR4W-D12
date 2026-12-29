@@ -313,6 +313,7 @@ uses
   (* AddLoggedQSO -- the final score's view of the log, kept with the totals
      (M6). *)
   uScoreTotals,
+  uOperatorStats,   (* CountOperatorOf (issue 184) *)
   (* uContestSession STOOD HERE for the session's domestic kind and its
      DoingDomesticMults; both are the contest's answers since M11 S6. *)
   (* ContestIdentity -- the contest's own ADIF id and Cabrillo name for the
@@ -2197,6 +2198,8 @@ begin
         test does (MainUnit.LoadinLog; Q98 S1). *)
      CallsignsList.AddIniitialExchange(RXData.Callsign, GetInitialExchangeStringFromContestExchange(RXData));
      end;
+  (* As the loader does, so an X-QSO counts for its operator. *)
+  CountOperatorOf(RXData);
   (* THE SAME TEST SCORE ASKED: an X-QSO is not in the bonus view and sends
      no status count. *)
   counted := QSOCountsTowardTotals(contestRules, RXData);

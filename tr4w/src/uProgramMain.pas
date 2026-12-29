@@ -188,6 +188,7 @@ uses
   uDigitalClick,
   uDigitalForm,
   uYCCCBoxForm,
+  uStatisticsForm,
   uIntercomForm,
   uRadioPanelForm,
   uPanadapterRestore,
