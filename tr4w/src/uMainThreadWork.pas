@@ -185,7 +185,11 @@ type
       (* ISSUE #132: A DVK MESSAGE ENDED.  The auto-CQ re-arm, the code speed
         panel (it shows DVK ON / OFF) and the return to the inactive radio, in
         the order the playback thread ran them.  LOGDVP owns it. *)
-      mtDVPMessageEnded
+      mtDVPMessageEnded,
+
+      (* THE COMPUTER BEGAN A MESSAGE: watch for its end, for the headphones of the
+        YCCC box. uHeadphoneLatch owns it. *)
+      mtHeadphoneLatch
    );
 
    TMainThreadProc = procedure;

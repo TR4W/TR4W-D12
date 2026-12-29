@@ -16,7 +16,7 @@ unit uYCCCBoxForm;
 interface
 
 uses
-   Classes, LCLType, Forms, Controls, StdCtrls, ExtCtrls, Buttons,
+   Classes, LCLType, Forms, Controls, StdCtrls, ExtCtrls, Buttons, Graphics,
    uYCCCSO2R;       (* TYCCCStatus *)
 
 type
@@ -34,6 +34,7 @@ type
       shpRx2: TShape;
       lblRx2: TLabel;
       btnBoth: TSpeedButton;
+      lblHeadphones: TLabel;
       lblSwitch: TLabel;
       tmrRefresh: TTimer;
       procedure HandleCreate(Sender: TObject);
@@ -48,6 +49,8 @@ type
       procedure BothClick(Sender: TObject);
    private
       FStatus: TYCCCStatus;
+      FStripes: Graphics.TBitmap;
+      procedure ShowStripes;
       procedure Listen(const aRadio2, aBoth: boolean);
    public
       destructor Destroy; override;
@@ -68,7 +71,7 @@ uses
    MainUnit,           (* CloseTR4WWindow, FrmSetFocus *)
    LOGK1EA,            (* ActiveRadio *)
    LOGSUBS1,           (* SwapRadios *)
-   SysUtils, Graphics,
+   SysUtils,
    uAppStrings,
    uLCLFormHelpers;    (* LeaveFormUnowned *)
 
@@ -110,6 +113,61 @@ begin
    end;
 end;
 
+function HeadphonesText(const aStatus: TYCCCStatus): string;
+var
+   mode: string;
+begin
+   case aStatus.Headphones of
+      yhSymmetric:
+         begin
+         mode := SYCCCHeadphonesSymmetric;
+         end;
+      yhSpatial:
+         begin
+         mode := SYCCCHeadphonesSpatial;
+         end;
+   else
+      begin
+      mode := SYCCCHeadphonesNormal;
+      end;
+   end;
+   if (not aStatus.Blend) or (aStatus.Headphones = yhSymmetric) then
+      begin
+      Result := UnicodeFormat(SYCCCWinHeadphones, [mode]);
+      end
+   else if aStatus.Stereo then
+      begin
+      Result := UnicodeFormat(SYCCCWinHeadphonesBlend, [mode, aStatus.BlendAmount]);
+      end
+   else
+      begin
+      Result := UnicodeFormat(SYCCCWinHeadphonesWaiting, [mode, aStatus.BlendAmount]);
+      end;
+end;
+
+(* Latch and Split Stereo, those that are on; empty when neither is. Symmetric has no
+  stereo to split. *)
+function HeadphoneRulesText(const aStatus: TYCCCStatus): string;
+begin
+   Result := '';
+   if aStatus.Latch then
+      begin
+      Result := SYCCCLatch;
+      end;
+   if aStatus.SplitStereo and (aStatus.Headphones <> yhSymmetric) then
+      begin
+      if Result <> '' then
+         begin
+         Result := Result + ', ';
+         end;
+      Result := Result + SYCCCSplitStereo;
+      end;
+   if Result <> '' then
+      begin
+      Result := LineEnding + UnicodeFormat(SYCCCWinHeadphoneRules, [Result]);
+      end;
+end;
+
 (* Empty when both are on AUTO. *)
 function SwitchesText(const aStatus: TYCCCStatus): string;
 begin
@@ -130,8 +188,48 @@ end;
 
 destructor TfrmYCCCBox.Destroy;
 begin
+   if FStripes <> nil then
+      begin
+      shpRx1.Brush.Bitmap := nil;
+      shpRx2.Brush.Bitmap := nil;
+      FreeAndNil(FStripes);
+      end;
    FreeAndNil(FStatus);
    inherited Destroy;
+end;
+
+(* STRIPED GREEN IS BLEND AT WORK: some of each radio in both ears (NY4I, 2026-12-29).
+  A pattern of its own: the hatch of a brush is one pixel wide and hardly seen.
+
+  A COLOR TAKES THE PATTERN OFF, so an arrow gets one or the other, never both: the
+  stripes were gone at the second refresh. *)
+procedure TfrmYCCCBox.ShowStripes;
+const
+   SIZE = 8;
+var
+   x, y: integer;
+begin
+   if FStripes = nil then
+      begin
+      FStripes := Graphics.TBitmap.Create;
+      FStripes.SetSize(SIZE, SIZE);
+      for y := 0 to SIZE - 1 do
+         begin
+         for x := 0 to SIZE - 1 do
+            begin
+            if (x + y) mod SIZE < SIZE div 2 then
+               begin
+               FStripes.Canvas.Pixels[x, y] := clLime;
+               end
+            else
+               begin
+               FStripes.Canvas.Pixels[x, y] := clBtnFace;
+               end;
+            end;
+         end;
+      end;
+   shpRx1.Brush.Bitmap := FStripes;
+   shpRx2.Brush.Bitmap := FStripes;
 end;
 
 procedure TfrmYCCCBox.HandleCreate(Sender: TObject);
@@ -189,9 +287,18 @@ begin
 
    Light(shpTx1, connected and (aStatus.TxRadio = 1), clRed);
    Light(shpTx2, connected and (aStatus.TxRadio = 2), clRed);
-   Light(shpRx1, connected and (aStatus.Stereo or (aStatus.RxRadio = 1)), clLime);
-   Light(shpRx2, connected and (aStatus.Stereo or (aStatus.RxRadio = 2)), clLime);
-   btnBoth.Enabled := connected;
+   if connected and aStatus.HeadphonesKnown and aStatus.Blend and aStatus.Stereo then
+      begin
+      ShowStripes;
+      end
+   else
+      begin
+      Light(shpRx1, connected and (aStatus.Stereo or (aStatus.RxRadio = 1)), clLime);
+      Light(shpRx2, connected and (aStatus.Stereo or (aStatus.RxRadio = 2)), clLime);
+      end;
+   lblHeadphones.Visible := aStatus.HeadphonesKnown;
+   lblHeadphones.Caption := UTF8Encode(HeadphonesText(aStatus) + HeadphoneRulesText(aStatus));
+   btnBoth.Enabled := connected and (aStatus.Headphones <> yhSymmetric);
 
    lblSwitch.Visible := connected;
    lblSwitch.Caption := UTF8Encode(SwitchesText(aStatus));

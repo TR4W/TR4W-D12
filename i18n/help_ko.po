@@ -3138,3 +3138,15 @@ msgstr ""
 msgctxt "TC_HELP_QSORDER_PORT"
 msgid "The port where qsorder, the QSO recorder on this computer, answers. Play recording asks it there for the recording of a QSO. Default 8873, qsorder's own default."
 msgstr ""
+#. Config command: YCCC HEADPHONE LATCH   (default: FALSE)
+#, fuzzy
+msgctxt "TC_HELP_YCCC_HEADPHONE_LATCH"
+msgid "While TR4W sends a message, you hear the other radio. Paddle, microphone and footswitch do not count."
+msgstr "TR4W가 메시지를 보내는 동안 다른 무전기가 들립니다. 패들, 마이크, 풋스위치는 해당되지 않습니다."
+
+#. Config command: YCCC SPLIT STEREO   (default: FALSE)
+#, fuzzy
+msgctxt "TC_HELP_YCCC_SPLIT_STEREO"
+msgid "You hear both radios whenever you transmit on one and listen to the other. With Latch, whenever TR4W sends a message. Not in Symmetric."
+msgstr "한 무전기로 송신하고 다른 무전기를 들을 때 두 무전기가 모두 들립니다. Latch가 켜져 있으면 TR4W가 메시지를 보낼 때마다. 대칭에서는 안 됩니다."
+

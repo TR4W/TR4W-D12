@@ -3139,3 +3139,15 @@ msgstr ""
 msgctxt "TC_HELP_QSORDER_PORT"
 msgid "The port where qsorder, the QSO recorder on this computer, answers. Play recording asks it there for the recording of a QSO. Default 8873, qsorder's own default."
 msgstr ""
+#. Config command: YCCC HEADPHONE LATCH   (default: FALSE)
+#, fuzzy
+msgctxt "TC_HELP_YCCC_HEADPHONE_LATCH"
+msgid "While TR4W sends a message, you hear the other radio. Paddle, microphone and footswitch do not count."
+msgstr "Terwijl TR4W een bericht verzendt, hoort u de andere radio. Paddle, microfoon en voetschakelaar tellen niet mee."
+
+#. Config command: YCCC SPLIT STEREO   (default: FALSE)
+#, fuzzy
+msgctxt "TC_HELP_YCCC_SPLIT_STEREO"
+msgid "You hear both radios whenever you transmit on one and listen to the other. With Latch, whenever TR4W sends a message. Not in Symmetric."
+msgstr "U hoort beide radio's als u op de ene zendt en naar de andere luistert. Met Latch altijd als TR4W een bericht verzendt. Niet in Symmetrisch."
+

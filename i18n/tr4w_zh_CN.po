@@ -9344,8 +9344,8 @@ msgstr "CW 键器"
 #: uappstrings.sprefshardwareinfo
 #: tprefsform.lblhardwareinfo.caption
 #, fuzzy
-msgid "Station-wide hardware. Settings that belong to one radio are under Radios; rotators are under Rotators; WinKeyer and YCCC SO2R+ keyers are under CW keyers."
-msgstr "全站硬件. 属于一个收音机的设置在收音机下;转子在旋转器下;Winkeyer和YCCC SO2R+ 键器在 CW 键器下。"
+msgid "Station-wide hardware. Settings that belong to one radio are under Radios; rotators are under Rotators; WinKeyer and YCCC SO2R+ keyers are under CW keyers; radio switching and headphones are under SO2R box."
+msgstr "全站硬件. 属于一个收音机的设置在收音机下;转子在旋转器下;Winkeyer和YCCC SO2R+ 键器在 CW 键器下;电台切换和耳机设置在“SO2R 盒”下。"
 
 #: uappstrings.sprefscwkeyerspointer
 #: tprefsform.lblcwkeyerspointer.caption
@@ -15843,3 +15843,138 @@ msgstr "用电台 %d 发射(交换电台)"
 #, fuzzy
 msgid "TX switch on the box: %d"
 msgstr "盒上的 TX 开关:%d"
+
+#: uappstrings.sprefsnavso2rbox
+#, fuzzy
+msgid "SO2R box"
+msgstr "SO2R 盒"
+
+#: uappstrings.sycccblendhint
+#, fuzzy
+msgid "In stereo, mixes some of each ear into the other: 0 is very little, 255 is all of it."
+msgstr "在立体声中,将每只耳朵的部分声音混入另一只:0 表示很少,255 表示全部。"
+
+#: uappstrings.sycccblendisoff
+#, fuzzy
+msgid "Headphone blend is off"
+msgstr "Blend: 关"
+
+#: uappstrings.sycccblendison
+#, fuzzy
+msgid "Headphone blend is on: %d"
+msgstr "Blend: 开 (%d)"
+
+#: uappstrings.sycccheadphones
+#, fuzzy
+msgid "Headphones"
+msgstr "耳机"
+
+#: uappstrings.sycccheadphonesblend
+#, fuzzy
+msgid "Blend"
+msgstr "Blend"
+
+#: uappstrings.sycccheadphonesnobox
+#, fuzzy
+msgid "The box keeps the mode and the blend. To change them, connect the box and open Preferences again."
+msgstr "模式和 Blend 由盒保存。要更改它们,请连接盒并重新打开首选项。"
+
+#: uappstrings.sycccheadphonesnormal
+#, fuzzy
+msgid "Normal"
+msgstr "普通"
+
+#: uappstrings.sycccheadphonesnotknown
+#, fuzzy
+msgid "Not sent: the YCCC SO2R box has not reported its headphone settings."
+msgstr "未发送:YCCC SO2R 盒尚未报告其耳机设置。"
+
+#: uappstrings.sycccheadphonesspatial
+#, fuzzy
+msgid "Spatial"
+msgstr "空间"
+
+#: uappstrings.sycccheadphonessymmetric
+#, fuzzy
+msgid "Symmetric"
+msgstr "对称"
+
+#: uappstrings.syccclatch
+#, fuzzy
+msgid "Latch"
+msgstr "Latch"
+
+#: uappstrings.syccclatchhint
+#, fuzzy
+msgid "While TR4W sends a message, you hear the other radio. Paddle, microphone and footswitch do not count."
+msgstr "TR4W 发送消息时,您会听到另一部电台。手键、麦克风和脚踏开关不算在内。"
+
+#: uappstrings.syccclatchisoff
+#, fuzzy
+msgid "Headphone latch is off"
+msgstr "Latch: 关"
+
+#: uappstrings.syccclatchison
+#, fuzzy
+msgid "Headphone latch is on"
+msgstr "Latch: 开"
+
+#: uappstrings.sycccnormalhint
+#, fuzzy
+msgid "One radio: heard in both ears. Stereo: radio 1 left, radio 2 right."
+msgstr "一部电台:两耳都能听到。立体声:电台 1 在左,电台 2 在右。"
+
+#: uappstrings.sycccotrspunknown
+#, fuzzy
+msgid "Not sent: OTRSP=%s is not a command."
+msgstr "未发送:OTRSP=%s 不是命令。"
+
+#: uappstrings.sycccspatialhint
+#, fuzzy
+msgid "Radio 1 always in the left ear, radio 2 always in the right."
+msgstr "电台 1 始终在左耳,电台 2 始终在右耳。"
+
+#: uappstrings.sycccsplitstereo
+#, fuzzy
+msgid "Split Stereo"
+msgstr "Split Stereo"
+
+#: uappstrings.sycccsplitstereohint
+#, fuzzy
+msgid "You hear both radios whenever you transmit on one and listen to the other. With Latch, whenever TR4W sends a message. Not in Symmetric."
+msgstr "在一部电台上发射并收听另一部时,两部电台都能听到。启用 Latch 时,只要 TR4W 发送消息即如此。对称模式下无效。"
+
+#: uappstrings.sycccsplitstereoisoff
+#, fuzzy
+msgid "Split stereo is off"
+msgstr "Split Stereo: 关"
+
+#: uappstrings.sycccsplitstereoison
+#, fuzzy
+msgid "Split stereo is on"
+msgstr "Split Stereo: 开"
+
+#: uappstrings.sycccsymmetrichint
+#, fuzzy
+msgid "The same in both ears. No stereo."
+msgstr "两耳相同。无立体声。"
+
+#: uappstrings.sycccwinheadphonerules
+#, fuzzy
+msgid "On: %s"
+msgstr "开: %s"
+
+#: uappstrings.sycccwinheadphones
+#, fuzzy
+msgid "Headphones: %s"
+msgstr "耳机: %s"
+
+#: uappstrings.sycccwinheadphonesblend
+#, fuzzy
+msgid "Headphones: %0:s, blend %1:d"
+msgstr "耳机: %0:s, Blend %1:d"
+
+#: uappstrings.sycccwinheadphoneswaiting
+#, fuzzy
+msgid "Headphones: %0:s, blend %1:d (only with Both)"
+msgstr "耳机: %0:s, Blend %1:d (仅在“两者”时)"

@@ -2175,6 +2175,16 @@ msgctxt "TC_HELP_YCCC_SO2R_ENABLE"
 msgid "If TRUE, the YCCC SO2R box is supported for switching radio audio streams and other steps involving two-radio mode."
 msgstr "If TRUE, the YCCC SO2R box is supported for switching radio audio streams and other steps involving two-radio mode."
 
+#. Config command: YCCC HEADPHONE LATCH   (default: FALSE)
+msgctxt "TC_HELP_YCCC_HEADPHONE_LATCH"
+msgid "While TR4W sends a message, you hear the other radio. Paddle, microphone and footswitch do not count."
+msgstr "While TR4W sends a message, you hear the other radio. Paddle, microphone and footswitch do not count."
+
+#. Config command: YCCC SPLIT STEREO   (default: FALSE)
+msgctxt "TC_HELP_YCCC_SPLIT_STEREO"
+msgid "You hear both radios whenever you transmit on one and listen to the other. With Latch, whenever TR4W sends a message. Not in Symmetric."
+msgstr "You hear both radios whenever you transmit on one and listen to the other. With Latch, whenever TR4W sends a message. Not in Symmetric."
+
 #. Config command: RADIO EDITOR NAME
 msgctxt "TC_HELP_RADIO_EDITOR_NAME"
 msgid "The name this radio is listed under in the radio library and in the station profile's radio choices. It is required and must differ from every other radio's name. Renaming is safe: a profile refers to the radio by a hidden identity, not by this name."

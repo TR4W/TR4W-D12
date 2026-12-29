@@ -402,6 +402,7 @@ uses
      to the log as it is made (R2, 2026-10-23). *)
   uLogStore,
   uTXInhibitView,   (* NoteTransmitStarting -- issue #97, trigger 1 *)
+  uHeadphoneLatch,  (* NoteMessageStarting *)
   uMessageText,     (* UpgradeOldMessageCodes -- <03>X<04> becomes {X} on load *)
   MainUnit, uAppLogger; {KK1L: 6.72 Allows use of SniffOutControlCharacters}
 
@@ -474,6 +475,7 @@ begin
    if radio <> nil then
       begin
       NoteTransmitStarting(radio);
+      NoteMessageStarting(radio, MessageGoesByCAT);
       end;
 end;
 
@@ -551,6 +553,7 @@ begin
             end
          else
             begin
+            NoteMessageStarting(ActiveRadioPtr, False);
             engine.SendText(Msg);
             end;
 

@@ -13,6 +13,7 @@ uses
    uSerialPort,
    VC,                 (* WindowNames, menu_windows_ycccbox *)
    uYCCCSO2R,          (* TYCCCStatus *)
+   Graphics, uYCCCBoxForm, uHeadphoneLatch,
    uYCCCKeyerPort;
 
 type
@@ -60,6 +61,9 @@ type
       procedure Test_BackspaceAndTune;
       procedure Test_TheStatusIsWhatTheBoxDoes;
       procedure Test_TheWindowSlot;
+      procedure Test_TheHeadphonesAlone;
+      procedure Test_TheWindowShowsBlend;
+      procedure Test_LatchAndSplitStereo;
    public
       procedure RunAllTests; override;
    end;
@@ -552,7 +556,7 @@ var
    var
       got: string;
    begin
-      status.ReadBytes(aState, aSwitches);
+      status.ReadBytes(aState, aSwitches, 0, 0);
       got := UnicodeFormat('T%d R%d', [status.TxRadio, status.RxRadio]);
       if status.Stereo then
          begin
@@ -588,6 +592,95 @@ begin
    CheckTrue(tw_YCCCBOXWINDOW_INDEX <= LastManagedWindow, 'restored and saved');
 end;
 
+(* The configuration byte also says how the PTT switch and the microphone relays work,
+  which TR4W leaves alone. *)
+procedure TYCCCKeyerPortTests.Test_TheHeadphonesAlone;
+var
+   status: TYCCCStatus;
+begin
+   BeginTest('Test_TheHeadphonesAlone');
+   CheckEquals($72, YCCCConfigWith($78, yhSpatial, False), 'spatial, blend off');
+   CheckEquals($78, YCCCConfigWith($71, yhNormal, True), 'normal, blend on');
+   CheckEquals($01, YCCCConfigWith($00, yhSymmetric, False), 'symmetric');
+   status := TYCCCStatus.Create;
+   try
+      status.ReadBytes($04, $00, $0A, 128);
+      CheckTrue(status.Headphones = yhSpatial, 'the mode');
+      CheckTrue(status.Blend, 'the blend');
+      CheckEquals(128, status.BlendAmount, 'and how much');
+      CheckTrue(status.Stereo, 'stereo');
+      status.ReadBytes($04, $00, $01, 0);
+      CheckFalse(status.Stereo, 'symmetric has no stereo');
+   finally
+      status.Free;
+   end;
+end;
+
+(* Striped only while blend does something, and solid again after. *)
+procedure TYCCCKeyerPortTests.Test_TheWindowShowsBlend;
+var
+   form: TfrmYCCCBox;
+   status: TYCCCStatus;
+begin
+   BeginTest('Test_TheWindowShowsBlend');
+   form := TfrmYCCCBox.Create(nil);
+   status := TYCCCStatus.Create;
+   try
+      status.Link := ylConnected;
+      status.HeadphonesKnown := True;
+      status.ReadBytes($00, $00, $08, 128);
+      form.ShowStatus(status);
+      CheckTrue(form.shpRx1.Brush.Bitmap = nil, 'one radio: solid');
+      CheckEquals('Headphones: Normal, blend 128 (only with Both)', string(form.lblHeadphones.Caption), 'one radio');
+      status.ReadBytes($04, $00, $08, 128);
+      form.ShowStatus(status);
+      form.ShowStatus(status);
+      CheckTrue(form.shpRx1.Brush.Bitmap <> nil, 'both: striped, and still at the next refresh');
+      CheckEquals('Headphones: Normal, blend 128', string(form.lblHeadphones.Caption), 'both');
+      status.ReadBytes($04, $00, $01, 128);
+      form.ShowStatus(status);
+      CheckTrue(form.shpRx1.Brush.Bitmap = nil, 'blend off: solid again');
+      CheckTrue(form.shpRx1.Brush.Color = clLime, 'and green');
+      CheckEquals('Headphones: Symmetric', string(form.lblHeadphones.Caption), 'symmetric');
+      CheckFalse(form.btnBoth.Enabled, 'which has no stereo');
+      status.Latch := True;
+      status.SplitStereo := True;
+      form.ShowStatus(status);
+      CheckEquals('Headphones: Symmetric' + LineEnding + 'On: Latch', string(form.lblHeadphones.Caption), 'latch');
+      status.ReadBytes($00, $00, $00, 128);
+      form.ShowStatus(status);
+      CheckEquals('Headphones: Normal' + LineEnding + 'On: Latch, Split Stereo', string(form.lblHeadphones.Caption), 'both rules');
+   finally
+      status.Free;
+      form.Free;
+   end;
+end;
+
+(* The bits: $01 transmit on 2, $02 hear 2, $04 hear both, $08 PTT. *)
+procedure TYCCCKeyerPortTests.Test_LatchAndSplitStereo;
+begin
+   BeginTest('Test_LatchAndSplitStereo');
+   CheckEquals($08, YCCCStateToSend($08, 1, False, False), 'neither: as asked for');
+   CheckEquals($0A, YCCCStateToSend($08, 1, True, False),  'latch: sends on 1, hears 2, PTT as it was');
+   CheckEquals($01, YCCCStateToSend($03, 2, True, False),  'latch: sends on 2, hears 1');
+   CheckEquals($02, YCCCStateToSend($04, 1, True, False),  'latch: from both to one');
+   CheckEquals($04, YCCCStateToSend($04, 0, True, False),  'latch: not sending');
+   CheckEquals($00, YCCCStateToSend($00, 2, True, False),  'latch: a message on the inactive radio');
+   CheckEquals($00, YCCCStateToSend($00, 0, False, True),  'split: the same radio');
+   CheckEquals($06, YCCCStateToSend($02, 0, False, True),  'split: transmit 1, hear 2');
+   CheckEquals($05, YCCCStateToSend($01, 0, False, True),  'split: transmit 2, hear 1');
+   CheckEquals($04, YCCCStateToSend($00, 2, False, True),  'split: a message on the inactive radio');
+   CheckEquals($06, YCCCStateToSend($00, 1, True, True),   'both: hears both while it sends');
+   CheckEquals($00, YCCCStateToSend($00, 0, True, True),   'both: and one when it does not');
+
+   CheckFalse(MessageIsOver(False, 10, 0), 'not begun yet');
+   CheckTrue(MessageIsOver(False, 1000, 0), 'never begun');
+   CheckTrue(MessageIsOver(True, 50, PauseInsideMessage(False, 18)), 'a keyer says when it is done');
+   (* NY4I's K4 received for 158 ms between two words at about 18 WPM. *)
+   CheckFalse(MessageIsOver(True, 158, PauseInsideMessage(True, 18)), 'a radio with break-in: between words');
+   CheckTrue(MessageIsOver(True, 480, PauseInsideMessage(True, 18)), 'and after the last');
+end;
+
 procedure TYCCCKeyerPortTests.RunAllTests;
 begin
    Test_OpenAsksAndLeavesTheBoxAsItWas;
@@ -604,6 +697,9 @@ begin
    Test_BackspaceAndTune;
    Test_TheStatusIsWhatTheBoxDoes;
    Test_TheWindowSlot;
+   Test_TheHeadphonesAlone;
+   Test_TheWindowShowsBlend;
+   Test_LatchAndSplitStereo;
 end;
 
 end.

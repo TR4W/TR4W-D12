@@ -10085,8 +10085,8 @@ msgstr "CW-Keyer"
 #: uappstrings.sprefshardwareinfo
 #: tprefsform.lblhardwareinfo.caption
 #, fuzzy
-msgid "Station-wide hardware. Settings that belong to one radio are under Radios; rotators are under Rotators; WinKeyer and YCCC SO2R+ keyers are under CW keyers."
-msgstr "Stationsweite Hardware. Einstellungen, die zu einem Radio gehören, sind unter Radios; Rotatoren sind unter Rotatoren; WinKeyer und YCCC SO2R + Keyer stehen unter CW Keyer."
+msgid "Station-wide hardware. Settings that belong to one radio are under Radios; rotators are under Rotators; WinKeyer and YCCC SO2R+ keyers are under CW keyers; radio switching and headphones are under SO2R box."
+msgstr "Stationsweite Hardware. Einstellungen, die zu einem Radio gehören, sind unter Radios; Rotatoren sind unter Rotatoren; WinKeyer und YCCC SO2R + Keyer stehen unter CW Keyer; Funkgeräteumschaltung und Kopfhörer stehen unter SO2R-Box."
 
 #: uappstrings.sprefscwkeyerspointer
 #: tprefsform.lblcwkeyerspointer.caption
@@ -16616,3 +16616,138 @@ msgstr "Auf Funkgerät %d senden (tauscht die Funkgeräte)"
 #, fuzzy
 msgid "TX switch on the box: %d"
 msgstr "TX-Schalter an der Box: %d"
+
+#: uappstrings.sprefsnavso2rbox
+#, fuzzy
+msgid "SO2R box"
+msgstr "SO2R-Box"
+
+#: uappstrings.sycccblendhint
+#, fuzzy
+msgid "In stereo, mixes some of each ear into the other: 0 is very little, 255 is all of it."
+msgstr "Mischt in Stereo einen Teil jedes Ohrs zum anderen: 0 ist sehr wenig, 255 ist alles."
+
+#: uappstrings.sycccblendisoff
+#, fuzzy
+msgid "Headphone blend is off"
+msgstr "Blend: aus"
+
+#: uappstrings.sycccblendison
+#, fuzzy
+msgid "Headphone blend is on: %d"
+msgstr "Blend: ein (%d)"
+
+#: uappstrings.sycccheadphones
+#, fuzzy
+msgid "Headphones"
+msgstr "Kopfhörer"
+
+#: uappstrings.sycccheadphonesblend
+#, fuzzy
+msgid "Blend"
+msgstr "Blend"
+
+#: uappstrings.sycccheadphonesnobox
+#, fuzzy
+msgid "The box keeps the mode and the blend. To change them, connect the box and open Preferences again."
+msgstr "Die Box speichert den Modus und Blend. Um sie zu ändern, die Box anschließen und die Einstellungen erneut öffnen."
+
+#: uappstrings.sycccheadphonesnormal
+#, fuzzy
+msgid "Normal"
+msgstr "Normal"
+
+#: uappstrings.sycccheadphonesnotknown
+#, fuzzy
+msgid "Not sent: the YCCC SO2R box has not reported its headphone settings."
+msgstr "Nicht gesendet: Die YCCC-SO2R-Box hat ihre Kopfhörereinstellungen nicht gemeldet."
+
+#: uappstrings.sycccheadphonesspatial
+#, fuzzy
+msgid "Spatial"
+msgstr "Räumlich"
+
+#: uappstrings.sycccheadphonessymmetric
+#, fuzzy
+msgid "Symmetric"
+msgstr "Symmetrisch"
+
+#: uappstrings.syccclatch
+#, fuzzy
+msgid "Latch"
+msgstr "Latch"
+
+#: uappstrings.syccclatchhint
+#, fuzzy
+msgid "While TR4W sends a message, you hear the other radio. Paddle, microphone and footswitch do not count."
+msgstr "Während TR4W eine Nachricht sendet, hören Sie das andere Funkgerät. Paddle, Mikrofon und Fußschalter zählen nicht."
+
+#: uappstrings.syccclatchisoff
+#, fuzzy
+msgid "Headphone latch is off"
+msgstr "Latch: aus"
+
+#: uappstrings.syccclatchison
+#, fuzzy
+msgid "Headphone latch is on"
+msgstr "Latch: ein"
+
+#: uappstrings.sycccnormalhint
+#, fuzzy
+msgid "One radio: heard in both ears. Stereo: radio 1 left, radio 2 right."
+msgstr "Ein Funkgerät: auf beiden Ohren. Stereo: Funkgerät 1 links, Funkgerät 2 rechts."
+
+#: uappstrings.sycccotrspunknown
+#, fuzzy
+msgid "Not sent: OTRSP=%s is not a command."
+msgstr "Nicht gesendet: OTRSP=%s ist kein Befehl."
+
+#: uappstrings.sycccspatialhint
+#, fuzzy
+msgid "Radio 1 always in the left ear, radio 2 always in the right."
+msgstr "Funkgerät 1 immer auf dem linken Ohr, Funkgerät 2 immer auf dem rechten."
+
+#: uappstrings.sycccsplitstereo
+#, fuzzy
+msgid "Split Stereo"
+msgstr "Split Stereo"
+
+#: uappstrings.sycccsplitstereohint
+#, fuzzy
+msgid "You hear both radios whenever you transmit on one and listen to the other. With Latch, whenever TR4W sends a message. Not in Symmetric."
+msgstr "Sie hören beide Funkgeräte, wenn Sie auf einem senden und das andere hören. Mit Latch immer, wenn TR4W eine Nachricht sendet. Nicht in Symmetrisch."
+
+#: uappstrings.sycccsplitstereoisoff
+#, fuzzy
+msgid "Split stereo is off"
+msgstr "Split Stereo: aus"
+
+#: uappstrings.sycccsplitstereoison
+#, fuzzy
+msgid "Split stereo is on"
+msgstr "Split Stereo: ein"
+
+#: uappstrings.sycccsymmetrichint
+#, fuzzy
+msgid "The same in both ears. No stereo."
+msgstr "Auf beiden Ohren dasselbe. Kein Stereo."
+
+#: uappstrings.sycccwinheadphonerules
+#, fuzzy
+msgid "On: %s"
+msgstr "Ein: %s"
+
+#: uappstrings.sycccwinheadphones
+#, fuzzy
+msgid "Headphones: %s"
+msgstr "Kopfhörer: %s"
+
+#: uappstrings.sycccwinheadphonesblend
+#, fuzzy
+msgid "Headphones: %0:s, blend %1:d"
+msgstr "Kopfhörer: %0:s, Blend %1:d"
+
+#: uappstrings.sycccwinheadphoneswaiting
+#, fuzzy
+msgid "Headphones: %0:s, blend %1:d (only with Both)"
+msgstr "Kopfhörer: %0:s, Blend %1:d (nur mit Beide)"

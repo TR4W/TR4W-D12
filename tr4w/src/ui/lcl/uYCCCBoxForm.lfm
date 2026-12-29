@@ -1,14 +1,14 @@
 object frmYCCCBox: TfrmYCCCBox
   Left = 0
-  Height = 140
+  Height = 160
   Top = 0
-  Width = 230
+  Width = 290
   BorderStyle = bsSizeToolWin
   Caption = '(assigned at run time)'
-  ClientHeight = 140
-  ClientWidth = 230
-  Constraints.MinHeight = 140
-  Constraints.MinWidth = 230
+  ClientHeight = 160
+  ClientWidth = 290
+  Constraints.MinHeight = 160
+  Constraints.MinWidth = 290
   KeyPreview = True
   LCLVersion = '4.8.0.0'
   OnClose = HandleClose
@@ -145,11 +145,21 @@ object frmYCCCBox: TfrmYCCCBox
     ShowHint = True
     OnClick = BothClick
   end
-  object lblSwitch: TLabel
+  object lblHeadphones: TLabel
     Left = 10
     Height = 15
     Top = 96
     Width = 14
+    Caption = '(assigned at run time)'
+  end
+  object lblSwitch: TLabel
+    AnchorSideTop.Control = lblHeadphones
+    AnchorSideTop.Side = asrBottom
+    Left = 10
+    Height = 15
+    Top = 115
+    Width = 14
+    BorderSpacing.Top = 4
     Caption = '(assigned at run time)'
   end
   object tmrRefresh: TTimer

@@ -170,7 +170,7 @@ begin
       (* THE PAGES BuildGeneratedSections gives a placed block. *)
       SetLength(pages, 10);
       pages[0] := form.layBandMap;
-      pages[1] := form.layHardware;
+      pages[1] := form.laySO2RBox;
       pages[2] := form.layStation;
       pages[3] := form.laySCP;
       pages[4] := form.layNetwork;

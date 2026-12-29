@@ -2136,29 +2136,147 @@ object PrefsForm: TPrefsForm
         Top = 34
         Width = 620
         AutoSize = False
-        Caption = 'Station-wide hardware. Settings that belong to one radio are under Radios; rotators are under Rotators; WinKeyer and YCCC SO2R+ keyers are under CW keyers.'
+        Caption = 'Station-wide hardware. Settings that belong to one radio are under Radios; rotators are under Rotators; WinKeyer and YCCC SO2R+ keyers are under CW keyers; radio switching and headphones are under SO2R box.'
         Font.Color = clGrayText
         ParentFont = False
         WordWrap = True
+      end
+    end
+    object laySO2RBox: TPanel
+      Tag = 51
+      Left = 0
+      Height = 572
+      Top = 0
+      Width = 675
+      BevelOuter = bvNone
+      ClientHeight = 572
+      ClientWidth = 675
+      Color = clWindow
+      ParentBackground = False
+      ParentColor = False
+      TabOrder = 27
+      Visible = False
+      object lblSO2RBoxHeading: TLabel
+        Left = 12
+        Height = 21
+        Top = 8
+        Width = 400
+        AutoSize = False
+        Caption = '(assigned at run time)'
+        Font.Height = -15
+        Font.Style = [fsBold]
+        ParentFont = False
       end
       object chkYCCCSO2R: TCheckBox
         Left = 12
         Height = 19
-        Top = 92
+        Top = 48
         Width = 400
         Caption = 'YCCC SO2R Plus box connected'
         TabOrder = 0
       end
-      object lblYCCCInfo: TLabel
+      object grpHeadphones: TGroupBox
         Left = 12
-        Height = 34
-        Top = 120
+        Height = 182
+        Top = 78
         Width = 620
-        AutoSize = False
-        Caption = 'Station controllers will get a factory of their own, as radios and keyers did. This checkbox is the interim home for the setting.'
-        Font.Color = clGrayText
-        ParentFont = False
-        WordWrap = True
+        Caption = '(assigned at run time)'
+        ClientHeight = 162
+        ClientWidth = 616
+        TabOrder = 1
+        object rbHeadphonesNormal: TRadioButton
+          Left = 12
+          Height = 19
+          Top = 6
+          Width = 90
+          Caption = '(assigned at run time)'
+          ParentShowHint = False
+          ShowHint = True
+          TabOrder = 0
+          OnChange = HeadphoneModeChange
+        end
+        object rbHeadphonesSymmetric: TRadioButton
+          AnchorSideLeft.Control = rbHeadphonesNormal
+          AnchorSideLeft.Side = asrBottom
+          BorderSpacing.Left = 20
+          Left = 122
+          Height = 19
+          Top = 6
+          Width = 90
+          Caption = '(assigned at run time)'
+          ParentShowHint = False
+          ShowHint = True
+          TabOrder = 1
+          OnChange = HeadphoneModeChange
+        end
+        object rbHeadphonesSpatial: TRadioButton
+          AnchorSideLeft.Control = rbHeadphonesSymmetric
+          AnchorSideLeft.Side = asrBottom
+          BorderSpacing.Left = 20
+          Left = 232
+          Height = 19
+          Top = 6
+          Width = 90
+          Caption = '(assigned at run time)'
+          ParentShowHint = False
+          ShowHint = True
+          TabOrder = 2
+          OnChange = HeadphoneModeChange
+        end
+        object chkBlend: TCheckBox
+          Left = 12
+          Height = 19
+          Top = 37
+          Width = 90
+          Caption = '(assigned at run time)'
+          ParentShowHint = False
+          ShowHint = True
+          TabOrder = 3
+        end
+        object spnBlend: TSpinEdit
+          AnchorSideLeft.Control = chkBlend
+          AnchorSideLeft.Side = asrBottom
+          BorderSpacing.Left = 12
+          Left = 114
+          Height = 23
+          Top = 34
+          Width = 60
+          MaxValue = 255
+          ParentShowHint = False
+          ShowHint = True
+          TabOrder = 4
+        end
+        object chkLatch: TCheckBox
+          Left = 12
+          Height = 19
+          Top = 68
+          Width = 90
+          Caption = '(assigned at run time)'
+          ParentShowHint = False
+          ShowHint = True
+          TabOrder = 5
+        end
+        object chkSplitStereo: TCheckBox
+          Left = 12
+          Height = 19
+          Top = 96
+          Width = 90
+          Caption = '(assigned at run time)'
+          ParentShowHint = False
+          ShowHint = True
+          TabOrder = 6
+        end
+        object lblHeadphonesNoBox: TLabel
+          Left = 12
+          Height = 34
+          Top = 124
+          Width = 590
+          AutoSize = False
+          Caption = '(assigned at run time)'
+          Font.Color = clGrayText
+          ParentFont = False
+          WordWrap = True
+        end
       end
     end
     object layPaddlePTT: TPanel

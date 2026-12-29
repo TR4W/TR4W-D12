@@ -69,6 +69,8 @@ function SerialNumberText(aQSONumber: integer; aMode: ModeType;
 implementation
 
 uses uTelnet,
+  uHeadphoneLatch,   (* NoteMessageStarting *)
+  LogRadio,          (* ActiveRadioPtr *)
   MainUnit, uAppLogger,
   FCONTEST,         // SentMyState -- the state sent, design 7.11 (M9a)
   uRoverState,      // RovingCall -- {ROVERCALL}, issues 133 and 87
@@ -168,6 +170,7 @@ begin
            DisplayCodeSpeed;
            logger.Debug('Calling tCreateThread from LogSend');
            tCreateThread(tDVPPlayThreadproc, DVPThreadID);
+           NoteMessageStarting(ActiveRadioPtr, False);
            logger.Debug('Created DVP thread with threadid of %u',[PtrUInt(DVPThreadID)] );
            end;
         end;

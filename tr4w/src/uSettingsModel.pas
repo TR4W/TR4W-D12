@@ -1394,8 +1394,16 @@ type
    TYcccSettings = class(TSettingsGroup)
    private
       FSo2rEnable: boolean;
+      FHeadphoneLatch: boolean;
+      FSplitStereo: boolean;
+      procedure SetHeadphoneLatch(aValue: boolean);
+      procedure SetSplitStereo(aValue: boolean);
    published
       property So2rEnable: boolean read FSo2rEnable write FSo2rEnable;
+      (* TR4W'S OWN, unlike the headphone mode and the blend, which the box keeps: it has
+        no command for these two (NY4I, 2026-12-29). uYCCCSO2R.YCCCStateToSend. *)
+      property HeadphoneLatch: boolean read FHeadphoneLatch write SetHeadphoneLatch;
+      property SplitStereo: boolean read FSplitStereo write SetSplitStereo;
    end;
 
    (* THE MMTTY GROUP IS GONE (issue 460 stage 5, 2026-12-13).  Its one
@@ -5700,6 +5708,16 @@ begin
       end;
    FCodeSpeed := aValue;
    Changed('CodeSpeed');
+end;
+
+procedure TYcccSettings.SetHeadphoneLatch(aValue: boolean);
+begin
+   SetBool(FHeadphoneLatch, aValue, 'HeadphoneLatch');
+end;
+
+procedure TYcccSettings.SetSplitStereo(aValue: boolean);
+begin
+   SetBool(FSplitStereo, aValue, 'SplitStereo');
 end;
 
 procedure TCwSettings.SetStereoPinHigh(aValue: boolean);

@@ -487,7 +487,7 @@ begin
            moment two settings were added, which is exactly what it is for --
            a derived name that invents a command TR4W never had would start
            claiming a multi-op peer message. *)
-         CheckEquals(347, names.Count,
+         CheckEquals(349, names.Count,
                      'one name per migrated setting, plus the eleven that'
                      + ' answer to more than one -- MY STATE/MY QTH, the'
                      + ' eight mode-less message spellings, and QUICK QSL'
@@ -610,7 +610,9 @@ begin
                      + ' recording asks qsorder (new, no CFGCA row, never'
                      + ' shared, issue 575), 2026-12-26; 347 since PARTIAL'
                      + ' CALL ENABLE and WILDCARD PARTIALS were retired'
-                     + ' (issue 578), 2026-12-27');
+                     + ' (issue 578), 2026-12-27; 349 with YCCC HEADPHONE LATCH and'
+                     + ' YCCC SPLIT STEREO, the headphone rules that the YCCC box has'
+                     + ' no command for (new, no CFGCA row, never shared), 2026-12-29');
       finally
          names.Free;
       end;
@@ -2278,7 +2280,9 @@ const
       + '"WSJT-X MULTICAST GROUP",'
       + '"WSJT-X RADIO CONTROL ENABLED",'
       + '"WSJT-X SEND HIGHLIGHTS",'
-      + '"YCCC SO2R ENABLE"';
+      + '"YCCC HEADPHONE LATCH",'
+      + '"YCCC SO2R ENABLE",'
+      + '"YCCC SPLIT STEREO"';
 
 var
    s: TR4WSettings;

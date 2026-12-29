@@ -1829,7 +1829,7 @@ resourcestring
      build reads either setting.  Do not reword it into a promise. *)
    SPrefsPrintedLogNote =
       'This version of TR4W does not print the log, so these two settings are kept but have no effect yet.';
-   (* A block heading on the Hardware page, over STEREO PIN HIGH -- the YCCC
+   (* The title of the YCCC box's own window, once a heading over STEREO PIN HIGH -- the YCCC
      SO2R box's stereo control, which the checkbox above it enables. *)
    SPrefsYCCCBoxHeading = 'YCCC SO2R box';
    (* A block heading on the Band Map page, over IE SWITCH: only spots that
@@ -1845,9 +1845,11 @@ resourcestring
      SO2R+) left the top of CW Settings for Hardware > CW keyers. *)
    (* Hardware > CW keyers: the nav entry. *)
    SPrefsNavCWKeyers = 'CW keyers';
+   (* Hardware > SO2R box: the nav entry and the heading of its page. *)
+   SPrefsNavSO2RBox = 'SO2R box';
    (* THE HARDWARE PAGE'S INTRODUCTION, which names the pages below it. *)
    SPrefsHardwareInfo =
-      'Station-wide hardware. Settings that belong to one radio are under Radios; rotators are under Rotators; WinKeyer and YCCC SO2R+ keyers are under CW keyers.';
+      'Station-wide hardware. Settings that belong to one radio are under Radios; rotators are under Rotators; WinKeyer and YCCC SO2R+ keyers are under CW keyers; radio switching and headphones are under SO2R box.';
    (* At the top of CW Settings: where the keyer library went. *)
    SPrefsCWKeyersPointer =
       'WinKeyer and YCCC SO2R+ keyers, and their settings, are under Hardware > CW keyers.';
@@ -3353,9 +3355,45 @@ resourcestring
    SYCCCWinBoth               = 'Both';
    SYCCCWinTxSwitch           = 'TX switch on the box: %d';
    SYCCCWinRxSwitch           = 'RX switch on the box: %d';
+   (* The line under the arrows. %s is Normal, Symmetric or Spatial, %d the blend, 0 to 255.
+     "Both" is the button in the window: blend does nothing unless both radios are heard. *)
+   SYCCCWinHeadphones         = 'Headphones: %s';
+   SYCCCWinHeadphonesBlend    = 'Headphones: %0:s, blend %1:d';
+   SYCCCWinHeadphonesWaiting  = 'Headphones: %0:s, blend %1:d (only with Both)';
+   (* The line after it, when Latch, Split Stereo or both are on. %s is their names. *)
+   SYCCCWinHeadphoneRules     = 'On: %s';
    SYCCCWinTxHint             = 'Transmit on radio %d (swaps the radios)';
    SYCCCWinRxHint             = 'Listen to radio %d';
    SYCCCWinBothHint           = 'Listen to both radios';
+
+   (* THE BOX'S HEADPHONES, on Hardware > SO2R box. Normal, Symmetric, Spatial and Blend are
+     the words of the box's own manual. The four hints say what each does. *)
+   SYCCCHeadphones            = 'Headphones';
+   SYCCCHeadphonesNormal      = 'Normal';
+   SYCCCHeadphonesSymmetric   = 'Symmetric';
+   SYCCCHeadphonesSpatial     = 'Spatial';
+   SYCCCHeadphonesBlend       = 'Blend';
+   SYCCCNormalHint            = 'One radio: heard in both ears. Stereo: radio 1 left, radio 2 right.';
+   SYCCCSymmetricHint         = 'The same in both ears. No stereo.';
+   SYCCCSpatialHint           = 'Radio 1 always in the left ear, radio 2 always in the right.';
+   SYCCCBlendHint             = 'In stereo, mixes some of each ear into the other: 0 is very little, 255 is all of it.';
+   SYCCCHeadphonesNoBox       = 'The box keeps the mode and the blend. To change them, connect the box and open Preferences again.';
+   (* Two check boxes, and what they do. "Split Stereo" and "Latch" are the names in the
+     manual of the box. *)
+   SYCCCLatch                 = 'Latch';
+   SYCCCLatchHint             = 'While TR4W sends a message, you hear the other radio. Paddle, microphone and footswitch do not count.';
+   SYCCCSplitStereo           = 'Split Stereo';
+   SYCCCSplitStereoHint       = 'You hear both radios whenever you transmit on one and listen to the other. With Latch, whenever TR4W sends a message. Not in Symmetric.';
+   (* Answers to an OTRSP command on a function key, on the notice line. %d is 0 to 255;
+     %s is what the operator wrote after OTRSP= . *)
+   SYCCCBlendIsOn             = 'Headphone blend is on: %d';
+   SYCCCBlendIsOff            = 'Headphone blend is off';
+   SYCCCLatchIsOn             = 'Headphone latch is on';
+   SYCCCLatchIsOff            = 'Headphone latch is off';
+   SYCCCSplitStereoIsOn       = 'Split stereo is on';
+   SYCCCSplitStereoIsOff      = 'Split stereo is off';
+   SYCCCHeadphonesNotKnown    = 'Not sent: the YCCC SO2R box has not reported its headphone settings.';
+   SYCCCOtrspUnknown          = 'Not sent: OTRSP=%s is not a command.';
 
    (* THE STANDING POTA REMINDER (issue 507): shown on the main window, in a
      contest that offers the park tools, for as long as it is open. Ctrl-T is

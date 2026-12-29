@@ -62,7 +62,9 @@ const
    YCCC_POT_MINIMUM     = $1E;
    YCCC_POT_MAXIMUM     = $1F;
    YCCC_SO2R_STATE      = $30;
+   YCCC_SO2R_CONFIG     = $31;   (* kept by the box when it is off *)
    YCCC_SWITCHES        = $32;
+   YCCC_BLEND           = $33;   (* kept by the box when it is off *)
    YCCC_COMPENSATION_1  = $50;
    YCCC_COMPENSATION_2  = $51;
    YCCC_KEYER_CONFIG2   = $54;   (* kept by the box when it is off *)
@@ -75,6 +77,9 @@ type
    (* ylOff: neither the switching nor the keyer has asked for the box. *)
    TYCCCLink = (ylOff, ylConnected, ylNotFound, ylInUse, ylFailed);
 
+   (* What each ear hears; the order is the box's. *)
+   TYCCCHeadphones = (yhNormal, yhSymmetric, yhSpatial);
+
    (* WHAT THE BOX LAST SAID OF ITSELF, for a display. TxRadio and RxRadio are what the
      box does: a switch on its front that is not on AUTO has the last word. *)
    TYCCCStatus = class(TObject)
@@ -85,7 +90,13 @@ type
       Stereo:     boolean;      (* both are heard *)
       TxSwitch:   integer;      (* the front switch: 0 is AUTO *)
       RxSwitch:   integer;
-      procedure ReadBytes(const aState, aSwitches: byte);
+      HeadphonesKnown: boolean; (* the box has said the next three *)
+      Headphones:      TYCCCHeadphones;
+      Blend:           boolean;
+      BlendAmount:     integer; (* 0 to 255 *)
+      Latch:           boolean; (* this one and the next are TR4W's own *)
+      SplitStereo:     boolean;
+      procedure ReadBytes(const aState, aSwitches, aConfig, aBlend: byte);
    end;
 
 var
@@ -135,6 +146,25 @@ procedure YCCCSetStereo(stereo: boolean);
 { OTRSP RX focus - rx2=True means RX radio 2; stereo=True mixes both }
 procedure YCCCSetRxMode(rx2: boolean; stereo: boolean);
 
+(* The box keeps these when it is off, so only what differs is written. False when the
+  box has not said what it has now. *)
+function YCCCSetHeadphones(const aMode: TYCCCHeadphones; const aBlend: boolean;
+                           const aBlendAmount: byte): boolean;
+(* The configuration byte with these two in it, and all else in it as it was. *)
+function YCCCConfigWith(const aConfig: byte; const aMode: TYCCCHeadphones;
+                        const aBlend: boolean): byte;
+
+(* LATCH AND SPLIT STEREO, which the box has no command for. The computer sends on aRadio;
+  0: it does not. Any thread. *)
+procedure YCCCComputerTransmits(const aRadio: integer);
+(* Settings.Yccc says something else about the two. *)
+procedure YCCCHeadphoneRulesChanged;
+(* The state byte for the box, of the one that was asked for. Latch: during a message the
+  headphones are on the radio that does not send it. Split stereo: both are heard whenever
+  the radio that transmits is not the one that is heard. *)
+function YCCCStateToSend(const aWanted: byte; const aTransmitting: integer;
+                         const aLatch, aSplitStereo: boolean): byte;
+
 implementation
 
 {$IFDEF WINDOWS}
@@ -142,6 +172,7 @@ uses
    Windows,
    SyncObjs,
    Log4D, SysUtils,
+   uSettingsModel,
    TF;   { tCreateThread -- guarded worker threads }
 {$ENDIF}
 
@@ -155,6 +186,9 @@ const
    SWITCH_TX2  = $02;
    SWITCH_RX1  = $04;
    SWITCH_RX2  = $08;
+
+   CONFIG_ROUTING = $07;
+   CONFIG_BLEND   = $08;
 
 (* 1 or 2 when one of the two bits is set, else 0. *)
 function OneOrTwo(const aValue, aOne, aTwo: byte): integer;
@@ -170,8 +204,51 @@ begin
       end;
 end;
 
-procedure TYCCCStatus.ReadBytes(const aState, aSwitches: byte);
+function YCCCConfigWith(const aConfig: byte; const aMode: TYCCCHeadphones;
+                        const aBlend: boolean): byte;
 begin
+   Result := (aConfig and not (CONFIG_ROUTING or CONFIG_BLEND)) or Ord(aMode);
+   if aBlend then
+      begin
+      Result := Result or CONFIG_BLEND;
+      end;
+end;
+
+function YCCCStateToSend(const aWanted: byte; const aTransmitting: integer;
+                         const aLatch, aSplitStereo: boolean): byte;
+var
+   transmitsOn2, heardIs2: boolean;
+begin
+   Result := aWanted;
+   transmitsOn2 := (aWanted and SO2R_TX2) <> 0;
+   if aTransmitting <> 0 then
+      begin
+      transmitsOn2 := aTransmitting = 2;
+      if aLatch then
+         begin
+         Result := Result and not (SO2R_RX2 or SO2R_STEREO);
+         if not transmitsOn2 then
+            begin
+            Result := Result or SO2R_RX2;
+            end;
+         end;
+      end;
+   heardIs2 := (Result and SO2R_RX2) <> 0;
+   if aSplitStereo and (transmitsOn2 <> heardIs2) then
+      begin
+      Result := Result or SO2R_STEREO;
+      end;
+end;
+
+procedure TYCCCStatus.ReadBytes(const aState, aSwitches, aConfig, aBlend: byte);
+begin
+   Headphones := yhNormal;
+   if (aConfig and CONFIG_ROUTING) <= Ord(High(TYCCCHeadphones)) then
+      begin
+      Headphones := TYCCCHeadphones(aConfig and CONFIG_ROUTING);
+      end;
+   Blend := (aConfig and CONFIG_BLEND) <> 0;
+   BlendAmount := aBlend;
    TxSwitch := OneOrTwo(aSwitches, SWITCH_TX1, SWITCH_TX2);
    RxSwitch := OneOrTwo(aSwitches, SWITCH_RX1, SWITCH_RX2);
    TxRadio := 1 + Ord((aState and SO2R_TX2) <> 0);
@@ -180,7 +257,7 @@ begin
       TxRadio := TxSwitch;
       end;
    RxRadio := 1 + Ord((aState and SO2R_RX2) <> 0);
-   Stereo := (aState and SO2R_STEREO) <> 0;
+   Stereo := ((aState and SO2R_STEREO) <> 0) and (Headphones <> yhSymmetric);
    if RxSwitch <> 0 then
       begin
       RxRadio := RxSwitch;
@@ -296,7 +373,9 @@ var
    FGone:       boolean = False;      (* unplugged: the reading thread saw it *)
    FReport:     TYCCCReport = nil;
 
-   FSO2RState:  byte = 0;             (* the box's state byte, as last sent *)
+   FSO2RState:  byte = 0;             (* the state byte that was asked for *)
+   FStateSent:  byte = 0;             (* and what YCCCStateToSend made of it *)
+   FTransmitting: integer = 0;        (* the radio of a message of the computer; 0: none *)
 
    FFirmware:   byte = 0;             (* the reading thread's *)
    FPatchLevel: byte = 0;
@@ -305,6 +384,10 @@ var
    FLink:         TYCCCLink = ylOff;
    FHeardState:   byte = 0;
    FHeardSwitch:  byte = 0;
+   FHeardConfig:  byte = 0;
+   FHeardBlend:   byte = 0;
+   FConfigHeard:  boolean = False;
+   FBlendHeard:   boolean = False;
 
    (* The thread that looks for a missing box. *)
    FLookStop:     SyncObjs.TEvent = nil;
@@ -420,6 +503,26 @@ begin
    Result := 0;
 end;
 
+(* FLock is held. *)
+procedure SendState;
+begin
+   FStateSent := YCCCStateToSend(FSO2RState, FTransmitting,
+                                 Settings.Yccc.HeadphoneLatch, Settings.Yccc.SplitStereo);
+   YCCCSendCmd(YCCC_SO2R_STATE, FStateSent);
+end;
+
+(* Only the rules or the transmitting changed. *)
+procedure SendStateIfOther;
+begin
+   if YCCCStateToSend(FSO2RState, FTransmitting, Settings.Yccc.HeadphoneLatch,
+                      Settings.Yccc.SplitStereo) <> FStateSent then
+      begin
+      SendState;
+      logger.Debug('YCCC: headphones, computer transmits on %d (state $%s)',
+                   [FTransmitting, IntToHex(FStateSent, 2)]);
+      end;
+end;
+
 { ---- Hearing ------------------------------------------------------------ }
 
 procedure ReportToKeyer(const aCmd, aValue: byte);
@@ -470,6 +573,16 @@ begin
       YCCC_SO2R_STATE:
          begin
          FHeardState := aValue;
+         end;
+      YCCC_SO2R_CONFIG:
+         begin
+         FHeardConfig := aValue;
+         FConfigHeard := True;
+         end;
+      YCCC_BLEND:
+         begin
+         FHeardBlend := aValue;
+         FBlendHeard := True;
          end;
       YCCC_SWITCHES:
          begin
@@ -719,8 +832,10 @@ begin
       FWriteQueueTail := 0;
       (* A box that went while PTT was on does not come back transmitting. *)
       FSO2RState := FSO2RState and not SO2R_PTT;
-      FHeardState := FSO2RState;
+      FHeardState := 0;
       FHeardSwitch := 0;
+      FConfigHeard := False;
+      FBlendHeard := False;
    finally
       FLock.Leave;
    end;
@@ -739,7 +854,15 @@ begin
    YCCCSendCmd(YCCC_QUERY, YCCC_PATCH_LEVEL);
    YCCCSendCmd(YCCC_QUERY, YCCC_SPECIAL_VERSION);
    YCCCSendCmd(YCCC_QUERY, YCCC_SWITCHES);
-   YCCCSendCmd(YCCC_SO2R_STATE, FSO2RState);
+   YCCCSendCmd(YCCC_QUERY, YCCC_SO2R_CONFIG);
+   YCCCSendCmd(YCCC_QUERY, YCCC_BLEND);
+   FLock.Enter;
+   try
+      SendState;
+      FHeardState := FStateSent;      (* the box says the same, a little later *)
+   finally
+      FLock.Leave;
+   end;
    FLink := ylConnected;
    Result := True;
 end;
@@ -796,7 +919,38 @@ end;
 procedure YCCCReadStatus(const aStatus: TYCCCStatus);
 begin
    aStatus.Link := FLink;
-   aStatus.ReadBytes(FHeardState, FHeardSwitch);
+   aStatus.Latch := Settings.Yccc.HeadphoneLatch;
+   aStatus.SplitStereo := Settings.Yccc.SplitStereo;
+   aStatus.HeadphonesKnown := (aStatus.Link = ylConnected) and FConfigHeard and FBlendHeard;
+   aStatus.ReadBytes(FHeardState, FHeardSwitch, FHeardConfig, FHeardBlend);
+end;
+
+function YCCCSetHeadphones(const aMode: TYCCCHeadphones; const aBlend: boolean;
+                           const aBlendAmount: byte): boolean;
+var
+   config: byte;
+begin
+   FLock.Enter;
+   try
+      Result := (FLink = ylConnected) and FConfigHeard and FBlendHeard;
+      if not Result then
+         begin
+         Exit;
+         end;
+      config := YCCCConfigWith(FHeardConfig, aMode, aBlend);
+      if config <> FHeardConfig then
+         begin
+         YCCCSendCmd(YCCC_SO2R_CONFIG, config);
+         FHeardConfig := config;      (* the box says the same, a little later *)
+         end;
+      if aBlendAmount <> FHeardBlend then
+         begin
+         YCCCSendCmd(YCCC_BLEND, aBlendAmount);
+         FHeardBlend := aBlendAmount;
+         end;
+   finally
+      FLock.Leave;
+   end;
 end;
 
 function YCCCOpen: boolean;
@@ -884,8 +1038,29 @@ begin
    FLock.Enter;
    try
       FSO2RState := (FSO2RState and not aClear) or aSet;
-      logger.Debug('YCCC: %s (state $%s)', [aWhat, IntToHex(FSO2RState, 2)]);
-      YCCCSendCmd(YCCC_SO2R_STATE, FSO2RState);
+      SendState;
+      logger.Debug('YCCC: %s (state $%s)', [aWhat, IntToHex(FStateSent, 2)]);
+   finally
+      FLock.Leave;
+   end;
+end;
+
+procedure YCCCComputerTransmits(const aRadio: integer);
+begin
+   FLock.Enter;
+   try
+      FTransmitting := aRadio;
+      SendStateIfOther;
+   finally
+      FLock.Leave;
+   end;
+end;
+
+procedure YCCCHeadphoneRulesChanged;
+begin
+   FLock.Enter;
+   try
+      SendStateIfOther;
    finally
       FLock.Leave;
    end;
@@ -942,6 +1117,7 @@ end;
 
 procedure YCCCSetStereo(stereo: boolean);
 begin
+   FTransmitting := 0;      (* the operator's choice has the last word for this message *)
    if stereo then
       begin
       ChangeState(0, SO2R_STEREO, 'stereo');
@@ -954,6 +1130,7 @@ end;
 
 procedure YCCCSetRxMode(rx2: boolean; stereo: boolean);
 begin
+   FTransmitting := 0;      (* as above *)
    if stereo then
       begin
       ChangeState(0, SO2R_STEREO, 'hear both');
@@ -1036,7 +1213,14 @@ end;
 procedure YCCCReadStatus(const aStatus: TYCCCStatus);
 begin
    aStatus.Link := ylOff;
-   aStatus.ReadBytes(0, 0);
+   aStatus.HeadphonesKnown := False;
+   aStatus.ReadBytes(0, 0, 0, 0);
+end;
+
+function YCCCSetHeadphones(const aMode: TYCCCHeadphones; const aBlend: boolean;
+                           const aBlendAmount: byte): boolean;
+begin
+   Result := False;
 end;
 
 procedure YCCCSendCmd(cmd, val: byte);
@@ -1058,6 +1242,14 @@ end;
 function YCCCTxRadio: integer;
 begin
    Result := 1;
+end;
+
+procedure YCCCComputerTransmits(const aRadio: integer);
+begin
+end;
+
+procedure YCCCHeadphoneRulesChanged;
+begin
 end;
 
 procedure YCCCSetStereo(stereo: boolean);

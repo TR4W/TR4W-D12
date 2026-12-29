@@ -767,6 +767,14 @@ output lapses until OTRSP AUX is wired.
   their audio another way (NY4I, 2026-12-28).
 - **The YCCC SO2R box window** (`uYCCCBoxForm`) shows what the box DOES: a front switch off AUTO overrides TR4W.
   Its red arrows swap the radios; they never move the transmitter alone, which would log on the wrong radio.
+- **The headphones (NY4I tried them on the box, 2026-12-29).** `$31` holds the mode (bits 0-2) and blend (bit 3),
+  `$33` the amount: the box keeps those, so `YCCCSetHeadphones` writes only what differs and leaves the other bits alone.
+- **Latch and Split Stereo have no box command**: TR4W does them (`Settings.Yccc`). `YCCCStateToSend` makes the byte for
+  the box out of the one that was asked for, latch first. Only a changed TRANSMIT radio stops the box's CW, so
+  moving the headphones during a message is safe. A radio chosen by hand has the last word for that message.
+- **`uHeadphoneLatch` says when a message begins and ends**, and any new way to send one calls `NoteMessageStarting`.
+  **Receive is not the end of a CW-by-CAT message**: a K4 with break-in goes to receive between the words, 2.3 s into
+  a CQ of 11.6. It is over after more than a word space. `uRadioPolling` still takes the first gap (issue 590).
 - The stored type YCCC is read as port `YCCC SO2R BOX`. `uCWKeyerYCCC` and `KeyerYCCC` are gone.
 - Its TX switch not on AUTO: CW for the other radio is refused aloud. Making TR4W's active radio follow
   the switches is NY4I's to decide.

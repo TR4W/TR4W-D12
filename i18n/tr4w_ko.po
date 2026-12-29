@@ -10477,8 +10477,8 @@ msgstr "CW 키"
 #: uappstrings.sprefshardwareinfo
 #: tprefsform.lblhardwareinfo.caption
 #, fuzzy
-msgid "Station-wide hardware. Settings that belong to one radio are under Radios; rotators are under Rotators; WinKeyer and YCCC SO2R+ keyers are under CW keyers."
-msgstr "역 넓은 기계설비. 1개의 라디오에 속하는 조정은 라디오의 밑에 있습니다; 회전 장치는 회전자의 밑에 있습니다; WinKeyer와 YCCC SO2R+ 열쇠는 CW 열쇠의 밑에 있습니다."
+msgid "Station-wide hardware. Settings that belong to one radio are under Radios; rotators are under Rotators; WinKeyer and YCCC SO2R+ keyers are under CW keyers; radio switching and headphones are under SO2R box."
+msgstr "역 넓은 기계설비. 1개의 라디오에 속하는 조정은 라디오의 밑에 있습니다; 회전 장치는 회전자의 밑에 있습니다; WinKeyer와 YCCC SO2R+ 열쇠는 CW 열쇠의 밑에 있습니다; 무전기 전환과 헤드폰은 SO2R 박스에 있습니다."
 
 #: uappstrings.sprefscwkeyerspointer
 #: tprefsform.lblcwkeyerspointer.caption
@@ -17018,3 +17018,138 @@ msgstr "무전기 %d로 송신 (무전기를 맞바꿈)"
 #, fuzzy
 msgid "TX switch on the box: %d"
 msgstr "박스의 TX 스위치: %d"
+
+#: uappstrings.sprefsnavso2rbox
+#, fuzzy
+msgid "SO2R box"
+msgstr "SO2R 박스"
+
+#: uappstrings.sycccblendhint
+#, fuzzy
+msgid "In stereo, mixes some of each ear into the other: 0 is very little, 255 is all of it."
+msgstr "스테레오에서 각 귀의 소리 일부를 다른 쪽에 섞습니다: 0은 아주 조금, 255는 전부."
+
+#: uappstrings.sycccblendisoff
+#, fuzzy
+msgid "Headphone blend is off"
+msgstr "Blend: 꺼짐"
+
+#: uappstrings.sycccblendison
+#, fuzzy
+msgid "Headphone blend is on: %d"
+msgstr "Blend: 켜짐 (%d)"
+
+#: uappstrings.sycccheadphones
+#, fuzzy
+msgid "Headphones"
+msgstr "헤드폰"
+
+#: uappstrings.sycccheadphonesblend
+#, fuzzy
+msgid "Blend"
+msgstr "Blend"
+
+#: uappstrings.sycccheadphonesnobox
+#, fuzzy
+msgid "The box keeps the mode and the blend. To change them, connect the box and open Preferences again."
+msgstr "모드와 Blend는 박스가 기억합니다. 바꾸려면 박스를 연결하고 환경 설정을 다시 여십시오."
+
+#: uappstrings.sycccheadphonesnormal
+#, fuzzy
+msgid "Normal"
+msgstr "일반"
+
+#: uappstrings.sycccheadphonesnotknown
+#, fuzzy
+msgid "Not sent: the YCCC SO2R box has not reported its headphone settings."
+msgstr "전송 안 됨: YCCC SO2R 박스가 헤드폰 설정을 알려 주지 않았습니다."
+
+#: uappstrings.sycccheadphonesspatial
+#, fuzzy
+msgid "Spatial"
+msgstr "공간"
+
+#: uappstrings.sycccheadphonessymmetric
+#, fuzzy
+msgid "Symmetric"
+msgstr "대칭"
+
+#: uappstrings.syccclatch
+#, fuzzy
+msgid "Latch"
+msgstr "Latch"
+
+#: uappstrings.syccclatchhint
+#, fuzzy
+msgid "While TR4W sends a message, you hear the other radio. Paddle, microphone and footswitch do not count."
+msgstr "TR4W가 메시지를 보내는 동안 다른 무전기가 들립니다. 패들, 마이크, 풋스위치는 해당되지 않습니다."
+
+#: uappstrings.syccclatchisoff
+#, fuzzy
+msgid "Headphone latch is off"
+msgstr "Latch: 꺼짐"
+
+#: uappstrings.syccclatchison
+#, fuzzy
+msgid "Headphone latch is on"
+msgstr "Latch: 켜짐"
+
+#: uappstrings.sycccnormalhint
+#, fuzzy
+msgid "One radio: heard in both ears. Stereo: radio 1 left, radio 2 right."
+msgstr "무전기 한 대: 양쪽 귀에 들립니다. 스테레오: 무전기 1은 왼쪽, 무전기 2는 오른쪽."
+
+#: uappstrings.sycccotrspunknown
+#, fuzzy
+msgid "Not sent: OTRSP=%s is not a command."
+msgstr "전송 안 됨: OTRSP=%s은(는) 명령이 아닙니다."
+
+#: uappstrings.sycccspatialhint
+#, fuzzy
+msgid "Radio 1 always in the left ear, radio 2 always in the right."
+msgstr "무전기 1은 항상 왼쪽 귀, 무전기 2는 항상 오른쪽 귀."
+
+#: uappstrings.sycccsplitstereo
+#, fuzzy
+msgid "Split Stereo"
+msgstr "Split Stereo"
+
+#: uappstrings.sycccsplitstereohint
+#, fuzzy
+msgid "You hear both radios whenever you transmit on one and listen to the other. With Latch, whenever TR4W sends a message. Not in Symmetric."
+msgstr "한 무전기로 송신하고 다른 무전기를 들을 때 두 무전기가 모두 들립니다. Latch가 켜져 있으면 TR4W가 메시지를 보낼 때마다. 대칭에서는 안 됩니다."
+
+#: uappstrings.sycccsplitstereoisoff
+#, fuzzy
+msgid "Split stereo is off"
+msgstr "Split Stereo: 꺼짐"
+
+#: uappstrings.sycccsplitstereoison
+#, fuzzy
+msgid "Split stereo is on"
+msgstr "Split Stereo: 켜짐"
+
+#: uappstrings.sycccsymmetrichint
+#, fuzzy
+msgid "The same in both ears. No stereo."
+msgstr "양쪽 귀에 같은 소리. 스테레오 없음."
+
+#: uappstrings.sycccwinheadphonerules
+#, fuzzy
+msgid "On: %s"
+msgstr "켜짐: %s"
+
+#: uappstrings.sycccwinheadphones
+#, fuzzy
+msgid "Headphones: %s"
+msgstr "헤드폰: %s"
+
+#: uappstrings.sycccwinheadphonesblend
+#, fuzzy
+msgid "Headphones: %0:s, blend %1:d"
+msgstr "헤드폰: %0:s, Blend %1:d"
+
+#: uappstrings.sycccwinheadphoneswaiting
+#, fuzzy
+msgid "Headphones: %0:s, blend %1:d (only with Both)"
+msgstr "헤드폰: %0:s, Blend %1:d ('둘 다'일 때만)"

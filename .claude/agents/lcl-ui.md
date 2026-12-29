@@ -1793,3 +1793,14 @@ window can cover the main status line, so it passes a `TRecordingSay` and shows 
 - **The selected call is bold with a black outline** (`lstPossibleCallDrawCell`)
   and keeps its own colors, a dupe or not. The LCL's focus
   line is red by default (invisible on a red dupe) and drawn only with the focus.
+
+## The YCCC SO2R box window and page (2026-12-29)
+
+- **Setting a brush's Color takes its Bitmap off.** The striped arrows (blend) were gone at the second refresh, and a
+  test that drew the window once did not see it. A lamp gets a color or a pattern, never both, and a test of a
+  window with a refresh timer refreshes twice.
+- Hardware > SO2R box (`NAV_SO2RBOX`, `laySO2RBox`) is hand-wired; the mode and the blend come from the box, so they
+  are gray without it. Latch and Split Stereo are TR4W's and are not.
+- The List of Commands (`uMessagesListForm`) opens OTRSP, SPAN and MY_ as a menu beside the row
+  (`MESSAGE_ROW_GROUPS`).
+- A click on a tool window brings all of them in front of the main window (issue 589).

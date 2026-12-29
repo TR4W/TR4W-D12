@@ -208,7 +208,7 @@ begin
                 (page = NAV_CLUSTERSPOTS)  or
                 (page = NAV_SPECIALCALLS)  or
                 (page = NAV_BANDMAP)       or
-                (page = NAV_HARDWARE)      or
+                (page = NAV_SO2RBOX)       or
                 (page = NAV_STATION)       or
                 (page = NAV_SCP)           or
                 (page = NAV_NETWORK)       or
@@ -277,7 +277,7 @@ begin
                'DE ENABLE belongs on Operating > Messages (answer 2)');
    CheckEquals(NAV_BANDMAP,    PlacedPage('operating.ctrlj.ieSwitch'),
                'IE SWITCH belongs with the band map (answer 3)');
-   CheckEquals(NAV_HARDWARE,   PlacedPage('hardware.ctrlj.stereoPinHigh'),
+   CheckEquals(NAV_SO2RBOX,    PlacedPage('hardware.ctrlj.stereoPinHigh'),
                'STEREO PIN HIGH belongs on hardware (answer 4)');
    CheckEquals(NAV_PRINTEDLOG, PlacedPage('operating.ctrlj.logSubTitle'),
                'LOG SUB TITLE belongs with the printed log (answer 5)');

@@ -239,6 +239,13 @@ const
     ' OTRSP=RXA    = Listen to active (TX) radio',
     ' OTRSP=RXI    = Listen to inactive radio',
     ' OTRSP=STEREO = Stereo (hear both radios)',
+    ' OTRSP=NORMAL = Headphones: normal',
+    ' OTRSP=SYMMETRIC = Headphones: the same in both ears, no stereo',
+    ' OTRSP=SPATIAL = Headphones: Radio 1 always left, Radio 2 always right',
+    ' OTRSP=BLEND = Headphones: blend on or off',
+    ' OTRSP=BLEND=128 = Headphones: blend on, by this much (0 to 255)',
+    ' OTRSP=LATCH = Headphones: the other radio while TR4W sends, on or off',
+    ' OTRSP=SPLITSTEREO = Headphones: both when split between the radios, on or off',
     ' SPAN=50 = Panadapter span in kHz (any width)',
     ' SPAN=+  = Widen the panadapter one step',
     ' SPAN=-  = Narrow the panadapter one step'
@@ -246,6 +253,16 @@ const
 
 (* Every row of the picker, added to aRows: the commands and the codes. *)
 procedure AddMessagePickerRows(aRows: TStrings);
+
+(* The rows that stand together under one row, which only opens them. A row belongs to
+  the group whose start it has: a bare OTRSP or SPAN does nothing. 'START = meaning'. *)
+const
+  MESSAGE_ROW_GROUPS                    : array[0..2] of string =
+    ('OTRSP = SO2R box: receivers and headphones',
+     'SPAN = Panadapter span',
+     'MY_ = About my station: call, name, state, grid, zone ...');
+(* An index into those, or -1. *)
+function MessagePickerGroup(const aRow: string): integer;
 
 function FoundCommand(var SendString: Str160): boolean;
 
@@ -261,6 +278,7 @@ uses
    uSelfSpotRule,      // SPOTME: TSelfSpotTrigger
    uSelfSpot,          // SPOTME: SelfSpotNow
    uYCCCSO2R,          // OTRSP: YCCCSetRxMode
+   uMessagesList,      // GetInsertableCommand
    Contnrs,            // TObjectList -- the parsed message's parts
    uMessageText,       // ParseMessage, RegisterMessageCommandWord -- brace words
    uAppStrings;        // SMessageUnknownWordSkipped, SMessageRadioWordNotFirst
@@ -842,6 +860,68 @@ begin
    GCommandNoticeIsError := not SelfSpotNow(sstMacro, GCommandNotice);
 end;
 
+(* The headphones of the box, which it keeps itself: OTRSP=NORMAL, SYMMETRIC, SPATIAL,
+  BLEND (on or off) and BLEND=128. False when aWhat is none of these. *)
+function HeadphoneCommand(const aWhat: string): boolean;
+const
+   BLEND_AMOUNT = 'BLEND=';
+var
+   status: TYCCCStatus;
+   amount, code: integer;
+begin
+   Result := True;
+   status := TYCCCStatus.Create;
+   try
+      YCCCReadStatus(status);
+      if aWhat = 'NORMAL' then
+         begin
+         status.Headphones := yhNormal;
+         end
+      else if aWhat = 'SYMMETRIC' then
+         begin
+         status.Headphones := yhSymmetric;
+         end
+      else if aWhat = 'SPATIAL' then
+         begin
+         status.Headphones := yhSpatial;
+         end
+      else if aWhat = 'BLEND' then
+         begin
+         status.Blend := not status.Blend;
+         end
+      else if Copy(aWhat, 1, Length(BLEND_AMOUNT)) = BLEND_AMOUNT then
+         begin
+         ValChecked(Copy(aWhat, Length(BLEND_AMOUNT) + 1, MaxInt), amount, code);
+         Result := (code = 0) and (amount >= 0) and (amount <= 255);
+         status.Blend := True;
+         status.BlendAmount := amount;
+         end
+      else
+         begin
+         Result := False;
+         end;
+      if not Result then
+         begin
+         Exit;
+         end;
+      if not YCCCSetHeadphones(status.Headphones, status.Blend, Byte(status.BlendAmount)) then
+         begin
+         GCommandNotice := SYCCCHeadphonesNotKnown;
+         GCommandNoticeIsError := True;
+         end
+      else if Copy(aWhat, 1, 5) = 'BLEND' then
+         begin
+         GCommandNotice := SYCCCBlendIsOff;
+         if status.Blend then
+            begin
+            GCommandNotice := UnicodeFormat(SYCCCBlendIsOn, [status.BlendAmount]);
+            end;
+         end;
+   finally
+      status.Free;
+   end;
+end;
+
 (* OTRSP=RX1, RX2, RXA, RXI, STEREO -- which radio the YCCC box lets be heard. With no
   box to tell, the notice says so, but only to a station that has YCCC SO2R ENABLE on:
   others split their audio another way (NY4I, 2026-12-28). *)
@@ -878,6 +958,29 @@ begin
    else if what = 'RXI' then
       begin
       YCCCSetRxMode(ActiveRadio = RadioOne, False);
+      end
+   else if what = 'LATCH' then
+      begin
+      Settings.Yccc.HeadphoneLatch := not Settings.Yccc.HeadphoneLatch;
+      GCommandNotice := SYCCCLatchIsOff;
+      if Settings.Yccc.HeadphoneLatch then
+         begin
+         GCommandNotice := SYCCCLatchIsOn;
+         end;
+      end
+   else if what = 'SPLITSTEREO' then
+      begin
+      Settings.Yccc.SplitStereo := not Settings.Yccc.SplitStereo;
+      GCommandNotice := SYCCCSplitStereoIsOff;
+      if Settings.Yccc.SplitStereo then
+         begin
+         GCommandNotice := SYCCCSplitStereoIsOn;
+         end;
+      end
+   else if not HeadphoneCommand(what) then
+      begin
+      GCommandNotice := UnicodeFormat(SYCCCOtrspUnknown, [what]);
+      GCommandNoticeIsError := True;
       end;
 end;
 {
@@ -1076,6 +1179,24 @@ end;
 procedure csMMTTY_CLEAR_THE_TX_BUFFER;
 begin
   PostMmttyMessage(RXM_PTT, RXM_PTT_CLEAR_THE_TX_BUFFER);
+end;
+
+function MessagePickerGroup(const aRow: string): integer;
+var
+   i: integer;
+   start, what: string;
+begin
+   Result := -1;
+   what := GetInsertableCommand(aRow);
+   for i := 0 to High(MESSAGE_ROW_GROUPS) do
+      begin
+      start := GetInsertableCommand(MESSAGE_ROW_GROUPS[i]);
+      if Copy(what, 1, Length(start)) = start then
+         begin
+         Result := i;
+         Exit;
+         end;
+      end;
 end;
 
 procedure AddMessagePickerRows(aRows: TStrings);

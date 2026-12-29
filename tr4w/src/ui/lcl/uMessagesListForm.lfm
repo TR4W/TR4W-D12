@@ -22,6 +22,8 @@ object frmMessagesList: TfrmMessagesList
     Sorted = True
     TabOrder = 0
     OnDblClick = lstCommandsDblClick
+    OnKeyDown = lstCommandsKeyDown
+    OnMouseUp = lstCommandsMouseUp
   end
   object lblBraces: TLabel
     Left = 5
@@ -57,5 +59,7 @@ object frmMessagesList: TfrmMessagesList
     Caption = 'Cancel'
     TabOrder = 2
     OnClick = btnCancelClick
+  end
+  object mnuGroup: TPopupMenu
   end
 end

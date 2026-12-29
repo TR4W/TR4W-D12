@@ -39,12 +39,16 @@ unit uMessagesListForm;
   LBS_SORT (TF.pas:1179) and therefore could not index the array by the
   selection -- it read the item's TEXT back and re-parsed it. This keeps that
   approach for the same reason.
+
+  THE OTRSP, SPAN AND MY_ COMMANDS ARE EACH ONE ROW WITH AN ARROW, which opens a menu of
+  them beside it (NY4I, 2026-12-29; uProcessCommand.MESSAGE_ROW_GROUPS). That row is not
+  a command itself.
 }
 
 interface
 
 uses
-  Classes, SysUtils, Forms, Controls, StdCtrls, LCLType,
+  Classes, SysUtils, Forms, Controls, StdCtrls, Menus, LCLType,
   uTR4WStrings;
 
 type
@@ -53,14 +57,26 @@ type
     lblBraces: TLabel;
     btnOK: TButton;
     btnCancel: TButton;
+    mnuGroup: TPopupMenu;
     procedure HandleShow(Sender: TObject);
     procedure HandleClose(Sender: TObject; var Action: TCloseAction);
     procedure lstCommandsDblClick(Sender: TObject);
+    procedure lstCommandsMouseUp(Sender: TObject; Button: TMouseButton;
+                                 Shift: TShiftState; X, Y: integer);
+    procedure lstCommandsKeyDown(Sender: TObject; var Key: word; Shift: TShiftState);
     procedure btnOKClick(Sender: TObject);
     procedure btnCancelClick(Sender: TObject);
   private
     FPicked: boolean;
+    procedure GroupItemClick(Sender: TObject);
+    (* The group whose row is selected, or -1. *)
+    function SelectedGroup: integer;
+    procedure OpenSelectedGroup;
+    procedure Capture(const aRow: string);
     function TryCapture: boolean;
+  public
+    procedure FillList;
+    procedure FillGroupMenu(const aGroup: integer);
   end;
 
 // the list of program messages, as a picker.
@@ -93,16 +109,123 @@ begin
    (* UTF8Encode: the LCL's strings are UTF-8, and the hint is translated. *)
    lblBraces.Caption := UTF8Encode(SMessagesListBracesHint);
 
+   FillList;
+   FPicked := False;
+   lstCommands.SetFocus;
+end;
+
+(* The row of a group: 'OTRSP = SO2R box ...' and the arrow of a menu that opens. *)
+function GroupRow(const aGroup: integer): AnsiString;
+begin
+   Result := UTF8Encode(MESSAGE_ROW_GROUPS[aGroup] + '  ' + WideChar($25BA));
+end;
+
+procedure TfrmMessagesList.FillList;
+var
+   rows: TStringList;
+   i: integer;
+begin
+   rows := TStringList.Create;
    lstCommands.Items.BeginUpdate;
    try
       lstCommands.Items.Clear;
-      AddMessagePickerRows(lstCommands.Items);
+      AddMessagePickerRows(rows);
+      for i := 0 to rows.Count - 1 do
+         begin
+         if MessagePickerGroup(string(rows[i])) < 0 then
+            begin
+            lstCommands.Items.Add(rows[i]);
+            end;
+         end;
+      for i := 0 to High(MESSAGE_ROW_GROUPS) do
+         begin
+         lstCommands.Items.Add(GroupRow(i));
+         end;
    finally
       lstCommands.Items.EndUpdate;
+      rows.Free;
    end;
+end;
 
-   FPicked := False;
-   lstCommands.SetFocus;
+procedure TfrmMessagesList.FillGroupMenu(const aGroup: integer);
+var
+   i: integer;
+   item: TMenuItem;
+begin
+   mnuGroup.Items.Clear;
+   for i := 0 to High(MESSAGE_CODES) do
+      begin
+      if MessagePickerGroup(MESSAGE_CODES[i]) = aGroup then
+         begin
+         item := TMenuItem.Create(mnuGroup);
+         item.Caption := UTF8Encode(Trim(MESSAGE_CODES[i]));
+         item.OnClick := GroupItemClick;
+         mnuGroup.Items.Add(item);
+         end;
+      end;
+end;
+
+function TfrmMessagesList.SelectedGroup: integer;
+var
+   i: integer;
+begin
+   Result := -1;
+   if lstCommands.ItemIndex < 0 then
+      begin
+      Exit;
+      end;
+   for i := 0 to High(MESSAGE_ROW_GROUPS) do
+      begin
+      if lstCommands.Items[lstCommands.ItemIndex] = GroupRow(i) then
+         begin
+         Result := i;
+         end;
+      end;
+end;
+
+(* Beside the arrow at the end of the row. *)
+procedure TfrmMessagesList.OpenSelectedGroup;
+var
+   row: TRect;
+   at: TPoint;
+begin
+   if SelectedGroup < 0 then
+      begin
+      Exit;
+      end;
+   FillGroupMenu(SelectedGroup);
+   row := lstCommands.ItemRect(lstCommands.ItemIndex);
+   lstCommands.Canvas.Font := lstCommands.Font;
+   at.X := row.Left + 8 + lstCommands.Canvas.TextWidth(lstCommands.Items[lstCommands.ItemIndex]);
+   at.Y := row.Top;
+   at := lstCommands.ClientToScreen(at);
+   mnuGroup.PopUp(at.X, at.Y);
+end;
+
+procedure TfrmMessagesList.GroupItemClick(Sender: TObject);
+begin
+   Capture(string(TMenuItem(Sender).Caption));
+   Close;
+end;
+
+procedure TfrmMessagesList.lstCommandsMouseUp(Sender: TObject; Button: TMouseButton;
+   Shift: TShiftState; X, Y: integer);
+begin
+   if (Button = mbLeft) and (lstCommands.ItemAtPos(Point(X, Y), True) >= 0) then
+      begin
+      OpenSelectedGroup;
+      end;
+end;
+
+(* As in a menu: the right arrow opens. *)
+procedure TfrmMessagesList.lstCommandsKeyDown(Sender: TObject; var Key: word;
+   Shift: TShiftState);
+begin
+   if (Key = VK_RIGHT) and (SelectedGroup >= 0) then
+      begin
+      Key := 0;
+      OpenSelectedGroup;
+      end;
 end;
 
 procedure TfrmMessagesList.HandleClose(Sender: TObject; var Action: TCloseAction);
@@ -110,11 +233,18 @@ begin
    Action := caHide;
 end;
 
-function TfrmMessagesList.TryCapture: boolean;
-var
-  s: AnsiString;
+procedure TfrmMessagesList.Capture(const aRow: string);
 begin
-   Result := lstCommands.ItemIndex >= 0;
+   (* A COMMAND IS INSERTED IN BRACES -- {MM_GRABLASTCALL} (2026-11-20), not
+     as a bare name the operator then had to bracket with Ctrl+P Ctrl+C ...
+     Ctrl+P Ctrl+D. A cryptic character or display row goes in as before. *)
+   LastSelectedCommand := string(MessagePickerText(AnsiString(GetInsertableCommand(aRow))));
+   FPicked := True;
+end;
+
+function TfrmMessagesList.TryCapture: boolean;
+begin
+   Result := (lstCommands.ItemIndex >= 0) and (SelectedGroup < 0);
    if not Result then
       begin
       Exit;
@@ -122,12 +252,7 @@ begin
 
    // The ITEM'S TEXT, re-parsed: the list is sorted, so its index is no index
    // into the rows as they were added.
-   s := AnsiString(lstCommands.Items[lstCommands.ItemIndex]);
-   (* A COMMAND IS INSERTED IN BRACES -- {MM_GRABLASTCALL} (2026-11-20), not
-     as a bare name the operator then had to bracket with Ctrl+P Ctrl+C ...
-     Ctrl+P Ctrl+D. A cryptic character or display row goes in as before. *)
-   LastSelectedCommand := string(MessagePickerText(AnsiString(GetInsertableCommand(s))));
-   FPicked := True;
+   Capture(string(lstCommands.Items[lstCommands.ItemIndex]));
 end;
 
 { OK AND DOUBLE-CLICK ARE NOT THE SAME, and the difference is only visible with
@@ -149,11 +274,16 @@ begin
       begin
       Close;
       end;
-   // No selection: stays open, as it did.
+   // No selection, or a group: stays open.
 end;
 
 procedure TfrmMessagesList.btnOKClick(Sender: TObject);
 begin
+   if SelectedGroup >= 0 then
+      begin
+      OpenSelectedGroup;
+      Exit;
+      end;
    TryCapture;   // sets FPicked when there was a selection
    Close;        // closes either way
 end;

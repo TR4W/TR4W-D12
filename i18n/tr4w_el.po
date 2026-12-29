@@ -9791,8 +9791,8 @@ msgstr "Πλήκτρα CW"
 #: uappstrings.sprefshardwareinfo
 #: tprefsform.lblhardwareinfo.caption
 #, fuzzy
-msgid "Station-wide hardware. Settings that belong to one radio are under Radios; rotators are under Rotators; WinKeyer and YCCC SO2R+ keyers are under CW keyers."
-msgstr "Σε όλο το σταθμό. Οι ρυθμίσεις που ανήκουν σε ένα radio είναι κάτω από Radioδιόφωνα; στροφείς είναι κάτω από Περιστροφείς; WinKeyer και YCCC SO2R+ Τα κλειδιά είναι κάτω από τα κλειδιά CW."
+msgid "Station-wide hardware. Settings that belong to one radio are under Radios; rotators are under Rotators; WinKeyer and YCCC SO2R+ keyers are under CW keyers; radio switching and headphones are under SO2R box."
+msgstr "Σε όλο το σταθμό. Οι ρυθμίσεις που ανήκουν σε ένα radio είναι κάτω από Radioδιόφωνα; στροφείς είναι κάτω από Περιστροφείς; WinKeyer και YCCC SO2R+ Τα κλειδιά είναι κάτω από τα κλειδιά CW; η εναλλαγή πομποδεκτών και τα ακουστικά βρίσκονται στο Κουτί SO2R."
 
 #: uappstrings.sprefscwkeyerspointer
 #: tprefsform.lblcwkeyerspointer.caption
@@ -16309,3 +16309,138 @@ msgstr "Εκπομπή στον πομποδέκτη %d (εναλλάσσει τ
 #, fuzzy
 msgid "TX switch on the box: %d"
 msgstr "Διακόπτης TX στο κουτί: %d"
+
+#: uappstrings.sprefsnavso2rbox
+#, fuzzy
+msgid "SO2R box"
+msgstr "Κουτί SO2R"
+
+#: uappstrings.sycccblendhint
+#, fuzzy
+msgid "In stereo, mixes some of each ear into the other: 0 is very little, 255 is all of it."
+msgstr "Στη στερεοφωνία αναμειγνύει μέρος του κάθε αυτιού στο άλλο: 0 είναι πολύ λίγο, 255 είναι όλο."
+
+#: uappstrings.sycccblendisoff
+#, fuzzy
+msgid "Headphone blend is off"
+msgstr "Blend: ανενεργό"
+
+#: uappstrings.sycccblendison
+#, fuzzy
+msgid "Headphone blend is on: %d"
+msgstr "Blend: ενεργό (%d)"
+
+#: uappstrings.sycccheadphones
+#, fuzzy
+msgid "Headphones"
+msgstr "Ακουστικά"
+
+#: uappstrings.sycccheadphonesblend
+#, fuzzy
+msgid "Blend"
+msgstr "Blend"
+
+#: uappstrings.sycccheadphonesnobox
+#, fuzzy
+msgid "The box keeps the mode and the blend. To change them, connect the box and open Preferences again."
+msgstr "Το κουτί κρατά τη λειτουργία και το Blend. Για να τα αλλάξετε, συνδέστε το κουτί και ανοίξτε ξανά τις Προτιμήσεις."
+
+#: uappstrings.sycccheadphonesnormal
+#, fuzzy
+msgid "Normal"
+msgstr "Κανονική"
+
+#: uappstrings.sycccheadphonesnotknown
+#, fuzzy
+msgid "Not sent: the YCCC SO2R box has not reported its headphone settings."
+msgstr "Δεν στάλθηκε: το κουτί YCCC SO2R δεν ανέφερε τις ρυθμίσεις ακουστικών."
+
+#: uappstrings.sycccheadphonesspatial
+#, fuzzy
+msgid "Spatial"
+msgstr "Χωρική"
+
+#: uappstrings.sycccheadphonessymmetric
+#, fuzzy
+msgid "Symmetric"
+msgstr "Συμμετρική"
+
+#: uappstrings.syccclatch
+#, fuzzy
+msgid "Latch"
+msgstr "Latch"
+
+#: uappstrings.syccclatchhint
+#, fuzzy
+msgid "While TR4W sends a message, you hear the other radio. Paddle, microphone and footswitch do not count."
+msgstr "Όσο το TR4W στέλνει μήνυμα, ακούτε τον άλλο πομποδέκτη. Χειριστήριο, μικρόφωνο και ποδοδιακόπτης δεν μετράνε."
+
+#: uappstrings.syccclatchisoff
+#, fuzzy
+msgid "Headphone latch is off"
+msgstr "Latch: ανενεργό"
+
+#: uappstrings.syccclatchison
+#, fuzzy
+msgid "Headphone latch is on"
+msgstr "Latch: ενεργό"
+
+#: uappstrings.sycccnormalhint
+#, fuzzy
+msgid "One radio: heard in both ears. Stereo: radio 1 left, radio 2 right."
+msgstr "Ένας πομποδέκτης: ακούγεται και στα δύο αυτιά. Στερεοφωνικά: ο 1 αριστερά, ο 2 δεξιά."
+
+#: uappstrings.sycccotrspunknown
+#, fuzzy
+msgid "Not sent: OTRSP=%s is not a command."
+msgstr "Δεν στάλθηκε: το OTRSP=%s δεν είναι εντολή."
+
+#: uappstrings.sycccspatialhint
+#, fuzzy
+msgid "Radio 1 always in the left ear, radio 2 always in the right."
+msgstr "Ο πομποδέκτης 1 πάντα στο αριστερό αυτί, ο 2 πάντα στο δεξί."
+
+#: uappstrings.sycccsplitstereo
+#, fuzzy
+msgid "Split Stereo"
+msgstr "Split Stereo"
+
+#: uappstrings.sycccsplitstereohint
+#, fuzzy
+msgid "You hear both radios whenever you transmit on one and listen to the other. With Latch, whenever TR4W sends a message. Not in Symmetric."
+msgstr "Ακούτε και τους δύο πομποδέκτες όταν εκπέμπετε στον έναν και ακούτε τον άλλο. Με Latch, όποτε το TR4W στέλνει μήνυμα. Όχι στη Συμμετρική."
+
+#: uappstrings.sycccsplitstereoisoff
+#, fuzzy
+msgid "Split stereo is off"
+msgstr "Split Stereo: ανενεργό"
+
+#: uappstrings.sycccsplitstereoison
+#, fuzzy
+msgid "Split stereo is on"
+msgstr "Split Stereo: ενεργό"
+
+#: uappstrings.sycccsymmetrichint
+#, fuzzy
+msgid "The same in both ears. No stereo."
+msgstr "Το ίδιο και στα δύο αυτιά. Χωρίς στερεοφωνία."
+
+#: uappstrings.sycccwinheadphonerules
+#, fuzzy
+msgid "On: %s"
+msgstr "Ενεργό: %s"
+
+#: uappstrings.sycccwinheadphones
+#, fuzzy
+msgid "Headphones: %s"
+msgstr "Ακουστικά: %s"
+
+#: uappstrings.sycccwinheadphonesblend
+#, fuzzy
+msgid "Headphones: %0:s, blend %1:d"
+msgstr "Ακουστικά: %0:s, Blend %1:d"
+
+#: uappstrings.sycccwinheadphoneswaiting
+#, fuzzy
+msgid "Headphones: %0:s, blend %1:d (only with Both)"
+msgstr "Ακουστικά: %0:s, Blend %1:d (μόνο με Και τα δύο)"

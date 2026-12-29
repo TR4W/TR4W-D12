@@ -126,6 +126,7 @@ uses
    uDupesheet,     (* ClearAltD *)
    LogSubs1,       (* SwapActiveRadio *)
    LogK1EA,        (* ActiveRadio *)
+   uYCCCSO2R,      (* YCCCHeadphoneRulesChanged *)
    LogSubs2,
    LogCfg,         (* StartCWSessionFromSettings *)
    uSettingsModel,
@@ -298,6 +299,8 @@ const
    CW_ENABLE          = 'Cw.Enable';
    CW_CODE_SPEED      = 'Cw.CodeSpeed';
    CW_STEREO_PIN_HIGH = 'Cw.StereoPinHigh';
+   YCCC_HEADPHONE_LATCH = 'Yccc.HeadphoneLatch';
+   YCCC_SPLIT_STEREO  = 'Yccc.SplitStereo';
 
    (* THE LOG'S QTC COLUMN follows this one, and not the contest (issue 487). *)
    QTC_ENABLE = 'Qtc.Enable';
@@ -776,6 +779,12 @@ begin
       (* A no-op until the contest's own open has loaded the file, and off the
         main thread. *)
       ReloadCallHistoryIfOpen;
+      end;
+
+   if UnicodeSameText(aPath, YCCC_HEADPHONE_LATCH) or
+      UnicodeSameText(aPath, YCCC_SPLIT_STEREO) then
+      begin
+      YCCCHeadphoneRulesChanged;
       end;
 
    if InGroup(aPath, BAND_MAP) or InGroup(aPath, BANDS)

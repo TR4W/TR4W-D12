@@ -271,8 +271,18 @@ type
       chkCheckLogFileSize: TCheckBox;
       chkUnknownCountryFile: TCheckBox;
       chkUpdateRestartFile: TCheckBox;
+      laySO2RBox: TPanel;
+      lblSO2RBoxHeading: TLabel;
       chkYCCCSO2R: TCheckBox;
-      lblYCCCInfo: TLabel;
+      grpHeadphones: TGroupBox;
+      rbHeadphonesNormal: TRadioButton;
+      rbHeadphonesSymmetric: TRadioButton;
+      rbHeadphonesSpatial: TRadioButton;
+      chkBlend: TCheckBox;
+      spnBlend: TSpinEdit;
+      chkLatch: TCheckBox;
+      chkSplitStereo: TCheckBox;
+      lblHeadphonesNoBox: TLabel;
       layContent: TPanel;
       lblPlaceholder: TLabel;
 
@@ -775,6 +785,7 @@ type
       lblUDPHint: TLabel;
 
       procedure AddExternalLoggerClick(Sender: TObject);
+      procedure HeadphoneModeChange(Sender: TObject);
       procedure tvNavChange(Sender: TObject);
       procedure tvNavExpanded(Sender: TObject; Node: TTreeNode);
       // CLICKING AN ALREADY-SELECTED PARENT TOGGLES IT.  Without this a branch
@@ -1115,6 +1126,7 @@ type
       navRadios: TTreeNode;
       navRotators: TTreeNode;
       navAntennas: TTreeNode;
+      navSO2RBox: TTreeNode;
       navKeyers: TTreeNode;
       navCluster: TTreeNode;
       navOperating: TTreeNode;
@@ -1164,6 +1176,7 @@ type
       // phases inside RefreshProfileFields report against the same watch and the
       // numbers still sum to the total.  See LogPhase.
       FTiming: TStopwatch;
+      FHeadphonesLoaded: string;      (* HeadphonesShown, as read from the box *)
       // Set by every edit, cleared by every successful save.  Without it,
       // closing with the window's X kept the edits in memory unsaved -- so
       // reopening showed them as though they had been saved, which is the worst
@@ -1523,7 +1536,11 @@ type
       { Visitors. Each is a method because each needs Self anyway -- one to reach
         the form's helpers, one to record what it found. }
       procedure LoadHardwarePanel;
+      procedure LoadHeadphones;
+      procedure SaveHeadphones;
       procedure SaveHardwarePanel;
+      (* What the headphone controls show, as one text to compare. *)
+      function  HeadphonesShown: string;
       { ONE parallel-port picker, used by all four. They differ only in which
         command they carry, and four copies of the detection-and-collapse rules
         would drift the first time one of them was corrected. }
@@ -1773,6 +1790,9 @@ const
      editor, then the placed bonus-station switch.  49 is NAV_ANTENNAS. *)
    NAV_SPECIALCALLS      = 50;
 
+   (* Hardware > SO2R box (NY4I, 2026-12-29): the YCCC box. A designed panel. *)
+   NAV_SO2RBOX           = 51;
+
    (* THE INVENTORY THE OLD MORE SETTINGS PAGE WAS BUILT FROM.  No page is
      built from these prefixes any more: every registered setting carrying one
      MUST be placed by TPrefsPlacements, and a setting that is not has no
@@ -1922,6 +1942,7 @@ implementation
 {$R *.lfm}
 
 uses
+   uYCCCSO2R,      (* the headphones of the YCCC box *)
    StrUtils,             // IfThen
    Math,                 // Max -- clamping the scroll position
    uContestValuesForm,   // ShowContestValues -- the Station page's button
@@ -2216,7 +2237,7 @@ begin
 
    (* Answer 4: STEREO PIN HIGH is the YCCC box's stereo control -- hardware,
      beside the box's own checkbox. *)
-   aTable.Place('hardware.ctrlj.stereoPinHigh',           NAV_HARDWARE, SPrefsYCCCBoxHeading);
+   aTable.Place('hardware.ctrlj.stereoPinHigh',           NAV_SO2RBOX);
 
    (* ~~operating.ctrlj.frequencyPollRate~~ -- GONE FROM PREFERENCES (issue
      235 step 3). FREQUENCY POLL RATE is a field of each radio definition
@@ -2774,6 +2795,7 @@ begin
    (* Same pattern again (issue 264): the keyer library left CW Settings for
      Hardware > CW keyers, and these three sentences say where each half is. *)
    lblHardwareInfo.Caption    := SPrefsHardwareInfo;
+   lblSO2RBoxHeading.Caption  := UTF8Encode(SPrefsNavSO2RBox);
    lblCWKeyersPointer.Caption := SPrefsCWKeyersPointer;
    lblKeyersCWPointer.Caption := SPrefsKeyersCWPointer;
    ApplyMainCallsignCaptions;
@@ -4605,7 +4627,7 @@ begin
    total := total + AddPlacedRows(box, NAV_SPECIALCALLS, boxY);
 
    total := total + BuildPlacedBlock(layBandMap,  chkSwapPacketSpotRadios, NAV_BANDMAP,  host);
-   total := total + BuildPlacedBlock(layHardware, lblYCCCInfo,             NAV_HARDWARE, host);
+   total := total + BuildPlacedBlock(laySO2RBox,  grpHeadphones,           NAV_SO2RBOX,  host);
    total := total + BuildPlacedBlock(layStation,  edtMainCallsign,         NAV_STATION,  host);
    total := total + BuildPlacedBlock(laySCP,      chkNameFlag,             NAV_SCP,      host);
    total := total + BuildPlacedBlock(layNetwork,  lblNetHint,              NAV_NETWORK,  host);
@@ -6691,8 +6713,10 @@ begin
    AddHandWiredToSearchIndex(aN, 'BAND MAP GUARD BAND',               edtBandMapGuard);
    AddHandWiredToSearchIndex(aN, 'BAND MAP DISPLAY LIMIT',            edtBandMapLimit);
 
-   // --- layHardware ---
+   // --- laySO2RBox ---
    AddHandWiredToSearchIndex(aN, 'YCCC SO2R ENABLE',                  chkYCCCSO2R);
+   AddHandWiredToSearchIndex(aN, 'YCCC HEADPHONE LATCH',             chkLatch);
+   AddHandWiredToSearchIndex(aN, 'YCCC SPLIT STEREO',                chkSplitStereo);
 
    // --- DX Cluster > Special calls ---
    (* A LIST, NOT A SETTING, so nothing indexed it: "special" offered the
@@ -8283,6 +8307,8 @@ begin
       TNavNode(navAntennas).Tag := NAV_ANTENNAS;
       navKeyers := tvNav.Items.AddChild(navHardware, SPrefsNavCWKeyers);
       TNavNode(navKeyers).Tag := NAV_KEYERS;
+      navSO2RBox := tvNav.Items.AddChild(navHardware, SPrefsNavSO2RBox);
+      TNavNode(navSO2RBox).Tag := NAV_SO2RBOX;
       navCluster := tvNav.Items.Add(nil, SPrefsNavDXCluster);
       TNavNode(navCluster).Tag := 3;
       navClusterSpots := tvNav.Items.AddChild(navCluster, SPrefsNavClusterSpots);
@@ -11125,11 +11151,104 @@ begin
       end;
 
    chkYCCCSO2R.Checked := CommandBool('YCCC SO2R ENABLE');
+   LoadHeadphones;
+end;
+
+(* THE BOX KEEPS THESE, so they are read from it and are not in tr4w.json. *)
+procedure TPrefsForm.LoadHeadphones;
+var
+   status: TYCCCStatus;
+begin
+   grpHeadphones.Caption := UTF8Encode(SYCCCHeadphones);
+   rbHeadphonesNormal.Caption := UTF8Encode(SYCCCHeadphonesNormal);
+   rbHeadphonesNormal.Hint := UTF8Encode(SYCCCNormalHint);
+   rbHeadphonesSymmetric.Caption := UTF8Encode(SYCCCHeadphonesSymmetric);
+   rbHeadphonesSymmetric.Hint := UTF8Encode(SYCCCSymmetricHint);
+   rbHeadphonesSpatial.Caption := UTF8Encode(SYCCCHeadphonesSpatial);
+   rbHeadphonesSpatial.Hint := UTF8Encode(SYCCCSpatialHint);
+   chkBlend.Caption := UTF8Encode(SYCCCHeadphonesBlend);
+   chkBlend.Hint := UTF8Encode(SYCCCBlendHint);
+   spnBlend.Hint := chkBlend.Hint;
+   lblHeadphonesNoBox.Caption := UTF8Encode(SYCCCHeadphonesNoBox);
+   chkLatch.Caption := UTF8Encode(SYCCCLatch);
+   chkLatch.Hint := UTF8Encode(SYCCCLatchHint);
+   chkSplitStereo.Caption := UTF8Encode(SYCCCSplitStereo);
+   chkSplitStereo.Hint := UTF8Encode(SYCCCSplitStereoHint);
+   (* These two are TR4W's own, box or no box. *)
+   chkLatch.Checked := CommandBool('YCCC HEADPHONE LATCH');
+   chkSplitStereo.Checked := CommandBool('YCCC SPLIT STEREO');
+
+   status := TYCCCStatus.Create;
+   try
+      YCCCReadStatus(status);
+      rbHeadphonesNormal.Checked    := status.HeadphonesKnown and (status.Headphones = yhNormal);
+      rbHeadphonesSymmetric.Checked := status.HeadphonesKnown and (status.Headphones = yhSymmetric);
+      rbHeadphonesSpatial.Checked   := status.HeadphonesKnown and (status.Headphones = yhSpatial);
+      chkBlend.Checked := status.HeadphonesKnown and status.Blend;
+      spnBlend.Value := status.BlendAmount;
+      rbHeadphonesNormal.Enabled    := status.HeadphonesKnown;
+      rbHeadphonesSymmetric.Enabled := status.HeadphonesKnown;
+      rbHeadphonesSpatial.Enabled   := status.HeadphonesKnown;
+      chkBlend.Enabled := status.HeadphonesKnown;
+      spnBlend.Enabled := status.HeadphonesKnown;
+      lblHeadphonesNoBox.Visible := not status.HeadphonesKnown;
+      FHeadphonesLoaded := HeadphonesShown;
+   finally
+      status.Free;
+   end;
+end;
+
+(* Symmetric has no stereo. *)
+procedure TPrefsForm.HeadphoneModeChange(Sender: TObject);
+begin
+   chkSplitStereo.Enabled := not rbHeadphonesSymmetric.Checked;
+end;
+
+function TPrefsForm.HeadphonesShown: string;
+begin
+   Result := UnicodeFormat('%d %d %d %d', [Ord(rbHeadphonesSymmetric.Checked),
+                           Ord(rbHeadphonesSpatial.Checked), Ord(chkBlend.Checked),
+                           spnBlend.Value]);
+end;
+
+(* Only an edit made here is written: a function key may have changed the box since. *)
+procedure TPrefsForm.SaveHeadphones;
+var
+   mode: TYCCCHeadphones;
+begin
+   if (not chkBlend.Enabled) or (HeadphonesShown = FHeadphonesLoaded) then
+      begin
+      Exit;
+      end;
+   mode := yhNormal;
+   if rbHeadphonesSymmetric.Checked then
+      begin
+      mode := yhSymmetric;
+      end
+   else if rbHeadphonesSpatial.Checked then
+      begin
+      mode := yhSpatial;
+      end;
+   if YCCCSetHeadphones(mode, chkBlend.Checked, Byte(spnBlend.Value)) then
+      begin
+      FHeadphonesLoaded := HeadphonesShown;
+      end
+   else
+      begin
+      FPagesRefused := FPagesRefused + SYCCCHeadphonesNotKnown + sLineBreak;
+      if FFirstRefusedOnPage = nil then
+         begin
+         FFirstRefusedOnPage := chkBlend;
+         end;
+      end;
 end;
 
 procedure TPrefsForm.SaveHardwarePanel;
 begin
    SetCommandBool('YCCC SO2R ENABLE', chkYCCCSO2R.Checked);
+   SetCommandBool('YCCC HEADPHONE LATCH', chkLatch.Checked);
+   SetCommandBool('YCCC SPLIT STEREO', chkSplitStereo.Checked);
+   SaveHeadphones;
 end;
 
 procedure TPrefsForm.SaveExternalSoftwarePanels;

@@ -22,6 +22,7 @@ uses
    Classes, SysUtils, Contnrs,
    uTR4WTestFramework, VC, uMessageText, uProcessCommand,
    uMessagesList,      // GetInsertableCommand -- what the list hands the picker
+   uMessagesListForm,  // TfrmMessagesList
    uEditMessageForm,   // MessageEditNameNeedsSayHiText -- the save warning
    uAppStrings;        // SMessageEditNameNeedsSayHi
 
@@ -44,6 +45,7 @@ type
       procedure Test_545_TheLeadingCodesBecomeWords;
       procedure Test_545_TheListOffersTheWords;
       procedure Test_561_ARowIsACommandOrACode;
+      procedure Test_TheListFoldsItsGroups;
       procedure Test_545_FoundCommandPutsTheByteBack;
    public
       procedure RunAllTests; override;
@@ -476,12 +478,46 @@ begin
    CheckEquals('TU CQ', string(s), 'and never keyed');
 end;
 
+(* The OTRSP, SPAN and MY_ commands are in the menu of their one row, and every other row
+  is in the list. The bare OTRSP and SPAN are not offered. *)
+procedure TMessageTextTests.Test_TheListFoldsItsGroups;
+const
+   IN_GROUP: array[0..2] of integer = (12, 3, 11);
+var
+   form: TfrmMessagesList;
+   g, i: integer;
+   offered: string;
+begin
+   BeginTest('Test_TheListFoldsItsGroups');
+   CheckEquals(-1, MessagePickerGroup('SPACEBAR'), 'SPACEBAR is not SPAN');
+   form := TfrmMessagesList.Create(nil);
+   try
+      form.FillList;
+      CheckEquals(Length(sCommandsArray) + Length(MESSAGE_CODES) - 2 - 26 + Length(MESSAGE_ROW_GROUPS),
+                  form.lstCommands.Items.Count, 'the list');
+      for g := 0 to High(MESSAGE_ROW_GROUPS) do
+         begin
+         form.FillGroupMenu(g);
+         CheckEquals(IN_GROUP[g], form.mnuGroup.Items.Count, MESSAGE_ROW_GROUPS[g]);
+         for i := 0 to form.mnuGroup.Items.Count - 1 do
+            begin
+            offered := GetInsertableCommand(string(form.mnuGroup.Items[i].Caption));
+            CheckEquals('{' + offered + '}', string(MessagePickerText(AnsiString(offered))),
+                        'goes in with its braces');
+            end;
+         end;
+   finally
+      form.Free;
+   end;
+end;
+
 procedure TMessageTextTests.RunAllTests;
 begin
    Test_545_TheRadioWords;
    Test_545_TheLeadingCodesBecomeWords;
    Test_545_TheListOffersTheWords;
    Test_561_ARowIsACommandOrACode;
+   Test_TheListFoldsItsGroups;
    Test_545_FoundCommandPutsTheByteBack;
    Test_CrypticCharactersAreText;
    Test_TokensAndCommands;
