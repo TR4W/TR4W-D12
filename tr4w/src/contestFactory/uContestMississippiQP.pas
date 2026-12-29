@@ -689,9 +689,7 @@ begin
          begin
          aExch.RSTReceived := report;
          end;
-      aExch.QTHString := ShortString(grid);
-      aExch.DomesticQTH := '';
-      aExch.DomMultQTH := '';
+      StoreReceivedGrid(grid, aExch);
       Result := True;
       end
    else
@@ -850,13 +848,9 @@ begin
       begin
       Result := inherited FormatADIFReceivedExchange(aQso, aExchangeCarriesRST);
       end
-   else if aExchangeCarriesRST then
-      begin
-      Result := IntToStr(aQso.RSTReceived) + ' ' + grid;
-      end
    else
       begin
-      Result := grid;
+      Result := ReceivedGridText(grid, aQso, aExchangeCarriesRST);
       end;
 end;
 
@@ -883,9 +877,7 @@ begin
    if IsFTSubmode(aExch.ExtMode) or
       ((not IsRTTYSubmode(aExch.ExtMode)) and (Trim(string(aExch.QTHString)) = '')) then
       begin
-      aExch.QTHString := ShortString(grid);
-      aExch.DomesticQTH := '';
-      aExch.DomMultQTH := '';
+      StoreReceivedGrid(grid, aExch);
       end;
 end;
 

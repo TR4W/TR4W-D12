@@ -167,8 +167,8 @@ type
       function GetBonusStations: TBonusStationList; override;
 
       (* A mobile's or rover's own counties -- the header. *)
-      function ActivatedMultipliers(const aTotals: TScoreTotals;
-                                    aView: TLoggedQSOView): integer; override;
+      function WholeLogMultipliers(const aTotals: TScoreTotals;
+                                   aView: TLoggedQSOView): integer; override;
       function CountsTowardBonus(const aQso: ContestExchange): boolean; override;
    public
       (* K4TCG, and 500 a county for a mobile or rover -- the header. *)
@@ -408,10 +408,10 @@ begin
              UnicodeSameText(Station.MyStationCategory, 'ROVER');
 end;
 
-function TContestTennesseeQP.ActivatedMultipliers(const aTotals: TScoreTotals;
-                                                  aView: TLoggedQSOView): integer;
+function TContestTennesseeQP.WholeLogMultipliers(const aTotals: TScoreTotals;
+                                                 aView: TLoggedQSOView): integer;
 begin
-   Result := inherited ActivatedMultipliers(aTotals, aView);
+   Result := inherited WholeLogMultipliers(aTotals, aView);
    if IsMobileOrRoverEntry then
       begin
       Result := Result + ActivatedCountiesNotWorked(aTotals, aView,

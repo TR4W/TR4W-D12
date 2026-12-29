@@ -227,6 +227,9 @@ type
       function CountsOnScoredBand(const aTotals: TScoreTotals;
                                   const aQso: ContestExchange): boolean;
    protected
+      (* On the band a single-band entry scores; any band for every other. *)
+      class function IsOnScoredBand(const aTotals: TScoreTotals;
+                                    const aQso: ContestExchange): boolean;
       (* AN IN-STATE ENTRANT'S HOST-COUNTY QSO ALSO EARNS THE HOST STATE --
          issue #317. A HELPER a party CALLS from its
          AdditionalDomesticMultiplierKey override (Alabama, West Virginia,
@@ -677,6 +680,16 @@ type
       function UsesDomesticFile: boolean; override;
    end;
 
+(* A RECEIVED GRID IS THE QSO'S RECEIVED QTH, and no county, state or
+   multiplier key -- how every party whose FT8 exchange is a grid stores it
+   (Hawaii, Mississippi, South Dakota, Vermont), typed or imported. *)
+procedure StoreReceivedGrid(const aGrid: string; var aExch: ContestExchange);
+
+(* THAT QSO'S SRX_STRING: "[report] GRID", from the fields -- an imported QSO
+   has no typed text. *)
+function ReceivedGridText(const aGrid: string; const aQso: ContestExchange;
+                          aExchangeCarriesRST: boolean): string;
+
 implementation
 
 uses
@@ -694,6 +707,23 @@ uses
    uDXMultiplierKey,  (* IsUSACanadaHawaiiOrAlaskaCountry *)
    uCabrilloExchange, (* CabrilloReceivedRSTDomesticQTHOrDXQTH *)
    uADIF;           (* ADIFStateOfPartyQSO -- Q76/Q89 *)
+
+procedure StoreReceivedGrid(const aGrid: string; var aExch: ContestExchange);
+begin
+   aExch.QTHString := ShortString(aGrid);
+   aExch.DomesticQTH := '';
+   aExch.DomMultQTH := '';
+end;
+
+function ReceivedGridText(const aGrid: string; const aQso: ContestExchange;
+                          aExchangeCarriesRST: boolean): string;
+begin
+   Result := aGrid;
+   if aExchangeCarriesRST then
+      begin
+      Result := IntToStr(aQso.RSTReceived) + ' ' + aGrid;
+      end;
+end;
 
 (* WHERE aCounty STANDS IN aCounties, or -1. An empty name is never found. *)
 function IndexOfCounty(const aCounties: TArray<string>; const aCounty: string): integer;
@@ -824,8 +854,13 @@ end;
 function TContestStateQSOPartyBase.CountsOnScoredBand(const aTotals: TScoreTotals;
                                                       const aQso: ContestExchange): boolean;
 begin
-   Result := IsCreditedContact(aQso) and
-             ((aTotals.ScoredBand = AllBands) or (aQso.Band = aTotals.ScoredBand));
+   Result := IsCreditedContact(aQso) and IsOnScoredBand(aTotals, aQso);
+end;
+
+class function TContestStateQSOPartyBase.IsOnScoredBand(const aTotals: TScoreTotals;
+                                                        const aQso: ContestExchange): boolean;
+begin
+   Result := (aTotals.ScoredBand = AllBands) or (aQso.Band = aTotals.ScoredBand);
 end;
 
 function TContestStateQSOPartyBase.CountiesActivated(const aTotals: TScoreTotals;

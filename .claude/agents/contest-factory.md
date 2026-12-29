@@ -233,9 +233,11 @@ the target shape, the M-step migration order and the open questions.
   party that pays a mobile for the counties it operated from calls the party
   base's `CountiesActivated` (a bonus, in `BonusPoints`: Oklahoma, Tennessee,
   Louisiana) or `ActivatedCountiesNotWorked` (a multiplier, in the base
-  virtual `ActivatedMultipliers`, which `FinalScore` adds before the formula:
-  Missouri, Tennessee). The multiplier sheet and its totals window do not show
-  the latter. Wisconsin (home county) and South Carolina wait on a ruling.
+  virtual `WholeLogMultipliers`, which `FinalScore` adds before the formula:
+  Missouri, Tennessee; and Vermont's FT8 grids, issue 268). The multiplier
+  sheet and its totals window do not show the latter. A party's FT8 grid is
+  stored by `StoreReceivedGrid` and written by `ReceivedGridText` (both in
+  the party base unit). Wisconsin (home county) and South Carolina wait on a ruling.
 - **`QSO POINT METHOD` IS RETIRED (M10 S2, 2026-10-14)**, with `EXCHANGE
   RECEIVED`, `INITIAL EXCHANGE` and the four multiplier commands -- names in
   `uCFG.RETIRED_COMMANDS`, no effect. The class decides all seven. The four

@@ -44,6 +44,10 @@ unit uGridShape;
 
 interface
 
+const
+   (* The characters of a grid SQUARE, FN34. *)
+   GRID_SQUARE_LENGTH = 4;
+
 (* ~~GRID_CARRYING_EXCHANGES~~ stood here -- the exchange SHAPES Tree's
   LooksLikeAGrid asked about before looking at the text. It went at M11
   S9e part 1 (2026-10-15): each contest answers that question itself,
@@ -163,7 +167,7 @@ begin
    text := Trim(aText);
    if IsGoodLookingGrid(text) then
       begin
-      Result := UpperCase(Copy(text, 1, 4));
+      Result := UpperCase(Copy(text, 1, GRID_SQUARE_LENGTH));
       end
    else
       begin

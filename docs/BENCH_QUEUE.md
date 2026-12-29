@@ -8350,10 +8350,12 @@ written file.
   With the exchange EMPTY it is refused today (pinned): the operator must
   type the RST. Ask NY4I whether a blank DX exchange should be taken.
 - [ ] **FT8 and FT4.** A WSJT-X FT8 QSO logged from WSJT-X scores 2 and earns
-  NO multiplier of any kind (county, state, DXCC); its grid multipliers are
-  not built. Outside Vermont, a WSJT-X QSO whose exchange is a grid is
-  refused / an X-QSO (the host-area table knows counties only) -- check what
-  the log shows for a real WSJT-X-logged QSO.
+  no county, state or DXCC multiplier. Its GRID counts (issue 268), over the
+  whole log: in Vermont, different grids divided by three, rounded down;
+  outside, FN32 FN33 FN34 FN35 FN44, one each. EXPECT the total score to
+  include them; the totals window does not list them. Outside Vermont, a
+  WSJT-X QSO with one of the five is credited and shows its grid as the QTH;
+  any other grid is an X-QSO (typed, it is refused).
 - [ ] **WARC.** A 30, 17 or 12 m QSO in any mode, FT8 included, is a greyed
   X-QSO (the rules allow FT8/FT4 there; TR4W cannot say so yet).
 - [ ] **A county line.** In Vermont, `599 LAM/ORL` logs two QSOs; `599

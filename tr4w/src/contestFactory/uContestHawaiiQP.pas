@@ -505,9 +505,7 @@ begin
       begin
       aExch.RSTReceived := report;
       end;
-   aExch.QTHString := ShortString(grid);
-   aExch.DomesticQTH := '';
-   aExch.DomMultQTH := '';
+   StoreReceivedGrid(grid, aExch);
 end;
 
 function TContestHawaiiQP.GetDisplayName: string;
@@ -919,14 +917,7 @@ begin
    if IsGridQSO(aQso) then
       begin
       grid := UpperCase(Trim(string(aQso.QTHString)));
-      if aExchangeCarriesRST then
-         begin
-         Result := IntToStr(aQso.RSTReceived) + ' ' + grid;
-         end
-      else
-         begin
-         Result := grid;
-         end;
+      Result := ReceivedGridText(grid, aQso, aExchangeCarriesRST);
       end
    else
       begin
@@ -951,9 +942,7 @@ begin
       (Trim(string(aExch.QTHString)) = '') and
       IsHawaiiQPGridText(grid) then
       begin
-      aExch.QTHString := ShortString(grid);
-      aExch.DomesticQTH := '';
-      aExch.DomMultQTH := '';
+      StoreReceivedGrid(grid, aExch);
       end;
 end;
 

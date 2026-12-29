@@ -584,9 +584,7 @@ begin
          begin
          aExch.RSTReceived := report;
          end;
-      aExch.QTHString := ShortString(SouthDakotaQPGridOf(grid));
-      aExch.DomesticQTH := '';
-      aExch.DomMultQTH := '';
+      StoreReceivedGrid(SouthDakotaQPGridOf(grid), aExch);
       Result := True;
       end
    else
@@ -714,14 +712,7 @@ begin
    if IsGridQSO(aQso) then
       begin
       grid := SouthDakotaQPGridOf(string(aQso.QTHString));
-      if aExchangeCarriesRST then
-         begin
-         Result := IntToStr(aQso.RSTReceived) + ' ' + grid;
-         end
-      else
-         begin
-         Result := grid;
-         end;
+      Result := ReceivedGridText(grid, aQso, aExchangeCarriesRST);
       end
    else
       begin
@@ -742,9 +733,7 @@ begin
    grid := SouthDakotaQPGridOf(Copy(Trim(aTemps.GridSquare), 1, 4));
    if (aExch.Mode = Digital) and (grid <> '') then
       begin
-      aExch.QTHString := ShortString(grid);
-      aExch.DomesticQTH := '';
-      aExch.DomMultQTH := '';
+      StoreReceivedGrid(grid, aExch);
       end;
 end;
 

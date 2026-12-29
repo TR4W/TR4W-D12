@@ -168,8 +168,8 @@ http://www.gnu.org/licenses/gpl-3.0.txt
       (CountsAsMultiplier refuses every kind for it; 7B(f) names only the
       county).
 
-  FT8 AND OTHER WSJT-X MODES -- 7B(f): "Participants in Vermont may count
-    these QSOs for multiplier credit by totaling up the number of grid
+  FT8 AND OTHER WSJT-X MODES (issue 268) -- 7B(f): "Participants in Vermont
+    may count these QSOs for multiplier credit by totaling up the number of grid
     squares worked, dividing by 3, and rounding down ... Participants outside
     of Vermont may count the total number of Vermont grid squares worked,
     which is a maximum of 5 ... An FT8 or FT4 contact cannot count for county
@@ -178,11 +178,23 @@ http://www.gnu.org/licenses/gpl-3.0.txt
     multiplier: its multipliers are grids only ("added to any other
     non-grid-square multipliers worked on other digital modes").
     CountsAsMultiplier refuses every kind for those submodes (IsWSJTXQSO).
-    NOT BUILT -- THE FT8/FT4 GRID MULTIPLIERS THEMSELVES (grids / 3 in
-      state, up to 5 VT grids outside): DEFERRED. This class counts NO grid
-      multiplier, so a WSJT-X QSO adds points and nothing else. A gap for
-      NY4I (with the FT8 exchange, a grid, which an out-of-state entrant's
-      host-area rule does not know).
+    THE GRIDS: WholeLogMultipliers counts the different four-character grids
+      of the WSJT-X QSOs. In Vermont, that number divided by three, rounded
+      down; outside, only VERMONT_GRIDS count. Once over the whole log: 7A
+      makes WSJT-X one mode, and a multiplier counts once per mode on any
+      number of bands. No grid is on the multiplier sheet, so the totals
+      window does not show them; the score includes them.
+      A DUPE'S GRID COUNTS, as a dupe's county does on the sheet when no
+      earlier QSO earned it. An X-QSO's and a deleted QSO's do not.
+    THE GRID IS THE RECEIVED QTH (QTHString), as in the other parties with a
+      grid exchange: typed "[report] GRID", or the GRIDSQUARE of a WSJT-X or
+      ADIF record. A WSJT-X QSO of an entrant outside Vermont is credited for
+      one of the five grids; typed entry and the logged QSO ask the one
+      predicate, CreditsGrid. A grid in any other mode is no QTH, as before.
+    A GRID IS NOT IN THE DUPE KEY (DupeKeyReceivedQTH): "All digital modes
+      (WSJTx) count as a single mode", so FT8 with a station already worked
+      in RTTY on that band is a dupe although one sent a grid and the other a
+      county.
 
   COUNTY LINES -- 7B(c): "Vermont stations on a county line may be claimed
     as a QSO and a multiplier from each county (2 QSO's and 2 multipliers)":
@@ -296,7 +308,15 @@ type
          stripped, when the list holds it and the QSO was made in the
          list's year. *)
       function ClubStationOf(const aQso: ContestExchange): string;
+   private
+      (* MAY THIS ENTRANT CREDIT A WSJT-X QSO WITH aGrid? -- 7B(f): any grid in
+         Vermont, one of the five outside. Typed entry, the logged QSO and
+         the multiplier count all ask it. *)
+      function CreditsGrid(const aGrid: string): boolean;
    protected
+      (* THE WSJT-X GRIDS -- the header (issue 268). *)
+      function WholeLogMultipliers(const aTotals: TScoreTotals;
+                                   aView: TLoggedQSOView): integer; override;
       (* The totals row says Clubs -- the prefix sheet's key is a club. *)
       function GetTotalsDisplay: TTotalsDisplay; override;
       (* PROTECTED, MATCHING THE BASE -- callers use the property; descendants
@@ -359,8 +379,31 @@ type
          alone for a DX entrant ("DX stations ... send signal report"). *)
       function CQExchangeDefault(const aStation: TStationContext): string; override;
 
+      (* THE FT8 EXCHANGE IS A GRID -- the header (issue 268). *)
+      function ParseReceivedExchange(const aText: string;
+                                     const aSession: TReceivedExchangeSession;
+                                     var aExch: ContestExchange;
+                                     out aErrorMessage: string): boolean; override;
+      function CreditsWorkedStation(const aQso: ContestExchange): boolean; override;
+      (* A GRID WORD IS NEVER A CALL -- see TContestBase.MayBeACallsign. *)
+      function MayBeACallsign(const aWord: string): boolean; override;
+      (* A GRID SAYS NOTHING OF THE COUNTY the station is in. *)
+      function DupeKeyReceivedQTH(const aQso: ContestExchange): string; override;
+      function ADIFCountyState(const aQso: ContestExchange): string; override;
+      (* A GRID IS NOT OFFERED as the exchange of the next QSO, which may be on
+         CW or phone. *)
+      function RememberedExchange(const aQso: ContestExchange;
+                                  out aText: string): boolean; override;
+      (* THE GRID IS ADIF'S GRIDSQUARE, both ways. *)
+      function EmitADIFContestFields(const aQso: ContestExchange): string; override;
+      function FormatADIFReceivedExchange(const aQso: ContestExchange;
+                                          aExchangeCarriesRST: boolean): string; override;
+      procedure ApplyADIFImport(const aTemps: TADIFRecordTemps;
+                                const aSession: TADIFImportSession;
+                                var aExch: ContestExchange); override;
+
       (* A WSJT-X QSO earns no county, state, province or DXCC multiplier --
-         7B(f); its grid multipliers are not built (the header). *)
+         7B(f); its multipliers are WholeLogMultipliers'. *)
       function CountsAsMultiplier(const aQso: ContestExchange;
                                   aKind: RemainingMultiplierType): boolean; override;
 
@@ -427,6 +470,14 @@ const
      extended-mode list gained it (NY4I, issues 88 and 122, 2026-11-19). *)
    VERMONT_WSJTX_MODES: TExtendedModes = [eFT8, eFT4, eJT65, eFST4, eFST4W, eFT2];
 
+   (* 7B(f): "Vermont grid squares worked, which is a maximum of 5: (FN34, FN33,
+     FN32, FN44, FN35)". *)
+   VERMONT_GRIDS: array[0..4] of string = ('FN34', 'FN33', 'FN32', 'FN44', 'FN35');
+
+   (* 7B(f): "totaling up the number of grid squares worked, dividing by 3, and
+     rounding down". *)
+   VERMONT_GRIDS_PER_MULTIPLIER = 3;
+
 (* THE CLUB-STATION FILE, READ -- issue 270. One call per line; a line
    whose first word is YEAR gives the contest year (`YEAR 2027`); blank
    lines and lines starting '#' are comments. Calls are trimmed and upper
@@ -452,6 +503,10 @@ function VermontScoreWithPower(aScore: longint; aPower: tCategoryPower): longint
    in FT8, FT4, JT65, FST4 or FST4W. *)
 function IsWSJTXQSO(const aQso: ContestExchange): boolean;
 
+(* THE FOUR-CHARACTER GRID A WSJT-X QSO RECEIVED, or '': no grid, or another
+   mode. *)
+function WSJTXGridOf(const aQso: ContestExchange): string;
+
 implementation
 
 uses
@@ -459,6 +514,10 @@ uses
    SysUtils,
    uExchangeFields,
    uCabrilloExchange,
+   (* IsGoodLookingGrid, FourCharacterGridSquareOf, TryParseReportAndGrid *)
+   uGridShape,
+   (* EmitADIFField *)
+   uADIF,
    (* DXCCKeyExceptUSACanadaHawaiiAlaska, DXCCCountryMode -- issue #136. *)
    uDXMultiplierKey,
    uContestRegistry,
@@ -565,6 +624,15 @@ function IsWSJTXQSO(const aQso: ContestExchange): boolean;
 begin
    Result := (aQso.Mode = Digital) and
              (aQso.ExtMode in VERMONT_WSJTX_MODES);
+end;
+
+function WSJTXGridOf(const aQso: ContestExchange): string;
+begin
+   Result := '';
+   if IsWSJTXQSO(aQso) then
+      begin
+      Result := FourCharacterGridSquareOf(string(aQso.QTHString));
+      end;
 end;
 
 function TContestVermontQP.DistinctAdditionalExportFormat: TDistinctExportFormat;
@@ -760,6 +828,189 @@ function TContestVermontQP.CombineWithMultipliers(const aTotals: TScoreTotals): 
 begin
    Result := VermontScoreWithPower(inherited CombineWithMultipliers(aTotals),
                                    Station.MyPower);
+end;
+
+function TContestVermontQP.CreditsGrid(const aGrid: string): boolean;
+var
+   i: integer;
+begin
+   Result := Station.InHostState;
+   for i := Low(VERMONT_GRIDS) to High(VERMONT_GRIDS) do
+      begin
+      if aGrid = VERMONT_GRIDS[i] then
+         begin
+         Result := True;
+         end;
+      end;
+end;
+
+function TContestVermontQP.WholeLogMultipliers(const aTotals: TScoreTotals;
+                                               aView: TLoggedQSOView): integer;
+var
+   grids: TStringList;
+   qso: ContestExchange;
+   grid: string;
+   i: integer;
+   counted: integer;
+begin
+   Result := inherited WholeLogMultipliers(aTotals, aView);
+   grids := TStringList.Create;
+   try
+      grids.Sorted := True;
+      grids.Duplicates := dupIgnore;
+      for i := 0 to aView.Count - 1 do
+         begin
+         qso := aView.QSO(i);
+         grid := WSJTXGridOf(qso);
+         if (grid <> '')                     and
+            CreditsGrid(grid)                and
+            IsOnScoredBand(aTotals, qso)     and
+            StoredQSOCountsTowardTotals(qso) then
+            begin
+            grids.Add(AnsiString(grid));
+            end;
+         end;
+      counted := grids.Count;
+   finally
+      grids.Free;
+   end;
+
+   if Station.InHostState then
+      begin
+      counted := counted div VERMONT_GRIDS_PER_MULTIPLIER;
+      end;
+   Result := Result + counted;
+end;
+
+function TContestVermontQP.ParseReceivedExchange(const aText: string;
+                                                 const aSession: TReceivedExchangeSession;
+                                                 var aExch: ContestExchange;
+                                                 out aErrorMessage: string): boolean;
+var
+   grid: string;
+   hasReport: boolean;
+   report: integer;
+begin
+   (* Tried first: the domestic parser would refuse the grid. *)
+   if IsWSJTXQSO(aExch) and
+      TryParseReportAndGrid(aText, @IsGoodLookingGrid, grid, hasReport, report) then
+      begin
+      aErrorMessage := '';
+      Result := CreditsGrid(FourCharacterGridSquareOf(grid));
+      if not Result then
+         begin
+         RefuseReceivedWord(aSession, grid, OutOfStateRefusalText, aErrorMessage);
+         Exit;
+         end;
+      if hasReport then
+         begin
+         aExch.RSTReceived := report;
+         end;
+      StoreReceivedGrid(FourCharacterGridSquareOf(grid), aExch);
+      end
+   else
+      begin
+      Result := inherited ParseReceivedExchange(aText, aSession, aExch, aErrorMessage);
+      end;
+end;
+
+function TContestVermontQP.CreditsWorkedStation(const aQso: ContestExchange): boolean;
+var
+   grid: string;
+begin
+   grid := WSJTXGridOf(aQso);
+   if grid <> '' then
+      begin
+      Result := CreditsGrid(grid);
+      end
+   else
+      begin
+      Result := inherited CreditsWorkedStation(aQso);
+      end;
+end;
+
+function TContestVermontQP.MayBeACallsign(const aWord: string): boolean;
+begin
+   Result := (not IsGoodLookingGrid(aWord)) and
+             inherited MayBeACallsign(aWord);
+end;
+
+function TContestVermontQP.DupeKeyReceivedQTH(const aQso: ContestExchange): string;
+begin
+   Result := '';
+   if WSJTXGridOf(aQso) = '' then
+      begin
+      Result := inherited DupeKeyReceivedQTH(aQso);
+      end;
+end;
+
+function TContestVermontQP.ADIFCountyState(const aQso: ContestExchange): string;
+begin
+   (* A QSO from WSJT-X has the grid in DomesticQTH too, which the party base
+      would take for a county. *)
+   Result := '';
+   if WSJTXGridOf(aQso) = '' then
+      begin
+      Result := inherited ADIFCountyState(aQso);
+      end;
+end;
+
+function TContestVermontQP.RememberedExchange(const aQso: ContestExchange;
+                                              out aText: string): boolean;
+begin
+   Result := WSJTXGridOf(aQso) <> '';
+   if Result then
+      begin
+      aText := '';
+      end
+   else
+      begin
+      Result := inherited RememberedExchange(aQso, aText);
+      end;
+end;
+
+function TContestVermontQP.EmitADIFContestFields(const aQso: ContestExchange): string;
+var
+   grid: string;
+begin
+   Result := inherited EmitADIFContestFields(aQso);
+   grid := WSJTXGridOf(aQso);
+   if grid <> '' then
+      begin
+      Result := Result + EmitADIFField('GRIDSQUARE', grid);
+      end;
+end;
+
+function TContestVermontQP.FormatADIFReceivedExchange(const aQso: ContestExchange;
+                                                      aExchangeCarriesRST: boolean): string;
+var
+   grid: string;
+begin
+   grid := WSJTXGridOf(aQso);
+   if grid = '' then
+      begin
+      Result := inherited FormatADIFReceivedExchange(aQso, aExchangeCarriesRST);
+      end
+   else
+      begin
+      Result := ReceivedGridText(grid, aQso, aExchangeCarriesRST);
+      end;
+end;
+
+procedure TContestVermontQP.ApplyADIFImport(const aTemps: TADIFRecordTemps;
+                                            const aSession: TADIFImportSession;
+                                            var aExch: ContestExchange);
+var
+   grid: string;
+begin
+   inherited ApplyADIFImport(aTemps, aSession, aExch);
+   (* The first four characters: a GRIDSQUARE may have eight. *)
+   grid := FourCharacterGridSquareOf(
+              Copy(Trim(string(aTemps.GridSquare)), 1, GRID_SQUARE_LENGTH));
+   if IsWSJTXQSO(aExch) and (grid <> '') then
+      begin
+      StoreReceivedGrid(grid, aExch);
+      end;
 end;
 
 function TContestVermontQP.UsesBand(aBand: BandType): boolean;

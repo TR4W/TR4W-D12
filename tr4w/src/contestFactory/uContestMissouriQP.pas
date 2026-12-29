@@ -120,7 +120,7 @@ http://www.gnu.org/licenses/gpl-3.0.txt
     mobile or portable category entry that makes 50 or more valid contacts
     from a county or county lines will be given the multiplier for that county
     or counties." A multiplier, so it is added before multiplying
-    (ActivatedMultipliers), and only for a county not worked: multipliers
+    (WholeLogMultipliers), and only for a county not worked: multipliers
     count once, "115 maximum". The category is CATEGORY-STATION.
 
   HOLT COUNTY STAYS HTL -- the sponsor's Table 1 says "Holt HTL"; DXLog's
@@ -202,8 +202,8 @@ type
       procedure CalculateQSOPoints(var aQso: ContestExchange); override;
 
       (* A mobile's or portable's own counties -- see the header. *)
-      function ActivatedMultipliers(const aTotals: TScoreTotals;
-                                    aView: TLoggedQSOView): integer; override;
+      function WholeLogMultipliers(const aTotals: TScoreTotals;
+                                   aView: TLoggedQSOView): integer; override;
 
       (* W0MA and K0GQ, 100 each, once -- see the header. *)
       function GetBonusStations: TBonusStationList; override;
@@ -439,10 +439,10 @@ const
    (* "50 or more valid contacts from a county or county lines". *)
    MISSOURI_ACTIVATED_COUNTY_QSOS = 50;
 
-function TContestMissouriQP.ActivatedMultipliers(const aTotals: TScoreTotals;
-                                                 aView: TLoggedQSOView): integer;
+function TContestMissouriQP.WholeLogMultipliers(const aTotals: TScoreTotals;
+                                                aView: TLoggedQSOView): integer;
 begin
-   Result := inherited ActivatedMultipliers(aTotals, aView);
+   Result := inherited WholeLogMultipliers(aTotals, aView);
    if IsMobileOrPortableEntry(Station.MyStationCategory) then
       begin
       Result := Result + ActivatedCountiesNotWorked(aTotals, aView,

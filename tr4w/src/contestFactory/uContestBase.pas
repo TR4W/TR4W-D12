@@ -3416,6 +3416,13 @@ type
          compromise" (Q118). *)
       function DupeKeyQualifier(const aQso: ContestExchange): string;
 
+      (* THE RECEIVED QTH AS THE DUPE KEY READS IT, asked only where
+         DupeKeyIncludesReceivedQTH. The base: the QTH as described above. A
+         contest whose received QTH does not always say which station it was
+         overrides (Vermont: an FT8 grid, issue 268). '' is the call alone.
+         Must not depend on the station, as above. *)
+      function DupeKeyReceivedQTH(const aQso: ContestExchange): string; virtual;
+
       (* WHICH MODE A QSO IN aMode IS A DUPE IN -- aMode itself (the base):
          where the contest counts QSOs by mode, CW, digital and phone are
          three separate dupe modes, as they always were. A contest whose
@@ -4924,13 +4931,13 @@ type
                                       aBand: BandType;
                                       aMode: ModeType): boolean;
    protected
-      (* MULTIPLIERS THE ENTRANT EARNS BY WHERE IT OPERATED, not by a station
-         it worked (issue 133): a mobile's county with enough contacts sent
-         from it. Whole-log, so the multiplier sheet cannot hold them;
+      (* MULTIPLIERS ONLY THE WHOLE LOG CAN COUNT, so the multiplier sheet
+         cannot hold them: a mobile's county with enough contacts sent from it
+         (issue 133), Vermont's FT8 grids divided by three (issue 268).
          FinalScore adds them to the domestic multipliers before the formula.
          The class counts only what the sheet did not already count. Base 0. *)
-      function ActivatedMultipliers(const aTotals: TScoreTotals;
-                                    aView: TLoggedQSOView): integer; virtual;
+      function WholeLogMultipliers(const aTotals: TScoreTotals;
+                                   aView: TLoggedQSOView): integer; virtual;
 
       (* THE CONTEST'S OWN PER-QSO RULE -- step 4 of ScoreQSO, and only that.
 
@@ -8907,12 +8914,12 @@ var
 begin
    totals := aTotals;
    Inc(totals.Mults[totals.ScoredBand, Both, rmDomestic],
-       ActivatedMultipliers(aTotals, aView));
+       WholeLogMultipliers(aTotals, aView));
    Result := CombineScore(totals) + BonusPoints(totals, aView);
 end;
 
-function TContestBase.ActivatedMultipliers(const aTotals: TScoreTotals;
-                                           aView: TLoggedQSOView): integer;
+function TContestBase.WholeLogMultipliers(const aTotals: TScoreTotals;
+                                          aView: TLoggedQSOView): integer;
 begin
    Result := 0;
 end;
@@ -9474,11 +9481,7 @@ begin
    Result := '';
    if DupeKeyIncludesReceivedQTH then
       begin
-      Result := UpperCase(Trim(string(aQso.DomesticQTH)));
-      if Result = '' then
-         begin
-         Result := UpperCase(Trim(string(aQso.QTHString)));
-         end;
+      Result := DupeKeyReceivedQTH(aQso);
       end;
 
    (* THE TOUR, AFTER A SEPARATOR NEITHER A QTH NOR A TOUR TEXT CAN HOLD, so
@@ -9494,6 +9497,15 @@ begin
    if DupeKeyIncludesSentQTH and (Trim(string(aQso.ceRoverQTH)) <> '') then
       begin
       Result := Result + #2 + UpperCase(Trim(string(aQso.ceRoverQTH)));
+      end;
+end;
+
+function TContestBase.DupeKeyReceivedQTH(const aQso: ContestExchange): string;
+begin
+   Result := UpperCase(Trim(string(aQso.DomesticQTH)));
+   if Result = '' then
+      begin
+      Result := UpperCase(Trim(string(aQso.QTHString)));
       end;
 end;
 

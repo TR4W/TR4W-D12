@@ -82,6 +82,9 @@ type
       procedure Test_VermontCabrilloColumns;
       procedure Test_VermontRealEngine;
       procedure Test_VermontClubStations;
+      procedure Test_VermontGridMultipliers;
+      procedure Test_VermontGridExchange;
+      procedure Test_VermontGridADIF;
    end;
 
 implementation
@@ -100,7 +103,11 @@ uses
    uContestRegistry,
    uContestStateQSOPartyBase,
    uContestVermontQP,
+   (* NeutralADIFImportSession *)
+   uADIF,
    uDomFileKeys,
+   (* A QSO from WSJT-X, short of the log write. *)
+   uInboundQso,
    uAppStrings,
    uTR4WStrings,
    uPendingCounties,
@@ -442,7 +449,7 @@ begin
    CheckEquals(2, PointsFor(StationAt(False), Band20, Digital, eRTTY, 'CHI'), 'outside VT, RTTY 2');
    CheckEquals(2, PointsFor(StationAt(False), Band40, Digital, ePSK31, 'CHI'), 'outside VT, PSK 2');
    CheckEquals(2, PointsFor(StationAt(False), Band20, Digital, eFT8, 'CHI'),
-               'outside VT, FT8 2 (a digital QSO; its grid multiplier is not built)');
+               'outside VT, FT8 2 (a digital QSO)');
    CheckEquals(2, PointsFor(StationAt(False), Band20, Digital, eFT4, 'CHI'), 'outside VT, FT4 2');
    CheckEquals(3, PointsFor(StationAt(True), Band40, CW, eCW, 'NY'), 'in VT, CW with New York');
    CheckEquals(1, PointsFor(StationAt(True), Band40, Phone, eLSB, 'ON'), 'in VT, SSB with Ontario');
@@ -487,7 +494,7 @@ end;
    or FT4 contact cannot count for county multiplier credit", and the grid
    count is "added to any other non-grid-square multipliers worked on other
    digital modes" -- so a WSJT-X QSO earns no county, state, province or
-   DXCC multiplier. Its grids are NOT BUILT (the class header). Every other
+   DXCC multiplier. Its grids are counted in Test_VermontGridMultipliers. Every other
    digital submode counts. Asked through the nil-safe seam SetMultFlags
    asks. *)
 procedure TContestVermontQPTests.Test_VermontWSJTXEarnsNoMultiplier;
@@ -748,12 +755,13 @@ begin
       CheckEquals(0, PointsFor(OutOfStateStation, Band20, CW, eCW, 'NY'), 'logged: New York scores 0');
       CheckEquals(0, PointsFor(OutOfStateStation, Band20, CW, eCW, 'DL'), 'logged: DX scores 0');
       CheckEquals(0, PointsFor(OutOfStateStation, Band20, CW, eCW, ''), 'logged: no QTH scores 0');
-      (* THE FT8 GAP: a WSJT-X QSO carries a grid, not a county, so the
-         host-area rule refuses it -- although the rules credit it (7B(f),
-         "the total number of Vermont grid squares worked"). Pinned so the
-         day the grid exchange is built is seen here. *)
-      CheckEquals(0, PointsFor(OutOfStateStation, Band20, Digital, eFT8, 'FN34'),
-                  'NOT BUILT: an FT8 QSO logged with a Vermont grid scores 0 outside VT');
+      (* 7B(f), "the total number of Vermont grid squares worked". *)
+      CheckEquals(2, PointsFor(OutOfStateStation, Band20, Digital, eFT8, 'FN34'),
+                  'an FT8 QSO logged with a Vermont grid scores 2 outside VT');
+      CheckEquals(0, PointsFor(OutOfStateStation, Band20, Digital, eFT8, 'FN31'),
+                  'and with any other grid 0');
+      CheckEquals(0, PointsFor(OutOfStateStation, Band20, Digital, eRTTY, 'FN34'),
+                  'an RTTY QSO with a grid scores 0');
       CheckEquals(2, PointsFor(OutOfStateStation, Band20, Digital, eFT8, 'ORL'),
                   'an FT8 QSO logged with a county scores 2');
 
@@ -851,7 +859,7 @@ end;
 (* 7D: "Final Score = Total Points X Total Multipliers X Power Multiplier".
    For a Vermont entrant the multipliers are the domestic ones (counties,
    states, provinces) PLUS the DXCC countries; for anyone else the
-   counties. No bonus (the club multiplier and the FT8 grids are not built). *)
+   counties. No bonus. *)
 procedure TContestVermontQPTests.Test_VermontScoreIsPointsTimesMultipliersTimesPower;
 var
    t: TScoreTotals;
@@ -1423,11 +1431,30 @@ begin
       CheckEquals(Format(SExchangeOutOfStateWorksHostOnly, ['VT']), string(ExchangeErrorMessage),
                   'with the host-area reason');
 
-      (* THE FT8 GAP, typed: the WSJT-X exchange is a grid, which the county
-         file does not know. *)
+      (* 7B(f): the WSJT-X exchange is a grid. *)
+      accepted := False;
+      dupe := EnterPartyQSO('W1GRD', '-08 fn34', Band20, Digital, eFT8, accepted, rx);
+      CheckTrue(accepted, 'an FT8 QSO with a Vermont grid is taken: ' + string(ExchangeErrorMessage));
+      CheckFalse(dupe, 'and is no dupe');
+      CheckEquals('FN34', string(rx.QTHString), 'the grid is the received QTH');
+      CheckEquals(-8, Integer(rx.RSTReceived), 'the report');
+      CheckEquals(2, Integer(rx.QSOPoints), 'and scores 2');
+      CheckFalse(LoggedQSOIsXQSO(rx), 'and is no X-QSO');
+      CheckFalse(rx.DomesticMult, 'and is no county');
       accepted := True;
-      EnterPartyQSO('W1GRD', 'FN34', Band20, Digital, eFT8, accepted, rx);
-      CheckFalse(accepted, 'NOT BUILT: an FT8 QSO sending a Vermont grid is refused outside VT');
+      EnterPartyQSO('W1GRE', 'FN31', Band20, Digital, eFT8, accepted, rx);
+      CheckFalse(accepted, 'a grid outside Vermont is refused');
+      CheckEquals(Format(SExchangeOutOfStateWorksHostOnly, ['VT']), string(ExchangeErrorMessage),
+                  'with the host-area reason');
+      accepted := True;
+      EnterPartyQSO('W1GRE', 'FN34', Band20, Digital, eRTTY, accepted, rx);
+      CheckFalse(accepted, 'an RTTY QSO sending a grid is refused');
+
+      (* "All digital modes (WSJTx) count as a single mode": the grid does not
+         make W1CHI, worked in RTTY above, a new station. *)
+      dupe := EnterPartyQSO('W1CHI', 'FN34', Band20, Digital, eFT8, accepted, rx);
+      CheckTrue(accepted, 'W1CHI on FT8 is taken');
+      CheckTrue(dupe, 'and is a dupe of the RTTY QSO');
 
       (* 7B(c): "2 QSO's and 2 multipliers" for a county line. *)
       ClearPendingCounties;
@@ -1761,6 +1788,198 @@ begin
    end;
 end;
 
+(* ---------------------------------------------------------------------------
+   THE WSJT-X GRIDS -- 7B(f), issue 268
+   --------------------------------------------------------------------------- *)
+
+(* The multipliers FinalScore gives a log of WSJT-X QSOs beside aOther others:
+   one QSO point, so the score is the multiplier total. *)
+function MultipliersWith(const aStation: TStationContext; aView: TLoggedQSOView;
+                         aOther: integer; aScoredBand: BandType = AllBands): longint;
+var
+   t: TScoreTotals;
+   contestObject: TContestBase;
+begin
+   t := Default(TScoreTotals);
+   t.QSOPoints := 1;
+   t.ScoredBand := aScoredBand;
+   t.SessionCountsMultipliers := True;
+   t.Mults[aScoredBand, Both, rmDomestic] := aOther;
+   contestObject := MakeVermont(aStation);
+   try
+      Result := contestObject.FinalScore(t, aView);
+   finally
+      contestObject.Free;
+   end;
+end;
+
+(* "Participants in Vermont may count additional multipliers by totaling up the
+   number of grid squares worked, dividing by 3, and rounding down ...
+   Participants outside of Vermont may count the total number of Vermont grid
+   squares worked, which is a maximum of 5". *)
+procedure TContestVermontQPTests.Test_VermontGridMultipliers;
+const
+   VT_GRIDS: array[0..4] of string = ('FN32', 'FN33', 'FN34', 'FN35', 'FN44');
+var
+   view: TLoggedQSOList;
+   qso: ContestExchange;
+   i: integer;
+begin
+   BeginTest('Test_VermontGridMultipliers');
+   view := TLoggedQSOList.Create;
+   try
+      (* IN VERMONT: any grid, three to a multiplier. *)
+      CheckEquals(10, MultipliersWith(StationAt(True), view, 10), 'in VT, no grid adds nothing');
+      view.Add(VermontQso(Band20, Digital, eFT8, 'FN31'));
+      view.Add(VermontQso(Band20, Digital, eFT8, 'EM10'));
+      CheckEquals(10, MultipliersWith(StationAt(True), view, 10), 'two grids: rounded down to 0');
+      view.Add(VermontQso(Band40, Digital, eFT8, 'FN31'));
+      view.Add(VermontQso(Band20, Digital, eFT4, 'FN31'));
+      view.Add(VermontQso(Band20, Digital, eFT8, 'fn31pr'));
+      CheckEquals(10, MultipliersWith(StationAt(True), view, 10),
+                  'the same grid on another band or in FT4, or as six characters, is one grid');
+      view.Add(VermontQso(Band20, Digital, eRTTY, 'JO31'));
+      view.Add(VermontQso(Band20, CW, eCW, 'JO32'));
+      CheckEquals(10, MultipliersWith(StationAt(True), view, 10), 'only a WSJT-X QSO has a grid');
+      qso := VermontQso(Band20, Digital, eFT8, 'JO33');
+      qso.ceXQSO := True;
+      view.Add(qso);
+      qso := VermontQso(Band20, Digital, eFT8, 'JO34');
+      qso.ceQSO_Deleted := True;
+      view.Add(qso);
+      CheckEquals(10, MultipliersWith(StationAt(True), view, 10), 'nor an X-QSO''s or a deleted QSO''s');
+      view.Add(VermontQso(Band20, Digital, eFT4, 'FN34'));
+      CheckEquals(11, MultipliersWith(StationAt(True), view, 10), 'the third grid: one multiplier');
+      for i := 0 to 2 do
+         begin
+         view.Add(VermontQso(Band80, Digital, eFT8, 'DM0' + IntToStr(i)));
+         end;
+      CheckEquals(12, MultipliersWith(StationAt(True), view, 10), 'six grids: two');
+      CheckEquals(3, MultipliersWith(StationAt(True), view, 2, Band80),
+                  'a single-band entry: the grids of that band');
+
+      (* OUTSIDE: the five, one multiplier each. *)
+      CheckEquals(15, MultipliersWith(StationAt(False), view, 14), 'outside VT, only FN34 counts');
+      for i := Low(VT_GRIDS) to High(VT_GRIDS) do
+         begin
+         view.Add(VermontQso(Band20, Digital, eFT8, VT_GRIDS[i]));
+         end;
+      CheckEquals(19, MultipliersWith(StationAt(False), view, 14), 'and all five: five');
+
+      (* A DUPE'S GRID counts, as a dupe's county does on the sheet. *)
+      view.Clear;
+      qso := VermontQso(Band20, Digital, eFT8, 'FN34');
+      qso.ceDupe := True;
+      view.Add(qso);
+      CheckEquals(15, MultipliersWith(StationAt(False), view, 14), 'a dupe with a new grid');
+   finally
+      view.Free;
+   end;
+end;
+
+(* TYPED IN VERMONT, and the questions the engine asks of a grid QSO. *)
+procedure TContestVermontQPTests.Test_VermontGridExchange;
+var
+   engine: TQSOPartyEngine;
+   rx: ContestExchange;
+   accepted: boolean;
+   dupe: boolean;
+   identity: TContestBase;
+   text: string;
+
+   function FromWSJTX(const aGrid: string; var aRX: ContestExchange): boolean;
+   begin
+      Result := ParseInboundADIF('<call:4>W1AW <gridsquare:4>' + aGrid +
+                   ' <mode:3>FT8 <rst_sent:3>-10 <rst_rcvd:3>-08 <band:3>20m' +
+                   ' <freq:9>14.075000 <qso_date:8>20270206 <time_on:6>123400 <eor>', aRX) and
+                CheckParsedInboundQso(aRX, 'test');
+   end;
+
+begin
+   BeginTest('Test_VermontGridExchange');
+   rx := Default(ContestExchange);
+   identity := ContestIdentity(VermontHandle);
+   engine := TQSOPartyEngine.Create(VermontHandle);
+   try
+      engine.Activate(True);
+      dupe := engine.Enter('W1AW', 'FN31PR', Band20, Digital, eFT8, accepted, rx);
+      CheckTrue(accepted, 'in VT, a six-character grid is taken: ' + string(ExchangeErrorMessage));
+      CheckFalse(dupe, 'and is no dupe');
+      CheckEquals('W1AW', string(rx.Callsign), 'and is not taken for a corrected call');
+      CheckEquals('FN31', string(rx.QTHString), 'the square is the received QTH');
+      CheckEquals(2, Integer(rx.QSOPoints), 'and scores 2');
+      CheckEquals('', identity.DupeKeyQualifier(rx), 'the grid is not in the dupe key');
+      CheckTrue(identity.RememberedExchange(rx, text), 'the class answers for it');
+      CheckEquals('', text, 'and offers no grid for the next QSO');
+      dupe := engine.Enter('W1AW', 'FN31', Band20, Digital, eFT4, accepted, rx);
+      CheckTrue(dupe, 'FT4 after FT8 on one band is a dupe: one mode');
+      engine.Enter('W1AW', 'FN31', Band20, Digital, eRTTY, accepted, rx);
+      CheckFalse(accepted, 'a grid in RTTY is refused in VT too');
+      engine.Enter('W1AW', '599 CT', Band20, Digital, eFT8, accepted, rx);
+      CheckTrue(accepted, 'an FT8 QSO with a state is taken as before');
+      CheckEquals('CT', identity.DupeKeyQualifier(rx), 'and keeps its QTH in the dupe key');
+
+      (* THE SAME QSOs FROM WSJT-X, to an entrant outside Vermont. *)
+      engine.Activate(False);
+      CheckTrue(FromWSJTX('FN33', rx), 'a Vermont grid from WSJT-X');
+      CheckEquals('FN33', string(rx.QTHString), 'is the received QTH');
+      CheckEquals(2, Integer(rx.QSOPoints), 'scores 2');
+      CheckFalse(LoggedQSOIsXQSO(rx), 'and is no X-QSO');
+      CheckTrue(FromWSJTX('FN31', rx), 'a grid outside Vermont from WSJT-X is logged');
+      CheckEquals(0, Integer(rx.QSOPoints), 'scores 0');
+      CheckTrue(LoggedQSOIsXQSO(rx), 'and is an X-QSO');
+   finally
+      engine.Free;
+   end;
+end;
+
+(* A WSJT-X OR ADIF RECORD: GRIDSQUARE is the grid, both ways. *)
+procedure TContestVermontQPTests.Test_VermontGridADIF;
+var
+   temps: TADIFRecordTemps;
+   exch: ContestExchange;
+   party: TContestStateQSOPartyBase;
+
+   function Imported(aMode: ModeType; aExtMode: ExtendedModeType; const aQTH: string): string;
+   begin
+      exch := VermontQso(Band20, aMode, aExtMode, aQTH);
+      exch.ceContest := VermontHandle;
+      ContestIdentity(VermontHandle).ApplyADIFImport(temps, NeutralADIFImportSession, exch);
+      Result := string(exch.QTHString);
+   end;
+
+begin
+   BeginTest('Test_VermontGridADIF');
+   temps := Default(TADIFRecordTemps);
+   temps.GridSquare := 'fn34ab';
+   CheckEquals('CHI', Imported(Digital, eRTTY, 'CHI'), 'RTTY keeps its county');
+   CheckEquals('', Imported(CW, eCW, ''), 'a CW QSO''s GRIDSQUARE is no received QTH');
+   CheckEquals('FN34', Imported(Digital, eFT8, 'VT'), 'FT8: the grid, over the STATE');
+   CheckEquals('', string(exch.DomesticQTH), 'and no domestic key');
+
+   (* uInboundQso copies the QTH there for a QSO from WSJT-X. *)
+   exch.DomesticQTH := exch.QTHString;
+   party := MakeVermont(OutOfStateStation) as TContestStateQSOPartyBase;
+   try
+      CheckTrue(ContestCreditsWorkedStation(party, exch), 'the imported QSO is credited outside VT');
+      CheckFalse(QSOIsXQSO(party, exch), 'and is no X-QSO');
+      CheckEquals('', party.ADIFCountyState(exch), 'a grid is no county');
+      CheckEquals('<GRIDSQUARE:4>FN34', Trim(string(party.EmitADIFContestFields(exch))),
+                  'exported as GRIDSQUARE');
+      exch.RSTReceived := -8;
+      CheckEquals('-8 FN34', party.FormatADIFReceivedExchange(exch, True), 'and as SRX_STRING');
+      exch.ExtMode := eRTTY;
+      CheckEquals('', party.EmitADIFContestFields(exch), 'an RTTY QSO writes none');
+   finally
+      party.Free;
+   end;
+
+   temps.GridSquare := 'FN34ab12';
+   CheckEquals('FN34', Imported(Digital, eFT4, ''), 'an eight-character grid is its square');
+   temps.GridSquare := 'ZZ00';
+   CheckEquals('', Imported(Digital, eFT8, ''), 'ZZ00 is no grid');
+end;
+
 procedure TContestVermontQPTests.RunAllTests;
 begin
    Test_VermontIdentity;
@@ -1780,6 +1999,9 @@ begin
    Test_VermontCabrilloColumns;
    Test_VermontRealEngine;
    Test_VermontClubStations;
+   Test_VermontGridMultipliers;
+   Test_VermontGridExchange;
+   Test_VermontGridADIF;
 end;
 
 end.
