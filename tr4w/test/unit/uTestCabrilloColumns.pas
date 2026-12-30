@@ -66,7 +66,18 @@ unit uTestCabrilloColumns;
 interface
 
 uses
+   VC,
+   uContestBase,
+   uCabrilloExchange,
    uTR4WTestFramework;
+
+const
+   VARIANTS = 8;
+
+(* The eight inputs -- see the header. uTestByIdExchanges uses them too. *)
+function PinMy(aVariant: integer): TMyStationExchange;
+function PinQso(aVariant: integer): ContestExchange;
+function PinCtx(aVariant: integer): TCabrilloQSOContext;
 
 type
    TCabrilloColumnsTests = class(TTestCase)
@@ -85,14 +96,8 @@ implementation
 
 uses
    SysUtils,
-   VC,
-   uContestBase,
-   uCabrilloExchange,
    uTestContestObjects,
    uTestExchangeFields;
-
-const
-   VARIANTS = 8;
 
 type
    TColumnHelper = function(const aMy: TMyStationExchange;

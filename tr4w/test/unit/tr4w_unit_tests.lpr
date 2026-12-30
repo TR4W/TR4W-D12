@@ -1141,6 +1141,7 @@ uTestContestFileKind       in 'uTestContestFileKind.pas',
       2026-12-20): the worklist and the exhaustive pin against
       fixtures/contest-specific-stated.txt. *)
    uTestContestSpecificStated in 'uTestContestSpecificStated.pas',
+   uTestByIdExchanges in 'uTestByIdExchanges.pas',
    (* POTA as a contest class (design Q6, 2026-10-13). *)
    uTestContestPOTA     in 'uTestContestPOTA.pas',
    (* One contact is one record, however many parks (issue 399). *)
@@ -1565,6 +1566,7 @@ begin
    RegisterSuite(TLogColumnsDumpTests.Create('LogColumnsDump'));
    RegisterSuite(TLogColumnsStatedTests.Create('LogColumnsStated'));
    RegisterSuite(TContestSpecificStatedTests.Create('ContestSpecificStated'));
+   RegisterSuite(TByIdExchangesTests.Create('ByIdExchanges'));
    RegisterSuite(TContestPOTATests.Create('ContestPOTA'));
    RegisterSuite(TReceivedParksTests.Create('ReceivedParks'));
    RegisterSuite(TEditedExchangeTests.Create('EditedExchange'));
