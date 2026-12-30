@@ -6,7 +6,7 @@ REM  Produces  tools\trmaster\TRMASTER.DTA  and STOPS.  It never touches
 REM  tr4w\target\ -- copying the result into place is YOUR deploy step.
 REM
 REM  Pipeline:
-REM    1. download supercheckpartial SCP.DB (MASTER.DTA + CWops auto-download)
+REM    1. download supercheckpartial SCP.DB (MASTER.DTA, CWops, Marconi Club too)
 REM    2. build pass 1: MASTER universe + curated seed/rosters + callsign-history
 REM       name files, US/UK/CA QRZ-verified prune  ->  identifies the calls that
 REM       STILL need names (history already names ~24k, so QRZ has far fewer)
@@ -37,6 +37,7 @@ set "HAMDB_NAMES=%WORK%\hamdb_names.csv"
 set "ISED_SNAPSHOT=dist\fcc_lookup.sqlite.gz"
 set "QRZ_LIMIT=5000"
 set "CWOPS_URL=https://docs.google.com/spreadsheets/d/1Ew8b1WAorFRCixGRsr031atxmS0SsycvmOczS_fDqzc/export?format=csv"
+set "MARCONI_URL=https://www.marconiclub.it/List_Members_MC.csv"
 
 REM --- callsign-history name files (drop updated copies into seed\ monthly). --
 REM  Pattern order = priority (ICWC > K1USN > VE2FK); each pattern resolves to
@@ -66,10 +67,11 @@ REM --- 1. refresh SCP.DB (used for the QRZ-verified prune) --------------------
 echo [1/6] downloading SCP.DB ...
 curl -sL --fail -o "%SCPDB%" https://supercheckpartial.com/downloads/SCP.DB || goto :error
 
-REM --- 2. first build (downloads MASTER.DTA + CWops; --force = fresh) ---------
+REM --- 2. first build (downloads MASTER.DTA, CWops, Marconi; --force) ----------
 echo [2/6] build pass 1 (universe + rosters + prune) ...
 "%PYTHON%" trmaster_build.py --out "%OUT%" --existing "%SEED%" ^
-    --download-master --force --cwops-url "%CWOPS_URL%" %HISTORY% ^
+    --download-master --force --cwops-url "%CWOPS_URL%" ^
+    --marconi-url "%MARCONI_URL%" %HISTORY% ^
     --prune-qrz-unverified "%SCPDB%" || goto :error
 
 REM --- 3. QRZ name resolution for the bare calls (skips cleanly if no creds) --
@@ -96,7 +98,8 @@ if exist "%ISED_SNAPSHOT%" (
    echo No FCC/ISED snapshot at "%ISED_SNAPSHOT%". Run python lookup_build.py to include ISED sections.
 )
 "%PYTHON%" trmaster_build.py --out "%OUT%" --existing "%SEED%" ^
-    --download-master --cwops-url "%CWOPS_URL%" %HISTORY% ^
+    --download-master --cwops-url "%CWOPS_URL%" ^
+    --marconi-url "%MARCONI_URL%" %HISTORY% ^
     --prune-qrz-unverified "%SCPDB%" --names-csv "%NAMES%" ^
     --fallback-names-csv "%HAMDB_NAMES%" ^
     --geo-csv "%GEO%" %ISED_ARGS% || goto :error

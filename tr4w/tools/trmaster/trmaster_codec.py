@@ -53,7 +53,7 @@ STRING_TAGS = [
     (0x14, "TenTen"),    # ^T
     (0x15, "User1"),     # ^U  (CWops)
     (0x16, "User2"),     # ^V  (HSC)
-    (0x17, "User3"),     # ^W
+    (0x17, "User3"),     # ^W  (Marconi Club)
     (0x18, "User4"),     # ^X
     (0x19, "User5"),     # ^Y
 ]

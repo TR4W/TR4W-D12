@@ -99,6 +99,7 @@ makes later runs fast.
   `JA`** (deliberately skipped — too common; matches `LogSCP.BestTwoLetters`).
 - Field tags (verified against `N4AF`): `=N`/^N = first name (UPPERCASE),
   `=U`/^U = **CWops number**, `=F`/^F = **FOC number**, `=V`/^V = **HSC number**,
+  `=W`/^W = **Marconi Club number**,
   plus Section/CQZone/Grid/ITUZone/Check/QTH/Hits/Speed/etc.
 
 ## Sources
@@ -111,6 +112,14 @@ makes later runs fast.
   average with **no recency**, so it can't tell active-now from long-lapsed.
 - **CWops roster CSV** — Google Sheets `…/export?format=csv`. Positional columns
   (no header): `[2]=call, [3]=CWops#, [4]=first name`. Refreshed every run.
+- **Marconi Club A.R.I. Loano member list** — `https://www.marconiclub.it/List_Members_MC.csv`
+  (`MC1037;NY4I;Thomas`; NY4I's request, 2026-12-29). Handled as the CWops roster is:
+  every member is in the file, never pruned, with the number in `User3`. **One difference:
+  its name ranks below QRZ**, because the club lists the full name and CWops, the history
+  files and QRZ the name on the air. Measured that day: 1,041 rows, 658 calls that the
+  file did not have, and 116 names that would have changed, mostly for the worse
+  (`TOM` to `THOMAS`). `N0CALL` is skipped. If the site sends anything but the list, the
+  build stops.
 - **FOC / HSC** — seeded from the curated seed file (no live feed: the FOC page is
   a Cloudflare/AJAX wall). Override with `--foc-csv` / `--hsc-csv CALL,NUM[,NAME]`.
 - **Callsign-history name files** — N1MM-style `CALL,NAME,...` text files kept in
@@ -158,7 +167,8 @@ and no QRZ record names, and a call QRZ lists as a club stays bare.
 
 ## Merge precedence (per call)
 
-Name precedence, highest → lowest: **CWops > FOC > history > seed > QRZ > HamDB**.
+Name precedence, highest → lowest: **CWops > FOC > history > seed > QRZ >
+Marconi Club > HamDB**.
 
 1. curated **seed** (preserve accumulated Name + memberships + orphan names)
 2. **callsign-history files** → Name (curated on-air names; **override** the
@@ -167,8 +177,8 @@ Name precedence, highest → lowest: **CWops > FOC > history > seed > QRZ > HamD
    K1USN > VE2FK). These calls also expand the universe.
 3. CWops CSV → `User1` (CWops #) + Name (current roster wins)
 4. FOC → `FOC` # + Name (roster name wins over history)
-5. HSC → `User2` (HSC #)
-6. `--names-csv` (QRZ) fills any remaining nameless call, then
+5. HSC → `User2` (HSC #); Marconi Club → `User3` (MC #)
+6. `--names-csv` (QRZ) fills any remaining nameless call, then the Marconi Club list, then
    `--fallback-names-csv` (HamDB) those that QRZ does not name
 7. `--ised-snapshot` fills Canadian `Section` slots left empty by the seed.
    It uses resolved sections for calls already in the build.
@@ -177,7 +187,7 @@ Name precedence, highest → lowest: **CWops > FOC > history > seed > QRZ > HamD
 ## Name validator (issue 239)
 
 One rule, `trmaster_build.valid_name`, gates **every** name before it is merged: the
-CWops roster, the FOC/HSC exports, the history files, `--names-csv` (QRZ) **and the
+CWops and Marconi Club rosters, the FOC/HSC exports, the history files, `--names-csv` (QRZ) **and the
 names carried forward from the previous DTA / seed**. A name is accepted only if it
 is words of `A-Z` joined by a single space, hyphen or apostrophe (`ED`, `MARY-ANN`,
 `O'BRIEN`, `JEAN PIERRE`), with at least 2 letters. No digits, no other punctuation,
