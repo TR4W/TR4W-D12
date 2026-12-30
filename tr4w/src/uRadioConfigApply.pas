@@ -3450,7 +3450,8 @@ function DescribePortConflicts(const aStore: TRadioConfigStore;
 var
    radio1, radio2: TRadioDefinition;
    winKeyer, slotDevice: TKeyerDefinition;
-   slot: integer;
+   rotator: TRotatorDefinition;
+   slot, i: integer;
 
    procedure Note(const aText: string);
    begin
@@ -3495,6 +3496,27 @@ var
          end;
    end;
 
+   (* A ROTATOR THAT TURNS AGAINST ONE SLOT'S RADIO (issue 334): it opens its
+     port exclusively, like a WinKeyer. A rotator reached over the network names
+     no port. *)
+   procedure CheckRotatorAgainst(const aRadio: TRadioDefinition; const aSlot: integer);
+   begin
+      if aRadio = nil then
+         begin
+         Exit;
+         end;
+      if aRadio.Transport = rtSerial then
+         begin
+         CheckAcross(rotator.Name, rotator.ControlPort,
+                     aRadio.Name + ' CAT', aRadio.ControlPort);
+         end;
+      if KeyerDeviceForSlot(aKeyers, aProfile, aSlot) = nil then
+         begin
+         CheckAcross(rotator.Name, rotator.ControlPort,
+                     aRadio.Name + ' keyer', aRadio.KeyerOutputPort);
+         end;
+   end;
+
 begin
    Result := '';
    if (aStore = nil) or (aProfile = nil) then
@@ -3522,6 +3544,20 @@ begin
       begin
       CheckWinKeyerAgainst(radio1, 1);
       CheckWinKeyerAgainst(radio2, 2);
+      end;
+
+   for i := 0 to aStore.RotatorCount - 1 do
+      begin
+      rotator := aStore.Rotator(i);
+      if aStore.RotatorIsLive(rotator) then
+         begin
+         if winKeyer <> nil then
+            begin
+            CheckAcross(rotator.Name, rotator.ControlPort, winKeyer.Name, winKeyer.Port);
+            end;
+         CheckRotatorAgainst(radio1, 1);
+         CheckRotatorAgainst(radio2, 2);
+         end;
       end;
 
    if (radio1 = nil) or (radio2 = nil) then

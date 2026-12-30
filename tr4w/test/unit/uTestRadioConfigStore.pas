@@ -2667,6 +2667,7 @@ var
    keyer, second: TKeyerDefinition;
    k3, ic: TRadioDefinition;
    prof: TStationProfile;
+   rotator, idle: TRotatorDefinition;
    err: string;
 begin
    BeginTest('Test_PortConflictsIncludeTheWinKeyer');
@@ -2727,6 +2728,27 @@ begin
       keyer.Port := 'SERIAL 9';
       CheckEquals('', DescribePortConflicts(store, prof, keyers),
                   'a WinKeyer on a port of its own is clean');
+
+      (* A ROTATOR THAT TURNS (issue 334) opens its port too. With no antennas
+        defined, that is the first one only. *)
+      rotator := TRotatorDefinition.Create;
+      rotator.Name := 'Tower';
+      rotator.ControlPort := 'SERIAL 4';
+      CheckTrue(store.AddRotator(rotator), 'rotator added');
+      idle := TRotatorDefinition.Create;
+      idle.Name := 'Spare';
+      idle.ControlPort := 'SERIAL 3';
+      CheckTrue(store.AddRotator(idle), 'second rotator added');
+      CheckEquals('Tower and IC-7300 CAT both use SERIAL 4',
+                  DescribePortConflicts(store, prof, keyers), 'the rotator on a radio''s CAT port');
+      rotator.ControlPort := 'SERIAL 9';
+      CheckEquals('Tower and Desk WinKey both use SERIAL 9',
+                  DescribePortConflicts(store, prof, keyers), 'and on the WinKeyer''s');
+      rotator.ControlPort := '';
+      CheckEquals('', DescribePortConflicts(store, prof, keyers),
+                  'a network rotator names no port, and the spare one does not turn');
+      store.DeleteRotator(1);
+      store.DeleteRotator(0);
 
       (* WHO USES A PORT, as the keyer editor's list says it. *)
       CheckEquals('', DescribePortUsers(store, keyers, 'COM9', keyer.Id), 'itself is nobody else');
