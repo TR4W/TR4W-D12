@@ -3011,19 +3011,21 @@ begin
 
   else
      begin
-     (* GATED ON DVK ENABLE, AS IN D7 (C:\TR4W MainUnit.Send_DE:
-       `if DVKEnable and MessageEnable and not BeSilent`).  With the DVK off,
-       Enter on a phone S&P call sends NOTHING.  Issue 66 dropped the gate so
-       an F1 holding a radio command (SRS=...) would go out on Enter, but that
-       also ran SendFunctionKeyMessage on every phone Enter with the DVK off --
-       and it clears SwitchNext / Switch and InactiveRigCallingCQ, so a pending
-       SO2R switch was lost (review M10).  Restored; pinned by
-       uTestCWKeyer.Test_PhoneEnterWithTheDVKOffSendsNothing.  What issue 66
-       asked for -- a separate S&P CALL message an operator can set to a
-       radio command -- is not built. *)
-     if Settings.Dvk.Enable and Settings.Message.Enable and not BeSilent then
+     (* WITH THE DVK OFF, NOT SendFunctionKeyMessage: it clears SwitchNext,
+       Switch and InactiveRigCallingCQ, so a pending SO2R switch was lost on
+       every phone Enter (review M10). SendPhoneSPCall runs a radio command
+       held by F1 and touches none of them (issue 66). Pinned by
+       uTestCWKeyer.Test_PhoneEnterWithTheDVKOff... *)
+     if Settings.Message.Enable and not BeSilent then
         begin
-        SendFunctionKeyMessage(F1, SearchAndPounceOpMode);
+        if Settings.Dvk.Enable then
+           begin
+           SendFunctionKeyMessage(F1, SearchAndPounceOpMode);
+           end
+        else
+           begin
+           SendPhoneSPCall;
+           end;
         end;
      // if (ActiveDVKPort <> NoPort) and not BeSilent then
      {KK1L: 6.73 Added mode to GetExMemoryString}

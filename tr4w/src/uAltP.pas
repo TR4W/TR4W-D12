@@ -62,6 +62,11 @@ uses
 procedure DisplaymessagesList(mt: MesWindowType; MessageMode: ModeType);
 procedure EditMessage;
 
+(* IS AN EXCHANGE KEY'S TEXT SET ELSEWHERE, so that its row cannot be edited? F2 is
+  the S&P EXCHANGE message in every mode. F1 is MY CALL on CW and Digital; on phone
+  it is the message that holds our call, a recording or a radio command (issue 66). *)
+function ExchangeKeyIsSetElsewhere(aKey: AnsiChar; aMode: ModeType): boolean;
+
 (* THE TITLE OF THE MESSAGE LIST AND OF THE MESSAGE EDITOR (issue 394):
   aBase, then which set of messages and which mode, as
   'List of messages: CQ (CW)'. The mode is the one whose memories
@@ -116,6 +121,11 @@ uses MainUnit, uAppLogger,
   uSettingsModel,   { Settings.Messages, Settings.Cw -- the message templates }
   uOtherMessages,   { the eight templates by kind and mode (issue 464) }
   uAltPForm;  { the view -- see ShowAltP }
+
+function ExchangeKeyIsSetElsewhere(aKey: AnsiChar; aMode: ModeType): boolean;
+begin
+   Result := (aKey = F2) or ((aKey = F1) and not (aMode in [Phone, FM]));
+end;
 
 function MessageWindowTitle(const aBase: string; aWindow: MesWindowType;
                             aMode: ModeType): string;
@@ -258,6 +268,12 @@ begin
     The OTHER messages have a digital set too since issue 464 ('CQ DIG
     EXCHANGE' ...), so no window folds Digital into CW any more. *)
   TempMode := MessageMode;
+  (* FM sends the Phone memories (logsubs1.FunctionKeyMemoryText), and the rows are
+    named SSB: show those, not the empty text of a bank that does not exist. *)
+  if TempMode = FM then
+     begin
+     TempMode := Phone;
+     end;
 
   case TempMode of
     CW: ModeString := 'CW';
@@ -361,7 +377,7 @@ begin
      if mt = ExMsgWin then
         begin
         TempString := GetEXMemoryString(TempMode, Key);
-        if Key = F1 then
+        if (Key = F1) and ExchangeKeyIsSetElsewhere(Key, TempMode) then
            begin
            TempString := 'Set by the MY CALL';
            end;
@@ -447,22 +463,16 @@ begin
     bank is showing then. }
   LastSelectedMessage := AltPSelectedKey;
 
-  { F1 and F2 of the EXCHANGE window are derived -- 'Set by the MY CALL' and
-    'Set by S&P EXCHANGE' -- and are not editable.  ASKED OF THE KEY, not of
+  { A key of the EXCHANGE window whose text is set elsewhere is not editable
+    (ExchangeKeyIsSetElsewhere).  ASKED OF THE KEY, not of
     the row: with a bank filter, rows 0 and 1 are CONTROLF1/CONTROLF2 or
     ALTF1/ALTF2 depending on what is showing, and the old row test would have
     silently refused to edit those while letting the real F1/F2 through. }
 
-  { THE KEYS, NOT THEIR NUMBERS.  This read `in [0, 1]`, and 0 and 1 are F1
-    and F2 only because of where they sit in the AnsiChar key constants --
-    the same class of thing as logging Ord(mode) and having to look up what
-    1 means (NY4I, 2026-08-31).  Naming the keys says the rule out loud:
-    the EXCHANGE window's F1 and F2 are derived, not stored. }
-
   SelectedKey := AnsiChar(Ord(F1) + LastSelectedMessage);
 
   if (MesWindow = ExMsgWin) and
-     (SelectedKey in [F1, F2]) then
+     ExchangeKeyIsSetElsewhere(SelectedKey, ActiveMode) then
      begin
      Exit;
      end;

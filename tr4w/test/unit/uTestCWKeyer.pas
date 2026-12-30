@@ -57,6 +57,8 @@ type
       procedure Test_AGapBetweenWordsIsNotTheEnd;
       procedure Test_CallWindowCWOffAndOnGoThroughSetCWState;
       procedure Test_PhoneEnterWithTheDVKOffSendsNothing;
+      procedure Test_66_PhoneEnterWithTheDVKOffRunsARadioCommand;
+      procedure Test_66_PhoneF1IsEditedAndF2IsNot;
       procedure Test_AWinKeyerThatCannotOpenSaysWhy;
       procedure Test_CWKeyingLineIsOneRule;
       procedure Test_EachKeyerNamesItsMethod;
@@ -98,6 +100,7 @@ uses
    uTR4WStrings,        (* TC_CWOFF *)
    uDigitalEngine,      (* the engine a digital message is handed to *)
    logdvp,              (* DVPMessagesArray -- the recordings asked for *)
+   uAltP,               (* ExchangeKeyIsSetElsewhere *)
    LOGSUBS1,            (* SendCrypticMessage, SendFunctionKeyMessage *)
    LOGK1EA,             (* AutoCQTick *)
    LogStuff;            (* CallWindowString, CallString *)
@@ -2106,6 +2109,8 @@ begin
    Test_AGapBetweenWordsIsNotTheEnd;
    Test_CallWindowCWOffAndOnGoThroughSetCWState;
    Test_PhoneEnterWithTheDVKOffSendsNothing;
+   Test_66_PhoneEnterWithTheDVKOffRunsARadioCommand;
+   Test_66_PhoneF1IsEditedAndF2IsNot;
    Test_AWinKeyerThatCannotOpenSaysWhy;
    Test_CWKeyingLineIsOneRule;
    Test_EachKeyerNamesItsMethod;
@@ -2429,6 +2434,72 @@ begin
       Switch := savedSwitch;
       InactiveRigCallingCQ := savedInactiveCQ;
    end;
+end;
+
+(* ISSUE 66: with the DVK off, a command held by the phone S&P F1 runs on Enter, and
+  the SO2R flags are left alone. A radio memory needs a radio; CWENABLETOGGLE is a
+  command that shows it ran, because on phone it turns the DVK setting over. *)
+procedure TCWKeyerTests.Test_66_PhoneEnterWithTheDVKOffRunsARadioCommand;
+var
+   savedMode: ModeType;
+   savedF1: AnsiString;
+   savedDvk, savedMsg, savedSilent: boolean;
+   savedSwitchNext, savedSwitch, savedInactiveCQ: boolean;
+begin
+   BeginTest('Test_66_PhoneEnterWithTheDVKOffRunsARadioCommand');
+   savedMode := ActiveMode;
+   savedF1 := GetEXMemoryString(Phone, F1);
+   savedDvk := Settings.Dvk.Enable;
+   savedMsg := Settings.Message.Enable;
+   savedSilent := BeSilent;
+   savedSwitchNext := SwitchNext;
+   savedSwitch := Switch;
+   savedInactiveCQ := InactiveRigCallingCQ;
+   try
+      ActiveMode := Phone;
+      Settings.Dvk.Enable := False;
+      Settings.Message.Enable := True;
+      BeSilent := False;
+      SwitchNext := True;
+      Switch := True;
+      InactiveRigCallingCQ := True;
+
+      SetEXMemoryString(Phone, F1, 'MYCALL.WAV');
+      CheckTrue(Send_DE, 'Enter with a recording');
+      CheckFalse(Settings.Dvk.Enable, 'runs nothing');
+
+      SetEXMemoryString(Phone, F1, '{CWENABLETOGGLE}');
+      CheckTrue(Send_DE, 'Enter with a command');
+      CheckTrue(Settings.Dvk.Enable, 'the command ran');
+      CheckTrue(SwitchNext, 'a pending SO2R switch survives');
+      CheckTrue(Switch, 'and so does the switch flag');
+      CheckTrue(InactiveRigCallingCQ, 'and the CQ on the other radio');
+
+      Settings.Dvk.Enable := False;
+      Settings.Message.Enable := False;
+      CheckTrue(Send_DE, 'Enter with messages off');
+      CheckFalse(Settings.Dvk.Enable, 'runs nothing');
+   finally
+      ActiveMode := savedMode;
+      SetEXMemoryString(Phone, F1, savedF1);
+      Settings.Dvk.Enable := savedDvk;
+      Settings.Message.Enable := savedMsg;
+      BeSilent := savedSilent;
+      SwitchNext := savedSwitchNext;
+      Switch := savedSwitch;
+      InactiveRigCallingCQ := savedInactiveCQ;
+   end;
+end;
+
+procedure TCWKeyerTests.Test_66_PhoneF1IsEditedAndF2IsNot;
+begin
+   BeginTest('Test_66_PhoneF1IsEditedAndF2IsNot');
+   CheckFalse(ExchangeKeyIsSetElsewhere(F1, Phone), 'phone F1 is a message');
+   CheckFalse(ExchangeKeyIsSetElsewhere(F1, FM), 'and in FM');
+   CheckTrue(ExchangeKeyIsSetElsewhere(F1, CW), 'CW F1 is MY CALL');
+   CheckTrue(ExchangeKeyIsSetElsewhere(F1, Digital), 'and so is Digital F1');
+   CheckTrue(ExchangeKeyIsSetElsewhere(F2, Phone), 'F2 is the S&P exchange');
+   CheckFalse(ExchangeKeyIsSetElsewhere(F3, CW), 'F3 is a message');
 end;
 
 end.

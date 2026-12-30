@@ -522,6 +522,16 @@ var
   rig_set_func: function(rig: PRIG; vfo: vfo_t; func: setting_t; status: Integer): Integer; cdecl;
 
 {-----------------------------------------------------------------------------
+  Voice memories in the radio (rig.h). HamLib knows which channels a model has.
+  NIL WHEN THE LOADED LIBRARY LACKS THEM: an older system library is still good
+  for everything else, so these two do not make the load fail.
+-----------------------------------------------------------------------------}
+
+var
+  rig_send_voice_mem: function(rig: PRIG; vfo: vfo_t; ch: Integer): Integer; cdecl;
+  rig_stop_voice_mem: function(rig: PRIG; vfo: vfo_t): Integer; cdecl;
+
+{-----------------------------------------------------------------------------
   Utility Functions
 -----------------------------------------------------------------------------}
 
@@ -1011,6 +1021,9 @@ begin
       Result := False;
       Exit;
       end;
+
+   @rig_send_voice_mem := GetProcedureAddress(GHamLibModule, 'rig_send_voice_mem');
+   @rig_stop_voice_mem := GetProcedureAddress(GHamLibModule, 'rig_stop_voice_mem');
 
    GHamLibOK := True;
    Result    := True;

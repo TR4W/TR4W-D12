@@ -482,7 +482,7 @@ end;
   is in the list. The bare OTRSP and SPAN are not offered. *)
 procedure TMessageTextTests.Test_TheListFoldsItsGroups;
 const
-   IN_GROUP: array[0..2] of integer = (12, 3, 13);
+   IN_GROUP: array[0..3] of integer = (12, 3, 13, 18);
 var
    form: TfrmMessagesList;
    g, i: integer;
@@ -493,7 +493,7 @@ begin
    form := TfrmMessagesList.Create(nil);
    try
       form.FillList;
-      CheckEquals(Length(sCommandsArray) + Length(MESSAGE_CODES) - 2 - 28 + Length(MESSAGE_ROW_GROUPS),
+      CheckEquals(Length(sCommandsArray) + Length(MESSAGE_CODES) - 4 - 46 + Length(MESSAGE_ROW_GROUPS),
                   form.lstCommands.Items.Count, 'the list');
       for g := 0 to High(MESSAGE_ROW_GROUPS) do
          begin

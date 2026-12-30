@@ -45,6 +45,7 @@ type
       procedure Test_EntryPath_BReceiving_WritesAThenFT0;
       procedure Test_EntryPath_NoRadio_IsB;
       procedure Test_Registry_OnlyTheTS890FollowsTheReceiveVFO;
+      procedure Test_66_AVoiceMemoryPlaysAndStops;
    public
       procedure RunAllTests; override;
    end;
@@ -351,6 +352,36 @@ begin
                'with B receiving only the TS-890S and the Flex answer A; any other name here changed a radio''s split');
 end;
 
+(* Issue 66: the bytes of the TS-890S PC command guide, PB0 and PB1. True = an error. *)
+procedure TKenwoodLANSplitTests.Test_66_AVoiceMemoryPlaysAndStops;
+var
+   r: TTS890Probe;
+begin
+   BeginTest('TS-890: a voice memory plays on the air, and 0 stops it');
+   r := NewTS890('FR0');
+   try
+      CheckFalse(r.MemoryKeyer(0), 'nothing playing: no error');
+      CheckEquals('', r.sent, 'and nothing sent, on every Esc');
+      CheckFalse(r.MemoryKeyer(2), 'memory 2: no error');
+      CheckEquals('PB01;PB125;', r.sent, 'the list is shown, then channel 2 is sent');
+      r.sent := '';
+      CheckFalse(r.MemoryKeyer(0), 'stop: no error');
+      CheckEquals('PB120;', r.sent, 'channel 2 is stopped');
+      r.sent := '';
+      CheckTrue(r.MemoryKeyer(7), 'the radio has six');
+      CheckEquals('', r.sent, 'a refused memory sends nothing');
+   finally
+      r.Free;
+   end;
+   r := TTS890Probe.Create;
+   try
+      CheckTrue(r.MemoryKeyer(1), 'not logged in: an error');
+      CheckEquals('', r.sent, 'and nothing sent');
+   finally
+      r.Free;
+   end;
+end;
+
 procedure TKenwoodLANSplitTests.RunAllTests;
 begin
    Test_TS890_AReceiving_SplitOnIsFT1;
@@ -364,6 +395,7 @@ begin
    Test_EntryPath_BReceiving_WritesAThenFT0;
    Test_EntryPath_NoRadio_IsB;
    Test_Registry_OnlyTheTS890FollowsTheReceiveVFO;
+   Test_66_AVoiceMemoryPlaysAndStops;
 end;
 
 end.

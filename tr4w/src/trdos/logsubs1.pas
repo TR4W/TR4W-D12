@@ -90,6 +90,11 @@ function Send73Message: boolean;
   the Digital exchange bank's F1 when it holds text, else the old hard-coded
   line. See uOtherMessages.DigitalSPCallMessage. *)
 function SendDigitalSPCall: boolean;
+(* THE PHONE S&P CALL, for Enter (MainUnit.Send_DE) and the two-radio call: the
+  Phone exchange bank's F1 (issue 66). With the DVK off only the message's
+  COMMANDS run, such as {PLAYMESSAGE_ACTIVE=1}, and no pending radio switch is
+  touched; a recording's name plays nothing. *)
+procedure SendPhoneSPCall;
 procedure AddOnCQExchange;
 procedure SwapRadios;
 (* The swap itself, whether two radio mode is on or not: for leaving radio 2 when
@@ -675,6 +680,22 @@ begin
                            RovingCall(Settings.My.Call))));
 end;
 
+procedure SendPhoneSPCall;
+var
+   message: Str160;
+begin
+   message := ShortString(FunctionKeyMemoryText(F1, Phone, SearchAndPounceOpMode));
+   if Settings.Dvk.Enable then
+      begin
+      SendCrypticMessage(message);
+      Exit;
+      end;
+   if not RefusedForTwoRadioMode(AnsiString(message)) then
+      begin
+      FoundCommand(message);
+      end;
+end;
+
 procedure SendCorrectCallIfNeeded;
 
 begin
@@ -902,13 +923,13 @@ begin
                begin
                SendStringAndStop(UTF8Encode(CallWindowString + ' DE ' + Settings.My.Call + ' KK '))
                end
-            else if Settings.Dvk.Enable then
-               begin
-               SendCrypticMessage('MYCALL.WAV');
-               end
-            else if ActiveDVKPort <> NoPort then
+            else if (not Settings.Dvk.Enable) and (ActiveDVKPort <> NoPort) then
                begin
                SendDVKMessage(GetEXMemoryString(ActiveMode, F1));
+               end
+            else
+               begin
+               SendPhoneSPCall;
                end;
                 //KK1L: 6.73 Added mode to GetEXMemoryString
 
@@ -988,12 +1009,10 @@ begin
                   until (not DVPMessagePlaying) or (TimeOut > 50);
                   end;
 
-               if Settings.Dvk.Enable then
+               if (ActiveMode in [Phone, FM]) and
+                  (Settings.Dvk.Enable or (ActiveDVKPort = NoPort)) then
                   begin
-                  SendCrypticMessage('MYCALL.WAV');
-
-  //                TimeOut := 0;
-
+                  SendPhoneSPCall;
                   end;
 
                if ActiveDVKPort <> NoPort then

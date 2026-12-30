@@ -40,7 +40,7 @@ unit uMessagesListForm;
   selection -- it read the item's TEXT back and re-parsed it. This keeps that
   approach for the same reason.
 
-  THE OTRSP, SPAN AND MY_ COMMANDS ARE EACH ONE ROW WITH AN ARROW, which opens a menu of
+  THE OTRSP, SPAN, MY_ AND PLAYMESSAGE COMMANDS ARE EACH ONE ROW WITH AN ARROW, which opens a menu of
   them beside it (NY4I, 2026-12-29; uProcessCommand.MESSAGE_ROW_GROUPS). That row is not
   a command itself.
 }

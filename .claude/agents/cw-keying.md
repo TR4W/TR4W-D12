@@ -711,12 +711,12 @@ downgrade into a refusal. (Since review H5, 2026-11-16, the downgrade is no
 longer silent -- a log Error and a notice say it happened -- but CW still
 falls through to the next keyer.) TR4QT is the likely reference.
 
-**Phone S&P Enter with the DVK off sends nothing** (`MainUnit.Send_DE`, gated
-on DVK ENABLE as in D7; review M10, 2026-11-16, pinned by
-`uTestCWKeyer.Test_PhoneEnterWithTheDVKOffSendsNothing`). Issue 66 dropped
-the gate and that ran `SendFunctionKeyMessage` on every phone Enter, which
-clears `SwitchNext`/`Switch`/`InactiveRigCallingCQ`. Issue 66's actual ask --
-a separate S&P CALL message settable to a radio command -- is NOT built.
+**Phone S&P Enter with the DVK off runs only the COMMANDS of the phone S&P F1
+message** (`logsubs1.SendPhoneSPCall`, issue 66), so `{PLAYMESSAGE_ACTIVE=1}`
+goes out and a recording's name plays nothing. Never `SendFunctionKeyMessage`
+there: it clears `SwitchNext`/`Switch`/`InactiveRigCallingCQ` (review M10).
+The two-radio S&P call sends the same message. That F1 is editable in Alt-P on
+phone only (`uAltP.ExchangeKeyIsSetElsewhere`).
 
 **Decided — Alt-K / `TOGGLECW` / `CWENABLETOGGLE` toggle the VOICE KEYER
 outside CW mode** (issue 23, NY4I option A, 2026-11-22). All three go through

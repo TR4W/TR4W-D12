@@ -61,7 +61,9 @@ type
     hlcReceive,    // rig_set_ptt OFF
     hlcSetRIT,     // rig_set_rit
     hlcSetXIT,     // rig_set_xit
-    hlcSetSplit    // rig_set_split_vfo
+    hlcSetSplit,   // rig_set_split_vfo
+    hlcPlayVoice,  // rig_send_voice_mem
+    hlcStopVoice   // rig_stop_voice_mem
   );
 
   THLCommand = record
@@ -71,6 +73,7 @@ type
     Mode:     rmode_t;
     Hz:       Integer;  // RIT/XIT offset in Hz
     SplitOn:  Boolean;
+    Channel:  Integer;  // the radio's voice memory
   end;
   (* The urgent queue holds the commands BY VALUE, oldest first (pointer
     audit 2.8, 2026-11-05) -- it was a TList of New'd records. *)
@@ -857,6 +860,25 @@ begin
            logger.Error('[ExecuteCommand] SetSplit failed: %s', [RigErrorToString(err)]);
            end;
         end;
+
+     hlcPlayVoice:
+        begin
+        err := rig_send_voice_mem(FRig, RIG_VFO_CURR, cmd.Channel);
+        if err <> RIG_OK then
+           begin
+           logger.Error('[ExecuteCommand] Play voice memory %d failed: %s',
+                        [cmd.Channel, RigErrorToString(err)]);
+           end;
+        end;
+
+     hlcStopVoice:
+        begin
+        err := rig_stop_voice_mem(FRig, RIG_VFO_CURR);
+        if err <> RIG_OK then
+           begin
+           logger.Error('[ExecuteCommand] Stop voice memory failed: %s', [RigErrorToString(err)]);
+           end;
+        end;
   end;
 end;
 
@@ -1399,20 +1421,40 @@ begin
   Result := hz;
 end;
 
+(* True = an error, as in every driver. Queued like every other command: the polling
+  thread owns FRig. So False says that it was handed over, and a model without voice
+  memories, or without this channel, is reported in the log by ExecuteCommand. *)
 function THamLibDirect.MemoryKeyer(mem: integer): boolean;
+var
+  cmd: THLCommand;
 begin
-  Result := True;  // True = error
-
-  if FRig = nil then Exit;
-
-  if (mem < 0) or (mem > 8) then
+  Result := True;
+  if FRig = nil then
      begin
-     logger.Error('[MemoryKeyer] Memory %d out of range (0-8)', [mem]);
+     Exit;
+     end;
+  if (not Assigned(rig_send_voice_mem)) or (not Assigned(rig_stop_voice_mem)) then
+     begin
+     logger.Error('[MemoryKeyer] this HamLib library cannot play a voice memory');
+     Exit;
+     end;
+  if mem < 0 then
+     begin
+     logger.Error('[MemoryKeyer] %d is not a voice memory', [mem]);
      Exit;
      end;
 
-  logger.Debug('[THamLibDirect.MemoryKeyer] Playing memory %d', [mem]);
-  // HamLib memory keyer functionality
+  cmd := Default(THLCommand);
+  cmd.Channel := mem;
+  if mem = 0 then
+     begin
+     cmd.CmdType := hlcStopVoice;
+     end
+  else
+     begin
+     cmd.CmdType := hlcPlayVoice;
+     end;
+  EnqueueUrgent(cmd);
   Result := False;
 end;
 

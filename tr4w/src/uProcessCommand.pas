@@ -250,19 +250,39 @@ const
     ' OTRSP=SPLITSTEREO = Headphones: both when split between the radios, on or off',
     ' SPAN=50 = Panadapter span in kHz (any width)',
     ' SPAN=+  = Widen the panadapter one step',
-    ' SPAN=-  = Narrow the panadapter one step'
+    ' SPAN=-  = Narrow the panadapter one step',
+    ' PLAYMESSAGE_ACTIVE=1 = Play voice memory 1 in the active radio',
+    ' PLAYMESSAGE_ACTIVE=2 = Play voice memory 2 in the active radio',
+    ' PLAYMESSAGE_ACTIVE=3 = Play voice memory 3 in the active radio',
+    ' PLAYMESSAGE_ACTIVE=4 = Play voice memory 4 in the active radio',
+    ' PLAYMESSAGE_ACTIVE=5 = Play voice memory 5 in the active radio',
+    ' PLAYMESSAGE_ACTIVE=6 = Play voice memory 6 in the active radio',
+    ' PLAYMESSAGE_ACTIVE=7 = Play voice memory 7 in the active radio',
+    ' PLAYMESSAGE_ACTIVE=8 = Play voice memory 8 in the active radio',
+    ' PLAYMESSAGE_ACTIVE=0 = Stop the voice memory in the active radio',
+    ' PLAYMESSAGE_INACTIVE=1 = Play voice memory 1 in the inactive radio',
+    ' PLAYMESSAGE_INACTIVE=2 = Play voice memory 2 in the inactive radio',
+    ' PLAYMESSAGE_INACTIVE=3 = Play voice memory 3 in the inactive radio',
+    ' PLAYMESSAGE_INACTIVE=4 = Play voice memory 4 in the inactive radio',
+    ' PLAYMESSAGE_INACTIVE=5 = Play voice memory 5 in the inactive radio',
+    ' PLAYMESSAGE_INACTIVE=6 = Play voice memory 6 in the inactive radio',
+    ' PLAYMESSAGE_INACTIVE=7 = Play voice memory 7 in the inactive radio',
+    ' PLAYMESSAGE_INACTIVE=8 = Play voice memory 8 in the inactive radio',
+    ' PLAYMESSAGE_INACTIVE=0 = Stop the voice memory in the inactive radio'
     ];
 
 (* Every row of the picker, added to aRows: the commands and the codes. *)
 procedure AddMessagePickerRows(aRows: TStrings);
 
 (* The rows that stand together under one row, which only opens them. A row belongs to
-  the group whose start it has: a bare OTRSP or SPAN does nothing. 'START = meaning'. *)
+  the group whose start it has: a bare OTRSP, SPAN or PLAYMESSAGE_ACTIVE does nothing.
+  'START = meaning'. *)
 const
-  MESSAGE_ROW_GROUPS                    : array[0..2] of string =
+  MESSAGE_ROW_GROUPS                    : array[0..3] of string =
     ('OTRSP = SO2R box: receivers and headphones',
      'SPAN = Panadapter span',
-     'MY_ = About my station: call, name, state, grid, zone ...');
+     'MY_ = About my station: call, name, state, grid, zone ...',
+     'PLAYMESSAGE = Voice memories in the radio');
 (* An index into those, or -1. *)
 function MessagePickerGroup(const aRow: string): integer;
 

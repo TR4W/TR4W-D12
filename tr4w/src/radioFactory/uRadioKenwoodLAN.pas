@@ -98,6 +98,9 @@ type TKenwoodLAN = class(TKenwoodProtocolRadio)
       // is its own flag (TB), NOT the FT/FR relationship -- see Split().
       FTxVFO: TVFO;
 
+      // The voice channel MemoryKeyer last started, or 0: the stop command names it.
+      FVoiceChannel: integer;
+
       procedure SendAuthCredentials;
       procedure SendPostLoginSetup;
       procedure HandleAuthMessage(const sMessage: string);
@@ -1275,19 +1278,40 @@ begin
    Result := 0;
 end;
 
+(* True = an error, as in every driver. TS-890S PC command guide, PB0 and PB1: PB1 is
+  refused while the radio's Voice Message List is not shown, so PB01; shows it first;
+  PB1<channel>5; plays on the air and PB1<channel>0; stops. HamLib sends the same to
+  the TS-990S. Until 2026-12-30 this sent PB<n>;, which only asks (issue 66).
+  Esc on phone comes here with 0, and stops only what this started. *)
 function TKenwoodLAN.MemoryKeyer(mem: integer): boolean;
+const
+   FIRST_VOICE_CHANNEL = 1;
+   LAST_VOICE_CHANNEL = 6;
 begin
-   Result := False;
+   Result := True;
    if FAuthState <> ksAuthenticated then
       begin
       Exit;
       end;
-   if not IntegerBetween(mem, 1, 6) then
+   if mem = 0 then
       begin
+      if FVoiceChannel > 0 then
+         begin
+         Self.SendToRadio(Format('PB1%d0;', [FVoiceChannel]));
+         FVoiceChannel := 0;
+         end;
+      Result := False;
       Exit;
       end;
-   Self.SendToRadio(Format('PB%d;', [mem]));
-   Result := True;
+   if not IntegerBetween(mem, FIRST_VOICE_CHANNEL, LAST_VOICE_CHANNEL) then
+      begin
+      logger.Error('[%s] voice memory %d is out of range (%d to %d)',
+                   [radioModel, mem, FIRST_VOICE_CHANNEL, LAST_VOICE_CHANNEL]);
+      Exit;
+      end;
+   Self.SendToRadio(Format('PB01;PB1%d5;', [mem]));
+   FVoiceChannel := mem;
+   Result := False;
 end;
 
 procedure TKenwoodLAN.VFOBumpDown(whichVFO: TVFO);
