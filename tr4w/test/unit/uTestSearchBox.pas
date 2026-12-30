@@ -27,6 +27,7 @@ type
       procedure Test_FilledAsACombo;
       procedure Test_TheListIsFilledAgainAsItOpens;
       procedure RefillWithABoxPluggedIn(Sender: TObject);
+      procedure Test_EnteredOnAHiddenPage;
       procedure Test_FreeText;
       procedure Test_TheListStandsUnderTheBox;
       procedure Test_EveryBoxOfEveryFormIsNamed;
@@ -309,6 +310,38 @@ begin
       CheckEquals(0, FChanges, 'and nothing is told');
       Press(box, VK_ESCAPE);
       CheckEquals('Kenwood TS-890S', string(box.Text), 'left as it was');
+   finally
+      form.Free;
+   end;
+end;
+
+procedure TSearchBoxTests.Test_EnteredOnAHiddenPage;
+var
+   form: TForm;
+   page: TPanel;
+   box: TSearchBox;
+   raised: string;
+begin
+   BeginTest('a box told that it was entered while its page is hidden');
+   Application.Initialize;
+   raised := '';
+   form := TForm.CreateNew(nil);
+   try
+      page := TPanel.Create(form);
+      page.Parent := form;
+      box := TSearchBox.Create(form);
+      box.Parent := page;
+      ShowOffScreen(form);
+      page.Visible := False;
+      try
+         box.Perform(CM_ENTER, 0, 0);
+      except
+         on E: Exception do
+            begin
+            raised := string(E.Message);
+            end;
+      end;
+      CheckEquals('', raised, 'takes no focus and raises nothing');
    finally
       form.Free;
    end;
@@ -613,6 +646,7 @@ begin
    Test_AValueFromTheList;
    Test_FilledAsACombo;
    Test_TheListIsFilledAgainAsItOpens;
+   Test_EnteredOnAHiddenPage;
    Test_FreeText;
    Test_TheListStandsUnderTheBox;
 end;

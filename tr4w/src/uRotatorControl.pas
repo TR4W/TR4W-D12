@@ -1115,7 +1115,7 @@ begin
    for other in aWanted do
       begin
       if (live.Driver.Transport = rotSerial) and (other.Driver.Transport = rotSerial) and
-         (live.PortName <> '') and SameTextAscii(live.PortName, other.PortName) then
+         SameDeviceName(live.PortName, other.PortName) then
          begin
          logger.Warn('[uRotatorControl] "%s" uses %s, which "%s" already has; ' +
                      '"%s" is not made live', [live.Name, live.PortName, other.Name,
@@ -1239,7 +1239,7 @@ begin
       (* One rule, one place -- uPortAddress.  The object outlives any one
         open: it is created once and reopened as the controller comes and
         goes. *)
-      aLive.Link := TSerialPort.Create(EffectiveDeviceName(aLive.PortName, aLive.Port));
+      aLive.Link := TSerialPort.Create(SavedDeviceName(aLive.PortName, aLive.Port));
       end;
    port := aLive.Link;
 

@@ -46,6 +46,8 @@ type
       LicenceClass: string;
       Expires:      string;
       Found:        boolean;
+      (* The provider could not be asked: not the same as a call it does not have. *)
+      Failed:       boolean;
    end;
 
    (* Delivered on the MAIN thread.  aRec is OWNED BY THE LOOKUP and freed as
@@ -150,6 +152,7 @@ begin
          begin
          CallbookLogger.Warn('[Callbook] %s lookup of %s failed: %s', [FId, call, why]);
          Result := TCallbookRecord.Create;
+         Result.Failed := True;
          end
       else
          begin

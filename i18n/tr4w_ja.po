@@ -3987,9 +3987,10 @@ msgstr "すべてのログをクリアする"
 
 #: tfrmlogcompare.btnexit.caption
 #: tfrmfileview.mnuexit.caption
+#: uappstrings.sinstallincompleteexit
 #, fuzzy
 msgid "Exit"
-msgstr "アクセス"
+msgstr "終了"
 
 #. Section: UEDITMESSAGE
 #: tfrmlogcompare.btnsynchronize.caption
@@ -11760,23 +11761,23 @@ msgstr ""
 #: uappstrings.sinstallincompletestartup
 #, fuzzy
 msgid ""
-"This copy of TR4W looks incompletely installed.\n"
+"Some of TR4W's files are missing.\n"
 "\n"
-"Not found in %0:s:\n"
-"%1:s\n"
+"TR4W expects them in:\n"
+"%0:s\n"
 "\n"
-"Start TR4W from the folder the installer put it in (it holds CTY.DAT, TRMASTER.DTA and a dom folder), or run the installer again.\n"
+"Not found: %1:s\n"
 "\n"
-"TR4W will still start, but contests that need these files will not work properly."
+"Without them, callsign lookups, downloads and contest set-up will not work correctly. Start TR4W from its complete folder, or install it again."
 msgstr ""
-"TR4Wのこのコピーは完全にインストールされています。\n"
+"TR4W のファイルの一部がありません。\n"
 "\n"
-"%0:s に見つかりませんでした:\n"
-"%1:s\n"
+"TR4W は次のフォルダーで探します:\n"
+"%0:s\n"
 "\n"
-"インストーラが置いたフォルダからTR4Wを起動します(CTY.DAT、TRMASTER.DTA、ダムフォルダを保持します)、またはインストーラを再度実行します。\n"
+"見つからないもの: %1:s\n"
 "\n"
-"TR4W はまだ起動しますが、これらのファイルが必要なコンテストは正常に動作しません。"
+"これらがないと、コールサイン検索、ダウンロード、コンテスト設定が正しく動作しません。 すべてのファイルがそろったフォルダーから TR4W を起動するか、もう一度インストールしてください。"
 
 #: uappstrings.sexportnotwritten
 #, fuzzy
@@ -17460,3 +17461,13 @@ msgstr "%1:s の %0:d 件の QSO にオペレーターがないため、オペ�
 #, fuzzy
 msgid "Every QSO has an operator"
 msgstr "すべての QSO にオペレーターがあります"
+
+#: uappstrings.sinstallincompletecontinue
+#, fuzzy
+msgid "Continue"
+msgstr "続ける"
+
+#: uappstrings.swizcallbookfailed
+#, fuzzy
+msgid "HamDB.org could not be reached, so nothing was looked up. Please fill in the details yourself."
+msgstr "HamDB.org に接続できなかったため、検索は行われませんでした。詳細はご自分で入力してください。"

@@ -2256,8 +2256,8 @@ begin
                else if CATPortKind = pkSerial then
                   begin
                   // Serial connection
-                  COMPortName := EffectiveDeviceName(Self.tCATPortName,
-                                                    Self.tCATPortType);
+                  COMPortName := SavedDeviceName(Self.tCATPortName,
+                                                Self.tCATPortType);
                   BaudRate := Self.RadioBaudRate;
                   logger.Info('[%s] HamLib via serial: %s at %d baud',
                               [Self.RadioName, COMPortName, BaudRate]);

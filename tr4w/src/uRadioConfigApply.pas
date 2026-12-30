@@ -73,6 +73,7 @@ uses
    uRadioConfigStore,
    uKeyerConfigStore,
    uRadioConfigLegacyMap,
+   ComPortEnumerator,   (* TComPortInfoArray *)
   utils_text;
 
 // Resolve what the registry says about a definition's identity, so the pure
@@ -286,6 +287,12 @@ function StationCommandValue(const aStore: TRadioConfigStore;
                              const aCommand: string): string;
 
 function ApplyActiveProfileToConfigAtStartup(out aError: string): boolean;
+
+(* PORTS SAVED AS /dev/ttyUSB0 GET THE ADAPTER'S PERMANENT NAME (issue 565), from the
+  ports connected now. The number changed; the caller saves. *)
+function KeepPermanentPortNames(const aStore: TRadioConfigStore;
+                                const aKeyers: TKeyerConfigStore;
+                                const aPorts: TComPortInfoArray): integer;
 
 (* WHAT IS ON THE AIR.  Written by ApplyRadioToSlot -- see the note there --
   and read by the settings screen to decide whether saving an edit has to be
@@ -3065,6 +3072,63 @@ begin
       end;
 end;
 
+function KeepPermanentPortNames(const aStore: TRadioConfigStore;
+                                const aKeyers: TKeyerConfigStore;
+                                const aPorts: TComPortInfoArray): integer;
+var
+   i: integer;
+   changed: integer;
+
+   procedure Keep(const aOwner: string; var aPort: string);
+   var
+      saved: string;
+   begin
+      saved := SavedNameFor(aPorts, aPort);
+      if saved <> aPort then
+         begin
+         logger.Info('[Ports] "%s": %s is saved as %s from now on', [aOwner, aPort, saved]);
+         aPort := saved;
+         Inc(changed);
+         end;
+   end;
+
+begin
+   changed := 0;
+   for i := 0 to aStore.RadioCount - 1 do
+      begin
+      Keep(aStore.Radio(i).Name, aStore.Radio(i).ControlPort);
+      Keep(aStore.Radio(i).Name, aStore.Radio(i).KeyerOutputPort);
+      end;
+   for i := 0 to aStore.RotatorCount - 1 do
+      begin
+      Keep(aStore.Rotator(i).Name, aStore.Rotator(i).ControlPort);
+      end;
+   for i := 0 to aKeyers.KeyerCount - 1 do
+      begin
+      Keep(aKeyers.Keyer(i).Name, aKeyers.Keyer(i).Port);
+      end;
+   Result := changed;
+end;
+
+{$IFDEF LINUX}
+procedure KeepPermanentPortNamesAtStartup(const aStore: TRadioConfigStore;
+                                          const aKeyers: TKeyerConfigStore);
+var
+   ports: TComPortEnumerator;
+begin
+   ports := TComPortEnumerator.Create;
+   try
+      ports.Refresh;
+      if KeepPermanentPortNames(aStore, aKeyers, ports.Ports) > 0 then
+         begin
+         SaveConfig(RadioStoreFileName, aStore, aKeyers, nil);
+         end;
+   finally
+      ports.Free;
+   end;
+end;
+{$ENDIF}
+
 function ApplyActiveProfileToConfigAtStartup(out aError: string): boolean;
 var
    store: TRadioConfigStore;
@@ -3242,6 +3306,9 @@ begin
         /EXPORT from writing the corpus fixture. *)
       SeedFrequencyPollRatesAtStartup(store, keyers);
       StateTwoRadioModeAtStartup(store, keyers);
+      {$IFDEF LINUX}
+      KeepPermanentPortNamesAtStartup(store, keyers);
+      {$ENDIF}
 
       // The rotator library.  ConfigureRotators seeds one rotator from the
       // legacy ROTATOR TYPE / ROTATOR PORT when the library is empty, so a
@@ -3368,7 +3435,7 @@ var
 
    procedure Ask(const aTheirPort, aName: string);
    begin
-      if UnicodeSameText(DeviceNameFromStoredPort(aTheirPort), wanted) and
+      if SameDeviceName(DeviceNameFromStoredPort(aTheirPort), wanted) and
          (aName <> lastName) then
          begin
          lastName := aName;
@@ -3467,9 +3534,9 @@ var
    // are normal.  Between two different radios it is.
    procedure CheckAcross(const aLabel1, aPort1, aLabel2, aPort2: string);
    begin
-      if IsRealPort(aPort1) and SameText(Trim(aPort1), Trim(aPort2)) then
+      if IsRealPort(aPort1) and SameDeviceName(aPort1, aPort2) then
          begin
-         Note(Format('%s and %s both use %s', [aLabel1, aLabel2, Trim(aPort1)]));
+         Note(Format('%s and %s both use %s', [aLabel1, aLabel2, ShownDeviceName(aPort1)]));
          end;
    end;
 

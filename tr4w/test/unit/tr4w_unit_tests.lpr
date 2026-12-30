@@ -758,6 +758,7 @@ uses
    uTestSerialLinkKind in 'uTestSerialLinkKind.pas',
    uTestSerialDiagnosis in 'uTestSerialDiagnosis.pas',
    uTestSerialHandleInherit in 'uTestSerialHandleInherit.pas',
+   uTestSerialUnplug    in 'uTestSerialUnplug.pas',
    uTestPortHolder in 'uTestPortHolder.pas',
    uTestSettingsModel in 'uTestSettingsModel.pas',
    uTestSettingsConvert in 'uTestSettingsConvert.pas',
@@ -1749,6 +1750,7 @@ begin
    RegisterSuite(TPortHolderTests.Create('PortHolder'));
    RegisterSuite(TSerialDiagnosisTests.Create('SerialDiagnosis'));
    RegisterSuite(TSerialHandleInheritTests.Create('SerialHandleInherit'));
+   RegisterSuite(TSerialUnplugTests.Create('SerialUnplug'));
    RegisterSuite(TSettingsModelTests.Create('SettingsModel'));
    RegisterSuite(TSettingsConvertTests.Create('SettingsConvert'));
    RegisterSuite(TSettingsPrecedenceTests.Create('SettingsPrecedence'));

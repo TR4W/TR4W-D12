@@ -46,7 +46,8 @@
 - [ ] **Choose another and save**: that one is heard, and it is still there after a restart. TR4W does not read the keyer's memory again.
 - [ ] **A WinKeyer 2**, if there is one: opens as before, 800 Hz when none is chosen.
 - [x] **On macOS** (Intel, 15.8.3): done by NY4I, 2026-12-25, a WinKeyer 3 on /dev/cu.usbserial-*, no driver installed. The Test button, its own numbers, CW, Escape, the pot; unplugged: a gray WK and the notice; plugged in: connected by itself.
-- [ ] **The same unplugging on Linux and the Raspberry Pi.** Unplug a WinKeyer in use: within a few seconds a gray WK and a notice. Plug it in: WK3 again, with nothing left over sent. Never run there; where Linux gives the adapter another ttyUSB number it is not found, unless the port was chosen by its /dev/serial/by-id name.
+- [x] **The same unplugging on Linux** (Debian 13, x86_64): done by NY4I, 2026-12-30, with the build of issue 565. A WinKeyer 3 and a K4/0's USB serial port, each pulled out and put back while TR4W ran: both connected by themselves, the WinKeyer 2 seconds and the radio 4 seconds after Linux saw them again. The same day, unplugged in software, the WinKeyer came back as ttyUSB0 instead of ttyUSB3 and TR4W followed it. A virtual machine passes on only the USB sockets it was given: in another one, Linux itself sees no adapter.
+- [ ] **Unplugging on the Raspberry Pi**, the same way. **On Linux, still to do:** unplug, restart TR4W, plug in; and a rotator.
 - [ ] **A keyer whose pot is being turned while it opens.** Save, then Activate at once, turning the pot. EXPECT: WK3 v31 again, never a gray WK. (The bytes are pinned by `uTestWinKeyWire`; the double open was not repeated on the keyer.)
 
 ## Added 2026-12-25 -- THE YCCC KEYER WITH A RADIO ON THE BOX (issue 547; cw-keying)
@@ -5316,9 +5317,9 @@ call sites instead would ADD `PChar`s.
 
 ---
 
-## Added 2026-09-10 (overnight) -- MULTI-OP: SETTINGS SYNC, AND THE LINUX PORT LIST
+## Added 2026-09-10 (overnight) -- MULTI-OP: SETTINGS SYNC, AND A SERIAL RADIO ON WINDOWS
 
-Four items. The first needs TWO POSITIONS AND A SERVER, which is the one shape
+The first item needs TWO POSITIONS AND A SERVER, which is the one shape
 of test nothing here can stand in for.
 
 ### 1. A SETTING CHANGED AT ONE POSITION SHOULD NOW REACH THE OTHER
@@ -8695,7 +8696,7 @@ A failed WinKeyer open used to be silent and CW fell through to the next keyer (
 - [ ] **Turn the speed knob / change band-mode during the open** (start TR4W and immediately press PgUp/PgDn a few times). EXPECT: the open still succeeds; the log may show `[WinKey] N byte(s) from another thread not sent: the keyer is being opened`, never a failed open.
 - [ ] **Rename the keyer in Preferences (no other change), Save, mid-session.** EXPECT: no `[ApplyProfile]` lines, the radios do not reconnect, the WK panel does not grey, CW keeps working.
 - [ ] **Phone, S&P, DVK ENABLE off, SO2R with a pending switch: type a call, Enter.** EXPECT: nothing is transmitted and the pending switch still happens as before Enter. With DVK ENABLE on, MYCALL.WAV plays as before.
-- [ ] **Linux, a WinKeyer on /dev/ttyUSB0** (macOS: done, 2026-12-25). EXPECT: it is attempted now (it was never opened before: the ordinal guard refused every device node). It opens, or the notice says why. CW element timing off Windows is still a `Sleep` placeholder, but a WinKeyer does its own timing.
+- [x] **Linux, a WinKeyer on /dev/ttyUSB0** (macOS: done, 2026-12-25). Done 2026-12-30 on Debian 13: a WinKeyer 3 opens as WK3 v31.
 
 ## Added 2026-11-16 -- FUNCTION-KEY BANK AFTER A SWITCH AWAY; COPY SPOT ON A MARKER; WIZARD CALLBOOK; NET CONNECT NOTICE; SEND SPOT COMMENT (review M9, M11, M15, issues 3, 183, 316, 175; lcl-ui)
 

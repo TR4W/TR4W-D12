@@ -24,7 +24,7 @@ unit uSerialPort;
 
   2. READS ARE TIMED, NOT NON-BLOCKING. SerRead sets ReadIntervalTimeout to
      MAXDWORD -- return immediately with whatever is buffered -- which would
-     spin a reader thread at 100% CPU. SerReadTimeout is the form that waits,
+     spin a reader thread at 100% CPU. UnixReadTimeout is the form that waits,
      and ReadTimeoutMs (10 ms, the value the Win32 body used) is what it waits
      for. Any read here is on a reading thread, so blocking is correct; nothing
      sets tr4wserial's SerialIdle hook and nothing should, because that exists
@@ -104,6 +104,11 @@ type
     function WinWrite(const aBuffer; aCount: integer): integer;
     (* ClearCommError, for DriverState and IsPresent. False: no answer. *)
     function AskDriver(out aErrors: DWORD; out aStat: TComStat): Boolean;
+    {$ELSE}
+    (* What arrives within the read timeout, at most aCount. NOT SerReadTimeout:
+      once a USB adapter is unplugged the port is always ready to read and always
+      gives nothing, and on Linux that routine then never returned (issue 565). *)
+    function UnixReadTimeout(var aBuffer: array of Byte; aCount: Integer): Integer;
     {$ENDIF}
     procedure CheckHandle;
     function DeviceName: string;
@@ -738,6 +743,41 @@ begin
    {$ENDIF}
 end;
 
+{$IFDEF UNIX}
+function TSerialPort.UnixReadTimeout(var aBuffer: array of Byte; aCount: Integer): Integer;
+var
+   ready:   TFDSet;
+   started: QWord;
+   left:    Integer;
+   got:     Integer;
+begin
+   Result := 0;
+   started := GetTickCount64;
+   left := FReadTimeoutMs;
+   repeat
+      fpFD_ZERO(ready);
+      fpFD_SET(FHandle, ready);
+      if fpSelect(FHandle + 1, @ready, nil, nil, left) <= 0 then
+         begin
+         Exit;
+         end;
+      got := fpRead(FHandle, aBuffer[Result], aCount - Result);
+      left := FReadTimeoutMs - Integer(GetTickCount64 - started);
+      if got <= 0 then
+         begin
+         (* Unplugged. The wait is kept, so the thread that reads does not spin
+           until it finds that out (IsPresent). *)
+         if left > 0 then
+            begin
+            Sleep(left);
+            end;
+         Exit;
+         end;
+      Inc(Result, got);
+   until (Result >= aCount) or (left <= 0);
+end;
+{$ENDIF}
+
 function TSerialPort.ReadBytes(MaxLen: Integer): TBytes;
 var
    buffer: array[0..1023] of byte;
@@ -757,12 +797,12 @@ begin
       Exit;
       end;
 
-   (* SerReadTimeout, not SerRead: SerRead returns whatever happens to be
+   (* A read that waits, not SerRead: SerRead returns whatever happens to be
      buffered, immediately, which turns a reading thread into a spin loop. *)
    {$IFDEF WINDOWS}
    got := WinReadTimeout(buffer, want);
    {$ELSE}
-   got := SerReadTimeout(FHandle, buffer, want, FReadTimeoutMs);
+   got := UnixReadTimeout(buffer, want);
    {$ENDIF}
    if got <= 0 then
       begin

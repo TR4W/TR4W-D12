@@ -3372,6 +3372,7 @@ msgstr "Limpiar todos los registros"
 
 #: tfrmlogcompare.btnexit.caption
 #: tfrmfileview.mnuexit.caption
+#: uappstrings.sinstallincompleteexit
 #, fuzzy
 msgid "Exit"
 msgstr "Salir"
@@ -10819,23 +10820,23 @@ msgstr ""
 #: uappstrings.sinstallincompletestartup
 #, fuzzy
 msgid ""
-"This copy of TR4W looks incompletely installed.\n"
+"Some of TR4W's files are missing.\n"
 "\n"
-"Not found in %0:s:\n"
-"%1:s\n"
+"TR4W expects them in:\n"
+"%0:s\n"
 "\n"
-"Start TR4W from the folder the installer put it in (it holds CTY.DAT, TRMASTER.DTA and a dom folder), or run the installer again.\n"
+"Not found: %1:s\n"
 "\n"
-"TR4W will still start, but contests that need these files will not work properly."
+"Without them, callsign lookups, downloads and contest set-up will not work correctly. Start TR4W from its complete folder, or install it again."
 msgstr ""
-"Esta copia de TR4W se ve incompletamente instalada.\n"
+"Faltan algunos archivos de TR4W.\n"
 "\n"
-"No se encuentra en %0:s:\n"
-"%1:s\n"
+"TR4W los espera en:\n"
+"%0:s\n"
 "\n"
-"Comience TR4W desde la carpeta que el instalador lo puso (tiene CTY.DAT, TRMASTER.DTA y una carpeta de dom), o ejecutar el instalador de nuevo.\n"
+"No encontrados: %1:s\n"
 "\n"
-"TR4W todavía comenzará, pero los concursos que necesitan estos archivos no funcionarán correctamente."
+"Sin ellos, la consulta de indicativos, las descargas y la configuración de concursos no funcionarán correctamente. Inicie TR4W desde su carpeta completa o instálelo de nuevo."
 
 #: uappstrings.sexportnotwritten
 #, fuzzy
@@ -16513,3 +16514,13 @@ msgstr "%0:d QSO(s) en %1:s no indican operador, así que faltan en los totales 
 #, fuzzy
 msgid "Every QSO has an operator"
 msgstr "Cada QSO tiene un operador"
+
+#: uappstrings.sinstallincompletecontinue
+#, fuzzy
+msgid "Continue"
+msgstr "Continuar"
+
+#: uappstrings.swizcallbookfailed
+#, fuzzy
+msgid "HamDB.org could not be reached, so nothing was looked up. Please fill in the details yourself."
+msgstr "No se pudo conectar con HamDB.org, así que no se consultó nada. Rellene los datos usted mismo."

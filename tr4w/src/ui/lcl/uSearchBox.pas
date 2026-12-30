@@ -169,6 +169,7 @@ type
       procedure EditChange; override;
       procedure EditKeyDown(var Key: Word; Shift: TShiftState); override;
       procedure EditEnter; override;
+      procedure DoEnter; override;
       procedure EditExit; override;
       procedure ButtonClick; override;
       function  RealGetText: TCaption; override;
@@ -769,6 +770,17 @@ procedure TSearchBox.InitializeWnd;
 begin
    inherited InitializeWnd;
    NameTheEdit;
+end;
+
+(* NOT WHILE ITS PAGE IS HIDDEN: GTK can tell a box on the tab page being left that it
+  was entered. The inherited one focuses the edit inside without asking, which raised
+  'Cannot focus a disabled or invisible window' (NY4I, 2026-12-30, setup wizard). *)
+procedure TSearchBox.DoEnter;
+begin
+   if CanFocus then
+      begin
+      inherited DoEnter;
+      end;
 end;
 
 (* Again on every entry: a form may word its captions after its windows exist,

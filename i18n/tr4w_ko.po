@@ -3968,9 +3968,10 @@ msgstr "자주 묻는 질문"
 
 #: tfrmlogcompare.btnexit.caption
 #: tfrmfileview.mnuexit.caption
+#: uappstrings.sinstallincompleteexit
 #, fuzzy
 msgid "Exit"
-msgstr "오시는 길"
+msgstr "종료"
 
 #. Section: UEDITMESSAGE
 #: tfrmlogcompare.btnsynchronize.caption
@@ -11706,15 +11707,23 @@ msgstr ""
 #: uappstrings.sinstallincompletestartup
 #, fuzzy
 msgid ""
-"This copy of TR4W looks incompletely installed.\n"
+"Some of TR4W's files are missing.\n"
 "\n"
-"Not found in %0:s:\n"
-"%1:s\n"
+"TR4W expects them in:\n"
+"%0:s\n"
 "\n"
-"Start TR4W from the folder the installer put it in (it holds CTY.DAT, TRMASTER.DTA and a dom folder), or run the installer again.\n"
+"Not found: %1:s\n"
 "\n"
-"TR4W will still start, but contests that need these files will not work properly."
+"Without them, callsign lookups, downloads and contest set-up will not work correctly. Start TR4W from its complete folder, or install it again."
 msgstr ""
+"TR4W 파일 일부가 없습니다.\n"
+"\n"
+"TR4W가 찾는 폴더:\n"
+"%0:s\n"
+"\n"
+"찾을 수 없음: %1:s\n"
+"\n"
+"이 파일이 없으면 호출부호 조회, 다운로드, 콘테스트 설정이 제대로 작동하지 않습니다. 모든 파일이 있는 폴더에서 TR4W를 시작하거나 다시 설치하세요."
 
 #: uappstrings.sexportnotwritten
 #, fuzzy
@@ -17401,3 +17410,13 @@ msgstr "%1:s의 QSO %0:d개에 운용자가 없어 운용자별 집계에서 빠
 #, fuzzy
 msgid "Every QSO has an operator"
 msgstr "모든 QSO에 운용자가 있습니다"
+
+#: uappstrings.sinstallincompletecontinue
+#, fuzzy
+msgid "Continue"
+msgstr "계속"
+
+#: uappstrings.swizcallbookfailed
+#, fuzzy
+msgid "HamDB.org could not be reached, so nothing was looked up. Please fill in the details yourself."
+msgstr "HamDB.org에 연결할 수 없어 아무것도 조회하지 못했습니다. 정보를 직접 입력하세요."

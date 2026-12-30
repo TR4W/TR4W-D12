@@ -638,7 +638,7 @@ begin
      end
   else
      begin
-     QuickDisplay(UnicodeFormat(TC_WINKEYERDIDNOTOPEN, [portName]));
+     QuickDisplay(UnicodeFormat(TC_WINKEYERDIDNOTOPEN, [ShownDeviceName(portName)]));
      end;
   NoteKeyingMayHaveChanged;      (* the CW cell: WK, grey *)
 end;

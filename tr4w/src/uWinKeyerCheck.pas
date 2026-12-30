@@ -68,11 +68,11 @@ begin
       if Result then
          begin
          KeyerState.GetIdentity(family, known);
-         aText := UnicodeFormat(SKeyerTestInUse, [family, known, aPortName]);
+         aText := UnicodeFormat(SKeyerTestInUse, [family, known, ShownDeviceName(aPortName)]);
          end
       else
          begin
-         aText := UnicodeFormat(SKeyerTestOpening, [aPortName]);
+         aText := UnicodeFormat(SKeyerTestOpening, [ShownDeviceName(aPortName)]);
          end;
       Exit;
       end;
@@ -82,7 +82,7 @@ begin
       port := NewWinKeyerPort(aPortName, aArgs, reason);
       if port = nil then
          begin
-         aText := UnicodeFormat(SKeyerTestNotOpened, [aPortName, reason]);
+         aText := UnicodeFormat(SKeyerTestNotOpened, [ShownDeviceName(aPortName), reason]);
          Exit;
          end;
       try
@@ -91,11 +91,11 @@ begin
             wkAskEcho(port);
             if not wkReadAnswer(port, echo) then
                begin
-               aText := UnicodeFormat(SKeyerTestSilent, [aPortName]);
+               aText := UnicodeFormat(SKeyerTestSilent, [ShownDeviceName(aPortName)]);
                end
             else if echo <> wkECHOTESTBYTE then
                begin
-               aText := UnicodeFormat(SKeyerTestNoWinKeyer, [aPortName]);
+               aText := UnicodeFormat(SKeyerTestNoWinKeyer, [ShownDeviceName(aPortName)]);
                end
             else
                begin
@@ -104,7 +104,7 @@ begin
                   begin
                   Result := True;
                   aText := UnicodeFormat(SKeyerTestAnswered,
-                                         [wkFamilyOf(version), version, aPortName]);
+                                         [wkFamilyOf(version), version, ShownDeviceName(aPortName)]);
                   if wkFamilyOf(version) >= 3 then
                      begin
                      wkReadOwnSettings(port);      (* the window shows them *)
@@ -112,7 +112,7 @@ begin
                   end
                else
                   begin
-                  aText := UnicodeFormat(SKeyerTestSilent, [aPortName]);
+                  aText := UnicodeFormat(SKeyerTestSilent, [ShownDeviceName(aPortName)]);
                   end;
                port.WriteBytes([wkHOSTCLOSE[0], wkHOSTCLOSE[1]]);
                end;
@@ -123,7 +123,7 @@ begin
          on E: Exception do
             begin
             Result := False;
-            aText := UnicodeFormat(SKeyerTestNotOpened, [aPortName, string(E.Message)]);
+            aText := UnicodeFormat(SKeyerTestNotOpened, [ShownDeviceName(aPortName), string(E.Message)]);
             end;
       end;
    finally
@@ -148,7 +148,7 @@ begin
       on E: Exception do
          begin
          LogCaughtException('the WinKeyer test', E);
-         FText := UnicodeFormat(SKeyerTestNotOpened, [FPortName, string(E.Message)]);
+         FText := UnicodeFormat(SKeyerTestNotOpened, [ShownDeviceName(FPortName), string(E.Message)]);
          end;
    end;
 end;

@@ -4908,6 +4908,7 @@ msgstr "清除全部日志"
 
 #: tfrmlogcompare.btnexit.caption
 #: tfrmfileview.mnuexit.caption
+#: uappstrings.sinstallincompleteexit
 #, fuzzy
 msgid "Exit"
 msgstr "退出"
@@ -10573,15 +10574,23 @@ msgstr ""
 #: uappstrings.sinstallincompletestartup
 #, fuzzy
 msgid ""
-"This copy of TR4W looks incompletely installed.\n"
+"Some of TR4W's files are missing.\n"
 "\n"
-"Not found in %0:s:\n"
-"%1:s\n"
+"TR4W expects them in:\n"
+"%0:s\n"
 "\n"
-"Start TR4W from the folder the installer put it in (it holds CTY.DAT, TRMASTER.DTA and a dom folder), or run the installer again.\n"
+"Not found: %1:s\n"
 "\n"
-"TR4W will still start, but contests that need these files will not work properly."
+"Without them, callsign lookups, downloads and contest set-up will not work correctly. Start TR4W from its complete folder, or install it again."
 msgstr ""
+"缺少 TR4W 的部分文件。\n"
+"\n"
+"TR4W 应在此文件夹中找到它们：\n"
+"%0:s\n"
+"\n"
+"未找到： %1:s\n"
+"\n"
+"没有这些文件，呼号查询、下载和竞赛设置将无法正常工作。 请从完整的文件夹启动 TR4W，或重新安装。"
 
 #: uappstrings.sexportnotwritten
 #, fuzzy
@@ -16226,3 +16235,13 @@ msgstr "%1:s 中有 %0:d 个 QSO 没有操作员，因此未计入按操作员�
 #, fuzzy
 msgid "Every QSO has an operator"
 msgstr "每个 QSO 都有操作员"
+
+#: uappstrings.sinstallincompletecontinue
+#, fuzzy
+msgid "Continue"
+msgstr "继续"
+
+#: uappstrings.swizcallbookfailed
+#, fuzzy
+msgid "HamDB.org could not be reached, so nothing was looked up. Please fill in the details yourself."
+msgstr "无法连接 HamDB.org，因此未进行查询。请自行填写详细信息。"

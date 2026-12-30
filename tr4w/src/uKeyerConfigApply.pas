@@ -203,8 +203,8 @@ begin
    (* THE OS NAME, not the PortTypeSA token.  This wrote 'SERIAL 15' into the
      library, which is the spelling the 2026-09-13 ruling removes -- and it
      would be read back by a parser that no longer looks for it. *)
-   k.Port    := EffectiveDeviceName(WinKeySettings.wksWinKey2PortName,
-                                    WinKeySettings.wksWinKey2Port);
+   k.Port    := SavedDeviceName(WinKeySettings.wksWinKey2PortName,
+                                WinKeySettings.wksWinKey2Port);
 
    k.WKAutospace          := WinKeySettings.wksAutospace;
    k.WKCTSpacing          := WinKeySettings.wksCTSpacing;

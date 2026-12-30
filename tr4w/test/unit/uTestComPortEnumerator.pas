@@ -26,6 +26,7 @@ type
       procedure Test_OrderingIsNumericNotAlphabetic;
       procedure Test_LiveListIsSelfConsistent;
       procedure Test_AddressableIsOneRulePerPlatform;
+      procedure Test_WhatThePortIsSavedAs;
    public
       procedure RunAllTests; override;
    end;
@@ -199,6 +200,60 @@ begin
    {$ENDIF}
 end;
 
+procedure TComPortEnumeratorTests.Test_WhatThePortIsSavedAs;
+const
+   WINKEYER = SERIAL_BY_ID + 'usb-FTDI_FT232R_USB_UART_A700eLU8-if00-port0';
+   K4_CAT   = SERIAL_BY_ID + 'usb-FTDI_Dual_RS232-if00-port0';
+   K4_KEYER = SERIAL_BY_ID + 'usb-FTDI_Dual_RS232-if01-port0';
+   CP2102   = SERIAL_BY_ID + 'usb-Silicon_Labs_CP2102_0001-if00-port0';
+
+   function OnUsb(const aNode, aFriendly, aSerial, aLink: string): TComPortInfo;
+   begin
+      Result := MakePort(aNode, aFriendly, 'ftdi_sio');
+      Result.InstanceID    := aSerial;
+      Result.PermanentName := aLink;
+   end;
+
+var
+   ports: TComPortInfoArray;
+begin
+   BeginTest('a port is saved by its permanent name, unless two adapters share it');
+
+   ports := nil;
+   SetLength(ports, 5);
+   ports[0] := OnUsb('/dev/ttyUSB0', 'FTDI FT232R USB UART', 'A700eLU8', WINKEYER);
+   ports[1] := OnUsb('/dev/ttyUSB1', 'FTDI Dual RS232', '', K4_CAT);
+   ports[2] := OnUsb('/dev/ttyUSB2', 'FTDI Dual RS232', '', K4_KEYER);
+   ports[3] := OnUsb('/dev/ttyS0', '8250', '', '');
+   ports[4] := OnUsb('/dev/ttyUSB3', 'FTDI FT232R USB UART', 'B1234567',
+                     SERIAL_BY_ID + 'usb-FTDI_FT232R_USB_UART_B1234567-if00-port0');
+   DropSharedPermanentNames(ports);
+   CheckEquals(WINKEYER, ports[0].SavedAs, 'the same model twice, each with its own serial number');
+   CheckEquals(K4_CAT, ports[1].SavedAs, 'one adapter without a serial number, its first port');
+   CheckEquals(K4_KEYER, ports[2].SavedAs, 'and its second');
+   CheckEquals('/dev/ttyS0', ports[3].SavedAs, 'a port that is not on USB');
+
+   CheckEquals(WINKEYER, SavedNameFor(ports, '/dev/ttyUSB0'), 'a saved node becomes its name');
+   CheckEquals(WINKEYER, SavedNameFor(ports, WINKEYER), 'a permanent name stays');
+   CheckEquals('/dev/ttyUSB9', SavedNameFor(ports, '/dev/ttyUSB9'), 'a port not connected stays');
+   CheckEquals('NONE', SavedNameFor(ports, 'NONE'), 'no port stays no port');
+
+   (* A second K4: udev has one pair of links for the two of them. *)
+   SetLength(ports, 7);
+   ports[5] := OnUsb('/dev/ttyUSB4', 'FTDI Dual RS232', '', '');
+   ports[6] := OnUsb('/dev/ttyUSB5', 'FTDI Dual RS232', '', '');
+   DropSharedPermanentNames(ports);
+   CheckEquals('/dev/ttyUSB1', ports[1].SavedAs, 'two that look alike keep the node');
+   CheckEquals('/dev/ttyUSB2', ports[2].SavedAs, 'both ports of it');
+   CheckEquals(WINKEYER, ports[0].SavedAs, 'the others keep their names');
+
+   SetLength(ports, 2);
+   ports[0] := OnUsb('/dev/ttyUSB0', 'Silicon Labs CP2102', '0001', CP2102);
+   ports[1] := OnUsb('/dev/ttyUSB1', 'Silicon Labs CP2102', '0001', '');
+   DropSharedPermanentNames(ports);
+   CheckEquals('/dev/ttyUSB0', ports[0].SavedAs, 'one serial number on two adapters');
+end;
+
 procedure TComPortEnumeratorTests.RunAllTests;
 begin
    Test_ComPortNumberParsing;
@@ -206,6 +261,7 @@ begin
    Test_OrderingIsNumericNotAlphabetic;
    Test_LiveListIsSelfConsistent;
    Test_AddressableIsOneRulePerPlatform;
+   Test_WhatThePortIsSavedAs;
 end;
 
 end.

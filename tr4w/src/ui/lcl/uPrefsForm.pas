@@ -1979,6 +1979,7 @@ uses
    uEmbeddedTranslations, // ActiveUILanguage -- which help catalogue to load
    uSettingsDeclarations, // DeclareAllSettings
    ComPortEnumerator,   // the real serial ports, same source as the radio editor
+   uPortAddress,        (* ShownDeviceName *)
    uRotatorControl,     // rebuild the live rotators when the library is saved
    uRotatorRegistry,    // rotator type list and transport capabilities
    uRotatorBase,        // TRotatorTransport
@@ -3661,7 +3662,7 @@ begin
            full did not fit the closed box on a Mac. 'COM6' has no folder. *)
          AddComboItem(aCombo,
                       Format('Radio keyer port (%s)',
-                             [ExtractFileName(radio.KeyerOutputPort)]),
+                             [ExtractFileName(ShownDeviceName(radio.KeyerOutputPort))]),
                       CWOUT_RADIOPORT);
          end;
       end;

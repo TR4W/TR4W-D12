@@ -850,8 +850,10 @@ end;
   file" for each data file as a contest happens to need it (NY4I, 2026-11-15,
   from c:\radio\d12fresh).  Said when the dom folder is gone, or when two or
   more of the three parts are: a lone missing CTY.DAT already has its download
-  offer, and TRMASTER.DTA is optional.  The program still starts. *)
-procedure WarnIfInstallIncomplete;
+  offer, and TRMASTER.DTA is optional.  cacert.pem alone is said too: without it
+  no lookup and no download works.  The operator may go on or leave; False means
+  leave. *)
+function InstallCompleteOrAccepted: boolean;
 const
    (* What fits a message box on one line without being cut. *)
    MAX_SHOWN_FOLDER = 60;
@@ -859,6 +861,7 @@ var
    missing, folder: string;
    count: integer;
 begin
+   Result := True;
    missing := MissingInstallParts;
    if missing = '' then
       begin
@@ -870,14 +873,17 @@ begin
    count := 1 + (Length(missing) -
                  Length(UnicodeStringReplace(missing, LineEnding, '', [rfReplaceAll]))) div
                 Length(LineEnding);
-   if (Pos('dom' + PathDelim, missing) = 0) and (count < 2) then
+   if (Pos('dom' + PathDelim, missing) = 0) and
+      (Pos('cacert.pem', missing) = 0)      and
+      (count < 2)                           then
       begin
       Exit;
       end;
 
    folder := ExtractFilePath(DataFilePath('x'));
+   missing := UnicodeStringReplace(missing, LineEnding, ', ', [rfReplaceAll]);
    logger.Warn('[Startup] the installation looks incomplete in %s; missing: %s',
-               [folder, UnicodeStringReplace(missing, LineEnding, ', ', [rfReplaceAll])]);
+               [folder, missing]);
    (* THE DIALOG CUTS A LONG PATH WITH NO SPACE IN IT, and the folder is the
      point of the message.  Show the END of it -- the folders the operator
      recognises -- under an explicit "...", with the whole path in tr4w.log. *)
@@ -885,9 +891,11 @@ begin
       begin
       folder := '...' + Copy(folder, Length(folder) - MAX_SHOWN_FOLDER + 4, MaxInt);
       end;
-   MessageDlg('TR4W',
-              LclText(UnicodeFormat(SInstallIncompleteStartup, [folder, missing])),
-              mtWarning, [mbOK], 0);
+   Result := QuestionDlg('TR4W',
+                         LclText(UnicodeFormat(SInstallIncompleteStartup, [folder, missing])),
+                         mtWarning,
+                         [mrOk,    LclText(SInstallIncompleteContinue), 'IsDefault',
+                          mrAbort, LclText(SInstallIncompleteExit)], 0) <> mrAbort;
 end;
 
 function ShowCommandLineUsage: boolean;
@@ -2397,6 +2405,11 @@ begin
     The wizard SAVES; it does not put anything into use.  The saved active
     profile and cluster are applied by ApplyActiveProfileToConfigAtStartup a
     little further down, exactly as on every start. *)
+  if (not tSilentExport) and (not InstallCompleteOrAccepted) then
+     begin
+     Halt(0);
+     end;
+
   if (WizardRequested and (not tSilentExport)) or
      SetupWizardDueAtStartup(tSilentExport,
                              StartupMainCallsign(TR4WConfigFileName) <> '') then
@@ -2438,12 +2451,6 @@ begin
            MarkGridPromptShown;
            end;
         end;
-     end;
-
-  (* AFTER the wizard, so a first run still gets its own experience first. *)
-  if not tSilentExport then
-     begin
-     WarnIfInstallIncomplete;
      end;
 
   begin

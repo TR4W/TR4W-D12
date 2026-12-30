@@ -27,6 +27,7 @@ type
       procedure Test_AConfiguredNameWinsOverTheOrdinal;
       procedure Test_EveryPortHasExactlyOneKind;
       procedure Test_ANamedPortIsSerialWhateverTheOrdinalSays;
+      procedure Test_APermanentName;
       procedure Test_AStoredPortReadsWhicheverWayItWasWritten;
       procedure Test_TheLegacyTokenIsOnlyForTheBridge;
       procedure Test_ADeviceNameGivesBackItsOwnOrdinal;
@@ -160,6 +161,21 @@ begin
    CheckTrue(PortKindOf('', Serial1)   = pkSerial,   'the first serial');
    CheckTrue(PortKindOf('', Serial64)  = pkSerial,   'the last serial');
    CheckTrue(PortKindOf('', VC.Network)   = pkNetwork,  'Network');
+end;
+
+procedure TPortAddressTests.Test_APermanentName;
+const
+   UNPLUGGED = SERIAL_BY_ID + 'usb-NoSuchMaker_NoSuchAdapter_TR4W-if00-port0';
+begin
+   BeginTest('a permanent port name, with its adapter unplugged');
+   CheckEquals(UNPLUGGED, CurrentDeviceName(UNPLUGGED), 'it stands for no device now');
+   CheckEquals(UNPLUGGED, EffectiveDeviceName(UNPLUGGED, NoPort), 'so that is what is opened, and refused');
+   CheckEquals('usb-NoSuchMaker_NoSuchAdapter_TR4W-if00-port0', ShownDeviceName(UNPLUGGED),
+               'shown without the folder');
+   CheckTrue(SameDeviceName(UNPLUGGED, UNPLUGGED), 'the same port as itself');
+   CheckFalse(SameDeviceName(UNPLUGGED, '/dev/ttyUSB0'), 'and as no other');
+   CheckEquals('/dev/ttyUSB0', ShownDeviceName('/dev/ttyUSB0'), 'any other name is itself');
+   CheckEquals('COM7', ShownDeviceName(' COM7 '), 'on Windows too');
 end;
 
 procedure TPortAddressTests.Test_ANamedPortIsSerialWhateverTheOrdinalSays;
@@ -303,6 +319,7 @@ begin
    Test_AConfiguredNameWinsOverTheOrdinal;
    Test_EveryPortHasExactlyOneKind;
    Test_ANamedPortIsSerialWhateverTheOrdinalSays;
+   Test_APermanentName;
    Test_AStoredPortReadsWhicheverWayItWasWritten;
    Test_TheLegacyTokenIsOnlyForTheBridge;
    Test_ADeviceNameGivesBackItsOwnOrdinal;

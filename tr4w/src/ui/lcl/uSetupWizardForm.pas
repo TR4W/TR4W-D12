@@ -1015,6 +1015,8 @@ begin
       end;
 
    FCallbookCall := call;
+   lblLookupCredit.Caption    := SWizLookupCredit;
+   lblLookupCredit.Font.Color := clGrayText;
    LookupCallsignAsync(call, TCallbookRelay.Deliver);
 end;
 
@@ -1033,7 +1035,16 @@ var
    filled: boolean;
 begin
    (* STALE: the operator has typed a different call since the question. *)
-   if (not aRec.Found) or (not UnicodeSameText(aRec.Call, Trim(edtCall.Text))) then
+   if not UnicodeSameText(aRec.Call, Trim(edtCall.Text)) then
+      begin
+      Exit;
+      end;
+   if aRec.Failed then
+      begin
+      lblLookupCredit.Caption    := SWizCallbookFailed;
+      lblLookupCredit.Font.Color := clWindowText;
+      end;
+   if not aRec.Found then
       begin
       Exit;
       end;

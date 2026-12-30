@@ -336,7 +336,7 @@ begin
       Exit;
       end;
 
-   portName := DeviceNameFromStoredPort(Trim(aRadio.ControlPort));
+   portName := ShownDeviceName(DeviceNameFromStoredPort(Trim(aRadio.ControlPort)));
    if (portName = '') or UnicodeSameText(portName, PORT_NONE) then
       begin
       Result := SWizResNoPort;
@@ -474,7 +474,7 @@ begin
       Include(Result, siKeyer);
       AddReportLine(aReport, UnicodeFormat(SWizResKeyer,
                                            [keyer.Name,
-                                            DeviceNameFromStoredPort(keyer.Port)]));
+                                            ShownDeviceName(DeviceNameFromStoredPort(keyer.Port))]));
       end;
 
    (* THE PROFILE that puts them on the air, only when one of them landed. *)
@@ -572,7 +572,7 @@ begin
       Exit;
       end;
 
-   portName := DeviceNameFromStoredPort(Trim(aRotator.ControlPort));
+   portName := ShownDeviceName(DeviceNameFromStoredPort(Trim(aRotator.ControlPort)));
    if (portName = '') or UnicodeSameText(portName, PORT_NONE) then
       begin
       Result := SWizResNoPort;
@@ -859,7 +859,7 @@ begin
          (not UnicodeSameText(Trim(aRadio.KeyerOutputPort), PORT_NONE)) then
          begin
          AddReportLine(Result, UnicodeFormat(SWizDetKeyerPort,
-                                             [DeviceNameFromStoredPort(Trim(aRadio.KeyerOutputPort))]));
+                                             [ShownDeviceName(DeviceNameFromStoredPort(Trim(aRadio.KeyerOutputPort)))]));
          end;
       if Trim(aRadio.StartupCommand) <> '' then
          begin

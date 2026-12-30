@@ -21,7 +21,7 @@ You own how TR4W finds, names and talks to a serial device.
 ## The governing fact
 
 **A port is its OS name, and THE NAME DECIDES THE KIND** (issue 423,
-2026-12-03). The store holds `COM7` / `/dev/ttyUSB0`; the `PortType` ordinal is
+2026-12-03). The store holds `COM7` / a device name (on Linux the permanent one, below); the `PortType` ordinal is
 only a Windows shadow, and is `NoPort` for a device node. So **never ask the
 ordinal what kind a port is** -- ask `uPortAddress.PortKindOf(name, ordinal)`
 or its wrappers: `RadioObject.CATPortKind/KeyerPortKind`,
@@ -32,10 +32,24 @@ or its wrappers: `RadioObject.CATPortKind/KeyerPortKind`,
 object is handed the CAT name (`AdoptFactoryObject`), HamLib's included -- on
 Windows too. A bare name test puts HamLib in `MaintainSerialLink`.
 
+**NEVER CALL FPC'S `SerReadTimeout` ON UNIX.** On Linux it loops while the port is ready to
+read, and an unplugged USB adapter is always ready and gives nothing, so it never returned and
+no unplugging was ever noticed (issue 565). `TSerialPort.UnixReadTimeout` is the read;
+`uTestSerialUnplug` pins it on Linux with a pseudo-terminal.
+
+**ON LINUX THE STORE HOLDS THE PERMANENT NAME** (`/dev/serial/by-id/...`, issue
+565), because a replug gives an adapter another ttyUSB number. Three questions, all
+in `uPortAddress`: `EffectiveDeviceName` is the port as it is NOW, for one open or a
+message; `SavedDeviceName` is for an object that is kept and reopened (rotator link,
+HamLib, the CPU keyer's table) -- `EffectiveDeviceName` there freezes the old number;
+`ShownDeviceName` is for a person. Compare ports with `SameDeviceName` only, never as
+text. A list row's value is `TComPortInfo.SavedAs`.
+
 **Addressable is one function**, `ComPortEnumerator.PortNameIsAddressable`:
 COM1..COM64 on Windows (unchanged), any device name elsewhere. Steps 1-5 of the
-plan are in the code; **off-Windows hardware is unproven** until the bench says
-otherwise. The CPU keyer's ports are a `TSerialPortTable` keyed by name
+plan are in the code and proven on hardware on Linux (2026-12-30: WinKeyer 3 and a K4/0,
+unplugged and plugged in again) and macOS (2026-12-25: WinKeyer 3). A serial rotator and the
+Raspberry Pi are not tried. The CPU keyer's ports are a `TSerialPortTable` keyed by name
 (`LOGK1EA.KeyerPortTable`); release one with `ReleaseKeyerPort`, which clears
 BOTH radios' references.
 

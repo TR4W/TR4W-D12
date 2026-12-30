@@ -3654,6 +3654,7 @@ msgstr "Șterge toate jurnalele"
 
 #: tfrmlogcompare.btnexit.caption
 #: tfrmfileview.mnuexit.caption
+#: uappstrings.sinstallincompleteexit
 #, fuzzy
 msgid "Exit"
 msgstr "Ieşire"
@@ -11277,15 +11278,23 @@ msgstr ""
 #: uappstrings.sinstallincompletestartup
 #, fuzzy
 msgid ""
-"This copy of TR4W looks incompletely installed.\n"
+"Some of TR4W's files are missing.\n"
 "\n"
-"Not found in %0:s:\n"
-"%1:s\n"
+"TR4W expects them in:\n"
+"%0:s\n"
 "\n"
-"Start TR4W from the folder the installer put it in (it holds CTY.DAT, TRMASTER.DTA and a dom folder), or run the installer again.\n"
+"Not found: %1:s\n"
 "\n"
-"TR4W will still start, but contests that need these files will not work properly."
+"Without them, callsign lookups, downloads and contest set-up will not work correctly. Start TR4W from its complete folder, or install it again."
 msgstr ""
+"Lipsesc unele fișiere TR4W.\n"
+"\n"
+"TR4W le caută în:\n"
+"%0:s\n"
+"\n"
+"Negăsite: %1:s\n"
+"\n"
+"Fără ele, căutarea indicativelor, descărcările și configurarea concursurilor nu vor funcționa corect. Porniți TR4W din folderul său complet sau instalați-l din nou."
 
 #: uappstrings.sexportnotwritten
 #, fuzzy
@@ -16965,3 +16974,13 @@ msgstr "%0:d QSO din %1:s nu indică niciun operator, deci lipsesc din totaluril
 #, fuzzy
 msgid "Every QSO has an operator"
 msgstr "Fiecare QSO are un operator"
+
+#: uappstrings.sinstallincompletecontinue
+#, fuzzy
+msgid "Continue"
+msgstr "Continuare"
+
+#: uappstrings.swizcallbookfailed
+#, fuzzy
+msgid "HamDB.org could not be reached, so nothing was looked up. Please fill in the details yourself."
+msgstr "HamDB.org nu a putut fi contactat, așa că nu s-a căutat nimic. Completați singur datele."

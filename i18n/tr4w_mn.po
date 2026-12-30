@@ -3621,6 +3621,7 @@ msgstr ""
 
 #: tfrmlogcompare.btnexit.caption
 #: tfrmfileview.mnuexit.caption
+#: uappstrings.sinstallincompleteexit
 #, fuzzy
 msgid "Exit"
 msgstr ""
@@ -11094,7 +11095,15 @@ msgstr ""
 
 #: uappstrings.sinstallincompletestartup
 #, fuzzy
-msgid "This copy of TR4W looks incompletely installed.\n\nNot found in %0:s:\n%1:s\n\nStart TR4W from the folder the installer put it in (it holds CTY.DAT, TRMASTER.DTA and a dom folder), or run the installer again.\n\nTR4W will still start, but contests that need these files will not work properly."
+msgid ""
+"Some of TR4W's files are missing.\n"
+"\n"
+"TR4W expects them in:\n"
+"%0:s\n"
+"\n"
+"Not found: %1:s\n"
+"\n"
+"Without them, callsign lookups, downloads and contest set-up will not work correctly. Start TR4W from its complete folder, or install it again."
 msgstr ""
 
 #: uappstrings.sexportnotwritten
@@ -16653,4 +16662,14 @@ msgstr ""
 #: uappstrings.sverifycheckoperators
 #, fuzzy
 msgid "Every QSO has an operator"
+msgstr ""
+
+#: uappstrings.sinstallincompletecontinue
+#, fuzzy
+msgid "Continue"
+msgstr ""
+
+#: uappstrings.swizcallbookfailed
+#, fuzzy
+msgid "HamDB.org could not be reached, so nothing was looked up. Please fill in the details yourself."
 msgstr ""

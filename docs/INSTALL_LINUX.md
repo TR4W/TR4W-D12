@@ -194,8 +194,12 @@ resolved, and any fault with a stack trace.
 
 These are missing rather than broken, and they are already written down.
 
-**LPT keying does not exist here.** It is on the list; serial and network CAT
-control both work.
+**There is no parallel port keying.** TR4W no longer has it on any system. Serial and
+network radio control both work, and so does a WinKeyer.
+
+**Two identical USB serial adapters without serial numbers cannot be told apart.** TR4W
+finds an adapter again when Linux gives it another `ttyUSB` number, except in that case:
+there it keeps the port that you chose.
 
 **Plug-ins are Windows DLLs** and none load.
 

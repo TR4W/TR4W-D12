@@ -3283,6 +3283,7 @@ msgstr "Ryd alle logfiler"
 
 #: tfrmlogcompare.btnexit.caption
 #: tfrmfileview.mnuexit.caption
+#: uappstrings.sinstallincompleteexit
 #, fuzzy
 msgid "Exit"
 msgstr "Afslut"
@@ -11006,15 +11007,23 @@ msgstr ""
 #: uappstrings.sinstallincompletestartup
 #, fuzzy
 msgid ""
-"This copy of TR4W looks incompletely installed.\n"
+"Some of TR4W's files are missing.\n"
 "\n"
-"Not found in %0:s:\n"
-"%1:s\n"
+"TR4W expects them in:\n"
+"%0:s\n"
 "\n"
-"Start TR4W from the folder the installer put it in (it holds CTY.DAT, TRMASTER.DTA and a dom folder), or run the installer again.\n"
+"Not found: %1:s\n"
 "\n"
-"TR4W will still start, but contests that need these files will not work properly."
+"Without them, callsign lookups, downloads and contest set-up will not work correctly. Start TR4W from its complete folder, or install it again."
 msgstr ""
+"Nogle af TR4W's filer mangler.\n"
+"\n"
+"TR4W forventer dem i:\n"
+"%0:s\n"
+"\n"
+"Ikke fundet: %1:s\n"
+"\n"
+"Uden dem fungerer opslag af kaldesignaler, downloads og opsætning af contester ikke korrekt. Start TR4W fra dens komplette mappe, eller installer den igen."
 
 #: uappstrings.sexportnotwritten
 #, fuzzy
@@ -16677,3 +16686,13 @@ msgstr "%0:d QSO(er) i %1:s angiver ingen operatør og mangler derfor i optælli
 #, fuzzy
 msgid "Every QSO has an operator"
 msgstr "Hver QSO har en operatør"
+
+#: uappstrings.sinstallincompletecontinue
+#, fuzzy
+msgid "Continue"
+msgstr "Fortsæt"
+
+#: uappstrings.swizcallbookfailed
+#, fuzzy
+msgid "HamDB.org could not be reached, so nothing was looked up. Please fill in the details yourself."
+msgstr "HamDB.org kunne ikke nås, så intet blev slået op. Udfyld selv oplysningerne."

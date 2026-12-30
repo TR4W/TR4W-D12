@@ -3291,6 +3291,7 @@ msgstr "Καθαρισμός όλων των καταγραφών"
 
 #: tfrmlogcompare.btnexit.caption
 #: tfrmfileview.mnuexit.caption
+#: uappstrings.sinstallincompleteexit
 #, fuzzy
 msgid "Exit"
 msgstr "Έξοδος"
@@ -11020,15 +11021,23 @@ msgstr ""
 #: uappstrings.sinstallincompletestartup
 #, fuzzy
 msgid ""
-"This copy of TR4W looks incompletely installed.\n"
+"Some of TR4W's files are missing.\n"
 "\n"
-"Not found in %0:s:\n"
-"%1:s\n"
+"TR4W expects them in:\n"
+"%0:s\n"
 "\n"
-"Start TR4W from the folder the installer put it in (it holds CTY.DAT, TRMASTER.DTA and a dom folder), or run the installer again.\n"
+"Not found: %1:s\n"
 "\n"
-"TR4W will still start, but contests that need these files will not work properly."
+"Without them, callsign lookups, downloads and contest set-up will not work correctly. Start TR4W from its complete folder, or install it again."
 msgstr ""
+"Λείπουν ορισμένα αρχεία του TR4W.\n"
+"\n"
+"Το TR4W τα περιμένει στον φάκελο:\n"
+"%0:s\n"
+"\n"
+"Δεν βρέθηκαν: %1:s\n"
+"\n"
+"Χωρίς αυτά, η αναζήτηση διακριτικών, οι λήψεις και η ρύθμιση των διαγωνισμών δεν θα λειτουργούν σωστά. Ξεκινήστε το TR4W από τον πλήρη φάκελό του ή εγκαταστήστε το ξανά."
 
 #: uappstrings.sexportnotwritten
 #, fuzzy
@@ -16692,3 +16701,13 @@ msgstr "%0:d QSO στο %1:s δεν αναφέρουν χειριστή, γι' �
 #, fuzzy
 msgid "Every QSO has an operator"
 msgstr "Κάθε QSO έχει χειριστή"
+
+#: uappstrings.sinstallincompletecontinue
+#, fuzzy
+msgid "Continue"
+msgstr "Συνέχεια"
+
+#: uappstrings.swizcallbookfailed
+#, fuzzy
+msgid "HamDB.org could not be reached, so nothing was looked up. Please fill in the details yourself."
+msgstr "Δεν ήταν δυνατή η σύνδεση με το HamDB.org, οπότε δεν έγινε αναζήτηση. Συμπληρώστε τα στοιχεία μόνοι σας."

@@ -253,8 +253,8 @@ var
    ShippedDomDirOverride: string = '';
 
 (* WHAT A COMPLETE INSTALL HAS THAT THIS COPY DOES NOT, one name per line:
-  'dom' + PathDelim for the domestic-file folder, 'CTY.DAT', 'TRMASTER.DTA'.
-  '' when all three are there.  CTY.DAT and TRMASTER.DTA count as present when
+  'dom' + PathDelim for the domestic-file folder, 'CTY.DAT', 'TRMASTER.DTA',
+  'cacert.pem'. '' when all four are there.  CTY.DAT and TRMASTER.DTA count as present when
   a downloaded copy exists (PreferredDataFilePath).  Nothing is created or
   changed; the caller decides what the answer means. *)
 function MissingInstallParts: string;
@@ -1582,6 +1582,12 @@ begin
    if not FileExists(PreferredDataFilePath('TRMASTER.DTA')) then
       begin
       Add('TRMASTER.DTA');
+      end;
+   (* What every https request is checked against. *)
+   if (not FileExists(DataFilePath('cacert.pem'))) and
+      (not FileExists(BesideProgramFilePath('cacert.pem'))) then
+      begin
+      Add('cacert.pem');
       end;
 end;
 

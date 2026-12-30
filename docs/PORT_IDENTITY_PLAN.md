@@ -1,19 +1,26 @@
 # A port's identity: the three pieces, planned together
 
 **NY4I, 2026-09-10.** Three items came out of a bench report that Linux showed
-no serial ports in the drop-down. Two are done; this plans all three as one
-piece of work so the third is not designed in isolation from what it replaces.
+no serial ports in the drop-down. This planned all three as one piece of work, so
+that the third was not designed in isolation from what it replaces. All three are
+done; sections 1 to 7 are the plan as it was written.
 
 | | | |
 |---|---|---|
 | 1 | The drop-down tells the truth | **DONE** |
 | 2 | Linux enumerates its ports | **DONE**, verified against real hardware |
-| 3 | The device name becomes the identity | **CODE DONE 2026-12-03 (issue 423) — bench pending**, see *Status* below |
+| 3 | The device name becomes the identity | **DONE** (issue 423, code 2026-12-03), proven on Linux and macOS, see *Status* below |
 
 ## Status, 2026-12-03 (issue 423)
 
-Steps 1-5 are in the code. **None of it has run against hardware off Windows**;
-the bench list is in the issue. What landed, and where:
+Steps 1-5 are in the code, and they have run against hardware off Windows:
+
+- **Linux, 2026-12-30** (NY4I, Debian 13): a WinKeyer 3 and a K4/0's USB serial port,
+  chosen from the list, used, unplugged and plugged in again. Both reconnected.
+- **Linux, 2026-12-19:** CW by DTR on a serial port, from a tester's timing log.
+- **macOS, 2026-12-25** (NY4I): a WinKeyer 3 on `/dev/cu.usbserial-*`, also unplugged.
+
+Not tried: a serial rotator, and the Raspberry Pi. What landed, and where:
 
 | step | what | where |
 |---|---|---|
@@ -46,6 +53,14 @@ it survives a replug that renumbers the node.
 
 Verified on the bench box against an FTDI FT232R, and on the build host, which
 has 32 `ttyS` stubs and correctly reports none.
+
+**Linux saves that name since issue 565 (2026-12-30).** The store holds
+`/dev/serial/by-id/...`, so the kernel finds the adapter wherever it is now, on
+every open and every retry. The lists and messages still say `/dev/ttyUSB0`
+(`ShownDeviceName`), and `SameDeviceName` treats the two spellings as one port.
+A port saved as a node is changed at start-up when its adapter is connected.
+Two adapters that cannot be told apart (one model, no serial number, or the same
+one) keep their nodes: udev has one link for the two of them.
 
 **One filler serves every port drop-down**, and a port the settings file has no
 spelling for is LISTED with a reason rather than shown and silently saved as
@@ -209,7 +224,7 @@ are the reason — none of them would have failed a build.
 |---|---|
 | the name a port resolves to | unit tests, exhaustive over the enum; already in `uTestPortAddress` |
 | the store round trip | unit test, and a `SERIAL n` fixture for the one-time translation |
-| a Linux port opens a radio | **bench, on the Mint box, with the FTDI adapter already proven to enumerate** |
+| a Linux port opens a radio | **done**, 2026-12-30: a K4/0 on its USB serial port |
 | Windows is unchanged | the golden corpus is blind to this, so: a Windows bench session on one serial rig |
 
 **The Windows check is the one most likely to be skipped and the most

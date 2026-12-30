@@ -2031,7 +2031,7 @@ begin
      Exit;
      end;
 
-  portName := EffectiveDeviceName(aRadio^.tKeyerPortName, aRadio^.tKeyerPort);
+  portName := SavedDeviceName(aRadio^.tKeyerPortName, aRadio^.tKeyerPort);
 
   (* THE KEYER PORT IS A RADIO'S CAT PORT: key on the radio's own open port,
     never a second handle (issue #427 -- Windows refused the second open, so

@@ -555,13 +555,13 @@ resourcestring
    (* Shown once at startup when the program's own data folders look absent.
      %0:s is the folder it looked in, %1:s the missing names, one per line. *)
    SInstallIncompleteStartup =
-      'This copy of TR4W looks incompletely installed.' +
-      sLineBreak + sLineBreak +
-      'Not found in %0:s:' + sLineBreak + '%1:s' +
-      sLineBreak + sLineBreak +
-      'Start TR4W from the folder the installer put it in (it holds CTY.DAT, TRMASTER.DTA and a dom folder), or run the installer again.' +
-      sLineBreak + sLineBreak +
-      'TR4W will still start, but contests that need these files will not work properly.';
+      'Some of TR4W''s files are missing.' + #10#10 +
+      'TR4W expects them in:' + #10 + '%0:s' + #10#10 +
+      'Not found: %1:s' + #10#10 +
+      'Without them, callsign lookups, downloads and contest set-up will not work correctly. ' +
+      'Start TR4W from its complete folder, or install it again.';
+   SInstallIncompleteContinue = 'Continue';
+   SInstallIncompleteExit     = 'Exit';
 
    (* WHICH SETTING BUILT THAT PATH. A wrong path with no attribution sends an
      operator looking at the disk when the answer is in the configuration --
@@ -3086,6 +3086,7 @@ resourcestring
    SWizPostal            = 'Postal code:';
    (* On the wizard's station page, whether or not a lookup was made. *)
    SWizLookupCredit      = 'Online lookup provided by HamDB.org';
+   SWizCallbookFailed    = 'HamDB.org could not be reached, so nothing was looked up. Please fill in the details yourself.';
    SWizCallbookFilled    = 'Some details were filled in from the callbook (HamDB.org). Please check them.';
    SWizCallRequired      ='Enter your callsign to continue.';
    (* %s is the callsign as typed.  Queried, never refused: special-event and

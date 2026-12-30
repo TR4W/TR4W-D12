@@ -1916,13 +1916,13 @@ begin
          shown := info.Describe;
          if Assigned(aNote) then
             begin
-            note := aNote(ComNameToPortValue(info.PortName));
+            note := aNote(ComNameToPortValue(info.SavedAs));
             if note <> '' then
                begin
                shown := shown + '  ' + note;
                end;
             end;
-         AddComboItem(aCombo, shown, ComNameToPortValue(info.PortName));
+         AddComboItem(aCombo, shown, ComNameToPortValue(info.SavedAs));
          end
       else
          begin
@@ -1965,6 +1965,7 @@ end;
 procedure SelectStoredPort(const aCombo: TSearchBox; const aStored: string);
 var
    wanted: string;
+   i: integer;
 begin
    (* Both spellings, one answer. '' and 'NONE' come back as '', which is a
      real selection rather than a failure to match. *)
@@ -1977,7 +1978,18 @@ begin
 
    if not HasTag(aCombo, wanted) then
       begin
-      AddComboItem(aCombo, wanted + '  ' + TC_PREFS_PORT_NOT_PRESENT, wanted);
+      (* The same port under its other name: saved as /dev/ttyUSB0, listed by its
+        permanent one. *)
+      for i := 0 to aCombo.Items.Count - 1 do
+         begin
+         if (aCombo.Items.Objects[i] is TSearchValue) and
+            SameDeviceName(TSearchValue(aCombo.Items.Objects[i]).Text, wanted) then
+            begin
+            aCombo.ItemIndex := i;
+            Exit;
+            end;
+         end;
+      AddComboItem(aCombo, ShownDeviceName(wanted) + '  ' + TC_PREFS_PORT_NOT_PRESENT, wanted);
          end;
 
    SelectByTag(aCombo, wanted);

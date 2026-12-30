@@ -1250,6 +1250,7 @@ implementation
 
 uses
    utils_text,
+   uPortAddress,        (* SameDeviceName, ShownDeviceName *)
    uAppStrings,         (* the connection-problem sentences (issue 437) *)
    uSettingsRegistry,   { AllSettings -- the dotted key that names a command
                           section is already registered there }
@@ -1482,7 +1483,7 @@ begin
       end
    else
       begin
-      detail := Trim(ControlPort);
+      detail := ShownDeviceName(ControlPort);
       if BaudRate > 0 then
          begin
          detail := detail + ' @ ' + IntToStr(BaudRate);
@@ -3168,10 +3169,10 @@ begin
          (radio2.Transport = rtSerial)               and
          (Trim(radio1.ControlPort) <> '')            and
          (not SameText(Trim(radio1.ControlPort), PORT_NONE)) and
-         SameText(Trim(radio1.ControlPort), Trim(radio2.ControlPort)) then
+         SameDeviceName(radio1.ControlPort, radio2.ControlPort) then
          begin
          aError := Format('Profile "%s": "%s" and "%s" both use %s',
-                          [prof.Name, radio1.Name, radio2.Name, Trim(radio1.ControlPort)]);
+                          [prof.Name, radio1.Name, radio2.Name, ShownDeviceName(radio1.ControlPort)]);
          Exit;
          end;
       end;

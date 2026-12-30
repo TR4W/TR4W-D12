@@ -315,7 +315,8 @@ sh tr4w/build/build-unix.sh --list     # what the stages are, and stop
 - **LINUX IS RUN, AS OF 2026-09-20.** NY4I ran the
   **AppImage on Linux Mint 22.3** — a machine that did not build it — reached the UI, and
   **connected to an Elecraft K4 over Ethernet**. That is the first functional proof off
-  Windows: the gtk2 UI works from the bundle, and a network radio links.
+  Windows: the gtk2 UI works from the bundle, and a network radio links. **Serial ports are proven
+  too** (NY4I, 2026-12-30, Debian 13): a WinKeyer 3 and a K4/0, unplugged and plugged in again.
 - **macOS IS RUN, AND DTR KEYING WORKS ON BOTH.** Linux: a tester's field test, 2026-12-19, with
   a CW TIMING LOG, mean element error about 0.3 ms (worst 1.15 ms) at 23 to 35 WPM. macOS: NY4I,
   2026-12-20, 5.1.23, PARIS five times at 8, 20 and 35 WPM: it keys, but **every element is about

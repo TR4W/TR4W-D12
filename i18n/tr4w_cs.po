@@ -3620,6 +3620,7 @@ msgstr "Vyčistit všechny protokoly"
 
 #: tfrmlogcompare.btnexit.caption
 #: tfrmfileview.mnuexit.caption
+#: uappstrings.sinstallincompleteexit
 #, fuzzy
 msgid "Exit"
 msgstr "Ukončit"
@@ -11236,15 +11237,23 @@ msgstr ""
 #: uappstrings.sinstallincompletestartup
 #, fuzzy
 msgid ""
-"This copy of TR4W looks incompletely installed.\n"
+"Some of TR4W's files are missing.\n"
 "\n"
-"Not found in %0:s:\n"
-"%1:s\n"
+"TR4W expects them in:\n"
+"%0:s\n"
 "\n"
-"Start TR4W from the folder the installer put it in (it holds CTY.DAT, TRMASTER.DTA and a dom folder), or run the installer again.\n"
+"Not found: %1:s\n"
 "\n"
-"TR4W will still start, but contests that need these files will not work properly."
+"Without them, callsign lookups, downloads and contest set-up will not work correctly. Start TR4W from its complete folder, or install it again."
 msgstr ""
+"Některé soubory TR4W chybí.\n"
+"\n"
+"TR4W je očekává ve složce:\n"
+"%0:s\n"
+"\n"
+"Nenalezeno: %1:s\n"
+"\n"
+"Bez nich nebude správně fungovat vyhledávání značek, stahování ani nastavení závodů. Spusťte TR4W z jeho úplné složky, nebo ho nainstalujte znovu."
 
 #: uappstrings.sexportnotwritten
 #, fuzzy
@@ -16922,3 +16931,13 @@ msgstr "%0:d QSO v %1:s nemá uvedeného operátora, takže v počtech podle ope
 #, fuzzy
 msgid "Every QSO has an operator"
 msgstr "Každé QSO má operátora"
+
+#: uappstrings.sinstallincompletecontinue
+#, fuzzy
+msgid "Continue"
+msgstr "Pokračovat"
+
+#: uappstrings.swizcallbookfailed
+#, fuzzy
+msgid "HamDB.org could not be reached, so nothing was looked up. Please fill in the details yourself."
+msgstr "Server HamDB.org není dostupný, takže nebylo nic vyhledáno. Vyplňte prosím údaje sami."

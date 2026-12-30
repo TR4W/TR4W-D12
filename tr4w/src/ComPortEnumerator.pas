@@ -116,6 +116,8 @@ type
       FriendlyName: string;   // 'Silicon Labs CP210x USB to UART Bridge (COM14)'
       DeviceDesc: string;     // 'USB Serial Port' -- fallback when no friendly name
       InstanceID: string;     // stable-ish device identity, e.g. 'FTDIBUS\VID_0403...'
+      (* Linux only: the adapter's own name (uPortAddress.SERIAL_BY_ID), '' for none. *)
+      PermanentName: string;
       Addressable: Boolean;   // False when PortNumber is outside 1..MAX (see note 1)
       Present: Boolean;       // False = Windows still KNOWS this port (it is in the
                               // registry, and Device Manager shows it under "show
@@ -125,6 +127,9 @@ type
                               // instead of an anonymous "not connected".
       (* 'COM14 - Silicon Labs CP210x...': the port first, always. *)
       function Describe: string;
+      (* WHAT THE SETTINGS KEEP: the permanent name where there is one, so that a replug
+        does not lose the port. *)
+      function SavedAs: string;
    end;
 
    TComPortInfoArray = TArray<TComPortInfo>;
@@ -183,6 +188,14 @@ type
   because it is the one part of the platform bodies that is pure and therefore
   the one part a test can reach; both Refresh implementations call it. *)
 procedure SortPorts(var aPorts: TComPortInfoArray);
+
+(* TWO ADAPTERS THAT CANNOT BE TOLD APART -- same description, same serial number or none
+  -- share one permanent name, and it may lead to either: neither keeps it. *)
+procedure DropSharedPermanentNames(var aPorts: TComPortInfoArray);
+
+(* What to save for a port saved as aName: the permanent name of the adapter that is
+  there now, or aName itself. *)
+function SavedNameFor(const aPorts: TComPortInfoArray; const aName: string): string;
 
 // ---------------------------------------------------------------------------
 // Serial-port arrival/removal notification.  WINDOWS ONLY -- it is a WM_
@@ -775,7 +788,6 @@ end;
 
 const
    SYS_CLASS_TTY    = '/sys/class/tty/';
-   DEV_SERIAL_BY_ID = '/dev/serial/by-id/';
 
    // How far above the tty to look for the USB descriptors.  The bench adapter
    // needs two ('device' is the tty itself, its parent the interface, and the
@@ -898,7 +910,7 @@ var
    node: string;
 begin
    aMap.Clear;
-   if FindFirst(DEV_SERIAL_BY_ID + '*', faAnyFile, rec) <> 0 then
+   if FindFirst(SERIAL_BY_ID + '*', faAnyFile, rec) <> 0 then
       begin
       Exit;
       end;
@@ -915,7 +927,7 @@ begin
             Continue;
             end;
 
-         node := LinkTargetName(DEV_SERIAL_BY_ID + entryName);
+         node := LinkTargetName(SERIAL_BY_ID + entryName);
          if node <> '' then
             begin
             aMap.Values[node] := entryName;
@@ -982,6 +994,10 @@ begin
             if info.InstanceID = '' then
                begin
                info.InstanceID := usbSerial;
+               end
+            else
+               begin
+               info.PermanentName := SERIAL_BY_ID + info.InstanceID;
                end;
 
             driver := LinkTargetName(classDir + 'device/driver');
@@ -1015,6 +1031,7 @@ begin
    end;
 
    SetLength(found, used);
+   DropSharedPermanentNames(found);
    SortPorts(found);
    FPorts := found;
 end;
@@ -1224,6 +1241,54 @@ begin
    else
       begin
       AInfo := Default(TComPortInfo);
+      end;
+end;
+
+function TComPortInfo.SavedAs: string;
+begin
+   Result := PermanentName;
+   if Result = '' then
+      begin
+      Result := PortName;
+      end;
+end;
+
+procedure DropSharedPermanentNames(var aPorts: TComPortInfoArray);
+var
+   i, j: Integer;
+   link: string;
+begin
+   for i := 0 to High(aPorts) do
+      begin
+      link := aPorts[i].PermanentName;
+      if link = '' then
+         begin
+         Continue;
+         end;
+      for j := 0 to High(aPorts) do
+         begin
+         (* Its twin has no name of its own: InstanceID is the serial number, or ''. *)
+         if (j <> i) and (aPorts[j].PermanentName = '') and
+            (aPorts[j].FriendlyName = aPorts[i].FriendlyName) and
+            ((aPorts[j].InstanceID = '') or (Pos(aPorts[j].InstanceID, link) > 0)) then
+            begin
+            aPorts[i].PermanentName := '';
+            end;
+         end;
+      end;
+end;
+
+function SavedNameFor(const aPorts: TComPortInfoArray; const aName: string): string;
+var
+   i: Integer;
+begin
+   Result := aName;
+   for i := 0 to High(aPorts) do
+      begin
+      if aPorts[i].PortName = Trim(aName) then
+         begin
+         Result := aPorts[i].SavedAs;
+         end;
       end;
 end;
 

@@ -128,6 +128,13 @@ function EffectiveDeviceName(const aConfiguredName: string;
                              const aPort: PortType): string;
 
 (*
+  THE SAME, AS IT WAS SAVED: a permanent name stays one (CurrentDeviceName). For a
+  caller that keeps the name and opens the port again later.
+*)
+function SavedDeviceName(const aConfiguredName: string;
+                         const aPort: PortType): string;
+
+(*
   WHAT KIND OF PORT A CONFIGURED PAIR DESCRIBES.
 
   A NAME IS ALWAYS SERIAL, AND THAT IS WHY THIS EXISTS.  '/dev/ttyUSB0' has no
@@ -217,8 +224,25 @@ function PortValueFromDeviceName(const aDeviceName: string): PortType;
 *)
 function DeviceNameFromStoredPort(const aStored: string): string;
 
+const
+   (* WHERE LINUX KEEPS THE PERMANENT NAMES (issue 565): one link per USB adapter, made
+     from its own maker, model and serial number. /dev/ttyUSB0 is only the number it was
+     given this time; an adapter unplugged and plugged in again can be /dev/ttyUSB3. *)
+   SERIAL_BY_ID = '/dev/serial/by-id/';
+
+(*
+  WHERE A SAVED PORT IS NOW. A permanent name gives the device it stands for at this
+  moment, or itself while the adapter is unplugged. Any other name is its own answer.
+*)
+function CurrentDeviceName(const aName: string): string;
+
+(* The same for a person to read: an unplugged adapter without the folder. *)
+function ShownDeviceName(const aName: string): string;
+
 (*
   DO TWO DEVICE NAMES NAME THE SAME PORT?
+
+  A permanent name and the device it stands for now are the same port.
 
   CASE-INSENSITIVE ON WINDOWS ONLY, because that is what the operating system
   does: 'com7' opens COM7 there, and /dev/ttyUSB0 and /dev/ttyusb0 are two
@@ -268,6 +292,12 @@ end;
 
 function EffectiveDeviceName(const aConfiguredName: string;
                              const aPort: PortType): string;
+begin
+   Result := CurrentDeviceName(SavedDeviceName(aConfiguredName, aPort));
+end;
+
+function SavedDeviceName(const aConfiguredName: string;
+                         const aPort: PortType): string;
 begin
    Result := Trim(aConfiguredName);
    if Result <> '' then
@@ -361,12 +391,43 @@ begin
       end;
 end;
 
+function IsPermanentName(const aName: string): Boolean;
+begin
+   Result := Copy(aName, 1, Length(SERIAL_BY_ID)) = SERIAL_BY_ID;
+end;
+
+function CurrentDeviceName(const aName: string): string;
+{$IFDEF LINUX}
+var
+   target: RawByteString;
+{$ENDIF}
+begin
+   Result := Trim(aName);
+   {$IFDEF LINUX}
+   (* The link says '../../ttyUSB0'. *)
+   if IsPermanentName(Result) and
+      FileGetSymLinkTarget(RawByteString(Result), target) then
+      begin
+      Result := '/dev/' + ExtractFileName(string(target));
+      end;
+   {$ENDIF}
+end;
+
+function ShownDeviceName(const aName: string): string;
+begin
+   Result := CurrentDeviceName(aName);
+   if IsPermanentName(Result) then
+      begin
+      Result := Copy(Result, Length(SERIAL_BY_ID) + 1, MaxInt);
+      end;
+end;
+
 function SameDeviceName(const aLeft, aRight: string): Boolean;
 var
    left, right: string;
 begin
-   left  := Trim(aLeft);
-   right := Trim(aRight);
+   left  := CurrentDeviceName(aLeft);
+   right := CurrentDeviceName(aRight);
    if (left = '') or (right = '') then
       begin
       Result := False;

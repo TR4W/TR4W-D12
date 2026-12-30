@@ -45,6 +45,7 @@ uses
    uKeyerConfigStore,
    (* The third library that keeps a password through uKeychainJSON. *)
    uExternalLoggerConfig,
+   ComPortEnumerator,   (* TComPortInfoArray *)
    uRadioConfigApply;   (* ActiveRadioSettingsChanged, AppliedRadios *)
 
 type
@@ -67,6 +68,7 @@ type
       procedure Test_AddRejectsBlankAndDuplicateNames;
       procedure Test_ADuplicateHasItsOwnId;
       procedure Test_ASharedIdIsRepairedOnLoad;
+      procedure Test_SavedPortsGetTheirPermanentNames;
       procedure Test_ASharedKeyerIdIsRepairedOnLoad;
       procedure Test_NameMatchingIsCaseInsensitive;
       procedure Test_RenameFixesProfileReferences;
@@ -2779,6 +2781,51 @@ begin
    end;
 end;
 
+procedure TRadioConfigStoreTests.Test_SavedPortsGetTheirPermanentNames;
+const
+   ADAPTER = '/dev/serial/by-id/usb-FTDI_FT232R_USB_UART_A700eLU8-if00-port0';
+var
+   store: TRadioConfigStore;
+   keyers: TKeyerConfigStore;
+   ports: TComPortInfoArray;
+   radio: TRadioDefinition;
+   rotator: TRotatorDefinition;
+   keyer: TKeyerDefinition;
+   err: string;
+begin
+   BeginTest('every saved port of a connected adapter gets its permanent name');
+   ports := nil;
+   SetLength(ports, 1);
+   ports[0].PortName      := '/dev/ttyUSB0';
+   ports[0].PermanentName := ADAPTER;
+
+   store  := TRadioConfigStore.Create;
+   keyers := TKeyerConfigStore.Create;
+   try
+      radio := TRadioDefinition.Create;
+      radio.Name            := 'K4';
+      radio.ControlPort     := '/dev/ttyUSB7';
+      radio.KeyerOutputPort := '/dev/ttyUSB0';
+      CheckTrue(store.AddRadio(radio, err), 'K4 added: ' + err);
+      rotator := TRotatorDefinition.Create;
+      rotator.Name        := 'Tower';
+      rotator.ControlPort := '/dev/ttyUSB0';
+      CheckTrue(store.AddRotator(rotator), 'the rotator added');
+      keyer := keyers.AddKeyer('Desk WinKey', kkWinKeyer);
+      keyer.Port := '/dev/ttyUSB0';
+
+      CheckEquals(3, KeepPermanentPortNames(store, keyers, ports), 'three ports changed');
+      CheckEquals('/dev/ttyUSB7', radio.ControlPort, 'its adapter is not connected');
+      CheckEquals(ADAPTER, radio.KeyerOutputPort, 'the radio''s keying port');
+      CheckEquals(ADAPTER, rotator.ControlPort, 'the rotator');
+      CheckEquals(ADAPTER, keyer.Port, 'the keyer');
+      CheckEquals(0, KeepPermanentPortNames(store, keyers, ports), 'and nothing the next time');
+   finally
+      keyers.Free;
+      store.Free;
+   end;
+end;
+
 { ----------------------------------------------------------------- runner - }
 
 { A STORE WRITTEN BEFORE RADIOS HAD IDS.
@@ -4282,6 +4329,7 @@ begin
    Test_AddRejectsBlankAndDuplicateNames;
    Test_ADuplicateHasItsOwnId;
    Test_ASharedIdIsRepairedOnLoad;
+   Test_SavedPortsGetTheirPermanentNames;
    Test_ASharedKeyerIdIsRepairedOnLoad;
    Test_NameMatchingIsCaseInsensitive;
    Test_RenameFixesProfileReferences;

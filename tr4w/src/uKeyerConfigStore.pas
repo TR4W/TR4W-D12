@@ -380,7 +380,7 @@ begin
       Result := Result + ' [' + PORT_YCCC_BOX + ']';
       Exit;
       end;
-   Result := Result + ' [' + KeyerKindToStr(Kind) + ' ' + Port + ']';
+   Result := Result + ' [' + KeyerKindToStr(Kind) + ' ' + ShownDeviceName(Port) + ']';
 end;
 
 { ------------------------------------------------------ TKeyerConfigStore --- }

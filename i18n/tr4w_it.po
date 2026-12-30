@@ -3532,6 +3532,7 @@ msgstr "Cancella tutti i log"
 
 #: tfrmlogcompare.btnexit.caption
 #: tfrmfileview.mnuexit.caption
+#: uappstrings.sinstallincompleteexit
 msgid "Exit"
 msgstr "Esci"
 
@@ -10208,24 +10209,25 @@ msgstr ""
 "Avvia TR4W dalla cartella in cui l'ha messo l'installer (contiene CTY.DAT, TRMASTER.DTA e la cartella dom), oppure esegui di nuovo l'installer."
 
 #: uappstrings.sinstallincompletestartup
+#, fuzzy
 msgid ""
-"This copy of TR4W looks incompletely installed.\n"
+"Some of TR4W's files are missing.\n"
 "\n"
-"Not found in %0:s:\n"
-"%1:s\n"
+"TR4W expects them in:\n"
+"%0:s\n"
 "\n"
-"Start TR4W from the folder the installer put it in (it holds CTY.DAT, TRMASTER.DTA and a dom folder), or run the installer again.\n"
+"Not found: %1:s\n"
 "\n"
-"TR4W will still start, but contests that need these files will not work properly."
+"Without them, callsign lookups, downloads and contest set-up will not work correctly. Start TR4W from its complete folder, or install it again."
 msgstr ""
-"Questa copia di TR4W sembra installata in modo incompleto.\n"
+"Mancano alcuni file di TR4W.\n"
 "\n"
-"Non trovati in %0:s:\n"
-"%1:s\n"
+"TR4W li cerca in:\n"
+"%0:s\n"
 "\n"
-"Avvia TR4W dalla cartella in cui l'ha messo l'installer (contiene CTY.DAT, TRMASTER.DTA e la cartella dom), oppure esegui di nuovo l'installer.\n"
+"Non trovati: %1:s\n"
 "\n"
-"TR4W partirà comunque, ma i contest che richiedono questi file non funzioneranno correttamente."
+"Senza di essi la ricerca dei nominativi, i download e la configurazione dei contest non funzioneranno correttamente. Avviare TR4W dalla sua cartella completa o installarlo di nuovo."
 
 #: uappstrings.sexportnotwritten
 msgid "The file %0:s was NOT written: %1:s. An earlier file of that name, if there was one, is unchanged."
@@ -15279,3 +15281,13 @@ msgstr "%0:d QSO in %1:s non indicano un operatore, quindi mancano nei conteggi 
 #, fuzzy
 msgid "Every QSO has an operator"
 msgstr "Ogni QSO ha un operatore"
+
+#: uappstrings.sinstallincompletecontinue
+#, fuzzy
+msgid "Continue"
+msgstr "Continua"
+
+#: uappstrings.swizcallbookfailed
+#, fuzzy
+msgid "HamDB.org could not be reached, so nothing was looked up. Please fill in the details yourself."
+msgstr "Impossibile raggiungere HamDB.org, quindi non è stato cercato nulla. Inserire i dati manualmente."
