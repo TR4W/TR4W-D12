@@ -69,7 +69,7 @@ type
       procedure Test_Browse_StoresABareNameOnlyWhenItFindsThePickedFile;
       procedure Test_Cost_ALargeFileLoadsQuickly;
       procedure Test_FlushInitialExSkipsCallHistoryEntries;
-      procedure Test_OnlyTheMakrothenRefusesAPrefill;
+      procedure Test_TheContestsThatRefuseAPrefill;
    end;
 
 implementation
@@ -407,7 +407,7 @@ end;
    second layout of each file was READ from the site on 2026-11-20 and is
    in Test_SiteLayoutsGiveTheRememberedText. *)
 const
-   CALL_HISTORY_MEMBERS: array[0..61] of ContestType = (
+   CALL_HISTORY_MEMBERS: array[0..60] of ContestType = (
       ARRLSSCW, ARRLSSSSB, ARRL10, ARRLFIELDDAY, CWOPEN, IARU, NAQSOCW, NAQSOSSB, NAQSORTTY,
       ARRL160, ARRL_RTTY_ROUNDUP, ARRLDIGI, CWOPS, NASPRINTCW, NASPRINTRTTY, SPRINTSSB, SST,
       WINTERFIELDDAY, CQ160CW, CQ160SSB, NYQP, TEXASQSOPARTY, FLORIDAQSOPARTY, ARRLDXCW,
@@ -417,21 +417,21 @@ const
       DUMMYCONTEST, DUMMYCONTEST, DUMMYCONTEST, DUMMYCONTEST, DUMMYCONTEST, DUMMYCONTEST,
       DUMMYCONTEST, DUMMYCONTEST, DUMMYCONTEST, DUMMYCONTEST, DUMMYCONTEST, DUMMYCONTEST,
       DUMMYCONTEST, DUMMYCONTEST, DUMMYCONTEST, DUMMYCONTEST, DUMMYCONTEST, DUMMYCONTEST,
-      DUMMYCONTEST, DUMMYCONTEST);
+      DUMMYCONTEST);
    (* A contest that registers by its id has no member (its row's member is
       the placeholder DUMMYCONTEST); the id decides there. '' for a member row. *)
-   CALL_HISTORY_IDS: array[0..61] of string = (
+   CALL_HISTORY_IDS: array[0..60] of string = (
       '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '',
       '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', 'AL-QSO-PARTY',
       'AR-QSO-PARTY', 'GA-QSO-PARTY', 'HI-QSO-PARTY', 'IL-QSO-PARTY', 'KS-QSO-PARTY',
       'KY-QSO-PARTY', 'LA-QSO-PARTY', 'MS-QSO-PARTY', 'NH-QSO-PARTY', 'NJ-QSO-PARTY',
-      'OK-QSO-PARTY', 'SC-QSO-PARTY', 'SD-QSO-PARTY', 'VT-QSO-PARTY', 'WV-QSO-PARTY',
+      'OK-QSO-PARTY', 'SC-QSO-PARTY', 'SD-QSO-PARTY', 'WV-QSO-PARTY',
       'AC-QSO-PARTY', 'IA-QSO-PARTY', 'ND-QSO-PARTY', 'NM-QSO-PARTY', 'ON-QSO-PARTY',
       'QC-QSO-PARTY',
       (* NOT a site file: the Marconi Club's member list, the contest's own
          source (CallHistorySourceURL, #450); the stem names the local file. *)
       'MCD-QSO-PARTY');
-   CALL_HISTORY_STEMS: array[0..61] of string = (
+   CALL_HISTORY_STEMS: array[0..60] of string = (
       'ARRL-SS-CW', 'ARRL-SS-SSB', 'ARRL-10M', 'ARRL-FD', 'CW-OPEN', 'IARU-HF', 'NAQP-CW',
       'NAQP-SSB', 'NAQP-RTTY', 'ARRL-160M', 'ARRL-RTTY', 'ARRL-DIGI', 'CWOPS', 'NA-SPRINT-CW',
       'NA-SPRINT-RTTY', 'NA-SPRINT-SSB', 'K1USNSST', 'WFD', 'CQ-160-CW', 'CQ-160-SSB',
@@ -439,17 +439,16 @@ const
       'QSOP_MI', 'QSOP_MO', 'QSOP_NE', 'QSOP_NC', 'QSOP_OH', 'QSOP_TN', 'QSOP_VA', 'QSOP_WI',
       'QSOP_MN', 'QSOP_CO', 'QSOP_ID', 'QSOP_PA', 'QSOP_AL', 'QSOP_AR', 'QSOP_GA', 'QSOP_HI',
       'QSOP_IL', 'QSOP_KS', 'QSOP_KY', 'QSOP_LA', 'QSOP_MS', 'QSOP_NH', 'QSOP_NJ', 'QSOP_OK',
-      'QSOP_SC', 'QSOP_SD', 'QSOP_VT', 'QSOP_WV', 'QSOP_AC', 'QSOP_IA', 'QSOP_ND', 'QSOP_NM',
+      'QSOP_SC', 'QSOP_SD', 'QSOP_WV', 'QSOP_AC', 'QSOP_IA', 'QSOP_ND', 'QSOP_NM',
       'QSOP_ON', 'QSOP_QC', 'MCD-QSO-PARTY');
-   CALL_HISTORY_FIELD_NAMES: array[0..61] of string = (
+   CALL_HISTORY_FIELD_NAMES: array[0..60] of string = (
       'Exch1 Sect CK', 'Exch1 Sect CK', 'Exch1', 'Exch1 Sect', 'Name', 'Sect', 'Name State', 'Name State',
       'Name State', 'Exch1', 'Exch1', 'Loc1', 'Name Exch1', 'Name State', 'Name State',
       'Name State', 'Name Exch1', 'Exch1 Sect', 'Exch1', 'Exch1', 'Exch1', 'Exch1', 'Exch1',
       'Exch1', 'Exch1', 'Exch1', 'Exch1', 'Exch1', 'Exch1', 'Exch1', 'Exch1', 'Exch1', 'Exch1',
       'Exch1', 'Exch1', 'Name Exch1', 'Exch1', 'Exch1', 'Exch1', 'Exch1', 'Exch1',
       'Exch1', 'Exch1', 'Exch1', 'Exch1', 'Exch1', 'Exch1', 'Exch1', 'Exch1', 'Exch1', 'Exch1',
-      'Exch1', 'Exch1', 'Exch1', 'Exch1', 'Exch1', 'Exch1', 'Exch1', 'Exch1', 'Exch1', 'Exch1',
-      'Exch1');
+      'Exch1', 'Exch1', 'Exch1', 'Exch1', 'Exch1', 'Exch1', 'Exch1', 'Exch1', 'Exch1', 'Exch1');
 
 (* The fields as N1MM names them, one blank between. *)
 function FieldNamesText(const aFields: TCallHistoryFields): string;
@@ -475,7 +474,7 @@ var
    contests: TContestIdentityList;
    k, m, row: integer;
    fields: TCallHistoryFields;
-   seen: array[0..61] of boolean;
+   seen: array[0..60] of boolean;
    reader: TCallHistoryReader;
 begin
    BeginTest('Test_EveryContestStatesItsCallHistoryFields');
@@ -1014,20 +1013,21 @@ end;
 (* THE CONTESTS THAT DO NOT TAKE THE BASE'S ANSWER, by name: the default is
   "allowed", so a contest that should refuse and says nothing shows up only
   here. Add one with its sponsor's words in its class. *)
-procedure TCallHistoryTests.Test_OnlyTheMakrothenRefusesAPrefill;
+procedure TCallHistoryTests.Test_TheContestsThatRefuseAPrefill;
 var
    contests: TContestIdentityList;
    k: integer;
-   allowed: boolean;
+   isMakrothen, isVermont: boolean;
 begin
-   BeginTest('Test_OnlyTheMakrothenRefusesAPrefill');
+   BeginTest('Test_TheContestsThatRefuseAPrefill');
    contests := ContestsToWalk;
    for k := 0 to High(contests) do
       begin
-      allowed := not IsLegacyContest(contests[k], MAKROTHEN);
-      CheckTrue(contests[k].ExchangeMayBePrefilledFromOutside = allowed,
+      isMakrothen := IsLegacyContest(contests[k], MAKROTHEN);
+      isVermont := ContestId(HandleOf(contests[k])) = 'VT-QSO-PARTY';
+      CheckTrue(contests[k].ExchangeMayBePrefilledFromOutside = not (isMakrothen or isVermont),
                 ContestWho(contests[k]) + ': from outside sources');
-      CheckTrue(contests[k].ExchangeMayBePrefilledFromThisLog = allowed,
+      CheckTrue(contests[k].ExchangeMayBePrefilledFromThisLog = not isMakrothen,
                 ContestWho(contests[k]) + ': from this log');
       end;
 end;
@@ -1054,7 +1054,7 @@ begin
       Test_Browse_StoresABareNameOnlyWhenItFindsThePickedFile;
       Test_Cost_ALargeFileLoadsQuickly;
       Test_FlushInitialExSkipsCallHistoryEntries;
-      Test_OnlyTheMakrothenRefusesAPrefill;
+      Test_TheContestsThatRefuseAPrefill;
    finally
       FreeAndNil(gCollected);
    end;

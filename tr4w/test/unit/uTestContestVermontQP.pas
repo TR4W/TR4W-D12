@@ -818,9 +818,8 @@ begin
 end;
 
 (* 9(D): "Stations may be worked once per mode, per band. i.e., WC4E may be
-   worked on 20 CW, 20 SSB, and 20 digital for credit"; 7A: "All digital
-   modes (WSJTx) count as a single mode" -- so every digital submode is ONE
-   dupe mode (the base's identity DupeModeOf). Mobiles in a new county are
+   worked on 20 CW, 20 SSB, and 20 digital for credit". The digital slot is
+   split into RTTY and WSJT-X by the dupe key (NY4I, issue 268). Mobiles in a new county are
    new stations (the party base's received-QTH dupe key). The band and mode
    halves are the real engine's, below. *)
 procedure TContestVermontQPTests.Test_VermontDupes;
@@ -1358,8 +1357,10 @@ begin
 
       dupe := EnterPartyQSO('W1CHI', '599 CHI', Band20, Digital, eFT8, accepted, rx);
       CheckTrue(accepted, 'FT8 is taken: ' + string(ExchangeErrorMessage));
-      CheckTrue(dupe, 'FT8 after RTTY on 20 m IS a dupe: "All digital modes ... a single mode"');
-      CheckEquals(0, Integer(rx.QSOPoints), 'and scores 0');
+      CheckFalse(dupe, 'FT8 after RTTY on 20 m is no dupe: they are separate modes');
+      CheckEquals(2, Integer(rx.QSOPoints), 'and scores 2');
+      dupe := EnterPartyQSO('W1CHI', '599 CHI', Band20, Digital, eRTTY, accepted, rx);
+      CheckTrue(dupe, 'RTTY again is a dupe of the first RTTY');
 
       dupe := EnterPartyQSO('W1CHI', '599 CHI', Band20, CW, eCW, accepted, rx);
       CheckTrue(dupe, 'Chittenden again on 20 m CW IS a dupe');
@@ -1455,11 +1456,14 @@ begin
       EnterPartyQSO('W1GRE', 'FN34', Band20, Digital, eRTTY, accepted, rx);
       CheckFalse(accepted, 'an RTTY QSO sending a grid is refused');
 
-      (* "All digital modes (WSJTx) count as a single mode": the grid does not
-         make W1CHI, worked in RTTY above, a new station. *)
-      dupe := EnterPartyQSO('W1CHI', 'FN34', Band20, Digital, eFT8, accepted, rx);
-      CheckTrue(accepted, 'W1CHI on FT8 is taken');
-      CheckTrue(dupe, 'and is a dupe of the RTTY QSO');
+      (* "All digital modes (WSJTx) count as a single mode": neither another
+         grid nor FT4 makes a new QSO; RTTY is another mode. *)
+      dupe := EnterPartyQSO('W1GRD', 'FN33', Band20, Digital, eFT4, accepted, rx);
+      CheckTrue(accepted, 'W1GRD on FT4 with another grid is taken');
+      CheckTrue(dupe, 'and is a dupe of the FT8 QSO');
+      dupe := EnterPartyQSO('W1GRD', '599 CHI', Band20, Digital, eRTTY, accepted, rx);
+      CheckTrue(accepted, 'W1GRD in RTTY is taken');
+      CheckFalse(dupe, 'and is no dupe: RTTY after FT8');
 
       (* 7B(c): "2 QSO's and 2 multipliers" for a county line. *)
       ClearPendingCounties;
@@ -1871,12 +1875,12 @@ begin
          end;
       CheckEquals(19, MultipliersWith(StationAt(False), view, 14), 'and all five: five');
 
-      (* A DUPE'S GRID counts, as a dupe's county does on the sheet. *)
+      (* A DUPE'S GRID does not count (NY4I, issue 268). *)
       view.Clear;
       qso := VermontQso(Band20, Digital, eFT8, 'FN34');
       qso.ceDupe := True;
       view.Add(qso);
-      CheckEquals(15, MultipliersWith(StationAt(False), view, 14), 'a dupe with a new grid');
+      CheckEquals(14, MultipliersWith(StationAt(False), view, 14), 'a dupe with a new grid');
    finally
       view.Free;
    end;
@@ -2010,7 +2014,7 @@ begin
       CheckEquals('W1AW', string(rx.Callsign), 'and is not taken for a corrected call');
       CheckEquals('FN31', string(rx.QTHString), 'the square is the received QTH');
       CheckEquals(2, Integer(rx.QSOPoints), 'and scores 2');
-      CheckEquals('', identity.DupeKeyQualifier(rx), 'the grid is not in the dupe key');
+      CheckEquals('FT8/FT4', identity.DupeKeyQualifier(rx), 'the grid is not in the dupe key');
       CheckTrue(identity.RememberedExchange(rx, text), 'the class answers for it');
       CheckEquals('', text, 'and offers no grid for the next QSO');
       dupe := engine.Enter('W1AW', 'FN31', Band20, Digital, eFT4, accepted, rx);
@@ -2019,7 +2023,7 @@ begin
       CheckFalse(accepted, 'a grid in RTTY is refused in VT too');
       engine.Enter('W1AW', '599 CT', Band20, Digital, eFT8, accepted, rx);
       CheckTrue(accepted, 'an FT8 QSO with a state is taken as before');
-      CheckEquals('CT', identity.DupeKeyQualifier(rx), 'and keeps its QTH in the dupe key');
+      CheckEquals('FT8/FT4', identity.DupeKeyQualifier(rx), 'under the same dupe key');
 
       (* THE SAME QSOs FROM WSJT-X, to an entrant outside Vermont. *)
       engine.Activate(False);

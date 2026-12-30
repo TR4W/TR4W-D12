@@ -103,11 +103,13 @@ http://www.gnu.org/licenses/gpl-3.0.txt
 
   DUPES -- 9(D): "Stations may be worked once per mode, per band. i.e.,
     WC4E may be worked on 20 CW, 20 SSB, and 20 digital for credit."
-    cfQSOByBand, cfQSOByMode. The example names three modes and 7A says all
-    digital modes "count as a single mode", so RTTY and FT8 are ONE digital
-    dupe mode -- the base's DupeModeOf (identity) already gives that. The
-    issue's gap "RTTY and WSJT as separate dupe modes" is moot under the 2027
-    rules. 9(B): "No cross-mode contacts" -- nothing to build (a QSO has one
+    cfQSOByBand, cfQSOByMode. RTTY AND THE WSJT-X MODES ARE SEPARATE (NY4I,
+    2026-12-30, issue 268: "RTTY and FT8 are separate so it is not a dupe"):
+    7A scores RTTY by itself and says "All digital modes (WSJTx) count as a
+    single mode". They share the dupe sheet's one digital slot, so
+    DupeKeyReceivedQTH splits them. The call window, asked before the
+    exchange exists, still shows DUPE for the other of the two (Q118:
+    information, not a gate). 9(B): "No cross-mode contacts" -- nothing to build (a QSO has one
     mode). Mobiles that change counties are new stations -- the party base's
     received-QTH dupe key and rover strip/split, inherited.
 
@@ -182,19 +184,17 @@ http://www.gnu.org/licenses/gpl-3.0.txt
       of the WSJT-X QSOs. In Vermont, that number divided by three, rounded
       down; outside, only VERMONT_GRIDS count. Once over the whole log: 7A
       makes WSJT-X one mode, and a multiplier counts once per mode on any
-      number of bands. No grid is on the multiplier sheet, so the totals
-      window does not show them; the score includes them.
-      A DUPE'S GRID COUNTS, as a dupe's county does on the sheet when no
-      earlier QSO earned it. An X-QSO's and a deleted QSO's do not.
+      number of bands. No grid is on the multiplier sheet;
+      uScoreTotals.ReportedMultTotals adds them to the counts shown.
+      A DUPE'S GRID DOES NOT COUNT (NY4I, 2026-12-30: the rules know no FT8
+      station with several grids), nor an X-QSO's or a deleted QSO's.
     THE GRID IS THE RECEIVED QTH (QTHString), as in the other parties with a
       grid exchange: typed "[report] GRID", or the GRIDSQUARE of a WSJT-X or
       ADIF record. A WSJT-X QSO of an entrant outside Vermont is credited for
       one of the five grids; typed entry and the logged QSO ask the one
       predicate, CreditsGrid. A grid in any other mode is no QTH, as before.
-    A GRID IS NOT IN THE DUPE KEY (DupeKeyReceivedQTH): "All digital modes
-      (WSJTx) count as a single mode", so FT8 with a station already worked
-      in RTTY on that band is a dupe although one sent a grid and the other a
-      county.
+    ONE WSJT-X QSO WITH A STATION ON A BAND (DupeKeyReceivedQTH), whatever
+      grid it sends.
 
   COUNTY LINES -- 7B(c): "Vermont stations on a county line may be claimed
     as a QSO and a multiplier from each county (2 QSO's and 2 multipliers)":
@@ -224,9 +224,9 @@ http://www.gnu.org/licenses/gpl-3.0.txt
     location (Vermont county, State or Province (NOT ARRL Section) ... Any
     log missing this information will not be acceptable": the LOCATION tag
     is required (RequiresCabrilloLocation). 10(A): "Contest logs with FT8 or
-    FT4 contacts must be in ADIF format and are uploaded separately" -- TR4W
-    writes one Cabrillo with every QSO; splitting it is the operator's
-    (a gap note). ADIF -- CONTEST_ID VT-QSO-PARTY.
+    FT4 contacts must be in ADIF format and are uploaded separately": they go in
+    an ADIF file of their own and never in the Cabrillo (issue 272,
+    DistinctAdditionalExportModes). ADIF -- CONTEST_ID VT-QSO-PARTY.
 
   SUBMISSION -- 10(A)(1): the web robot at
     https://www.b4h.net/vtqp/vtqpsubmitlog.php; no e-mail address (NY4I:
@@ -249,9 +249,7 @@ uses
    uSettingsModel,
    (* TStrings, TStringList -- the club-station list. *)
    Classes,
-   VC, uContestBase, uContestStateQSOPartyBase,
-   (* TCallHistoryFields, chf... -- CallHistoryFields. *)
-   uCallHistory;
+   VC, uContestBase, uContestStateQSOPartyBase;
 
 const
    (* ITS ID -- stored data; see the header. *)
@@ -388,7 +386,7 @@ type
       function CreditsWorkedStation(const aQso: ContestExchange): boolean; override;
       (* A GRID WORD IS NEVER A CALL -- see TContestBase.MayBeACallsign. *)
       function MayBeACallsign(const aWord: string): boolean; override;
-      (* A GRID SAYS NOTHING OF THE COUNTY the station is in. *)
+      (* A WSJT-X QSO HAS ONE KEY OF ITS OWN -- the header, DUPES. *)
       function DupeKeyReceivedQTH(const aQso: ContestExchange): string; override;
       function ADIFCountyState(const aQso: ContestExchange): string; override;
       (* A GRID IS NOT OFFERED as the exchange of the next QSO, which may be on
@@ -452,17 +450,13 @@ type
       function DistinctAdditionalExportModes: TExtendedModes; override;
       function DistinctAdditionalExportFileTag: string; override;
    public
-      (* WHAT THE CALL HISTORY FILE PREFILLS --
-         THE COUNTY OR STATE -- the site file QSOP_VT carries Call, Exch1, UserText
-         (read 2026-11-20): the QTH the station sent (a county code, a state
-         or a DX prefix). This party remembers the QTH alone (its received
-         fields carry no name). 35 of 35 non-state rows are county keys of its
-         own county file; the rest are DX prefixes and a few spellings it lacks.
-         See TContestBase.CallHistoryFields. *)
-      function CallHistoryFields: TCallHistoryFields; override;
-
-      (* THE SITE'S FILE STEM. See TContestBase.CallHistorySiteName. *)
-      function CallHistorySiteName: string; override;
+      (* NO CALL HISTORY FILE AND NO OTHER LOOKUP -- 9(A). NY4I, 2026-12-30:
+         "we have to mark VTQSO as not using call history of any sort. Prior
+         worked exchanges are ok". So CallHistoryFields and
+         CallHistorySiteName keep the base's "none", though a QSOP_VT file
+         exists, and an earlier contact in this log still fills the exchange.
+         See TContestBase.ExchangeMayBePrefilledFromOutside. *)
+      function ExchangeMayBePrefilledFromOutside: boolean; override;
    end;
 
 const
@@ -620,6 +614,10 @@ begin
          end;
       end;
 end;
+
+const
+   (* The dupe key of every WSJT-X QSO: no received QTH holds a slash. *)
+   WSJTX_DUPE_KEY = 'FT8/FT4';
 
 function IsWSJTXQSO(const aQso: ContestExchange): boolean;
 begin
@@ -866,7 +864,8 @@ begin
          if (grid <> '')                     and
             CreditsGrid(grid)                and
             IsOnScoredBand(aTotals, qso)     and
-            StoredQSOCountsTowardTotals(qso) then
+            StoredQSOCountsTowardTotals(qso) and
+            (not qso.ceDupe)                 then
             begin
             grids.Add(AnsiString(grid));
             end;
@@ -943,8 +942,8 @@ end;
 
 function TContestVermontQP.DupeKeyReceivedQTH(const aQso: ContestExchange): string;
 begin
-   Result := '';
-   if WSJTXGridOf(aQso) = '' then
+   Result := WSJTX_DUPE_KEY;
+   if not IsWSJTXQSO(aQso) then
       begin
       Result := inherited DupeKeyReceivedQTH(aQso);
       end;
@@ -1246,14 +1245,11 @@ begin
    Result.PrefixMultsCaptionPhone := 'Ph Clubs';
 end;
 
-function TContestVermontQP.CallHistoryFields: TCallHistoryFields;
+(* 9(A): "THE USE OF ANY SOFTWARE WHICH LOOKS UP ADDRESS INFORMATION VIA
+   DATABASE OR INTERNET IS PROHIBITED." *)
+function TContestVermontQP.ExchangeMayBePrefilledFromOutside: boolean;
 begin
-   Result := CallHistoryFieldList([chfExch1]);
-end;
-
-function TContestVermontQP.CallHistorySiteName: string;
-begin
-   Result := 'QSOP_VT';
+   Result := False;
 end;
 
 (* "Use of spotting nets (operator arrangements involving assistance through

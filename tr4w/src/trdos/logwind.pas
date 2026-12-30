@@ -2647,11 +2647,17 @@ begin
   if Call = '' then Exit;
   FoundCall := CD.GetEntry(Call, data);
   (* A CONTEST THAT REFUSES OUTSIDE SOURCES IS NOT SHOWN THE GRID EITHER: the
-    Makrothen rules say to turn grid lookup off. Only the grid is hidden -- the
-    name and the rest are no part of that exchange. *)
+    Makrothen rules say to turn grid lookup off. Where the exchange is a QTH
+    (the Vermont QSO Party) the QTH and the section are hidden too. The name
+    and the rest are no part of either exchange. *)
   if not ContestIdentity(Contest).ExchangeMayBePrefilledFromOutside then
      begin
      data.Grid := '';
+     if ContestIdentity(Contest).ExchangeCarriesDomesticQTH then
+        begin
+        data.QTH := '';
+        data.Section := '';
+        end;
      end;
 
   FillChar(InfoString, SizeOf(InfoString), 0);

@@ -464,7 +464,7 @@ and link issue #133 (Ontario's and Quebec's headers do).
 | `MarksDupes`, `GetIsActive`, `MinimumOffTimeMinutes` | True / True / 30 | `uContestInternetSprint`; `uContestSASprint`; `uContestCQWWBase` (60) |
 | `RunsInMode(aMode)` | every mode -- an IDENTITY question for two contests sharing one ADIF id | the RSGB RoLo runnings |
 | `CallHistoryFields` | none -- the contest reads no call history file | `TContestARRLSSBase` (`[chfExch1, chfSect, chfCK]`), below |
-| `ExchangeMayBePrefilledFromOutside`, `ExchangeMayBePrefilledFromThisLog` | True: the received exchange may be filled from lookups, and from an earlier contact in this log | `TContestMakrothen` (both False: "Log what you copy"); name yours in `uTestCallHistory` |
+| `ExchangeMayBePrefilledFromOutside`, `ExchangeMayBePrefilledFromThisLog` | True: the received exchange may be filled from lookups, and from an earlier contact in this log | `TContestMakrothen` (both False: "Log what you copy"), `TContestVermontQP` (the first False: its rules forbid lookups); name yours in `uTestCallHistory` |
 | `CallHistorySiteName` | `''` -- the site has no file; no download is offered | `TContestARRLSSBase` (its `CabrilloName`: `ARRL-SS-CW`, `ARRL-SS-SSB`), below |
 | `CallHistoryFileName` | derived: `CallHistorySiteName + '.txt'`, else `''` -- not overridden | the SS leaves get `ARRL-SS-CW.txt` / `ARRL-SS-SSB.txt` from the site name, below |
 | `CallHistoryLegacyFileName` | `''` | the SS leaves (`SSCW.txt`, `SSSSB.txt` -- N1MM's names, the fallback), below |

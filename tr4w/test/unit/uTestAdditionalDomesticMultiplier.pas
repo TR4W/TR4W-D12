@@ -428,17 +428,15 @@ begin
       CheckEquals(2, mo.MTotals[AllBands, Digital, rmDomestic], 'RTTY: the county AND VT');
       CheckEquals(77, mo.DomList.Count, 'no key was added to the list');
 
-      (* THE DUPE THAT EARNS A COUNTY: the same call, band, mode and county
-         as a WSJT-X QSO (which earned none) is a dupe, and SetMultFlags --
-         which does not ask ceDupe, pre-existing -- credits its county. The
-         state rides on that county exactly. *)
+      (* RTTY AFTER FT8 is a new QSO (NY4I, issue 268), and earns the county
+         the WSJT-X QSO could not, with the state. *)
       engine.Activate(True);
       engine.Enter('W1FT', '599 ORL', Band40, Digital, eFT8, accepted, rx);
       CheckEquals(0, mo.MTotals[AllBands, Digital, rmDomestic], 'WSJT-X: nothing');
-      CheckTrue(engine.Enter('W1FT', '599 ORL', Band40, Digital, eRTTY, accepted, rx),
-         'RTTY after FT8, same county, is a dupe');
+      CheckFalse(engine.Enter('W1FT', '599 ORL', Band40, Digital, eRTTY, accepted, rx),
+         'RTTY after FT8, same county, is no dupe');
       CheckEquals(2, mo.MTotals[AllBands, Digital, rmDomestic],
-         'its county is credited (pre-existing), and VT with it');
+         'its county is credited, and VT with it');
    finally
       engine.Free;
    end;

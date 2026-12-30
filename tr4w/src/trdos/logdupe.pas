@@ -1243,9 +1243,8 @@ begin
      kinds := MultiplierKindsCredited(contestRules, credited);
 
      (* A DUPE IS NOT EXCLUDED HERE, on purpose: SetMultFlags does not ask
-        ceDupe, so a dupe whose county was never credited before (Vermont: a
-        WSJT-X QSO earns no county, and the same call, band, mode and county
-        in RTTY is a dupe of it) still marks its county above -- and the
+        ceDupe, so a dupe whose county was never credited before still marks
+        its county above -- and the
         state rides on the county exactly. For every other dupe the county,
         so the state, is already on the sheet and this marks nothing. *)
      (* NEW in the county's scope -> marked and totalled, exactly as a

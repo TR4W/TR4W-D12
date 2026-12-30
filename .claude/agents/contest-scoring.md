@@ -86,7 +86,7 @@ two characters, not XXX, known to the table). `LOGDUPE.AddQSOToSheets` asks
 `CountWorkedMultipliers`), marks the key with `IsDmMult` / `SetDmMult` in the
 DOMESTIC scope, and counts it as worked (not for a dupe). A dupe still MARKS
 it, because `SetMultFlags` does not ask `ceDupe` and can credit a county the
-earlier QSO did not earn (Vermont: RTTY after FT8). **THE SCOPE IS THE
+earlier QSO did not earn. **THE SCOPE IS THE
 COUNTY'S, AND THAT IS LOAD-BEARING**: the key is reached only through a
 credited county, so it is new exactly on the first credited county QSO of each
 scope (`uTestAdditionalDomesticMultiplier.Test_EqualScopeInvariant`). The
@@ -1303,9 +1303,10 @@ text begins with a precedence, so 28 typed there is `28A WCF 92`; as
 stays, or `28A` would join the section. TRMASTER's prefill is still `80WCF`.
 **A contest may refuse the prefill (2026-12-26):**
 `ExchangeMayBePrefilledFromOutside` and `ExchangeMayBePrefilledFromThisLog`, both
-True in the base and False in the Makrothen. `InitialExchangeEntry` asks them, so
+True in the base and False in the Makrothen; the Vermont QSO Party answers False to
+the first only (its 9(A) forbids lookups). `InitialExchangeEntry` asks them, so
 INITIAL EXCHANGE SOURCE cannot turn a source back on; `DisplayUserInfo` hides the
-grid too.
+grid too, and the QTH and section where the exchange carries a QTH.
 Other contests whose remembered text carries a field before the QTH (NAQP's
 `TOM CA`, by reading) and the alias-vs-multiplier gap (`WF` filed as `WcF`)
 are issue 207. Pinned by
