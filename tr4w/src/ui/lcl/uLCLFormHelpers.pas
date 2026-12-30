@@ -637,6 +637,18 @@ procedure FillStopBitsCombo(const aCombo: TSearchBox; const aSelected: integer);
   rows -- and call it again if the layout changes. }
 procedure ApplyContentMinimumSize(const aForm: TForm);
 
+(* WHERE THE DEFAULT BUTTON OF A ROW STANDS IS THE DESKTOP'S STANDARD (NY4I,
+  2026-09-09, of Yes and No; 2026-12-30, of our own windows): Windows puts it
+  first, macOS and GTK put it last, at the right. A row is designed the Windows
+  way. A variable only so that a test can look at both. *)
+var
+   DefaultButtonGoesLast: boolean = {$IFDEF WINDOWS}False{$ELSE}True{$ENDIF};
+
+(* Moves aDefault, the first of a row whose buttons are anchored each to the next,
+  behind aLast, the one anchored to the window; the Tab key follows. Does nothing
+  where the default stands first. Call it ONCE, when the form has streamed. *)
+procedure PutDefaultButtonLast(const aDefault, aLast: TButton);
+
 
 { CONTENT THAT GROWS WITH ITS WINDOW.
 
@@ -2324,6 +2336,28 @@ begin
       alClient: Result := [akLeft, akTop, akRight, akBottom];
    else
       Result := aCtl.Anchors;
+   end;
+end;
+
+procedure PutDefaultButtonLast(const aDefault, aLast: TButton);
+var
+   gap: integer;
+begin
+   if not DefaultButtonGoesLast then
+      begin
+      Exit;
+      end;
+   aDefault.Parent.DisableAutoSizing;
+   try
+      gap := aDefault.BorderSpacing.Right;
+      aDefault.AnchorSideRight.Assign(aLast.AnchorSideRight);
+      aDefault.BorderSpacing.Right := aLast.BorderSpacing.Right;
+      aLast.AnchorSideRight.Side := asrTop;
+      aLast.AnchorSideRight.Control := aDefault;
+      aLast.BorderSpacing.Right := gap;
+      aDefault.TabOrder := aLast.TabOrder;
+   finally
+      aDefault.Parent.EnableAutoSizing;
    end;
 end;
 

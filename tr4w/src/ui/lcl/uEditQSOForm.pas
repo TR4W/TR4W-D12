@@ -1741,6 +1741,17 @@ var
                         ButtonWidth(aButton), aButton.Height);
    end;
 
+   (* The Tab key goes the way they stand. *)
+   procedure PlaceAtRight(const aFirst, aLast: TButton);
+   begin
+      PlaceButton(aLast, ClientWidth - Px(8) - ButtonWidth(aLast));
+      PlaceButton(aFirst, aLast.Left - Px(6) - ButtonWidth(aFirst));
+      if aFirst.TabOrder > aLast.TabOrder then
+         begin
+         aFirst.TabOrder := aLast.TabOrder;
+         end;
+   end;
+
 begin
    oldW := Width;
    oldH := Height;
@@ -1889,7 +1900,7 @@ begin
                              ClientWidth - Px(16), mine.Bottom + Px(9) + frameH);
 
       (* THE BUTTONS, UNDER BOTH GROUPS: Deliveries and the two Play buttons at the
-         left, Save and Cancel at the right. *)
+         left, Save and Cancel at the right, the default where the desktop wants it. *)
       PlaceButton(btnDeliveries, Px(8));
       if btnDeliveries.Visible then
          begin
@@ -1900,8 +1911,14 @@ begin
          PlaceButton(btnPlayQso, Px(8));
          end;
       PlaceButton(btnPlayRecording, btnPlayQso.Left + ButtonWidth(btnPlayQso) + Px(6));
-      PlaceButton(btnCancel, ClientWidth - Px(8) - ButtonWidth(btnCancel));
-      PlaceButton(btnSave, btnCancel.Left - Px(6) - ButtonWidth(btnSave));
+      if DefaultButtonGoesLast then
+         begin
+         PlaceAtRight(btnCancel, btnSave);
+         end
+      else
+         begin
+         PlaceAtRight(btnSave, btnCancel);
+         end;
       FitHeightToContent;
 
       widths := UnicodeFormat('%d/%d/%d/%d/%d', [fields.ColWidth[0], fields.ColWidth[1],

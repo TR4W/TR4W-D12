@@ -108,9 +108,9 @@ procedure ReportStartupWarning(const aMessage: string);
   initialiser above used to be called InitLCLForHostedLoop -- the LCL was a
   guest inside TR4W's loop.  It is the other way round now.
 
-  Application.Run is HERE rather than in tr4w.lpr for the same reason
-  Application.Initialize is: this unit owns the whole LCL dependency, and
-  tr4w.lpr does not link Forms. }
+  Application.Run is HERE, with Application.Initialize, because both came out of
+  that hosted loop. It is history and not a rule: uProgramMain uses the LCL
+  itself now. What keeps them here is one place for the Application's settings. }
 procedure RunLCLApplication;
 
 // True once InitLCLApplication has run.  A form that creates itself before
@@ -251,6 +251,8 @@ begin
      menu bar that says TR4W (that one comes from Info.plist). *)
    Application.Title := 'TR4W';
    {$ENDIF}
+   (* A check mark on Yes and a cross on No only where the desktop shows them. *)
+   Application.ShowButtonGlyphs := sbgSystem;
    Application.Initialize;
    gInitialised := True;
    InstallMacScrollGuard;

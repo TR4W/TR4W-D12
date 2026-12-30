@@ -20,7 +20,7 @@ unit uTestNewContestForm;
 interface
 
 uses
-   SysUtils, Classes, Forms, Controls, Graphics,
+   SysUtils, Classes, Math, Forms, Controls, Graphics,
    DateUtils,         (* EncodeDateTime -- the ordering tests' fixed "now" *)
    StdCtrls,          (* TScrollStyle -- the file grid scrolls when it cannot grow *)
    Grids,             (* goRowSelect, goCellHints -- the file grid's options *)
@@ -113,6 +113,8 @@ type
       function RowOfFile(aForm: TfrmNewContest; const aName: string): integer;
       procedure WriteTextFile(const aFileName, aText: string);
    public
+      procedure Test_TheDefaultButtonStandsWhereTheDesktopWantsIt;
+      procedure Test_ARowOfThreePutsItsDefaultLast;
       procedure RunAllTests; override;
    end;
 
@@ -2040,8 +2042,92 @@ begin
    end;
 end;
 
+procedure TNewContestFormTests.Test_TheDefaultButtonStandsWhereTheDesktopWantsIt;
+var
+   frm: TfrmNewContest;
+   wasLast, last: boolean;
+begin
+   wasLast := DefaultButtonGoesLast;
+   try
+      for last := False to True do
+         begin
+         DefaultButtonGoesLast := last;
+         frm := NewForm;
+         try
+            ShowOffScreen(frm);
+            CheckTrue(last = (frm.btnOK.Left > frm.btnCancel.Left), 'where OK stands');
+            CheckTrue(last = (frm.btnOK.TabOrder > frm.btnCancel.TabOrder), 'and by Tab');
+            CheckEquals(frm.ClientWidth - frm.btnOK.BorderSpacing.Right,
+                        Max(frm.btnOK.Left + frm.btnOK.Width,
+                            frm.btnCancel.Left + frm.btnCancel.Width),
+                        'the last button stands at the right edge');
+            frm.Hide;
+         finally
+            frm.Free;
+         end;
+         end;
+   finally
+      DefaultButtonGoesLast := wasLast;
+   end;
+end;
+
+(* The row of Preferences: Save and close, Cancel, Save. *)
+procedure TNewContestFormTests.Test_ARowOfThreePutsItsDefaultLast;
+var
+   frm: TForm;
+   row: array[0..2] of TButton;
+   i: integer;
+   wasLast: boolean;
+begin
+   if Application <> nil then
+      begin
+      Application.Initialize;
+      end;
+   wasLast := DefaultButtonGoesLast;
+   frm := TForm.CreateNew(nil);
+   try
+      frm.SetBounds(0, 0, 500, 200);
+      for i := 2 downto 0 do
+         begin
+         row[i] := TButton.Create(frm);
+         row[i].Parent := frm;
+         row[i].Anchors := [akRight, akBottom];
+         row[i].BorderSpacing.Right := 10;
+         if i = 2 then
+            begin
+            row[i].AnchorSideRight.Side := asrBottom;
+            row[i].AnchorSideRight.Control := frm;
+            row[i].BorderSpacing.Right := 15;
+            end
+         else
+            begin
+            row[i].AnchorSideRight.Side := asrTop;
+            row[i].AnchorSideRight.Control := row[i + 1];
+            end;
+         end;
+      for i := 0 to 2 do
+         begin
+         row[i].TabOrder := i;
+         end;
+      DefaultButtonGoesLast := True;
+      PutDefaultButtonLast(row[0], row[2]);
+      ShowOffScreen(frm);
+      CheckEquals(frm.ClientWidth - 15, row[0].Left + row[0].Width, 'the default is at the right edge');
+      CheckEquals(row[0].Left - 10, row[2].Left + row[2].Width, 'then the one that was last');
+      CheckEquals(row[2].Left - 10, row[1].Left + row[1].Width, 'then the middle one');
+      CheckTrue((row[1].TabOrder < row[2].TabOrder) and (row[2].TabOrder < row[0].TabOrder),
+                'the Tab key goes the same way');
+      frm.Hide;
+   finally
+      DefaultButtonGoesLast := wasLast;
+      frm.Free;
+   end;
+end;
+
 procedure TNewContestFormTests.RunAllTests;
 begin
+   Test_TheDefaultButtonStandsWhereTheDesktopWantsIt;
+   Test_ARowOfThreePutsItsDefaultLast;
    Test_SoonestFirstOrdersAMixedList;
    Test_SoonestFirstTiesKeepTheirOrder;
    Test_TheHintIsDisplayOnly;

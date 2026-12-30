@@ -493,6 +493,8 @@ procedure TfrmTelnet.HandleCreate(Sender: TObject);
       try
          png.LoadFromLazarusResource(aName);
          aButton.Images := FToolbarImages;
+         (* Our own icon, not a system one: shown whatever InitLCLApplication asks. *)
+         aButton.GlyphShowMode := gsmAlways;
          aButton.ImageIndex := FToolbarImages.Add(png, nil);
       finally
          png.Free;

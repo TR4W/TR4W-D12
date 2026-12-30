@@ -1438,6 +1438,9 @@ procedure ApplyPlatformLook;
 begin
    {$IFDEF DARWIN}
    CocoaConfigPanel.classicFrame3d := True;
+   (* No program icon in a title bar, which no Mac program has. True is what
+     stops the LCL from putting it there (cocoawsforms.pas, SetIcon). *)
+   CocoaConfigGlobal.useIcon := True;
    {$ENDIF}
 end;
 

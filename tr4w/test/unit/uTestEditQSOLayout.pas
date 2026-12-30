@@ -56,6 +56,7 @@ type
       procedure Test_OurStationShowsAndReadsBack;
       procedure Test_TheRecordingLineHasRoom;
    public
+      procedure Test_TheDefaultButtonStandsWhereTheDesktopWantsIt;
       procedure RunAllTests; override;
    end;
 
@@ -521,8 +522,35 @@ begin
    end;
 end;
 
+procedure TEditQSOLayoutTests.Test_TheDefaultButtonStandsWhereTheDesktopWantsIt;
+var
+   form: TfrmEditQSO;
+   wasLast: boolean;
+begin
+   InitWidgetSet;
+   wasLast := DefaultButtonGoesLast;
+   form := MakeForm(0);
+   try
+      DefaultButtonGoesLast := False;
+      OpenAgain(form);
+      CheckTrue(form.btnSave.Left + form.btnSave.Width <= form.btnCancel.Left,
+                'Windows: Save, then Cancel');
+      CheckTrue(form.btnSave.TabOrder < form.btnCancel.TabOrder, 'Windows: and by Tab');
+      DefaultButtonGoesLast := True;
+      OpenAgain(form);
+      CheckTrue(form.btnCancel.Left + form.btnCancel.Width <= form.btnSave.Left,
+                'macOS and GTK: Cancel, then Save');
+      CheckTrue(form.btnCancel.TabOrder < form.btnSave.TabOrder, 'and by Tab');
+   finally
+      DefaultButtonGoesLast := wasLast;
+      form.Hide;
+      form.Free;
+   end;
+end;
+
 procedure TEditQSOLayoutTests.RunAllTests;
 begin
+   Test_TheDefaultButtonStandsWhereTheDesktopWantsIt;
    Test_DefaultFont_Fits;
    Test_LargerFont_Fits;
    Test_Reopen_ListsAreReplacedNotAppended;

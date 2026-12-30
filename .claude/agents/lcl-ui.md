@@ -1816,3 +1816,11 @@ test, because `uOperatorList` counts an X-QSO. Keep a further statistic the same
 - The List of Commands (`uMessagesListForm`) opens OTRSP, SPAN and MY_ as a menu beside the row
   (`MESSAGE_ROW_GROUPS`).
 - A click on a tool window brings all of them in front of the main window (issue 589).
+
+## Where the default button stands (2026-12-30)
+
+- **Windows first, macOS and GTK last.** A row is designed the Windows way; `uLCLFormHelpers.PutDefaultButtonLast`
+  moves it once, after streaming, and `DefaultButtonGoesLast` lets a test look at both. Done in Preferences, New
+  Contest and Edit QSO only; the other dialogs with a default button still have the Windows order everywhere.
+- `Application.ShowButtonGlyphs` is `sbgSystem` (`InitLCLApplication`), which hides button images on Windows and
+  macOS. A button that shows an icon of ours sets `GlyphShowMode := gsmAlways`, as the cluster toolbar does.

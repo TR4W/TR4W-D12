@@ -564,6 +564,7 @@ end;
 procedure TfrmNewContest.AfterConstruction;
 begin
    inherited AfterConstruction;
+   PutDefaultButtonLast(btnOK, btnCancel);
    FFileGridDesigned := grdFiles.Width;
    SizeContestList;
 end;

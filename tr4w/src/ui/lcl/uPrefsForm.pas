@@ -2745,6 +2745,7 @@ begin
    // stranded in mid-air on resize (NY4I, 2026-08-05).
    FTiming := TStopwatch.StartNew;
    inherited Create(AOwner);
+   PutDefaultButtonLast(btnOK, btnApply);
 
    (* THE EYE BESIDE EACH PASSWORD. After the .lfm has streamed, because
      the toggle takes its size and position from the field it attaches
