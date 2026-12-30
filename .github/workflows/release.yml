@@ -135,6 +135,11 @@ on:
           - macos
           - macos-arm
           - macos-intel
+      # A tag push always runs them.
+      checked_tests:
+        description: 'Also run the unit tests under heaptrc, as a tag push does.'
+        type: boolean
+        default: false
 
 concurrency:
   group: tr4w-release-${{ github.ref }}
@@ -250,11 +255,8 @@ jobs:
     needs: plan
     if: needs.plan.outputs.windows == 'true'
     runs-on: [self-hosted, win-ci]
-    # 30 minutes cancelled the first 64-bit run at the installer step, after
-    # lints, both test suites and the app, server and converter had passed.
-    # 60 left nothing on 2026-12-21: a run took 59:45 and still had the installer
-    # scan to do. The checked unit tests alone are 38 minutes on this machine;
-    # they run for a tag only (NY4I, 2026-12-29).
+    # Room to spare on purpose: 30 and then 60 minutes each cancelled a healthy
+    # run at the installer step.
     timeout-minutes: 90
 
     outputs:
@@ -362,11 +364,13 @@ jobs:
         shell: powershell
         working-directory: ${{ github.workspace }}\tr4w
         env:
-          EVENT: ${{ github.event_name }}
-        run: |
           # A push here is a release tag. A run started by hand leaves out the
-          # unit tests under heaptrc.
-          .\FullBuild.ps1 -BuildInstaller -Checked:($env:EVENT -eq 'push')
+          # unit tests under heaptrc unless it asks for them.
+          CHECKED: ${{ github.event_name == 'push' || inputs.checked_tests }}
+          # Every core: nobody works on this machine (the default is half).
+          TR4W_BUILD_JOBS: ${{ vars.TR4W_BUILD_JOBS || '4' }}
+        run: |
+          .\FullBuild.ps1 -BuildInstaller -Checked:($env:CHECKED -eq 'true')
           if ($LASTEXITCODE -ne 0) { throw "FullBuild.ps1 failed with exit code $LASTEXITCODE" }
 
       # ---------------------------------------------------------------
@@ -547,13 +551,13 @@ jobs:
     runs-on: [self-hosted, linux-ci]
     timeout-minutes: 60
     continue-on-error: true
-    needs: [plan, build]
-    # build is SKIPPED when only another platform was asked for; a FAILED
-    # Windows build still stops the Unix builds, as it always did.
+    # NOT `build`: the Unix jobs start with the Windows one instead of an hour
+    # after it (NY4I, 2026-12-29). They take nothing from it, and a failed Windows
+    # build still makes no release (see the release job's `if:`).
+    needs: plan
     if: >-
       !cancelled()
       && needs.plan.outputs.linux == 'true'
-      && (needs.build.result == 'success' || needs.build.result == 'skipped')
 
     env:
       # Lazarus 4.8, as on every other platform, and not the 3.0 that Ubuntu
@@ -780,11 +784,10 @@ jobs:
     runs-on: [self-hosted, raspi-ci]
     timeout-minutes: 90
     continue-on-error: true
-    needs: [plan, build]
+    needs: plan
     if: >-
       !cancelled()
       && needs.plan.outputs.pi == 'true'
-      && (needs.build.result == 'success' || needs.build.result == 'skipped')
 
     env:
       # The distribution's Lazarus is not on the search list build-unix.sh uses.
@@ -872,11 +875,10 @@ jobs:
     runs-on: [self-hosted, "${{ matrix.runner }}"]
     timeout-minutes: 60
     continue-on-error: true
-    needs: [plan, build]
+    needs: plan
     if: >-
       !cancelled()
       && needs.plan.outputs.macos == 'true'
-      && (needs.build.result == 'success' || needs.build.result == 'skipped')
 
     strategy:
       # One processor's failure must not cancel the other's build.
