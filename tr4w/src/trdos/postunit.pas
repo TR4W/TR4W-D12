@@ -267,8 +267,11 @@ function SessionSentExchangeMessageText(aMode: ModeType; aBand: BandType): strin
 function StatedExchangeAtSetUp(aContest: TContestBase; const aState: string): TSentExchange;
 
 (* WHAT {MY_STATE}, {MY_CLASS} AND THE REST KEY: our own value, by the word's
-  name (uMessageText.MESSAGE_TOKEN_MY_...). {MY_STATE} is MY STATE itself, in
-  every contest and while roving; '&' and {ROVERQTH} are the place sent. *)
+  name (uMessageText.MESSAGE_TOKEN_MY_...). {MY_STATE} is our state in
+  every contest. {MY_CNTY} is our county in the QSO party of our own state, where
+  MY STATE holds it, and '' anywhere else (issue 561). Both are the configured
+  station's, also while roving: the place a rover sends now is {ROVERQTH} or '&',
+  and is in {EXCHANGE}. *)
 function StationWordText(const aWord: string): string;
 
 (* WHAT WE SENT IN ONE QSO, as its contest states it (TContestBase.SentExchange,
@@ -2824,9 +2827,33 @@ begin
    Result := aContest.SentExchange(string(Settings.My.Call), station, probe);
 end;
 
+(* OUR STATE AND OUR COUNTY, TAKEN APART as LogStoreCurrentMyFacts does for the
+  row: in the host state of a QSO party MY STATE holds the party's own unit (PIN),
+  and the state is the party's (FL). Anywhere else MY STATE is the state and no
+  county is known. *)
+procedure OurStateAndCounty(out aState, aCounty: string);
+var
+   facts: TQsoMyFacts;
+begin
+   aState := Settings.My.ResolvedState;
+   aCounty := '';
+   if not StationInHostState then
+      begin
+      Exit;
+      end;
+   facts := NotCapturedMyFacts;
+   if ApplyPartyUnitToMyFacts(aState, facts) then
+      begin
+      aState := string(facts.State);
+      aCounty := string(facts.SentUnit);
+      end;
+end;
+
 function StationWordText(const aWord: string): string;
 var
    station: TMyStationExchange;
+   ourState: string;
+   ourCounty: string;
 begin
    Result := '';
    station := CurrentMyStationExchange(ActiveContest(Contest));
@@ -2836,7 +2863,17 @@ begin
       end
    else if aWord = MESSAGE_TOKEN_MY_STATE then
       begin
-      Result := Settings.My.ResolvedState;
+      OurStateAndCounty(ourState, ourCounty);
+      Result := ourState;
+      end
+   else if aWord = MESSAGE_TOKEN_MY_CNTY then
+      begin
+      OurStateAndCounty(ourState, ourCounty);
+      Result := ourCounty;
+      end
+   else if aWord = MESSAGE_TOKEN_MY_POWER then
+      begin
+      Result := station.MyPowerClass;
       end
    else if aWord = MESSAGE_TOKEN_MY_SECTION then
       begin

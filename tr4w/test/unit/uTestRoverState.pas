@@ -69,6 +69,7 @@ uses
    uTestLogDatabase,     (* CommitFramesInWal *)
    uSettingsModel,       (* Settings.Qso -- the dupe sheet's scope *)
    uCallsigns,           (* TCallsignsList, TQualifiedDupeSheet, the two sheets *)
+   FCONTEST,             (* StationInHostState *)
    PostUnit,             (* Contest -- the active contest's handle *)
    LogEdit,              (* VisibleLog.QSOIsADupe, AddQSOToDupeSheets *)
    uMults,               (* mo.DomList -- the session's multiplier list *)
@@ -713,9 +714,18 @@ var
    savedTable: TDomQTHTable;
    savedList: TSortedStringList;
    savedCounties: boolean;
+   savedInHostState: boolean;
    savedDomDir: string;
    index: integer;
    facts: TQsoMyFacts;
+
+   (* What {MY_STATE}, {MY_CNTY} and {MY_POWER} key (issue 561). *)
+   procedure CheckWords(const aMyState, aState, aCounty: string);
+   begin
+      CheckTrue(Settings.TryOverrideForContest('MY STATE', aMyState), 'MY STATE ' + aMyState);
+      CheckEquals(aState, StationWordText('MY_STATE'), aMyState + ': {MY_STATE}');
+      CheckEquals(aCounty, StationWordText('MY_CNTY'), aMyState + ': {MY_CNTY}');
+   end;
 
    procedure LoadInState(const aFile: string);
    begin
@@ -733,6 +743,7 @@ begin
    savedTable := DomQTHTable;
    savedList := mo.DomList;
    savedCounties := MultipliersIsCounties;
+   savedInHostState := StationInHostState;
    savedDomDir := ShippedDomDirOverride;
    ShippedDomDirOverride := ShippedDomDir;
    DomQTHTable := nil;
@@ -740,6 +751,7 @@ begin
    try
       (* As FoundContest sets it for an in-state entrant. *)
       MultipliersIsCounties := False;
+      StationInHostState := True;
 
       Contest := ContestHandleOf(FLORIDAQSOPARTY);
       LoadInState('florida.dom');
@@ -754,6 +766,12 @@ begin
       CheckEquals('FL', string(facts.State), 'my_state FL');
       CheckEquals('FL,PINELLAS', string(facts.County), 'my_county Pinellas, not blank');
       CheckEquals('PIN', string(facts.SentUnit), 'and it sends PIN');
+      CheckWords('PIN', 'FL', 'PIN');
+      StationInHostState := False;
+      CheckWords('GA', 'GA', '');
+      CheckTrue(Settings.TryOverrideForContest('MY POWER', 'KW'), 'MY POWER');
+      CheckEquals('KW', StationWordText('MY_POWER'), '{MY_POWER}');
+      StationInHostState := True;
 
       CheckTrue(FindContestById('GA-QSO-PARTY', handle), 'Georgia is registered');
       Contest := handle;
@@ -763,6 +781,9 @@ begin
       CheckEquals('GA,APPLING', RoverPlaceADIFCounty('APPL'),
                   'an in-state Georgia county names its county');
    finally
+      Settings.My.ClearContestOverride(sfState);
+      Settings.My.ClearContestOverride(sfPowerClass);
+      StationInHostState := savedInHostState;
       DomQTHTable.Free;
       DomQTHTable := savedTable;
       mo.DomList.Free;

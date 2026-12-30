@@ -892,9 +892,11 @@ before.
   SessionSentExchangeMessageText` writes `TSentExchange.MessageText` into the message
   BEFORE the loop, with the serial as `#`, our call as `\` and the time as `,`, so
   cut numbers and leading zeros stay the `#` arm's. While roving it holds the place sent now.
-- `{MY_CALL}`, `{MY_STATE}`, `{MY_SECTION}`, `{MY_CLASS}`, `{MY_NAME}`, `{MY_GRID}`,
+- `{MY_CALL}`, `{MY_STATE}`, `{MY_CNTY}`, `{MY_POWER}`, `{MY_SECTION}`, `{MY_CLASS}`, `{MY_NAME}`, `{MY_GRID}`,
   `{MY_ZONE}`, `{MY_CHECK}`, `{MY_PRECEDENCE}`, `{MY_PARK}` key one value of ours
-  (`PostUnit.StationWordText`). `{MY_STATE}` is MY STATE itself; `&` is the place sent.
+  (`PostUnit.StationWordText`). `{MY_STATE}` is always our state and
+  `{MY_CNTY}` our county, '' outside the QSO party of our own state (issue 561): there
+  MY STATE holds the county, and `OurStateAndCounty` takes the two apart; `&` is the place sent.
   A new word goes in `uMessageText.MESSAGE_PLAIN_TOKENS`, there and in `MESSAGE_CODES`.
   One with no value sends nothing and says so on the notice line.
 - **A contest's default message is EXCHANGE_MESSAGE** wherever a DX entrant sends something

@@ -421,7 +421,8 @@ begin
       end
    else if Token = 'MY_STATE' then
       begin
-      Value := Settings.My.ResolvedState
+      (* As in a message: our state, never a QSO party's county (issue 561). *)
+      Value := StationWordText('MY_STATE')
       end
    else if Token = 'MY_SECTION' then
       begin
