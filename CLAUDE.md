@@ -443,7 +443,7 @@ corpus's job.
 behaviour is wrong *every* run instead of right by luck:
 
 ```powershell
-.\tr4w\build\Build-Tests.ps1 -Checked -Run    # ~20 min; -Lines adds source lines, to DIAGNOSE only
+.\tr4w\build\Build-Tests.ps1 -Checked -Run    # ~10 min; -Lines adds source lines, to DIAGNOSE only
 ```
 
 `-gt` fills every local with garbage on entry (an unassigned managed function result is NOT `''`

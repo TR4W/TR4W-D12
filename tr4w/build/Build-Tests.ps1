@@ -5,8 +5,8 @@
 #   .\Build-Tests.ps1 -Run -Jobs 1
 #                              # ...in one process, to diagnose. By default the
 #                              # suite runs as four fixed ranges side by side
-#                              # (Invoke-TestShards.ps1); -Checked and -Suite
-#                              # runs are always one process.
+#                              # (Invoke-TestShards.ps1); a -Suite run is always
+#                              # one process.
 #   .\Build-Tests.ps1 -Checked -Run
 #                              # the CHECKED build -- see below
 #   .\Build-Tests.ps1 -Checked -Lines -Run
@@ -54,6 +54,8 @@
 #     That is a failure, not a pass: a checked run that did not check is the
 #     guard that fails open.
 #   - the unfreed-block count rising above $LEAK_CEILING below
+# Divided among processes, EACH process is judged this way and has its own
+# ceiling: a report missing from one part must not hide behind the others.
 # Leaks are a RATCHET, not a failure: the count is printed on every run and may
 # only go down. When it drops, lower $LEAK_CEILING and commit it with the fix.
 #
@@ -152,6 +154,9 @@ catch
 # 2026-12-28: 54 -> 12. LogCW frees its list of CW elements at exit (43 blocks).
 # The 12 hold one the DDE thread test leaves when DXLab does not answer in time.
 $LEAK_CEILING = 12
+# The same for a divided run, one per range of Invoke-TestShards.ps1. They add up
+# to more than 12: what every process leaves at exit is counted in each.
+$RANGE_LEAK_CEILINGS = @(6, 5, 11, 5)
 
 if ($Checked)
    {
@@ -174,7 +179,7 @@ if ($cleared -gt 0) { Write-Host "  cleared $cleared stale artifact(s) from $out
 $fpcArgs = @("-Mdelphi", "-P$Cpu", "-T$Os", '-Sc', '-B', "-FU$out", "-o$exe")
 if ($Checked)
    {
-   $fpcArgs += @('-gt', '-gh')
+   $fpcArgs += @('-gt', '-gh', '-dTR4W_CHECKED')   # the define: a timed test's limit
    if ($Lines)
       {
       $fpcArgs += @('-gw3', '-gl')
@@ -335,13 +340,12 @@ if ($Run)
       $runClock  = [System.Diagnostics.Stopwatch]::StartNew()
       $lastBeat  = 0
       $lineCount = 0
-      # THE CHECKED RUN IS NOT DIVIDED: its verdict is one heaptrc report and one
-      # leak ceiling per process, and neither has been measured for a part.
       $atOnce = Get-Tr4wJobCount -Requested $Jobs
-      if ($Checked -or ($Suite.Count -gt 0)) { $atOnce = 1 }
+      if ($Suite.Count -gt 0) { $atOnce = 1 }
       if ($atOnce -gt 1)
          {
-         $sharded = Invoke-Tr4wTestShards -Exe $exe -AtOnce $atOnce -LogDir (Join-Path $REPO 'build-out\test-shards')
+         $shardLogs = if ($Checked) { 'test-shards-checked' } else { 'test-shards' }
+         $sharded = Invoke-Tr4wTestShards -Exe $exe -AtOnce $atOnce -LogDir (Join-Path $REPO "build-out\$shardLogs") -Heaptrc:$Checked
          $testOut = $sharded.Output
          $testRc  = $sharded.ExitCode
          }
@@ -378,7 +382,8 @@ if ($Run)
    # before the PASSED line). Keep it beside the other build-out logs so the
    # normal and the checked run can be compared. A report only, never a gate.
    $timingName = if ($Checked) { 'tests-checked-timing.txt' } else { 'tests-timing.txt' }
-   $timingLines = @($testOut | ForEach-Object { "$_" } | Where-Object { $_ -match '^TIMING' })
+   $testOut = [string[]] @($testOut)
+   $timingLines = @($testOut -match '^TIMING')
    if ($timingLines.Count -gt 0)
       {
       $timingLines | Out-File -FilePath (Join-Path $REPO "build-out\$timingName") -Encoding ascii
@@ -404,117 +409,31 @@ if ($Run)
    if ($Checked)
       {
       $checkedLog = Join-Path $REPO 'build-out\tests-checked-run.log'
-      $testOut | ForEach-Object { "$_" } | Out-File -FilePath $checkedLog -Encoding utf8
-      $text = ($testOut | ForEach-Object { "$_" }) -join "`n"
-
-      # FAIL CLOSED: no heaptrc summary means the checked run did not check
-      # (heaptrc not linked, output lost, process killed before exit).
-      $unfreedMatch = [regex]::Match($text, '(?m)^\s*(\d+)\s+unfreed memory blocks\s*:')
-      if ((-not $text.Contains('Heap dump by heaptrc unit')) -or (-not $unfreedMatch.Success))
+      [IO.File]::WriteAllLines($checkedLog, $testOut)
+      $tailSizeSet = ('' + $env:HEAPTRC) -match 'tail_size'
+      if ($atOnce -gt 1)
          {
-         Write-Host "  CHECKED RUN FAILED: no heaptrc summary in the output -- the run did not check anything." -ForegroundColor Red
-         Write-Host "  full output: $checkedLog"
-         $failed = $true
-         }
-      else
-         {
-         $unfreed = [int] $unfreedMatch.Groups[1].Value
-
-         # CORRUPTION, as opposed to a leak. These are the strings heaptrc.pp
-         # prints (checked against the 3.2.2 heaptrc.o).
-         $corruptionPattern = 'Wrong size :|Wrong signature|Marked memory at .* invalid|freed again at|Error in heap memory list|error in linked list|does not point to valid memory block|points into invalid memory block|More memory blocks than expected'
-         $allLines = @($text -split "`n" | ForEach-Object { $_.TrimEnd("`r") })
-
-         # THE ReleaseSig COLLISION, PROVEN OR NOT EXCUSED. See the header and
-         # HeaptrcReport.ps1. Fail closed if the verifier has drifted.
-         $pointerSize = 8
-         $excused = @{}
-         $collisions = 0
-         $collisionKinds = @{}
-         if (-not (Test-HeaptrcVerifier))
+         # The verdicts are independent, and one per range is owed.
+         if ($sharded.Processes.Count -ne $RANGE_LEAK_CEILINGS.Count)
             {
-            Write-Host "  CHECKED RUN FAILED: the heaptrc ReleaseSig verifier failed its own self-check -- HeaptrcReport.ps1 no longer matches heaptrc." -ForegroundColor Red
+            Write-Host "  CHECKED RUN FAILED: $($sharded.Processes.Count) processes ran, $($RANGE_LEAK_CEILINGS.Count) leak ceilings are stated." -ForegroundColor Red
             $failed = $true
             }
-         elseif ((('' + $env:HEAPTRC) -match 'tail_size') -or (('' + $savedHeaptrc) -match 'tail_size'))
+         for ($pi = 0; $pi -lt $sharded.Processes.Count; $pi++)
             {
-            # The verifier assumes heaptrc's default tail. Do not guess.
-            Write-Host "  note: HEAPTRC sets tail_size -- no collision is excused this run" -ForegroundColor Yellow
-            }
-         else
-            {
-            for ($li = 0; $li -lt $allLines.Count; $li++)
+            $process = $sharded.Processes[$pi]
+            $ceiling = if ($pi -lt $RANGE_LEAK_CEILINGS.Count) { $RANGE_LEAK_CEILINGS[$pi] } else { -1 }
+            if (-not (Test-HeaptrcRun -Name $process.Name -Lines $process.Output -ExitCode $process.ExitCode `
+                                      -Ceiling $ceiling -Log $process.Log -TailSizeSet $tailSizeSet))
                {
-               if ($allLines[$li] -match '^\s*Marked memory at \$[0-9A-Fa-f]+ released')
-                  {
-                  $report = Read-HeaptrcReleasedReport -Lines $allLines -Index $li
-                  if (Test-HeaptrcReleaseSigCollision -Report $report -PointerSize $pointerSize)
-                     {
-                     $excused[$report.FreedAgain] = $true
-                     $collisions++
-                     # One line per distinct allocation site: the same
-                     # (size, stack) collides every time it is allocated.
-                     $kind = "size $($report.Size), allocated from `$" +
-                             ('{0:X8}' -f $report.Calls[0])
-                     if ($collisionKinds.ContainsKey($kind))
-                        {
-                        $collisionKinds[$kind]++
-                        }
-                     else
-                        {
-                        $collisionKinds[$kind] = 1
-                        }
-                     }
-                  }
-               }
-            foreach ($kind in $collisionKinds.Keys)
-               {
-               Write-Host ("  heaptrc ReleaseSig collision (NOT corruption), {0} report(s): {1} -- its CRC-32 signature is `$AAAAAAAA, heaptrc's 'released' marker" -f
-                           $collisionKinds[$kind], $kind) -ForegroundColor Yellow
-               }
-            }
-
-         $corrupt = @()
-         for ($li = 0; $li -lt $allLines.Count; $li++)
-            {
-            if (($allLines[$li] -match $corruptionPattern) -and (-not $excused.ContainsKey($li)))
-               {
-               $corrupt += $allLines[$li]
-               }
-            }
-         Write-Host "  heaptrc corruption reports: $($corrupt.Count)"
-
-         # An error heaptrc counted that no pattern above names. 203 with
-         # nothing recognised is not a pass.
-         if ($heapExitOnly -and ($corrupt.Count -eq 0) -and ($collisions -eq 0))
-            {
-            Write-Host "  CHECKED RUN FAILED: heaptrc exited 203 (a heap error) and reported nothing this gate recognises. Full output: $checkedLog" -ForegroundColor Red
-            $failed = $true
-            }
-         if ($corrupt.Count -gt 0)
-            {
-            $corrupt | Select-Object -First 20 | ForEach-Object { Write-Host "    $($_.Trim())" -ForegroundColor Red }
-            Write-Host "  CHECKED RUN FAILED: heap corruption. Full output: $checkedLog" -ForegroundColor Red
-            $failed = $true
-            }
-
-         if ($LEAK_CEILING -lt 0)
-            {
-            Write-Host "  heaptrc unfreed blocks: $unfreed (ceiling NOT SET -- set `$LEAK_CEILING = $unfreed in this script)"
-            }
-         else
-            {
-            Write-Host "  heaptrc unfreed blocks: $unfreed (ceiling $LEAK_CEILING)"
-            if ($unfreed -gt $LEAK_CEILING)
-               {
-               Write-Host "  CHECKED RUN FAILED: $unfreed unfreed blocks, ceiling is $LEAK_CEILING. Full output: $checkedLog" -ForegroundColor Red
                $failed = $true
                }
-            elseif ($unfreed -lt $LEAK_CEILING)
-               {
-               Write-Host "  down from $LEAK_CEILING -- lower `$LEAK_CEILING in this script and commit it with the fix."
-               }
             }
+         }
+      elseif (-not (Test-HeaptrcRun -Name 'whole run' -Lines $testOut -ExitCode $testRc `
+                                    -Ceiling $LEAK_CEILING -Log $checkedLog -TailSizeSet $tailSizeSet))
+         {
+         $failed = $true
          }
       }
 

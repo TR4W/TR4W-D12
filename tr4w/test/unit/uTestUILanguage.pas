@@ -464,6 +464,15 @@ begin
 end;
 
 procedure TUILanguageTests.Test_EachLanguageIsShownInItsOwnName;
+const
+   (* Measured, all catalogues read for the first time: about 220 ms, and about
+     1800 ms in the checked build, where heaptrc records every block of the
+     parse. The limit is the same one, times that 8. *)
+   {$IFDEF TR4W_CHECKED}
+   LIMIT_MS = 8000;
+   {$ELSE}
+   LIMIT_MS = 1000;
+   {$ENDIF}
 var
    s: TSettingBase;
    started: TDateTime;
@@ -505,8 +514,8 @@ begin
                 'a caption for "' + offered[i] + '"');
       end;
    elapsed := MilliSecondsBetween(Now, started);
-   CheckTrue(elapsed < 1000, Format('all %d captions in %d ms',
-                                    [Length(offered), elapsed]));
+   CheckTrue(elapsed < LIMIT_MS, Format('all %d captions in %d ms',
+                                        [Length(offered), elapsed]));
 end;
 
 (* ---------------------------------------------------------------------

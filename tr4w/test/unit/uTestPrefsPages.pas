@@ -1934,6 +1934,7 @@ begin
          SwapRadios;
          end;
       bench.Free;
+      ReleaseTestMainForm;
       Settings.So2r.TwoRadioMode := savedMode;
       Settings.Server.Address := '';
       KeyerSelectionIsProfileDriven := savedDriven;

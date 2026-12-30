@@ -70,10 +70,18 @@ signature", "Marked memory at ... invalid", "Wrong size", "freed again at"...),
 and on a **missing heaptrc summary** (fail closed). Unfreed blocks are a
 ratchet: `$LEAK_CEILING` in the script, printed every run, lower it when it drops.
 
+**It runs in the same four ranges as the normal suite** (2026-12-29), and
+`Test-HeaptrcRun` (`HeaptrcReport.ps1`) judges EACH process: its own summary, its
+own corruption lines, its own ceiling (`$RANGE_LEAK_CEILINGS`). They add up to
+more than the whole run's 12 because every process counts what is left at exit.
+`-Jobs 1` is the single process with `$LEAK_CEILING`. A range that suddenly
+leaves thousands of blocks is usually a form a test never freed, which a later
+suite used to free for it.
+
 **For a release tag only** (NY4I, 2026-12-29): `FullBuild.ps1` runs it with `-Checked`, which `release.yml` passes
-for a tag and not for a dispatch. Measured, tests alone: 20 min on NY4I's laptop, 30.5 on a dual Xeon Gold 6143
-with 256 GB. It is one thread, and heaptrc makes every allocation costly, so cores and memory do not help: nearly
-all the slow suites were 1.4 to 1.6 times slower there, and those that wait on a timeout were the same.
+for a tag, and for a dispatch only with `-f checked_tests=true`. On NY4I's laptop the suites take 21 min in one
+process and about 8 in four. heaptrc makes every allocation costly, so a test that times such work states a
+limit for this build (`{$IFDEF TR4W_CHECKED}`) from a measurement; one that waits does not need it.
 
 - **Do not add `-gl` to the default run.** heaptrc symbolises every unfreed block
   at exit; with ~13,500 of them that is 9+ minutes under DWARF and effectively
@@ -274,6 +282,7 @@ reason: it inherited case-insensitive unit lookup from its host, so
 ```powershell
 gh workflow run release.yml                      # every platform, NO release created
 gh workflow run release.yml -f platforms=pi      # one platform: windows|linux|pi|macos|macos-arm|macos-intel
+gh workflow run release.yml -f checked_tests=true # with the heaptrc unit tests a tag runs
 gh run list --workflow release.yml --limit 1     # get the run id
 gh run watch <run-id>                            # follow it
 gh run view <run-id> --log-failed                # only what failed
@@ -390,6 +399,14 @@ test file.
   1.467.109.0, the same bytes. A clean scan is about that day only.
 - **The VirusTotal job is not this check**: it scans the installer as one file, against
   a threshold of engines, and passed 5.1.16.
+
+## The platform jobs start together (2026-12-29)
+
+Linux, Pi and both Macs `need` only `plan`. They used to wait for the Windows job
+and take nothing from it. A failed Windows build therefore no longer saves the
+Unix machines their run; it still makes no release, because the release job's
+`if:` requires it. The Windows job sets `TR4W_BUILD_JOBS` to 4, all of win-ci's
+cores (repo variable `TR4W_BUILD_JOBS` overrides it); the default is half.
 
 ## "MUST NOT BLOCK" IS NOT "MUST NOT WAIT"
 
@@ -526,8 +543,9 @@ the serial switch.** Output is always in the listed order, never interleaved.
   `build-out\bench\<name>`, because two compilers cannot share one.
 - **The unit suite** (`Build-Tests.ps1 -Run`, `Invoke-TestShards.ps1`): four
   FIXED ranges of the registration order, each in its own copy of the test
-  directory, `test\shard-<n>`; logs in `build-out\test-shards`. `-Jobs 1`,
-  `-Suite` and `-Checked` are one process.
+  directory, `test\shard-<n>`; logs in `build-out\test-shards` (`-Checked`:
+  `test-shards-checked`). `-Jobs 1` and `-Suite` are one process. Each minute it
+  prints what is still running: a silent run was once canceled as hung.
   - **Green is not enough: compare PASSED: with a `-Jobs 1` run** of the same
     build after moving a range start or when a suite starts depending on another.
     A test that loops over what is there makes fewer assertions, not a failure,

@@ -168,11 +168,11 @@ The version comes from `tr4w\src\Version.pas`; the script *fails* rather than de
 .\tr4w\build\Build-App.ps1                 # full rebuild (-B), the safe default
 .\tr4w\build\Build-App.ps1 -Incremental    # seconds instead of minutes
 .\tr4w\build\Build-Tests.ps1 -Run          # build the suite, then run it
-.\tr4w\build\Build-Tests.ps1 -Checked -Run # the same suite under -gt -gh (trashed locals + heaptrc); ~20 min, for a release tag only
+.\tr4w\build\Build-Tests.ps1 -Checked -Run # the same suite under -gt -gh (trashed locals + heaptrc); ~10 min, for a release tag only
 .\tr4w\build\Build-Server.ps1              # tr4wserver
 ```
 
-- **The lints, the bench builds and the unit suite run several things at once** (half the logical processors). `-Jobs 1` on `Run-Lints.ps1`, `Build-Bench.ps1` or `Build-Tests.ps1 -Run` runs one at a time, to diagnose; `TR4W_BUILD_JOBS` sets the number for all three, including under `FullBuild.ps1`.
+- **The lints, the bench builds and the unit suite run several things at once** (half the logical processors). `-Jobs 1` on `Run-Lints.ps1`, `Build-Bench.ps1` or `Build-Tests.ps1 -Run` (with or without `-Checked`) runs one at a time, to diagnose; `TR4W_BUILD_JOBS` sets the number for all three, including under `FullBuild.ps1`.
 - **`-Incremental` is for chasing one defect, not for believing a result.** FPC's mtime rule cannot see a changed compiler switch, a changed `.inc`, or a define flip. Do a full build before you commit on anything.
 - **A designed form is two files and FPC only watches the `.pas`.** Editing a `.lfm` leaves the `.pas` older than its unit file, so an incremental build silently keeps the previous resource. `Build-App.ps1` touches a `.pas` whose `.lfm` is newer to compensate.
 - Intermediate output goes to `build-out\` at the repo root (gitignored). Binaries land where they ship: `tr4w\target\tr4w.exe` and `tr4w\tr4wserver\tr4wserver.exe`.

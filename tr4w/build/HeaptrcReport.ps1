@@ -206,3 +206,124 @@ function Test-HeaptrcVerifier
 
    return $true
    }
+
+# THE VERDICT ON ONE PROCESS'S OUTPUT, printed with Write-Host. True only when
+# heaptrc ran, reported no corruption and left no more blocks than $Ceiling
+# (-1 = not measured yet: reported, never enforced). What each check is for is
+# in the header of Build-Tests.ps1.
+#   $ExitCode    the process's. 203 is heaptrc's own "the heap had an error",
+#                set only when the program would have exited 0; it passes here
+#                only when every report behind it was an excused collision.
+#   $TailSizeSet HEAPTRC names a tail_size, which the collision check cannot read.
+function Test-HeaptrcRun
+   {
+   param(
+      [string]   $Name,
+      [string[]] $Lines,
+      [int]      $ExitCode,
+      [int]      $Ceiling,
+      [string]   $Log,
+      [bool]     $TailSizeSet = $false
+   )
+
+   Write-Host "  ${Name}:"
+
+   # FAIL CLOSED: no heaptrc summary means the checked run did not check
+   # (heaptrc not linked, output lost, process killed before exit).
+   $unfreedLines = @($Lines -match '^\s*\d+\s+unfreed memory blocks\s*:')
+   if ((@($Lines -match 'Heap dump by heaptrc unit').Count -eq 0) -or ($unfreedLines.Count -eq 0))
+      {
+      Write-Host "    CHECKED RUN FAILED: no heaptrc summary in the output -- the run did not check anything. Full output: $Log" -ForegroundColor Red
+      return $false
+      }
+   $unfreed = [int] ([regex]::Match($unfreedLines[0], '\d+').Value)
+
+   if (-not (Test-HeaptrcVerifier))
+      {
+      Write-Host "    CHECKED RUN FAILED: the heaptrc ReleaseSig verifier failed its own self-check -- HeaptrcReport.ps1 no longer matches heaptrc." -ForegroundColor Red
+      return $false
+      }
+
+   # CORRUPTION, as opposed to a leak. These are the strings heaptrc.pp
+   # prints (checked against the 3.2.2 heaptrc.o).
+   $corruptionPattern = 'Wrong size :|Wrong signature|Marked memory at .* invalid|freed again at|Error in heap memory list|error in linked list|does not point to valid memory block|points into invalid memory block|More memory blocks than expected'
+   $corrupt = @()
+   $collisionKinds = @{}
+
+   # The lines are walked one at a time only when there is something to find:
+   # a walk of a whole run is slow.
+   if (@($Lines -match $corruptionPattern).Count -gt 0)
+      {
+      $excused = @{}
+      if ($TailSizeSet)
+         {
+         # The verifier assumes heaptrc's default tail. Do not guess.
+         Write-Host "    note: HEAPTRC sets tail_size -- no collision is excused this run" -ForegroundColor Yellow
+         }
+      else
+         {
+         for ($li = 0; $li -lt $Lines.Count; $li++)
+            {
+            if ($Lines[$li] -match '^\s*Marked memory at \$[0-9A-Fa-f]+ released')
+               {
+               $report = Read-HeaptrcReleasedReport -Lines $Lines -Index $li
+               if (Test-HeaptrcReleaseSigCollision -Report $report -PointerSize 8)
+                  {
+                  $excused[$report.FreedAgain] = $true
+                  # One line per distinct allocation site: the same
+                  # (size, stack) collides every time it is allocated.
+                  $kind = "size $($report.Size), allocated from `$" + ('{0:X8}' -f $report.Calls[0])
+                  $collisionKinds[$kind] = 1 + $collisionKinds[$kind]
+                  }
+               }
+            }
+         }
+      for ($li = 0; $li -lt $Lines.Count; $li++)
+         {
+         if (($Lines[$li] -match $corruptionPattern) -and (-not $excused.ContainsKey($li)))
+            {
+            $corrupt += $Lines[$li]
+            }
+         }
+      }
+   foreach ($kind in $collisionKinds.Keys)
+      {
+      Write-Host ("    heaptrc ReleaseSig collision (NOT corruption), {0} report(s): {1} -- its CRC-32 signature is `$AAAAAAAA, heaptrc's 'released' marker" -f
+                  $collisionKinds[$kind], $kind) -ForegroundColor Yellow
+      }
+
+   $ok = $true
+   Write-Host "    heaptrc corruption reports: $($corrupt.Count)"
+   if ($corrupt.Count -gt 0)
+      {
+      $corrupt | Select-Object -First 20 | ForEach-Object { Write-Host "      $($_.Trim())" -ForegroundColor Red }
+      Write-Host "    CHECKED RUN FAILED: heap corruption. Full output: $Log" -ForegroundColor Red
+      $ok = $false
+      }
+   # An error heaptrc counted that no pattern above names. 203 with nothing
+   # recognised is not a pass.
+   elseif (($ExitCode -eq 203) -and ($collisionKinds.Count -eq 0))
+      {
+      Write-Host "    CHECKED RUN FAILED: heaptrc exited 203 (a heap error) and reported nothing this gate recognises. Full output: $Log" -ForegroundColor Red
+      $ok = $false
+      }
+
+   if ($Ceiling -lt 0)
+      {
+      Write-Host "    heaptrc unfreed blocks: $unfreed (ceiling NOT SET -- set it to $unfreed in Build-Tests.ps1)"
+      }
+   else
+      {
+      Write-Host "    heaptrc unfreed blocks: $unfreed (ceiling $Ceiling)"
+      if ($unfreed -gt $Ceiling)
+         {
+         Write-Host "    CHECKED RUN FAILED: $unfreed unfreed blocks, ceiling is $Ceiling. Full output: $Log" -ForegroundColor Red
+         $ok = $false
+         }
+      elseif ($unfreed -lt $Ceiling)
+         {
+         Write-Host "    down from $Ceiling -- lower the ceiling in Build-Tests.ps1 and commit it with the fix."
+         }
+      }
+   return $ok
+   }

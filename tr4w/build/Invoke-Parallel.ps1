@@ -32,11 +32,14 @@ function ConvertTo-Tr4wArgument
 # WorkingDirectory. Returns one object per job, in that order: Name, ExitCode,
 # Output (standard output, then standard error) and Seconds. A job that could not
 # be started has ExitCode -1 and says why, so it can never read as a pass.
+# -Heartbeat prints, each minute, what is still running and the last line each
+# has written: a long silent run looks like a hang, and one was cancelled for it.
 function Invoke-Tr4wParallel
    {
    param(
       [Parameter(Mandatory = $true)][AllowEmptyCollection()][object[]] $Jobs,
-      [int] $Throttle = 0
+      [int] $Throttle = 0,
+      [switch] $Heartbeat
    )
 
    $limit = Get-Tr4wJobCount -Requested $Throttle
@@ -64,6 +67,8 @@ function Invoke-Tr4wParallel
       {
       $next = 0
       $running = @()
+      $clock = [System.Diagnostics.Stopwatch]::StartNew()
+      $nextBeat = 60
       while (($next -lt $states.Count) -or ($running.Count -gt 0))
          {
          while (($next -lt $states.Count) -and ($running.Count -lt $limit))
@@ -109,6 +114,17 @@ function Invoke-Tr4wParallel
                   }
                }
             $running = @($running | Where-Object { -not $_.Done })
+            }
+
+         if ($Heartbeat -and ($clock.Elapsed.TotalSeconds -ge $nextBeat))
+            {
+            $nextBeat += 60
+            foreach ($state in $running)
+               {
+               $last = "$(Get-Content -LiteralPath $state.OutFile -Tail 1 -ErrorAction SilentlyContinue)"
+               if ($last.Length -gt 80) { $last = $last.Substring(0, 80) }
+               Write-Host ("  ... {0:N0} min, {1} still running; now: {2}" -f $clock.Elapsed.TotalMinutes, $state.Job.Name, $last)
+               }
             }
          }
 

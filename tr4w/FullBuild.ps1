@@ -310,7 +310,7 @@ else
       {
       Phase 'Unit tests (checked: -gt -gh)'
       Write-Host '  builds the checked test exe, then runs the whole suite under heaptrc;'
-      Write-Host '  after "BUILD OK" a progress line is printed each minute (the run takes about half an hour on win-ci)'
+      Write-Host '  after "BUILD OK" a progress line for each test process is printed each minute'
 
       & (Join-Path $BUILD_DIR 'Build-Tests.ps1') -Checked -Run -Fpc $tc.FpcExe -Laz $tc.LazDir | Out-Host
       if ($LASTEXITCODE -ne 0) { Fail 'checked unit tests failed -- app build aborted' }

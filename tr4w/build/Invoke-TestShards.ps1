@@ -50,14 +50,18 @@ function Split-Tr4wSuites
    }
 
 # Returns Output (every process's lines, process by process, then one combined
-# summary) and ExitCode, which is 0 only if every suite ran and passed.
+# summary), ExitCode, which is 0 only if every suite ran and passed, and
+# Processes (Name, Output, ExitCode, Log) for a caller that judges each one.
+# -Heaptrc is the checked build: its exit code 203 with no failed test is left to
+# that caller (Test-HeaptrcRun), which knows whether the heap error was real.
 function Invoke-Tr4wTestShards
    {
    param(
       [Parameter(Mandatory = $true)][string] $Exe,
       # Processes running at once; the ranges are the same whatever it is.
       [Parameter(Mandatory = $true)][int]    $AtOnce,
-      [Parameter(Mandatory = $true)][string] $LogDir
+      [Parameter(Mandatory = $true)][string] $LogDir,
+      [switch] $Heaptrc
    )
 
    $unit = Split-Path $Exe -Parent
@@ -69,21 +73,22 @@ function Invoke-Tr4wTestShards
    $names = @($listed | Where-Object { $_ -like 'SUITE *' } | ForEach-Object { $_.Substring(6) })
    if (($listRc -ne 0) -or ($names.Count -eq 0))
       {
-      return [pscustomobject]@{ Output = @($listed + "[FAIL] the test program listed no suites (exit $listRc)"); ExitCode = 1 }
+      return [pscustomobject]@{ Output = @($listed + "[FAIL] the test program listed no suites (exit $listRc)"); ExitCode = 1; Processes = @() }
       }
 
    $ranges = Split-Tr4wSuites -Names $names
    if ($ranges.Count -ne $script:Tr4wRangeStarts.Count + 1)
       {
       $why = "[FAIL] a range start in Invoke-TestShards.ps1 is not a suite the program lists, in this order: " + ($script:Tr4wRangeStarts -join ', ')
-      return [pscustomobject]@{ Output = @($why); ExitCode = 1 }
+      return [pscustomobject]@{ Output = @($why); ExitCode = 1; Processes = @() }
       }
    Write-Host ("  {0} suites in {1} processes, {2} at once" -f $names.Count, $ranges.Count, [Math]::Min($AtOnce, $ranges.Count))
 
    if (-not (Test-Path $LogDir)) { New-Item -ItemType Directory -Path $LogDir -Force | Out-Null }
    Remove-Item -Path (Join-Path $LogDir 'process-*.log') -Force -ErrorAction SilentlyContinue
    $dirs = @()
-   $output = @()
+   $output = New-Object System.Collections.Generic.List[string]
+   $processes = @()
    $broken = $false
    $passed = 0
    $failed = 0
@@ -108,35 +113,37 @@ function Invoke-Tr4wTestShards
          }
          }
 
-      $results = @(Invoke-Tr4wParallel -Jobs $jobs -Throttle $AtOnce)
+      $results = @(Invoke-Tr4wParallel -Jobs $jobs -Throttle $AtOnce -Heartbeat)
       for ($i = 0; $i -lt $results.Count; $i++)
          {
          $result = $results[$i]
          $range = $ranges[$i]
          $lines = $result.Output
-         [IO.File]::WriteAllLines((Join-Path $LogDir "process-$($i + 1).log"), [string[]] $lines, [Text.Encoding]::Default)
+         $log = Join-Path $LogDir "process-$($i + 1).log"
+         [IO.File]::WriteAllLines($log, [string[]] $lines, [Text.Encoding]::Default)
+         $processes += [pscustomobject]@{ Name = $result.Name; Output = [string[]] $lines; ExitCode = $result.ExitCode; Log = $log }
          $heading = "$($result.Name) of $($results.Count): $($range[0]) .. $($range[-1]), $([int]$result.Seconds) s"
          Write-Host "  $heading"
-         $output += "=== $heading ==="
-         $output += $lines
+         $output.Add("=== $heading ===")
+         $output.AddRange([string[]] $lines)
 
-         # The summary is at the end; searching every line costs seconds.
-         $tail = @($lines | Select-Object -Last 100)
-         $summary = $tail | Select-String '^PASSED: (\d+)\s+FAILED: (\d+)' | Select-Object -Last 1
-         $count = $tail | Select-String '^SUITES: (\d+)' | Select-Object -Last 1
+         # -match on the array, not a pipeline: that costs seconds.
+         $summary = @($lines -match '^PASSED: \d+\s+FAILED: \d+') | Select-String '^PASSED: (\d+)\s+FAILED: (\d+)' | Select-Object -Last 1
+         $count = @($lines -match '^SUITES: \d+') | Select-String '^SUITES: (\d+)' | Select-Object -Last 1
+         $heapOnly = $Heaptrc -and ($result.ExitCode -eq 203) -and $summary -and ($summary.Matches[0].Groups[2].Value -eq '0')
          if ($summary -and $count)
             {
             $passed += [int] $summary.Matches[0].Groups[1].Value
             $failed += [int] $summary.Matches[0].Groups[2].Value
             $ran += [int] $count.Matches[0].Groups[1].Value
             }
-         if ((-not $summary) -or (-not $count) -or ($result.ExitCode -ne 0))
+         if ((-not $summary) -or (-not $count) -or (($result.ExitCode -ne 0) -and (-not $heapOnly)))
             {
             $broken = $true
             $last = $lines | Select-String '^--- (.+) ---$' | Select-Object -Last 1
             $where = if ($last) { $last.Matches[0].Groups[1].Value } else { '(none started)' }
             $why = if (-not $summary) { 'no summary' } else { 'tests failed' }
-            $output += "[FAIL] $($result.Name): exit $($result.ExitCode), $why; last suite started: $where"
+            $output.Add("[FAIL] $($result.Name): exit $($result.ExitCode), $why; last suite started: $where")
             }
          }
       }
@@ -154,10 +161,10 @@ function Invoke-Tr4wTestShards
    if ($ran -ne $names.Count)
       {
       $broken = $true
-      $output += "[FAIL] $ran suites reported, but the program lists $($names.Count)"
+      $output.Add("[FAIL] $ran suites reported, but the program lists $($names.Count)")
       }
-   $output += "SUITES: $ran"
-   $output += "PASSED: $passed  FAILED: $failed"
+   $output.Add("SUITES: $ran")
+   $output.Add("PASSED: $passed  FAILED: $failed")
    $exitCode = if ($broken -or ($failed -gt 0)) { 1 } else { 0 }
-   return [pscustomobject]@{ Output = $output; ExitCode = $exitCode }
+   return [pscustomobject]@{ Output = $output.ToArray(); ExitCode = $exitCode; Processes = $processes }
    }
