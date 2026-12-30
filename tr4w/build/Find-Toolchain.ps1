@@ -68,6 +68,7 @@ function Get-Tr4wFixedDriveRoots
    }
 
 . (Join-Path $PSScriptRoot 'Get-StagingDir.ps1')   # $script:Tr4wCpu / Tr4wOs
+. (Join-Path $PSScriptRoot 'Invoke-Native.ps1')   # Invoke-Tr4wNative
 
 function Find-Tr4wToolchain
    {
@@ -275,7 +276,7 @@ function Find-Tr4wToolchain
                    "-Fu$(Join-Path $laz.Dir "components\lazutils\lib\$cpuW-$osW")",
                    "-Fu$(Join-Path $laz.Dir "packager\units\$cpuW-$osW")",
                    $pas)
-         $probeOut = & $fpc.Exe @probeArgs 2>&1
+         $probeOut = Invoke-Tr4wNative { & $fpc.Exe @probeArgs }
          if ($LASTEXITCODE -ne 0)
             {
             $script:Tr4wLastPairProbe = ($probeOut | Out-String)

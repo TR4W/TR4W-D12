@@ -42,19 +42,19 @@ $includePaths = Get-Tr4wIncludePaths -Tr4wDir $tr4wDir
 $outDir = Join-Path (Split-Path $tr4wDir -Parent) 'build-out\logdump-x86_64-win64'
 New-Item -ItemType Directory -Force -Path $outDir | Out-Null
 
-$args = @(
+$fpcArgs = @(
    '-Twin64', '-Px86_64', '-Mdelphi', '-O1',
    "-FU$outDir",
    "-FE$here"
 )
-foreach ($p in $unitPaths)    { $args += "-Fu$p" }
-foreach ($p in $includePaths) { $args += "-Fi$p" }
-$args += (Join-Path $here 'logdump.lpr')
+foreach ($p in $unitPaths)    { $fpcArgs += "-Fu$p" }
+foreach ($p in $includePaths) { $fpcArgs += "-Fi$p" }
+$fpcArgs += (Join-Path $here 'logdump.lpr')
 
 Write-Host "=== Compiling logdump ===" -ForegroundColor Cyan
 Write-Host "  fpc : $($toolchain.FpcExe)"
 
-$log = & $toolchain.FpcExe @args 2>&1
+$log = Invoke-Tr4wNative { & $toolchain.FpcExe @fpcArgs }
 $rc = $LASTEXITCODE
 
 $problems = @($log | Where-Object { $_ -match '(?i)\b(error|fatal)\b' })

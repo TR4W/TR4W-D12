@@ -75,7 +75,7 @@ $fpcArgs += 'tr4wserver.lpr'
 Push-Location $SERVER_DIR
 try
    {
-   $output = & $tc.FpcExe @fpcArgs 2>&1
+   $output = Invoke-Tr4wNative { & $tc.FpcExe @fpcArgs }
    $rc = $LASTEXITCODE
    }
 finally

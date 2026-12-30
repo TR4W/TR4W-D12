@@ -531,6 +531,13 @@ requires the staged copy: a valid cache (stamp, notices, PE machine, sha256) is 
 `redist` and re-verified. Not yet seen working: needs one `workflow_dispatch` run, the second
 of which should print "up to date, nothing built".
 
+## A program's stderr goes through `Invoke-Tr4wNative` (issue 588, 2026-12-30)
+
+Windows PowerShell 5.1 with `$ErrorActionPreference = 'Stop'` ends the script at the first
+stderr line of a program run with `2>&1`; PowerShell 7 does not. So a build script never writes
+`2>&1` after a program: `build/Invoke-Native.ps1` does it, and `$LASTEXITCODE` is the judge.
+Inside its script block `$args` is the block's own: give an argument list another name.
+
 ## What runs side by side (2026-12-29)
 
 **The number at once** is `Get-Tr4wJobCount` in `build/Invoke-Parallel.ps1`: a

@@ -142,7 +142,7 @@ $pythonCmd = Get-Command python -ErrorAction SilentlyContinue
 $pythonOk  = $false
 if ($pythonCmd)
    {
-   & python -c "import sys" 2>&1 | Out-Null
+   Invoke-Tr4wNative { & python -c "import sys" } | Out-Null
    $pythonOk = ($LASTEXITCODE -eq 0)
    }
 if (-not $pythonOk)
@@ -224,7 +224,7 @@ $rcLines = $rc -split "`r?`n"
 [System.IO.File]::WriteAllText($rcPath,
                                ($rcLines -join "`r`n") + "`r`n",
                                [System.Text.Encoding]::ASCII)
-& $FPCRES -i $rcPath -o $resPath -of res 2>&1 | Out-Host
+Invoke-Tr4wNative { & $FPCRES -i $rcPath -o $resPath -of res } | Out-Host
 if ($LASTEXITCODE -ne 0) { Fail 'fpcres could not compile tr4w_versioninfo.rc' }
 Write-Host "  tr4w_versioninfo.res ($((Get-Item $resPath).Length) bytes)"
 

@@ -61,7 +61,7 @@ $fpcArgs += 'tr4wconvert.lpr'
 Push-Location $CONVERT_DIR
 try
    {
-   $output = & $tc.FpcExe @fpcArgs 2>&1
+   $output = Invoke-Tr4wNative { & $tc.FpcExe @fpcArgs }
    $rc = $LASTEXITCODE
    }
 finally

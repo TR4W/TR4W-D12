@@ -142,7 +142,7 @@ if ($Incremental)
 Push-Location $TR4W_DIR
 try
    {
-   $output = & $tc.FpcExe @fpcArgs 2>&1
+   $output = Invoke-Tr4wNative { & $tc.FpcExe @fpcArgs }
    $rc = $LASTEXITCODE
    }
 finally

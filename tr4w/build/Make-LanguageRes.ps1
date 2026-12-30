@@ -368,7 +368,7 @@ $rc = Join-Path $work 'tr4w_languages.rc'
 [IO.File]::WriteAllLines($rc, $rcLines, (New-Object Text.UTF8Encoding($false)))
 
 New-Item -ItemType Directory -Force -Path (Split-Path $res -Parent) | Out-Null
-& $fpcres -of res -o $res $rc 2>&1 | Out-Null
+Invoke-Tr4wNative { & $fpcres -of res -o $res $rc } | Out-Null
 if ($LASTEXITCODE -ne 0 -or -not (Test-Path $res)) { throw "fpcres failed on $rc" }
 
 Remove-Item -Recurse -Force $work -ErrorAction SilentlyContinue

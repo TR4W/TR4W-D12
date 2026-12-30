@@ -195,7 +195,7 @@ $fpcArgs += 'tr4w_unit_tests.lpr'
 Push-Location $test
 try
    {
-   $output = & $tc.FpcExe @fpcArgs 2>&1
+   $output = Invoke-Tr4wNative { & $tc.FpcExe @fpcArgs }
    $rc = $LASTEXITCODE
    }
 finally
@@ -322,10 +322,6 @@ if ($Run)
    Push-Location $test
    try
       {
-      # 2>&1: heaptrc writes its report to stderr. Under Stop, Windows
-      # PowerShell turns the first stderr line of a native command into a
-      # terminating error, so relax it for this one call.
-      $ErrorActionPreference = 'Continue'
       $savedHeaptrc = $env:HEAPTRC
       if ($Checked)
          {
@@ -353,7 +349,7 @@ if ($Run)
          {
          $suiteArg = @()
          if ($Suite.Count -gt 0) { $suiteArg = @($Suite -join ',') }
-         $testOut = & $exe @suiteArg 2>&1 | ForEach-Object {
+         $testOut = Invoke-Tr4wNative { & $exe @suiteArg } | ForEach-Object {
             $lineCount++
             if ($runClock.Elapsed.TotalSeconds - $lastBeat -ge 60)
                {
@@ -371,7 +367,6 @@ if ($Run)
    finally
       {
       $env:HEAPTRC = $savedHeaptrc
-      $ErrorActionPreference = 'Stop'
       Pop-Location
       }
 

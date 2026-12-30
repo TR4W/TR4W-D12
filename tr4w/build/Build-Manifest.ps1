@@ -59,7 +59,7 @@ function Build-Tr4wManifest
       throw "W11.manifest is not well-formed XML: $($_.Exception.Message)"
       }
 
-   & $FpcRes -i $manRc -o $manRes -of res 2>&1 | Out-Null
+   Invoke-Tr4wNative { & $FpcRes -i $manRc -o $manRes -of res } | Out-Null
    if ($LASTEXITCODE -ne 0) { throw 'fpcres could not compile Win11.rc' }
 
    $manBytes = [IO.File]::ReadAllBytes($manRes)
