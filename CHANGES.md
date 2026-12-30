@@ -11,7 +11,7 @@
 | Call | GitHub | Commits (as of 2026-12-29) |
 |--------|--------|---------|
 | N4AF — Howie Hoyt | [@n4af](https://github.com/n4af) | 346 |
-| NY4I — Tom Schaefer | [@ny4i](https://github.com/ny4i) | 4,480 |
+| NY4I — Tom Schaefer | [@ny4i](https://github.com/ny4i) | 4,499 |
 | GM0GAV — Gavin Taylor | [@gm0gav](https://github.com/gm0gav) | 12 |
 | K0TI — Dan | [@Dan-K0TI](https://github.com/Dan-K0TI) | 10 |
 | Vojtěch Šádek | [@vksadek](https://github.com/vksadek) | 1 |
@@ -41,7 +41,20 @@ rename this "## Unreleased" to "### X.X.X (YYYY-MM-DD) — HANDLE", move it unde
 appropriate month group below, and bump tr4w/src/Version.pas to match.
 -->
 
-### 5.1.28 (2026-12-29) - NY4I
+### 5.1.29 (2026-12-29) - NY4I
+
+5.1.28 was tagged and its draft release was not published.
+
+#### YCCC box and TRMASTER.DTA, since 5.1.28 — Issues #531, #591
+
+- `So2rEnable` has a setter effect: `StartYcccSwitching` and `ApplyYcccSwitching` open and close
+  the box without a restart. `TSearchBox.OnOpening` refills the keyer editor's port list.
+- `TRMasterFileDate` reads the `VERyyyymmdd` call. An older download waits (`tmdOlder`) until the
+  operator answers. `uTRMasterDownloadResult` is a leaf, for unit initialization order.
+- TRMASTER build: names from HamDB for calls QRZ has none for, and the Marconi Club members (User3).
+- `publish-trmaster.yml` puts a pushed `TRMASTER.DTA` on `tr4w.github.io`.
+- `release.yml` builds every platform at once. Lints, bench builds and the unit tests run side by
+  side, and the checked tests run in four processes.
 
 #### Sent exchange stated by the contest class (`uContestBase.pas`, `src/contestFactory/`) — Issues #577, #567
 

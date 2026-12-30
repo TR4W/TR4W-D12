@@ -11,7 +11,7 @@ Coming from TR4W 4.x? Start with [Why upgrade from 4.x?](https://tr4w.github.io/
 | Call | GitHub | Commits (as of 2026-12-29) |
 |--------|--------|---------|
 | N4AF — Howie Hoyt | [@n4af](https://github.com/n4af) | 346 |
-| NY4I — Tom Schaefer | [@ny4i](https://github.com/ny4i) | 4,480 |
+| NY4I — Tom Schaefer | [@ny4i](https://github.com/ny4i) | 4,499 |
 | GM0GAV — Gavin Taylor | [@gm0gav](https://github.com/gm0gav) | 12 |
 | K0TI — Dan | [@Dan-K0TI](https://github.com/Dan-K0TI) | 10 |
 | Vojtěch Šádek | [@vksadek](https://github.com/vksadek) | 1 |
@@ -48,7 +48,10 @@ user-facing — no file paths or source-level jargon.
 
 ## 5.1.x — December 2026
 
-### 5.1.28 (2026-12-29) - NY4I
+### 5.1.29 (2026-12-29) - NY4I
+
+Version 5.1.28 was not published. This summary includes its changes, for anyone updating
+from 5.1.27.
 
 #### Please read first
 
@@ -86,6 +89,18 @@ user-facing — no file paths or source-level jargon.
   keyer editor, where you choose a COM port.
 - A new window shows the transmit and receive radio, and a click changes them. **Hardware > SO2R
   box** has the headphone settings, with Latch and Split Stereo.
+- Switching YCCC SO2R on or off in Preferences takes effect at once, with no restart. If TR4W
+  can't send a click to the box, it says why.
+- The port list in the keyer editor follows what is plugged in, including the YCCC box.
+
+#### Callsign data (TRMASTER.DTA)
+
+- The callsign file has 67,907 calls, 64,211 of them with the operator's name. New sources are
+  the Marconi Club member list and [HamDB.org](https://www.hamdb.org).
+- **Help > Download TRMASTER.DTA** gets the current file again. It had been getting one from
+  September.
+- If the downloaded file is older than the one you have, TR4W shows both dates and asks before
+  it replaces yours.
 
 #### Editing contacts and recordings
 
