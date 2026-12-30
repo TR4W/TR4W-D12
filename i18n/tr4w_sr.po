@@ -16579,3 +16579,38 @@ msgid ""
 "\n"
 "Replace the one in use with the older file?"
 msgstr ""
+
+#: uappstrings.sloggerwhyqrzauth
+#, fuzzy
+msgid "QRZ did not accept the API key, or the account has no subscription"
+msgstr ""
+
+#: uappstrings.sloggerwhyqrzdeleterejected
+#, fuzzy
+msgid "QRZ did not delete the QSO; it may already have been removed there. QRZ's answer is in tr4w.log"
+msgstr ""
+
+#: uappstrings.sloggerwhyqrzhalfdone
+#, fuzzy
+msgid "QRZ deleted the old QSO, but the changed one was not confirmed; check it at QRZ"
+msgstr ""
+
+#: uappstrings.sloggerwhyqrzlogidunknown
+#, fuzzy
+msgid "QRZ already had this QSO and did not say which entry it is; change or delete it at QRZ"
+msgstr ""
+
+#: uappstrings.sloggerwhyqrzrejected
+#, fuzzy
+msgid "QRZ refused the QSO. The logbook needs a QRZ subscription, and the QSO must match its call sign and dates; QRZ's answer is in tr4w.log"
+msgstr ""
+
+#: uappstrings.sloggerwhyqrzunreadable
+#, fuzzy
+msgid "QRZ's answer could not be understood; check the QSO at QRZ"
+msgstr ""
+
+#: uappstrings.snetrowsunusable
+#, fuzzy
+msgid "%d QSO(s) from the network were not saved: TR4W does not know their band or mode. They are listed in tr4w.log."
+msgstr ""

@@ -227,6 +227,9 @@ uses SysUtils,
 var
    (* The download the Synchronize window is showing. MAIN thread only. *)
    GWindowImage: TServerLogImage = nil;
+   (* How many server rows the last plan left out for a band or mode TR4W does
+     not know. MAIN THREAD ONLY, like the plan. *)
+   GUnusableRows: integer = 0;
    (* A fetch is under way, or the question it raised is open. MAIN thread only.
      The worker's thread id is not used for this: it is written by the starter
      after BeginThread returns, and a thread that finishes first would clear it
@@ -572,6 +575,19 @@ begin
                 'on "%s": nothing was compared, added or sent', [aImage.Contest, ours]);
 end;
 
+(* The fault of a server row, reported in the log by name: the plan keeps only a
+  count and the first call. *)
+function JudgeServerRow(const aValues: TWireValues): string;
+begin
+   Result := WireRowFault(aValues);
+   if Result <> '' then
+      begin
+      logger.Error('[Net] catch-up: the QSO with %s (guid %s) is not added: %s',
+                   [aValues[QsoWireColumns.IndexOfName('callsign')],
+                    aValues[QsoWireColumns.IndexOfName('guid')], Result]);
+      end;
+end;
+
 (* THE PLAN against the log as it is NOW. False, with nil, when the log's guids
   cannot be read: a plan made without them would add what is already there. *)
 function MakePlan(aImage: TServerLogImage; out aPlan: TCatchUpPlan): boolean;
@@ -594,7 +610,8 @@ begin
          begin
          held.Add(guids[i]);
          end;
-      aPlan := BuildCatchUpPlan(aImage, held);
+      aPlan := BuildCatchUpPlan(aImage, held, JudgeServerRow);
+      GUnusableRows := aPlan.Skipped(cusUnusable);
       Result := True;
    finally
       held.Free;
@@ -767,6 +784,17 @@ begin
    end;
 end;
 
+(* What to add to a message when the server holds rows this log cannot take;
+  '' when it holds none. *)
+function UnusableRowsText: string;
+begin
+   Result := '';
+   if GUnusableRows > 0 then
+      begin
+      Result := ' ' + SysUtils.Format(SNetRowsUnusable, [GUnusableRows]);
+      end;
+end;
+
 function AddServerLogToLog(aImage: TServerLogImage): boolean;
 var
    added: integer;
@@ -787,7 +815,7 @@ begin
         every display. *)
       RescoreLog;
       logger.Info('[Net] catch-up: %d QSO(s) added from the server', [added]);
-      QuickDisplay(SysUtils.Format(SNetCaughtUp, [added]));
+      QuickDisplay(SysUtils.Format(SNetCaughtUp, [added]) + UnusableRowsText);
       end;
 end;
 
@@ -830,6 +858,12 @@ begin
       begin
       logger.Error('[Net] catch-up: the log could not be read; nothing was added');
       Exit;
+      end;
+
+   (* Nothing to add, so nothing else will say it. *)
+   if (missing = 0) and (GUnusableRows > 0) then
+      begin
+      QuickDisplay(TrimLeft(UnusableRowsText));
       end;
 
    (* THE OTHER DIRECTION, from the same image: what this log has that the server
@@ -911,6 +945,10 @@ begin
 
    if CountMissingFromServer(GWindowImage, missing) then
       begin
+      if GUnusableRows > 0 then
+         begin
+         QuickDisplay(TrimLeft(UnusableRowsText));
+         end;
       if missing > 0 then
          begin
          SyncProgressHandler(SYNC_FIELD_ENABLE_REPLACE, missing);

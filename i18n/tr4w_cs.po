@@ -16872,3 +16872,38 @@ msgstr ""
 "Používaný: %s\n"
 "\n"
 "Nahradit používaný soubor starším?"
+
+#: uappstrings.sloggerwhyqrzauth
+#, fuzzy
+msgid "QRZ did not accept the API key, or the account has no subscription"
+msgstr "QRZ nepřijal klíč API nebo účet nemá předplatné"
+
+#: uappstrings.sloggerwhyqrzdeleterejected
+#, fuzzy
+msgid "QRZ did not delete the QSO; it may already have been removed there. QRZ's answer is in tr4w.log"
+msgstr "QRZ spojení nesmazal; možná už tam bylo odstraněno. Odpověď QRZ je v tr4w.log"
+
+#: uappstrings.sloggerwhyqrzhalfdone
+#, fuzzy
+msgid "QRZ deleted the old QSO, but the changed one was not confirmed; check it at QRZ"
+msgstr "QRZ smazal staré spojení, ale změněné nebylo potvrzeno; zkontrolujte je na QRZ"
+
+#: uappstrings.sloggerwhyqrzlogidunknown
+#, fuzzy
+msgid "QRZ already had this QSO and did not say which entry it is; change or delete it at QRZ"
+msgstr "QRZ už toto spojení měl a neuvedl, který záznam to je; změňte nebo smažte jej na QRZ"
+
+#: uappstrings.sloggerwhyqrzrejected
+#, fuzzy
+msgid "QRZ refused the QSO. The logbook needs a QRZ subscription, and the QSO must match its call sign and dates; QRZ's answer is in tr4w.log"
+msgstr "QRZ spojení odmítl. Deník vyžaduje předplatné QRZ a spojení musí odpovídat jeho volací značce a datům; odpověď QRZ je v tr4w.log"
+
+#: uappstrings.sloggerwhyqrzunreadable
+#, fuzzy
+msgid "QRZ's answer could not be understood; check the QSO at QRZ"
+msgstr "Odpovědi QRZ nebylo možné porozumět; zkontrolujte spojení na QRZ"
+
+#: uappstrings.snetrowsunusable
+#, fuzzy
+msgid "%d QSO(s) from the network were not saved: TR4W does not know their band or mode. They are listed in tr4w.log."
+msgstr "%d spojení ze sítě nebylo uloženo: TR4W nezná jejich pásmo nebo druh provozu. Jsou uvedena v souboru tr4w.log."

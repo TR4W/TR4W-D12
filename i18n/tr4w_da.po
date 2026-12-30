@@ -16627,3 +16627,38 @@ msgstr ""
 "I brug: %s\n"
 "\n"
 "Skal filen i brug erstattes af den ældre fil?"
+
+#: uappstrings.sloggerwhyqrzauth
+#, fuzzy
+msgid "QRZ did not accept the API key, or the account has no subscription"
+msgstr "QRZ godtog ikke API-nøglen, eller kontoen har intet abonnement"
+
+#: uappstrings.sloggerwhyqrzdeleterejected
+#, fuzzy
+msgid "QRZ did not delete the QSO; it may already have been removed there. QRZ's answer is in tr4w.log"
+msgstr "QRZ slettede ikke QSO'en; den er måske allerede fjernet der. Svaret fra QRZ står i tr4w.log"
+
+#: uappstrings.sloggerwhyqrzhalfdone
+#, fuzzy
+msgid "QRZ deleted the old QSO, but the changed one was not confirmed; check it at QRZ"
+msgstr "QRZ slettede den gamle QSO, men den ændrede blev ikke bekræftet; kontrollér den hos QRZ"
+
+#: uappstrings.sloggerwhyqrzlogidunknown
+#, fuzzy
+msgid "QRZ already had this QSO and did not say which entry it is; change or delete it at QRZ"
+msgstr "QRZ havde allerede denne QSO og oplyste ikke hvilken post det er; ret eller slet den hos QRZ"
+
+#: uappstrings.sloggerwhyqrzrejected
+#, fuzzy
+msgid "QRZ refused the QSO. The logbook needs a QRZ subscription, and the QSO must match its call sign and dates; QRZ's answer is in tr4w.log"
+msgstr "QRZ afviste QSO'en. Logbogen kræver et QRZ-abonnement, og QSO'en skal passe til dens kaldesignal og datoer; svaret fra QRZ står i tr4w.log"
+
+#: uappstrings.sloggerwhyqrzunreadable
+#, fuzzy
+msgid "QRZ's answer could not be understood; check the QSO at QRZ"
+msgstr "Svaret fra QRZ kunne ikke forstås; kontrollér QSO'en hos QRZ"
+
+#: uappstrings.snetrowsunusable
+#, fuzzy
+msgid "%d QSO(s) from the network were not saved: TR4W does not know their band or mode. They are listed in tr4w.log."
+msgstr "%d QSO(er) fra netværket blev ikke gemt: TR4W kender ikke deres bånd eller mode. De står i tr4w.log."

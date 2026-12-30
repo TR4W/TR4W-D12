@@ -181,7 +181,10 @@ server still does. (Until 2026-10-27 `ProcessServerLogInfo` **refused** to guess
 and logged an error once per session; that was right while nothing replaced it.)
 What a station that comes up in the middle of a contest needs is not "are these
 the same" but "what do the others have that I lack", and that is **fetch the
-server's log and insert what is missing** -- see *Late catch-up* below. The
+server's log and insert what is missing** -- see *Late catch-up* below.
+A row whose band or mode this version does not know is refused by the repository's
+writers themselves (`uLogRepository.WireRowFault`, issue 586), counted, and told to
+the operator once (`SNetRowsUnusable`); it is never stored as "no band". The
 LOGCOMPARE packet still arrives on admit and is now only noted in the log (the
 server's record count). *"Are these two logs the same"* proper belongs to the new
 multi-station protocol and will be asked over **rows**.

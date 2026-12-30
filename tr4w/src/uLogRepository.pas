@@ -226,6 +226,16 @@ type
 
    TGuidArray = array of string;
 
+(* WHAT IS WRONG WITH A ROW THAT ARRIVED FROM THE NETWORK, or '': a QSO whose
+  band or mode this program does not know (issue 586). Stored, such a row reads
+  back with no band, and the next rescore cannot write it: the log then stopped
+  saving for the session. SaveWireRow and UpdateWireRow refuse the row with
+  this text; the catch-up plan asks first, so one bad row does not hold back
+  the good ones. *)
+function WireRowFault(const aValues: TWireValues): string;
+
+type
+
    (* THE ROWS A RESTOCK MAY SEND, AS KEYS ONLY: row id, guid and whether the
      row still owes the server. Planning needs nothing else, and the values are
      read when the row is sent (issue 381). *)
@@ -5621,6 +5631,41 @@ begin
    end;
 end;
 
+function WireRowFault(const aValues: TWireValues): string;
+var
+   cols: TWireColumns;
+   band, mode: string;
+begin
+   Result := '';
+   cols := QsoWireColumns;
+   if aValues[cols.IndexOfName('record_kind')] <> string(RecordKindToken(rkQSO)) then
+      begin
+      Exit;
+      end;
+   band := aValues[cols.IndexOfName('band')];
+   mode := aValues[cols.IndexOfName('mode')];
+   if GetADIFBand(band) = NoBand then
+      begin
+      Result := '"' + band + '" is no band TR4W knows';
+      end
+   else if TokenToMode(AnsiString(mode)) = NoMode then
+      begin
+      Result := '"' + mode + '" is no mode TR4W knows';
+      end;
+end;
+
+(* The writers' own check: no caller has to remember to ask. *)
+procedure RefuseFaultyWireRow(const aValues: TWireValues);
+var
+   fault: string;
+begin
+   fault := WireRowFault(aValues);
+   if fault <> '' then
+      begin
+      raise ELogRepositoryError.Create(AnsiString(fault));
+      end;
+end;
+
 function TLogRepository.SaveWireRow(const aValues: TWireValues;
                                     aSessionId, aSessionSeq: Int64;
                                     const aMyMemberNo: string;
@@ -5648,6 +5693,7 @@ begin
       Result := wsNoIdentity;
       Exit;
       end;
+   RefuseFaultyWireRow(aValues);
    aRowId := RowIdByGuid(WireGuidOf(aValues));
    if aRowId <> 0 then
       begin
@@ -5711,6 +5757,7 @@ begin
       raise ELogRepositoryError.CreateFmt('a wire row has %d values, the wire has %d columns',
          [Length(aValues), cols.Count]);
       end;
+   RefuseFaultyWireRow(aValues);
    aRowId := RowIdByGuid(WireGuidOf(aValues));
    if aRowId = 0 then
       begin

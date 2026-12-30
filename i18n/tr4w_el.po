@@ -16642,3 +16642,38 @@ msgstr ""
 "Σε χρήση: %s\n"
 "\n"
 "Αντικατάσταση του αρχείου σε χρήση με το παλαιότερο;"
+
+#: uappstrings.sloggerwhyqrzauth
+#, fuzzy
+msgid "QRZ did not accept the API key, or the account has no subscription"
+msgstr "Το QRZ δεν δέχτηκε το κλειδί API ή ο λογαριασμός δεν έχει συνδρομή"
+
+#: uappstrings.sloggerwhyqrzdeleterejected
+#, fuzzy
+msgid "QRZ did not delete the QSO; it may already have been removed there. QRZ's answer is in tr4w.log"
+msgstr "Το QRZ δεν διέγραψε την επαφή· ίσως έχει ήδη αφαιρεθεί εκεί. Η απάντηση του QRZ είναι στο tr4w.log"
+
+#: uappstrings.sloggerwhyqrzhalfdone
+#, fuzzy
+msgid "QRZ deleted the old QSO, but the changed one was not confirmed; check it at QRZ"
+msgstr "Το QRZ διέγραψε την παλιά επαφή, αλλά η αλλαγμένη δεν επιβεβαιώθηκε· ελέγξτε την στο QRZ"
+
+#: uappstrings.sloggerwhyqrzlogidunknown
+#, fuzzy
+msgid "QRZ already had this QSO and did not say which entry it is; change or delete it at QRZ"
+msgstr "Το QRZ είχε ήδη αυτή την επαφή και δεν είπε ποια εγγραφή είναι· αλλάξτε την ή διαγράψτε την στο QRZ"
+
+#: uappstrings.sloggerwhyqrzrejected
+#, fuzzy
+msgid "QRZ refused the QSO. The logbook needs a QRZ subscription, and the QSO must match its call sign and dates; QRZ's answer is in tr4w.log"
+msgstr "Το QRZ απέρριψε την επαφή. Το ημερολόγιο χρειάζεται συνδρομή QRZ και η επαφή πρέπει να ταιριάζει με το διακριτικό και τις ημερομηνίες του· η απάντηση του QRZ είναι στο tr4w.log"
+
+#: uappstrings.sloggerwhyqrzunreadable
+#, fuzzy
+msgid "QRZ's answer could not be understood; check the QSO at QRZ"
+msgstr "Η απάντηση του QRZ δεν ήταν κατανοητή· ελέγξτε την επαφή στο QRZ"
+
+#: uappstrings.snetrowsunusable
+#, fuzzy
+msgid "%d QSO(s) from the network were not saved: TR4W does not know their band or mode. They are listed in tr4w.log."
+msgstr "%d επαφές από το δίκτυο δεν αποθηκεύτηκαν: το TR4W δεν γνωρίζει τη μπάντα ή τον τρόπο εκπομπής τους. Αναφέρονται στο tr4w.log."

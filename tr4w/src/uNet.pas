@@ -985,6 +985,24 @@ end;
   (ReportPeerQsoRefused), not retried: the server holds the row and the next
   catch-up adds it. aCheckKnown False when the caller already knows the guid is
   not held (an edit for a row this log never had). *)
+(* A LIVE QSO OR EDIT WHOSE BAND OR MODE TR4W DOES NOT KNOW (issue 586): said,
+  and dropped. The catch-up does not add it either, so SPeerQsoNotSaved's
+  promise would be wrong here. *)
+function PeerRowIsUnusable(const aValues: TWireValues): boolean;
+var
+   fault: string;
+begin
+   fault := WireRowFault(aValues);
+   Result := fault <> '';
+   if Result then
+      begin
+      logger.Error('[Net] a QSO from the network with %s (guid %s) is not saved: %s',
+                   [aValues[QsoWireColumns.IndexOfName('callsign')],
+                    aValues[QsoWireColumns.IndexOfName('guid')], fault]);
+      QuickDisplay(SysUtils.Format(SNetRowsUnusable, [1]));
+      end;
+end;
+
 procedure AcceptPeerQso(const aValues: TWireValues; aCheckKnown: boolean);
 var
    cols: TWireColumns;
@@ -992,6 +1010,10 @@ var
    rowId: Int64;
    save: TWireSave;
 begin
+   if PeerRowIsUnusable(aValues) then
+      begin
+      Exit;
+      end;
    cols := QsoWireColumns;
    guid := aValues[cols.IndexOfName('guid')];
    if aCheckKnown and ReceivedGuidIsKnown(guid, aValues[cols.IndexOfName('callsign')]) then
@@ -1037,6 +1059,10 @@ var
    rowId: Int64;
    found: boolean;
 begin
+   if PeerRowIsUnusable(aValues) then
+      begin
+      Exit;
+      end;
    if not LogStoreUpdateWireRow(aValues, rowId, found) then
       begin
       logger.Error('[Net] an edit from the network did NOT commit to the contest log');

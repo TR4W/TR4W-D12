@@ -199,6 +199,13 @@ resourcestring
    SLoggerWhyNoTime = 'no date or time';
    SLoggerWhyNoStationCall = 'no station call sign';
    SLoggerWhyNotDeliverable = 'a required field is missing';
+   (* Why QRZ did not take a QSO, a change or a delete. *)
+   SLoggerWhyQRZRejected = 'QRZ refused the QSO. The logbook needs a QRZ subscription, and the QSO must match its call sign and dates; QRZ''s answer is in tr4w.log';
+   SLoggerWhyQRZDeleteRejected = 'QRZ did not delete the QSO; it may already have been removed there. QRZ''s answer is in tr4w.log';
+   SLoggerWhyQRZAuth = 'QRZ did not accept the API key, or the account has no subscription';
+   SLoggerWhyQRZLogIdUnknown = 'QRZ already had this QSO and did not say which entry it is; change or delete it at QRZ';
+   SLoggerWhyQRZHalfDone = 'QRZ deleted the old QSO, but the changed one was not confirmed; check it at QRZ';
+   SLoggerWhyQRZUnreadable = 'QRZ''s answer could not be understood; check the QSO at QRZ';
    // One line on the quick-command panel, never a dialog. %s: logger name, call sign, reason.
    SLoggerQsoNotSent = '%s: QSO %s not sent (%s). See Edit QSO > External loggers.';
    // The same, once more than one QSO was held back within the minute.
@@ -781,6 +788,12 @@ resourcestring
    (* Said when they have been added. %d: how many. *)
    SNetCaughtUp =
       'Caught up from the server: %d QSO(s) added.';
+
+   (* Said when a QSO from another station or the server has a band or mode this
+     program does not know. %d: how many. *)
+   SNetRowsUnusable =
+      '%d QSO(s) from the network were not saved: TR4W does not know their ' +
+      'band or mode. They are listed in tr4w.log.';
 
    (* Said after the line above when the server's log also held QSOs for another
      contest, which are never added. %d: how many. *)

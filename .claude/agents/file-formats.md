@@ -478,7 +478,9 @@ multipliers, CTY.DAT, band lookup and CRC32.
   (2026-11-17) also MY_NAME and MY_POSTAL_CODE -- but MY_NAME ALONE does not
   count as naming our station (it names the operator), and the four schema-9
   facts ADIF has no tag for (FD class, check, precedence, FOC number) take the
-  contest's even when the file's station is kept. Export does NOT yet write
+  contest's even when the file's station is kept. A record that names no operator
+  takes the station's callsign as the operator (issue 184, 2026-12-30: every contact
+  has one); nothing yet checks a log for contacts without one. Export does NOT yet write
   MY_NAME / MY_POSTAL_CODE (it would re-freeze the contest matrix). A record
   naming no MY_ tag
   is STAMPED with this contest's values, as a new QSO would be; a file that

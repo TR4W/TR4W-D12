@@ -110,6 +110,7 @@ type
       procedure Test_WithoutABackupNothingIsWritten;
       procedure Test_DoingItTwiceAddsNothingTheSecondTime;
       procedure Test_ARowThatWillNotGoInLeavesTheLogAsItWas;
+      procedure Test_ARowWithAnUnknownBandIsSkippedAndTheRestGoIn;
       procedure Test_ARowTheLogReceivedLiveMeanwhileIsNotAddedTwice;
       procedure Test_AnEmptyServerLogChangesNothing;
       procedure Test_AServerOnAnotherContestIsRefusedWhole;
@@ -246,7 +247,7 @@ begin
       SetWireValue(noGuid, 'guid', '');
       image := NewImage([Row(1), Row(2), Row(3), noGuid, Row(2), Row(4)], 'ARRLDXCW');
       try
-         plan := BuildCatchUpPlan(image, held);
+         plan := BuildCatchUpPlan(image, held, WireRowFault);
          try
             CheckEquals(3, plan.Count, 'rows 2, 3 and 4 are to be added');
             CheckEquals(1, plan.Skipped(cusAlreadyHeld), 'one is held');
@@ -350,7 +351,7 @@ begin
          end;
 
       started := GetTickCount64;
-      plan := BuildCatchUpPlan(image, held);
+      plan := BuildCatchUpPlan(image, held, WireRowFault);
       planMs := GetTickCount64 - started;
       try
          CheckEquals(ROWS - HELD_ROWS, plan.Count, 'half of them are missing');
@@ -1089,6 +1090,67 @@ begin
    end;
 end;
 
+(* A BAND OR MODE TR4W DOES NOT KNOW (issue 586): the row is left out and named,
+  the good ones beside it go in, and the log can still be rescored and saved.
+  A note has no band and is no fault. *)
+procedure TNetCatchUpTests.Test_ARowWithAnUnknownBandIsSkippedAndTheRestGoIn;
+var
+   image: TServerLogImage;
+   added, missing: integer;
+   why: string;
+   badBand, badMode, noBand, note: TWireValues;
+   rowId: Int64;
+   found: boolean;
+   save: TWireSave;
+begin
+   BeginTest('a server row with an unknown band or mode is skipped, and the rest go in');
+   OpenScratchStore;
+   ForceDirectories(BackupFolder);
+   NetBeginLinkSession;
+   try
+      FeedHello(PEER, ContestId(Contest));
+      AppendRow('K1HELD', 651, 1, True, False);
+
+      badBand := Row(3);
+      SetWireValue(badBand, 'band', '20');
+      badMode := Row(4);
+      SetWireValue(badMode, 'mode', 'SMOKE');
+      noBand := Row(5);
+      SetWireValue(noBand, 'band', '');
+      note := Row(6);
+      SetWireValue(note, 'record_kind', 'NOTE');
+      SetWireValue(note, 'band', '');
+      SetWireValue(note, 'mode', '');
+
+      CheckEquals('', WireRowFault(Row(2)), 'a good row has no fault');
+      CheckEquals('', WireRowFault(note), 'nor has a note, which has no band');
+      CheckTrue(Pos('"20"', WireRowFault(badBand)) > 0, 'the band is named');
+      CheckTrue(Pos('SMOKE', WireRowFault(badMode)) > 0, 'and the mode');
+
+      image := NewImage([Row(2), badBand, badMode, noBand, note, Row(7)], ContestId(Contest));
+      try
+         CheckTrue(CountMissingFromServer(image, missing), 'counted');
+         CheckEquals(3, missing, 'two QSOs and the note are offered, not the three bad rows');
+         CheckTrue(MergeServerLog(image, BackupFolder, added, why), 'the merge succeeds: ' + why);
+         CheckEquals(3, added, 'and adds those three');
+         CheckEquals(0, integer(LogStoreRowIdByGuid(Guid(3))), 'the unknown band is not in the log');
+         CheckEquals(0, integer(LogStoreRowIdByGuid(Guid(4))), 'nor the unknown mode');
+         CheckEquals(0, integer(LogStoreRowIdByGuid(Guid(5))), 'nor the QSO with no band');
+      finally
+         image.Free;
+      end;
+
+      (* LIVE: the store refuses the row itself, and stays in use. *)
+      CheckFalse(LogStoreSaveWireRow(badBand, 1, 1, rowId, save), 'a live row is refused');
+      SetWireValue(badBand, 'guid', Guid(2));
+      CheckFalse(LogStoreUpdateWireRow(badBand, rowId, found), 'and so is an edit');
+      CheckTrue(LogStoreIsUsable, 'the store is still usable');
+      CheckTrue(LogStoreSaveWireRow(Row(8), 1, 2, rowId, save), 'and takes the next good row');
+   finally
+      CloseScratchStore;
+   end;
+end;
+
 (* THE QUESTION TAKES TIME. The operator is asked on the main thread, which keeps
   running the link; a QSO the others relay meanwhile is logged by the live arm.
   The merge plans against the log AS IT IS WHEN IT RUNS, so that QSO, which is
@@ -1471,6 +1533,7 @@ begin
    Test_WithoutABackupNothingIsWritten;
    Test_DoingItTwiceAddsNothingTheSecondTime;
    Test_ARowThatWillNotGoInLeavesTheLogAsItWas;
+   Test_ARowWithAnUnknownBandIsSkippedAndTheRestGoIn;
    Test_ARowTheLogReceivedLiveMeanwhileIsNotAddedTwice;
    Test_AnEmptyServerLogChangesNothing;
    Test_AServerOnAnotherContestIsRefusedWhole;

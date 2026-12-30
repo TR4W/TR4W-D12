@@ -59,7 +59,7 @@ uses
    Classes, SysUtils, httpprotocol, Log4D,
    uHTTPDownload, uHttpTransport, uExternalDelivery, uExternalDeliveryClient,
    uQRZLogbookClient, uQRZExternalLogger, uExternalLoggerConfig,
-   uExternalLoggerRegistry, uAppStrings, Version, uTestFakeTransport;
+   uExternalLoggerRegistry, uExternalLoggerActions, uAppStrings, Version, uTestFakeTransport;
 
 const
    KEY = 'QRZFAKE-0123-4567-89AB';
@@ -450,6 +450,22 @@ begin
       r := Deliver(fake, job);
       CheckTrue(r.Outcome = doConfirmed, 'never delivered: cancelled locally');
       CheckEquals(1, fake.Calls, 'with no request');
+
+      (* ALREADY GONE (issue 453): what a delete asks for has happened. *)
+      job.RemoteId := '130877825';
+      fake.ScriptBody := UTF8Encode('RESULT=PARTIAL&LOGIDS=130877825&COUNT=0');
+      r := Deliver(fake, job);
+      CheckTrue(r.Outcome = doConfirmed, 'PARTIAL for the one id sent: it was not there');
+      CheckTrue(r.Deleted, 'so it is deleted');
+      CheckFalse(r.Pause, 'and the destination keeps working');
+      fake.ScriptBody := UTF8Encode('RESULT=FAIL&LOGIDS=130877825&COUNT=0');
+      r := Deliver(fake, job);
+      CheckTrue(r.Outcome = doConfirmed, 'a refusal that names the id says the same');
+      fake.ScriptBody := UTF8Encode('RESULT=FAIL&REASON=no subscription');
+      r := Deliver(fake, job);
+      CheckTrue(r.Outcome = doFailed, 'any other refusal is a failure');
+      CheckTrue(Pos('may already have been removed', DeliveryFailureReasonText(r.ErrorCode)) > 0,
+                'said in words: ' + DeliveryFailureReasonText(r.ErrorCode));
    finally
       fake.Free;
    end;
@@ -502,6 +518,13 @@ begin
    r := Answer(200, 'RESULT=FAIL&REASON=invalid call');
    CheckTrue(r.Outcome = doFailed, 'another refusal still fails');
    CheckEquals('QRZ_REJECTED', r.ErrorCode);
+   CheckTrue(DeliveryFailureReasonText('QRZ_REJECTED') <> '', 'said in words');
+   CheckTrue(DeliveryFailureReasonText('QRZ_AUTH_REQUIRED') <> '', 'and so is a refused key');
+   CheckEquals('', DeliveryFailureReasonText('QRZ_HTTP_404'), 'a code without a sentence is shown as it is');
+   (* The guide's spelling of the reply (issue 453). *)
+   r := Answer(200, 'RESULT=OK&LOGIDS=130877825&COUNT=1');
+   CheckTrue(r.Outcome = doConfirmed, 'LOGIDS is read as LOGID is');
+   CheckEquals('130877825', r.RemoteId);
 end;
 
 procedure TQRZLogbookTests.Test_AMarkedContact_IsNeverDeletedOrReplaced;
@@ -538,7 +561,7 @@ var
 begin
    BeginTest('QRZ: when the delete took effect and the insert did not, the replacement is uncertain and pauses');
    DeclareCertificateChecking;
-   fake := Scripted(200, 'RESULT=OK&LOGIDS=130877825&COUNT=1');
+   fake := Scripted(200, 'RESULT=OK&COUNT=1');
    try
       (* The one scripted answer serves both calls: an OK without a LOGID is the
          delete's good answer AND the insert's unusable one. *)

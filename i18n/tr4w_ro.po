@@ -16915,3 +16915,38 @@ msgstr ""
 "Folosit: %s\n"
 "\n"
 "Înlocuiți fișierul folosit cu cel mai vechi?"
+
+#: uappstrings.sloggerwhyqrzauth
+#, fuzzy
+msgid "QRZ did not accept the API key, or the account has no subscription"
+msgstr "QRZ nu a acceptat cheia API sau contul nu are abonament"
+
+#: uappstrings.sloggerwhyqrzdeleterejected
+#, fuzzy
+msgid "QRZ did not delete the QSO; it may already have been removed there. QRZ's answer is in tr4w.log"
+msgstr "QRZ nu a șters QSO-ul; poate fusese deja eliminat acolo. Răspunsul QRZ este în tr4w.log"
+
+#: uappstrings.sloggerwhyqrzhalfdone
+#, fuzzy
+msgid "QRZ deleted the old QSO, but the changed one was not confirmed; check it at QRZ"
+msgstr "QRZ a șters QSO-ul vechi, dar cel modificat nu a fost confirmat; verificați-l pe QRZ"
+
+#: uappstrings.sloggerwhyqrzlogidunknown
+#, fuzzy
+msgid "QRZ already had this QSO and did not say which entry it is; change or delete it at QRZ"
+msgstr "QRZ avea deja acest QSO și nu a spus care înregistrare este; modificați-l sau ștergeți-l pe QRZ"
+
+#: uappstrings.sloggerwhyqrzrejected
+#, fuzzy
+msgid "QRZ refused the QSO. The logbook needs a QRZ subscription, and the QSO must match its call sign and dates; QRZ's answer is in tr4w.log"
+msgstr "QRZ a refuzat QSO-ul. Jurnalul cere un abonament QRZ, iar QSO-ul trebuie să corespundă indicativului și datelor lui; răspunsul QRZ este în tr4w.log"
+
+#: uappstrings.sloggerwhyqrzunreadable
+#, fuzzy
+msgid "QRZ's answer could not be understood; check the QSO at QRZ"
+msgstr "Răspunsul QRZ nu a putut fi înțeles; verificați QSO-ul pe QRZ"
+
+#: uappstrings.snetrowsunusable
+#, fuzzy
+msgid "%d QSO(s) from the network were not saved: TR4W does not know their band or mode. They are listed in tr4w.log."
+msgstr "%d QSO-uri din rețea nu au fost salvate: TR4W nu cunoaște banda sau modul lor. Sunt enumerate în tr4w.log."

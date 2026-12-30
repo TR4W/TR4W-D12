@@ -11,19 +11,24 @@ unit uQRZLogbookClient;
 
       RESULT=OK&LOGID=130877825&COUNT=1        inserted
       RESULT=REPLACE&LOGID=...&COUNT=1         replaced
+      (the guide spells it LOGIDS, the live service sent LOGID: both are read)
       RESULT=FAIL&REASON=...                   refused (a duplicate, a bad call)
       RESULT=AUTH&REASON=...                   the key is wrong, or the account has no
                                                QRZ logbook / XML subscription
+      RESULT=PARTIAL&LOGIDS=...                a delete: these ids were not found
 
-   Read from QRZ's Logbook API guide; NEVER RUN against a live QRZ (it needs a
-   key). The reply shapes are the bench items in docs/BENCH_QUEUE.md.
+   Read from QRZ's Logbook API guide (2025-03-07) and from the notes of another
+   program's author, who ran it live on 2026-12-11 (issue 453). NY4I has sent and
+   deleted QSOs from TR4W (issue 310); the replies to a refused delete have not
+   been captured, so what is said about one stays general.
 
    THE KEY IS A SECRET AND TRAVELS IN THE FORM BODY. THttpRequest.BearerToken is
    the wrong mechanism (it makes an Authorization header QRZ never reads). Like
    Cloudlog the request names the key as its Password with no Username plus
    Sensitive: uHTTPDownload scrubs it, raw and URL-encoded, from every log line
    (the [HTTP] DEBUG line carries the body). The operator is shown no REASON: a
-   refusal is the fixed code QRZ_REJECTED. The reply of an attempt that did not
+   refusal is a fixed code, which uExternalLoggerActions.DeliveryFailureReasonText
+   turns into a sentence (issue 336). The reply of an attempt that did not
    succeed goes to tr4w.log, key masked, on the delivery's result line
    (DeliveryResultLine; NY4I, 2026-11-28).
 
@@ -128,7 +133,7 @@ begin
             Result.Result := UpperCase(value);
             Result.Valid := True;
             end
-         else if name = 'LOGID' then
+         else if (name = 'LOGID') or (name = 'LOGIDS') then
             begin
             Result.LogId := value;
             end
@@ -320,7 +325,11 @@ begin
       begin
       Exit;
       end;
-   if reply.Result = 'OK' then
+   (* ONE ID WAS SENT, SO "PARTIAL" MEANS IT WAS NOT FOUND, and so does a refusal
+      that names it: the QSO is already gone from QRZ, which is what a delete
+      asks for (issue 453). *)
+   if (reply.Result = 'OK') or (reply.Result = 'PARTIAL') or
+      ((reply.Result = 'FAIL') and (reply.LogId = aLogId)) then
       begin
       Result.Outcome := doConfirmed;
       Result.Deleted := True;

@@ -16176,3 +16176,38 @@ msgstr ""
 "正在使用: %s\n"
 "\n"
 "是否用较旧的文件替换正在使用的文件?"
+
+#: uappstrings.sloggerwhyqrzauth
+#, fuzzy
+msgid "QRZ did not accept the API key, or the account has no subscription"
+msgstr "QRZ 未接受 API 密钥，或该账户没有订阅"
+
+#: uappstrings.sloggerwhyqrzdeleterejected
+#, fuzzy
+msgid "QRZ did not delete the QSO; it may already have been removed there. QRZ's answer is in tr4w.log"
+msgstr "QRZ 没有删除该 QSO；它可能已在那里被删除。QRZ 的答复见 tr4w.log"
+
+#: uappstrings.sloggerwhyqrzhalfdone
+#, fuzzy
+msgid "QRZ deleted the old QSO, but the changed one was not confirmed; check it at QRZ"
+msgstr "QRZ 已删除旧的 QSO，但修改后的 QSO 未得到确认；请在 QRZ 上检查"
+
+#: uappstrings.sloggerwhyqrzlogidunknown
+#, fuzzy
+msgid "QRZ already had this QSO and did not say which entry it is; change or delete it at QRZ"
+msgstr "QRZ 已有此 QSO，但未说明是哪一条记录；请在 QRZ 上修改或删除"
+
+#: uappstrings.sloggerwhyqrzrejected
+#, fuzzy
+msgid "QRZ refused the QSO. The logbook needs a QRZ subscription, and the QSO must match its call sign and dates; QRZ's answer is in tr4w.log"
+msgstr "QRZ 拒绝了该 QSO。日志本需要 QRZ 订阅，且 QSO 必须与其呼号和日期范围相符；QRZ 的答复见 tr4w.log"
+
+#: uappstrings.sloggerwhyqrzunreadable
+#, fuzzy
+msgid "QRZ's answer could not be understood; check the QSO at QRZ"
+msgstr "无法理解 QRZ 的答复；请在 QRZ 上检查该 QSO"
+
+#: uappstrings.snetrowsunusable
+#, fuzzy
+msgid "%d QSO(s) from the network were not saved: TR4W does not know their band or mode. They are listed in tr4w.log."
+msgstr "来自网络的 %d 个 QSO 未保存：TR4W 不认识其波段或模式。详见 tr4w.log。"

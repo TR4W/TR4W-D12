@@ -17351,3 +17351,38 @@ msgstr ""
 "사용 중: %s\n"
 "\n"
 "사용 중인 파일을 더 오래된 파일로 바꾸시겠습니까?"
+
+#: uappstrings.sloggerwhyqrzauth
+#, fuzzy
+msgid "QRZ did not accept the API key, or the account has no subscription"
+msgstr "QRZ가 API 키를 받아들이지 않았거나 계정에 구독이 없습니다"
+
+#: uappstrings.sloggerwhyqrzdeleterejected
+#, fuzzy
+msgid "QRZ did not delete the QSO; it may already have been removed there. QRZ's answer is in tr4w.log"
+msgstr "QRZ가 QSO를 삭제하지 않았습니다. 이미 삭제되었을 수 있습니다. QRZ의 응답은 tr4w.log에 있습니다"
+
+#: uappstrings.sloggerwhyqrzhalfdone
+#, fuzzy
+msgid "QRZ deleted the old QSO, but the changed one was not confirmed; check it at QRZ"
+msgstr "QRZ가 이전 QSO를 삭제했지만 변경된 QSO는 확인되지 않았습니다. QRZ에서 확인하십시오"
+
+#: uappstrings.sloggerwhyqrzlogidunknown
+#, fuzzy
+msgid "QRZ already had this QSO and did not say which entry it is; change or delete it at QRZ"
+msgstr "QRZ에 이 QSO가 이미 있었고 어느 항목인지 알려 주지 않았습니다. QRZ에서 변경하거나 삭제하십시오"
+
+#: uappstrings.sloggerwhyqrzrejected
+#, fuzzy
+msgid "QRZ refused the QSO. The logbook needs a QRZ subscription, and the QSO must match its call sign and dates; QRZ's answer is in tr4w.log"
+msgstr "QRZ가 QSO를 거부했습니다. 로그북에는 QRZ 유료 구독이 필요하고 QSO가 로그북의 호출부호와 기간에 맞아야 합니다. QRZ의 응답은 tr4w.log에 있습니다"
+
+#: uappstrings.sloggerwhyqrzunreadable
+#, fuzzy
+msgid "QRZ's answer could not be understood; check the QSO at QRZ"
+msgstr "QRZ의 응답을 이해할 수 없습니다. QRZ에서 QSO를 확인하십시오"
+
+#: uappstrings.snetrowsunusable
+#, fuzzy
+msgid "%d QSO(s) from the network were not saved: TR4W does not know their band or mode. They are listed in tr4w.log."
+msgstr "네트워크에서 온 QSO %d개를 저장하지 않았습니다. TR4W가 밴드 또는 모드를 알지 못합니다. tr4w.log에 나와 있습니다."

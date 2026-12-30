@@ -131,7 +131,8 @@ type
    TCatchUpSkip = (
       cusNoIdentity,      // no guid: it names no QSO
       cusAlreadyHeld,     // this log has it
-      cusRepeated         // the server's rows hold the same guid twice
+      cusRepeated,        // the server's rows hold the same guid twice
+      cusUnusable         // a value this program cannot use (issue 586)
    );
 
    (* WHAT A CATCH-UP WOULD DO, computed and not yet done: the rows to add (by
@@ -159,9 +160,16 @@ type
 (* The reason as words, for the log. *)
 function CatchUpSkipText(aWhy: TCatchUpSkip): string;
 
-(* THE PLAN: every row of aImage whose guid aHeld does not hold, once each.
-  aHeld is the set of guids this log holds; it is read, not changed. *)
-function BuildCatchUpPlan(aImage: TServerLogImage; aHeld: TGuidSet): TCatchUpPlan;
+type
+   (* What is wrong with a row, or ''. The caller's, because this unit knows no
+     bands or modes. *)
+   TWireRowJudge = function(const aValues: TWireValues): string;
+
+(* THE PLAN: every row of aImage whose guid aHeld does not hold, once each, and
+  with which aJudge finds no fault. aHeld is the set of guids this log holds; it
+  is read, not changed. *)
+function BuildCatchUpPlan(aImage: TServerLogImage; aHeld: TGuidSet;
+                          aJudge: TWireRowJudge): TCatchUpPlan;
 
 (* A one-line account of a plan for the log. *)
 function CatchUpSummary(aPlan: TCatchUpPlan): string;
@@ -394,6 +402,7 @@ begin
       cusNoIdentity:     Result := 'no guid';
       cusAlreadyHeld:    Result := 'already in this log';
       cusRepeated:       Result := 'repeated in the server log';
+      cusUnusable:       Result := 'with a band or mode TR4W does not know';
    else
       begin
       Result := '';
@@ -401,7 +410,8 @@ begin
    end;
 end;
 
-function BuildCatchUpPlan(aImage: TServerLogImage; aHeld: TGuidSet): TCatchUpPlan;
+function BuildCatchUpPlan(aImage: TServerLogImage; aHeld: TGuidSet;
+                          aJudge: TWireRowJudge): TCatchUpPlan;
 var
    i, guidTag, callTag: integer;
    row: TWireValues;
@@ -435,6 +445,11 @@ begin
             end;
 
          taken.Add(row[guidTag]);
+         if aJudge(row) <> '' then
+            begin
+            Result.Skip(cusUnusable, row[callTag]);
+            Continue;
+            end;
          Result.AddRow(i);
          end;
    finally

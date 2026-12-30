@@ -523,6 +523,39 @@ begin
       end;
 end;
 
+(* What a QRZ_ code means (uQRZLogbookClient, issue 336); '' for a code with no
+   sentence of its own. The code and QRZ's own answer are in the log. *)
+function QRZReasonText(const aCode: string): string;
+begin
+   Result := '';
+   if aCode = 'QRZ_REJECTED' then
+      begin
+      Result := SLoggerWhyQRZRejected;
+      end
+   else if aCode = 'QRZ_DELETE_REJECTED' then
+      begin
+      Result := SLoggerWhyQRZDeleteRejected;
+      end
+   else if aCode = 'QRZ_AUTH_REQUIRED' then
+      begin
+      Result := SLoggerWhyQRZAuth;
+      end
+   else if aCode = 'QRZ_LOGID_UNKNOWN' then
+      begin
+      Result := SLoggerWhyQRZLogIdUnknown;
+      end
+   else if aCode = 'QRZ_REPLACEMENT_REQUIRES_REVIEW' then
+      begin
+      Result := SLoggerWhyQRZHalfDone;
+      end
+   else if (aCode = 'QRZ_RESPONSE_REQUIRES_REVIEW') or
+           (aCode = 'QRZ_INVALID_RESPONSE') or
+           (aCode = 'QRZ_LOGID_REQUIRED') then
+      begin
+      Result := SLoggerWhyQRZUnreadable;
+      end;
+end;
+
 function DeliveryFailureBriefText(const aCode: string): string;
 begin
    Result := DXKeeperReasonText(aCode, True);
@@ -544,6 +577,10 @@ begin
    if Result = '' then
       begin
       Result := DXKeeperReasonText(aCode, False);
+      end;
+   if Result = '' then
+      begin
+      Result := QRZReasonText(aCode);
       end;
    if (Result = '') and (aCode = 'CLUBLOG_HTTP_422') then
       begin
