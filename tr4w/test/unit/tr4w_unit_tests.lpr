@@ -1175,6 +1175,7 @@ uTestContestFileKind       in 'uTestContestFileKind.pas',
    (* WRT, the Weekly RTTY Test, a new contest registered by its id
       (issue 25, 2026-11-22). *)
    uTestContestWRT in 'uTestContestWRT.pas',
+   uTestContestLZDX in 'uTestContestLZDX.pas',
    (* The UBA DX contest, CW and SSB, against the sponsor's 2027 rules
       (2026-12-20). *)
    uTestContestUBA in 'uTestContestUBA.pas',
@@ -1583,6 +1584,7 @@ begin
    RegisterSuite(TContestDelawareQPTests.Create('ContestDelawareQP'));
    RegisterSuite(TContestNebraskaQPTests.Create('ContestNebraskaQP'));
    RegisterSuite(TContestWRTTests.Create('ContestWRT'));
+   RegisterSuite(TContestLZDXTests.Create('ContestLZDX'));
    RegisterSuite(TContestUBATests.Create('ContestUBA'));
    RegisterSuite(TContestCWOpsTests.Create('ContestCWOps'));
    RegisterSuite(TContestFOCMarathonTests.Create('ContestFOCMarathon'));

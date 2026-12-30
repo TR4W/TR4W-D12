@@ -43,6 +43,12 @@ http://www.gnu.org/licenses/gpl-3.0.txt
   SCORING, transcribed from LZDXQSOPointMethod: Bulgaria (LZ) scores 1 for
   another LZ if the station is LZ itself and 10 otherwise; any other country
   scores 3 on another continent and 1 on the station's own.
+  MULTIPLIERS, by band and in either mode (https://lzdx.bfra.bg/rulesen.html,
+  2026 rules, read 2026-12-30; issue 471): "For non-LZ entrants: the sum of worked
+  ITU zones + worked LZ districts"; for LZ entrants "worked ITU zones + worked DXCC
+  countries". The row gave everyone the districts and nobody the countries. An LZ
+  entrant's district is still looked up in lz.dom, as WRT's state is: it must be a
+  real one, though it counts nothing.
   ITS IMPORT: a received word that is not a number is the domestic QTH,
   resolved through the domestic table; numbers alone (the zone) are stored as
   the QTH string. The received text is the QTH tag, else SRX_STRING less the
@@ -73,6 +79,16 @@ type
       (* EDIT QSO'S CONTEST SPECIFIC BOXES -- see TContestBase.ContestSpecificValues. *)
       function ContestSpecificValues: TContestSpecificValues; override;
       function DefaultCategoryMode: tCategoryMode; override;
+      (* AN LZ ENTRANT COUNTS COUNTRIES, EVERYONE ELSE LZ DISTRICTS -- issue 471;
+         see the header, and TContestBase for each question. *)
+      function HasDXMultiplier: boolean; override;
+      function DXMultiplierKey(const aQso: ContestExchange;
+                               out aKey: DXMultiplierString): boolean; override;
+      function CountryMode: CountryModeType; override;
+      function HasDomesticMultiplier: boolean; override;
+      function ChecksQTHAgainstDomesticFile: boolean; override;
+   private
+      function EntrantIsBulgarian: boolean;
    protected
       (* PROTECTED, MATCHING THE BASE -- callers use the properties,
          descendants override the getters. Every getter below states
@@ -149,6 +165,48 @@ uses
    SysUtils, uContestRegistry,
    uTR4WStrings;
 
+function TContestLZDX.EntrantIsBulgarian: boolean;
+begin
+   Result := Station.MyCountry = 'LZ';
+end;
+
+function TContestLZDX.HasDXMultiplier: boolean;
+begin
+   Result := EntrantIsBulgarian;
+end;
+
+(* Every country, our own too: "worked DXCC countries" leaves none out. *)
+function TContestLZDX.DXMultiplierKey(const aQso: ContestExchange;
+                                      out aKey: DXMultiplierString): boolean;
+begin
+   aKey := '';
+   Result := HasDXMultiplier;
+   if Result then
+      begin
+      aKey := aQso.QTH.CountryID;
+      end;
+end;
+
+(* The DXCC list, where countries count. *)
+function TContestLZDX.CountryMode: CountryModeType;
+begin
+   Result := inherited CountryMode;
+   if HasDXMultiplier then
+      begin
+      Result := ARRLCountryMode;
+      end;
+end;
+
+function TContestLZDX.HasDomesticMultiplier: boolean;
+begin
+   Result := not EntrantIsBulgarian;
+end;
+
+function TContestLZDX.ChecksQTHAgainstDomesticFile: boolean;
+begin
+   Result := True;
+end;
+
 procedure TContestLZDX.CalculateQSOPoints(var aQso: ContestExchange);
 var
    rxCty: CallString;
@@ -157,7 +215,7 @@ begin
 
    if rxCty = 'LZ' then
       begin
-      if Station.MyCountry = 'LZ' then
+      if EntrantIsBulgarian then
          begin
          aQso.QSOPoints := 1;
          end
@@ -283,7 +341,7 @@ end;
 function TContestLZDX.WithSentDistrict(const aMy: TMyStationExchange): TMyStationExchange;
 begin
    Result := aMy;
-   if Station.MyCountry <> 'LZ' then
+   if not EntrantIsBulgarian then
       begin
       Result.MyState := '';
       end;
@@ -322,6 +380,11 @@ end;
 function TContestLZDX.GetFlags: TContestFlags;
 begin
    Result := [cfQSOByBand, cfQSOByMode, cfMultByBand];
+   if HasDXMultiplier then
+      begin
+      (* LZ itself is a country an LZ entrant counts. *)
+      Include(Result, cfCountsDomesticCountries);
+      end;
 end;
 
 function TContestLZDX.GetIsUSQSOParty: boolean;
@@ -408,6 +471,10 @@ function TContestLZDX.LogColumns: TLogColumnSet;
 begin
    Result := LOG_COLUMNS_ALWAYS_SHOWN + [logColZoneMult,
                                          logColQTH];
+   if HasDXMultiplier then
+      begin
+      Include(Result, logColDXMult);
+      end;
 end;
 
 (* EDIT QSO'S CONTEST SPECIFIC BOXES -- see
