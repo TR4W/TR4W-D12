@@ -107,9 +107,10 @@ http://www.gnu.org/licenses/gpl-3.0.txt
     2026-12-30, issue 268: "RTTY and FT8 are separate so it is not a dupe"):
     7A scores RTTY by itself and says "All digital modes (WSJTx) count as a
     single mode". They share the dupe sheet's one digital slot, so
-    DupeKeyReceivedQTH splits them. The call window, asked before the
-    exchange exists, still shows DUPE for the other of the two (Q118:
-    information, not a gate). 9(B): "No cross-mode contacts" -- nothing to build (a QSO has one
+    DupeKeyReceivedQTH splits them, and DupeGroupBeforeExchange splits the
+    checks made before the exchange exists (the call window, auto dupe, spots,
+    WSJT-X's colors): a call worked only in FT8 is no DUPE to an operator
+    about to work it in RTTY, and the reverse. 9(B): "No cross-mode contacts" -- nothing to build (a QSO has one
     mode). Mobiles that change counties are new stations -- the party base's
     received-QTH dupe key and rover strip/split, inherited.
 
@@ -388,6 +389,8 @@ type
       function MayBeACallsign(const aWord: string): boolean; override;
       (* A WSJT-X QSO HAS ONE KEY OF ITS OWN -- the header, DUPES. *)
       function DupeKeyReceivedQTH(const aQso: ContestExchange): string; override;
+      function DupeGroupBeforeExchange(aMode: ModeType;
+                                       aExtMode: ExtendedModeType): string; override;
       function ADIFCountyState(const aQso: ContestExchange): string; override;
       (* A GRID IS NOT OFFERED as the exchange of the next QSO, which may be on
          CW or phone. *)
@@ -618,6 +621,8 @@ end;
 const
    (* The dupe key of every WSJT-X QSO: no received QTH holds a slash. *)
    WSJTX_DUPE_KEY = 'FT8/FT4';
+   (* Every other digital QSO, before its exchange is known. *)
+   RTTY_DUPE_GROUP = 'RTTY';
 
 function IsWSJTXQSO(const aQso: ContestExchange): boolean;
 begin
@@ -946,6 +951,25 @@ begin
    if not IsWSJTXQSO(aQso) then
       begin
       Result := inherited DupeKeyReceivedQTH(aQso);
+      end;
+end;
+
+function TContestVermontQP.DupeGroupBeforeExchange(aMode: ModeType;
+                                                   aExtMode: ExtendedModeType): string;
+begin
+   Result := '';
+   if aMode = Digital then
+      begin
+      (* A typed call and a spot carry no submode: a WSJT-X contact is never
+         typed, so they are the RTTY group. *)
+      if aExtMode in VERMONT_WSJTX_MODES then
+         begin
+         Result := WSJTX_DUPE_KEY;
+         end
+      else
+         begin
+         Result := RTTY_DUPE_GROUP;
+         end;
       end;
 end;
 

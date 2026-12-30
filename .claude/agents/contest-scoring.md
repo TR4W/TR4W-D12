@@ -197,6 +197,10 @@ their pre-Q118 lines. The 2026-10-17 "hint, don't block" layer
 `WorkedQualifiers`) is WITHDRAWN and deleted -- do not bring a received-QTH test
 back to a pre-exchange site. `QualifiedDupes` is one flat dictionary keyed call +
 #0 + QTH. The bit rule both sheets share is `MarkDupeBits` / `DupeBitsSay`.
+**A dupe group the mode does not tell is asked early too (issue 268, 2026-12-30):**
+Vermont counts RTTY and FT8 apart, so a contest answers `DupeGroupBeforeExchange`
+from the extended mode it is about to work, and the call-window sites and WSJT-X
+pass that mode. Typed S&P has not been looked at on a real screen.
 
 **Measure before you build a refusal.** FD-DX was recorded "not built" and typed
 entry already refused it: a domestic call goes to `FoundDomesticQTH`, and

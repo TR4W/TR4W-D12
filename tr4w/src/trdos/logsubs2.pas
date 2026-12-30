@@ -2300,7 +2300,13 @@ begin
       //UpdateBandMapMultiplierStatus;
     SpotsList.UpdateSpotsMultiplierStatus;
       //        KK1L: 6.64 Need to change dupe status for this contact as well
-    SpotsList.UpdateSpotsDupeStatus(RXData.Callsign, RXData.Band, TempMode {RXData.Mode});
+    (* Only when a call typed from the map would now be a dupe, the question
+      UpdateSpotsMultiplierStatus asks: an FT8 contact in the Vermont QSO Party
+      leaves the station open in RTTY (issue 268). *)
+    if VisibleLog.CallIsADupe(RXData.Callsign, RXData.Band, RXData.Mode) then
+       begin
+       SpotsList.UpdateSpotsDupeStatus(RXData.Callsign, RXData.Band, TempMode {RXData.Mode});
+       end;
   end;
   if UDPBroadcaster.Enabled(usScore) then
      begin

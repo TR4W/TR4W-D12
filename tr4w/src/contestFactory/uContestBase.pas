@@ -3423,6 +3423,18 @@ type
          Must not depend on the station, as above. *)
       function DupeKeyReceivedQTH(const aQso: ContestExchange): string; virtual;
 
+      (* THE PART OF THE DUPE KEY THAT IS KNOWN BEFORE THE EXCHANGE: which of
+         the modes sharing one dupe slot a contact is in. '' (the base, for
+         every contest but the Vermont QSO Party) is one group: a call worked
+         in the slot shows DUPE. A contest that credits two contacts in one
+         slot names the group, so a call worked in FT8 does not show DUPE to an
+         operator who is about to work it in RTTY (issue 268). aExtMode is
+         eNoMode for a typed call or a spot. Asked by EditableLog.CallIsADupe
+         and AddQSOToDupeSheets, so both build one key. Must not depend on
+         the station, as above. *)
+      function DupeGroupBeforeExchange(aMode: ModeType;
+                                       aExtMode: ExtendedModeType): string; virtual;
+
       (* WHICH MODE A QSO IN aMode IS A DUPE IN -- aMode itself (the base):
          where the contest counts QSOs by mode, CW, digital and phone are
          three separate dupe modes, as they always were. A contest whose
@@ -5969,6 +5981,9 @@ function ContestRefusesCallFromExchangeWord(aContest: TContestBase;
    and False -- the call alone. *)
 function ContestDupeKeyQualifier(aContest: TContestBase; const aQso: ContestExchange): string;
 function ContestDupeKeyIncludesReceivedQTH(aContest: TContestBase): boolean;
+(* TContestBase.DupeGroupBeforeExchange; nil answers ''. *)
+function ContestDupeGroupBeforeExchange(aContest: TContestBase; aMode: ModeType;
+                                        aExtMode: ExtendedModeType): string;
 
 (* aContest's TContestBase.DupeModeOf for aMode -- the mode a QSO in aMode is
    a dupe in. Both and NoMode are KEYS, not modes, and are answered as they
@@ -8029,6 +8044,19 @@ begin
       end;
 end;
 
+function ContestDupeGroupBeforeExchange(aContest: TContestBase; aMode: ModeType;
+                                        aExtMode: ExtendedModeType): string;
+begin
+   if aContest = nil then
+      begin
+      Result := '';
+      end
+   else
+      begin
+      Result := aContest.DupeGroupBeforeExchange(aMode, aExtMode);
+      end;
+end;
+
 function ContestDupeModeOf(aContest: TContestBase; aMode: ModeType): ModeType;
 begin
    if (aContest = nil) or (aMode = Both) or (aMode = NoMode) then
@@ -9570,6 +9598,13 @@ begin
       begin
       Result := UpperCase(Trim(string(aQso.QTHString)));
       end;
+end;
+
+function TContestBase.DupeGroupBeforeExchange(aMode: ModeType;
+                                              aExtMode: ExtendedModeType): string;
+begin
+   (* One group: the call and the dupe slot decide -- see the declaration. *)
+   Result := '';
 end;
 
 function TContestBase.DupeKeyIncludesSentQTH: boolean;

@@ -8369,8 +8369,9 @@ written file.
   EVEN (13.5 -> 14, 22.5 -> 22). QRP doubles; HIGH and unset are x1.
 - [ ] **The Cabrillo header.** Export with LOCATION empty: EXPECT the
   "location field empty" warning (the rules reject a log without one). Check
-  b4h.net/vtqp accepts the file as written, and that a log holding FT8 QSOs
-  needs splitting by hand (the rules want those in a separate ADIF upload).
+  b4h.net/vtqp accepts the file as written. A log that holds FT8 QSOs writes two
+  files, the Cabrillo without them and an ADIF of them alone (issue 272): EXPECT
+  the sponsor's page takes both.
 - [ ] **WA7BNM and 3830.** The class states WA7BNM 0 (not found). Look the
   contest up on the calendar and on 3830scores.com; if 3830's form breaks
   the multipliers out, the class needs a `Get3830Summary`.

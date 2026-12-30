@@ -84,8 +84,12 @@ type
   EditableLog = class
     //    LogEntries: LogEntryArray;
 
-    function CallIsADupe(var Call: CallString; Band: BandType; Mode: ModeType):
-      boolean;
+    (* THE CHECK MADE BEFORE THE EXCHANGE EXISTS. aExtMode is what the caller
+      knows of the submode: WSJT-X states it, a typed call and a spot do not.
+      It matters only to a contest that credits two contacts in one dupe slot
+      (TContestBase.DupeGroupBeforeExchange, issue 268). *)
+    function CallIsADupe(var Call: CallString; Band: BandType; Mode: ModeType;
+      aExtMode: ExtendedModeType = eNoMode): boolean;
     (* IS THIS LOGGED QSO A DUPE? -- the question LogContact (live and a
       peer's QSO) and the rescore ask of a QSO whose exchange is known, Q118.
       The contest's DupeKeyQualifier, read from the record, decides the key:
@@ -346,7 +350,8 @@ type
   grid, the grid as a domestic multiplier.  MAIN THREAD ONLY: it reads the
   dupe sheet, the multiplier structures and the active contest. *)
 function ClassifyWorkingCall(const aCall: CallString; aBand: BandType;
-                             aMode: ModeType; const aGrid: string): TCallWorkClass;
+                             aMode: ModeType; const aGrid: string;
+                             aExtMode: ExtendedModeType = eNoMode): TCallWorkClass;
 //procedure UpdateTotals_old;
 
 implementation
@@ -632,11 +637,19 @@ begin
 end;
 
 
+(* The qualified sheet's key for a group of modes. #3: no received QTH, tour or
+  rover's place can spell it (DupeKeyQualifier's separators are #1 and #2). *)
+function DupeGroupKey(const aGroup: string): string;
+begin
+  Result := #3 + aGroup;
+end;
+
 function EditableLog.CallIsADupe(var Call: CallString; Band: BandType; Mode:
-  ModeType): boolean;
+  ModeType; aExtMode: ExtendedModeType): boolean;
 
 var
   Index: integer;
+  group: string;
 begin
   CallIsADupe := False;
   if Call = '' then
@@ -651,6 +664,13 @@ begin
     so the contest is fetched only for a rover's call. *)
   if RoverCall(Call) and ContestHasGridSquareMultiplier(ActiveContest(Contest)) then
      begin
+     Exit;
+     end;
+
+  group := ContestDupeGroupBeforeExchange(ContestIdentity(Contest), Mode, aExtMode);
+  if group <> '' then
+     begin
+     Result := QualifiedDupes.QSOIsDupe(string(Call), DupeGroupKey(group), Band, Mode);
      Exit;
      end;
 
@@ -671,7 +691,7 @@ begin
   qualifier := ContestDupeKeyQualifier(ContestIdentity(Contest), aRX);
   if qualifier = '' then
      begin
-     Result := CallIsADupe(call, aRX.Band, aRX.Mode);
+     Result := CallIsADupe(call, aRX.Band, aRX.Mode, aRX.ExtMode);
      Exit;
      end;
   (* THE CALL AND WHAT IT SENT, OR THE TOUR IT WAS WORKED IN. No grid-rover
@@ -685,6 +705,7 @@ end;
 procedure AddQSOToDupeSheets(const aRX: ContestExchange; aJustAddToList: boolean);
 var
   qualifier: string;
+  group: string;
   slot: ModeType;
 begin
   slot := DupeSlot(aRX.Mode);
@@ -705,6 +726,11 @@ begin
   if qualifier <> '' then
      begin
      QualifiedDupes.AddQSO(string(aRX.Callsign), qualifier, slot, aRX.Band);
+     end;
+  group := ContestDupeGroupBeforeExchange(ContestIdentity(Contest), aRX.Mode, aRX.ExtMode);
+  if group <> '' then
+     begin
+     QualifiedDupes.AddQSO(string(aRX.Callsign), DupeGroupKey(group), slot, aRX.Band);
      end;
 end;
 
@@ -3779,7 +3805,8 @@ begin
 end;
 
 function ClassifyWorkingCall(const aCall: CallString; aBand: BandType;
-                             aMode: ModeType; const aGrid: string): TCallWorkClass;
+                             aMode: ModeType; const aGrid: string;
+                             aExtMode: ExtendedModeType): TCallWorkClass;
 var
    call:     CallString;   (* CallIsADupe takes a var parameter *)
    domestic: integer;
@@ -3792,7 +3819,7 @@ begin
    call := aCall;
 
    if ContestIdentity(Contest).MarksDupes and
-      VisibleLog.CallIsADupe(call, aBand, aMode) then
+      VisibleLog.CallIsADupe(call, aBand, aMode, aExtMode) then
       begin
       Result := cwcDupe;
       Exit;

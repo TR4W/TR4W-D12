@@ -38,6 +38,7 @@ type
       procedure Test_PerEntityRule;
       procedure Test_CanadianCodesAreADIFs;
       procedure Test_OwnLifetime;
+      procedure Test_WSJTXTakesAStateFromACertainGrid;
    public
       procedure RunAllTests; override;
    end;
@@ -45,7 +46,15 @@ type
 implementation
 
 uses
-   uGridLookup;
+   VC,
+   LogDom,
+   LogDupe,
+   PostUnit,
+   uContestBase,
+   uContestRegistry,
+   uTestShippedDom,
+   uGridLookup,
+   uWSJTX;
 
 procedure TGridLookupTests.Test_TheTableHoldsEveryGrid;
 begin
@@ -251,8 +260,58 @@ begin
    end;
 end;
 
+(* ISSUE 52, FROM WSJT-X'S LOGGED RECORD: a contest whose QTH is a state takes it
+  from a grid that is in one state only, and one that is not takes nothing. *)
+procedure TGridLookupTests.Test_WSJTXTakesAStateFromACertainGrid;
+var
+   savedContest: TContestHandle;
+   savedTable: TDomQTHTable;
+   rx: ContestExchange;
+   comment: string;
+begin
+   BeginTest('Test_WSJTXTakesAStateFromACertainGrid');
+   CheckTrue(WSJTXContestTakesAStateFromGrid(ContestIdentity(ARRL_RTTY_ROUNDUP)), 'the RTTY Roundup takes a state');
+   CheckFalse(WSJTXContestTakesAStateFromGrid(ContestIdentity(ARRLFIELDDAY)), 'Field Day takes a section');
+   CheckFalse(WSJTXContestTakesAStateFromGrid(ContestIdentity(ARRLDIGI)), 'ARRL Digital takes the grid itself');
+   CheckFalse(WSJTXContestTakesAStateFromGrid(ContestIdentity(CQWPXCW)), 'WPX takes neither');
+
+   savedContest := Contest;
+   savedTable := DomQTHTable;
+   DomQTHTable := TDomQTHTable.Create;
+   try
+      Contest := ContestHandleOf(ARRL_RTTY_ROUNDUP);
+      LoadShippedDomFollowingIncludes(DomQTHTable, 's48p14dc.dom', True, 0);
+
+      rx.Clear;
+      DeriveStateFromWSJTXGrid('<call:5>W1AAA <gridsquare:4>EL88 <eor>', rx, comment);
+      CheckEquals('FL', string(rx.QTHString), 'EL88 is in Florida only');
+      CheckEquals('FL', UpperCase(string(rx.DomMultQTH)), 'with its multiplier');
+      CheckEquals('', comment, 'and nothing to say');
+
+      rx.Clear;
+      DeriveStateFromWSJTXGrid('<call:5>W1AAA <gridsquare:4>EN61 <eor>', rx, comment);
+      CheckEquals('', string(rx.QTHString), 'EN61 is in three states: none is taken');
+      CheckEquals('possible states for EN61 are IL, IN and MI', comment, 'they are named');
+
+      rx.Clear;
+      rx.QTHString := 'GA';
+      DeriveStateFromWSJTXGrid('<call:5>W1AAA <gridsquare:4>EL88 <eor>', rx, comment);
+      CheckEquals('GA', string(rx.QTHString), 'a state that was received stays');
+
+      Contest := ContestHandleOf(CQWPXCW);
+      rx.Clear;
+      DeriveStateFromWSJTXGrid('<call:5>W1AAA <gridsquare:4>EL88 <eor>', rx, comment);
+      CheckEquals('', string(rx.QTHString), 'a contest without states gets none');
+   finally
+      DomQTHTable.Free;
+      DomQTHTable := savedTable;
+      Contest := savedContest;
+   end;
+end;
+
 procedure TGridLookupTests.RunAllTests;
 begin
+   Test_WSJTXTakesAStateFromACertainGrid;
    Test_TheTableHoldsEveryGrid;
    Test_UniqueGrids;
    Test_AmbiguousGridsInferNothing;

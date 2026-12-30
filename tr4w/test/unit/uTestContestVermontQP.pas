@@ -1262,6 +1262,7 @@ var
    savedMyCountry: string;
    savedDomesticFilename: string;
    ctyPath: string;
+   call: CallString;
    h: TContestHandle;
    rx: ContestExchange;
    accepted: boolean;
@@ -1398,6 +1399,25 @@ begin
       CheckFalse(rx.DomesticMult, 'and earns no county multiplier');
       dupe := EnterPartyQSO('W1FT2', '599 ORL', Band40, Digital, ePSK31, accepted, rx);
       CheckTrue(rx.DomesticMult, 'so Orleans on 40 m PSK is still a new digital multiplier');
+
+      (* BEFORE THE EXCHANGE (the call window, auto dupe, spots, WSJT-X's
+         colors): FT8 and RTTY are separate there too. W1FT was worked in FT8
+         only, W1FT2 in PSK31 only, W1CHI in both. *)
+      call := 'W1FT';
+      CheckFalse(VisibleLog.CallIsADupe(call, Band20, Digital),
+                 'worked in FT8: no dupe to an operator typing the call for RTTY');
+      CheckTrue(VisibleLog.CallIsADupe(call, Band20, Digital, eFT8), 'but a dupe to WSJT-X');
+      CheckTrue(VisibleLog.CallIsADupe(call, Band20, Digital, eFT4), 'in FT4 as in FT8');
+      CheckFalse(VisibleLog.CallIsADupe(call, Band40, Digital, eFT8), 'and not on another band');
+      call := 'W1FT2';
+      CheckTrue(VisibleLog.CallIsADupe(call, Band40, Digital),
+                'worked in PSK31: a dupe to an operator typing the call');
+      CheckFalse(VisibleLog.CallIsADupe(call, Band40, Digital, eFT8), 'and none to WSJT-X');
+      call := 'W1CHI';
+      CheckTrue(VisibleLog.CallIsADupe(call, Band20, Digital), 'worked in both: a dupe typed');
+      CheckTrue(VisibleLog.CallIsADupe(call, Band20, Digital, eFT8), 'and in WSJT-X');
+      CheckTrue(VisibleLog.CallIsADupe(call, Band20, CW), 'CW is as it was: worked');
+      CheckFalse(VisibleLog.CallIsADupe(call, Band15, CW), 'and not worked');
 
       (* WARC: a CW QSO is logged as an automatic X-QSO; FT8 is credited
          there (issue 269). *)

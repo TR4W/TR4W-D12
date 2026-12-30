@@ -33,7 +33,9 @@ uses
   NetworkMessageUtils, DateUtils, StrUtils, LOGRADIO, IdThreadSafe, IdThread
   ,
   uTR4WStrings,
-  uWSJTXExchangeText; // TWSJTXReceivedParts -- a decode as exchange text
+  uWSJTXExchangeText, // TWSJTXReceivedParts -- a decode as exchange text
+  VC,                 // ContestExchange
+  uContestBase;       // TContestBase
 
 type
   TColorRec = record
@@ -208,6 +210,13 @@ function PendingMessageCount: integer;
   arrival order. *)
 function PendingMessageOrder: string;
 
+(* The state of a logged QSO's grid, when it can be only one (issue 52). See the
+  bodies. Here for the unit test. *)
+function WSJTXContestTakesAStateFromGrid(aContest: TContestBase): boolean;
+procedure DeriveStateFromWSJTXGrid(const aAdif: string;
+                                   var aExch: ContestExchange;
+                                   out aComment: string);
+
 const
   KLUDGESECONDSV = 2;
   (* A call WSJT-X logged is not put back into an emptied call window for this
@@ -224,8 +233,7 @@ uses
    uSettingsModel,     // Settings -- the settings that have left CFGCA
   uWSJTXReport, // WSJTXSnrToRST -- one table, shared with the Cabrillo export
   uWSJTXState, { the link state -- uStateBridge decides what it looks like }
-  VC // For ContestExchange
-  , MainUnit // For ParseADIFRecord
+  MainUnit // For ParseADIFRecord
   , uAppLogger
   , LogDupe // For ClearContestExchange - Stuff is all over the place in this code! de NY4I
   , uCTYDAT // For ctyLocateCall
@@ -247,7 +255,6 @@ uses
   , uInboundQso     // ParseInboundADIF / LogParsedInboundQso -- shared (issue 45)
   , uADIF           // ParseADIFFieldsList -- the record's GRIDSQUARE (issue 52)
   , uGridLookup     // StateOfGrid (issue 52)
-  , uContestBase    // ContestHasGridFieldMultiplier (M11 S6)
   , uContestFactory // ActiveContest
   , uCabrilloFormat // for tCabrilloFreqString (moved here from PostUnit,
                     // see uCabrilloFormat.pas)
@@ -1825,7 +1832,9 @@ begin
      none).  WSJT-X message 13 matches on the CALLSIGN, so a multiplier
      found from the GRID still colours the call (NY4I spotted "Highlighting
      call GK03 as a MULT" when the grid was passed). *)
-   case ClassifyWorkingCall(call, TempBand, TempMode, aGrid) of
+   (* eFT8 stands for every WSJT-X mode: no contest tells them apart for a
+     dupe, and Vermont tells them from RTTY (issue 268). *)
+   case ClassifyWorkingCall(call, TempBand, TempMode, aGrid, eFT8) of
       cwcDupe:
          begin
          logger.debug('[uWSJTX] %s is a DUPE', [aCall]);
