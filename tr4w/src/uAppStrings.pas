@@ -2030,6 +2030,12 @@ resourcestring
      replaced carried, so its translations came with it. *)
    SPrefsFontBold = 'Bold';
 
+   (* HELP -> DOWNLOAD TRMASTER.DTA BROUGHT AN OLDER FILE. Each %s is a date
+     (2026-12-30) or STRMasterNoDate: files from before December 2026 have none. *)
+   STRMasterOlder = 'The downloaded TRMASTER.DTA is older than the one in use.'#10#10'Downloaded: %s'#10'In use: %s'#10#10'Replace the one in use with the older file?';
+   STRMasterNoDate = 'no date';
+   STRMasterKept = 'TRMASTER.DTA was not changed';
+
    (* ------------------------------------ Call history download (Help) - *)
 
    (* HELP -> THE CONTEST'S CALL HISTORY FILE, from supercheckhistory.com.

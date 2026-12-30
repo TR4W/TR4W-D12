@@ -16149,3 +16149,30 @@ msgstr "统计"
 #, fuzzy
 msgid "Branch number:"
 msgstr "分会编号："
+
+#: uappstrings.strmasterkept
+#, fuzzy
+msgid "TRMASTER.DTA was not changed"
+msgstr "TRMASTER.DTA 未更改"
+
+#: uappstrings.strmasternodate
+#, fuzzy
+msgid "no date"
+msgstr "无日期"
+
+#: uappstrings.strmasterolder
+#, fuzzy
+msgid ""
+"The downloaded TRMASTER.DTA is older than the one in use.\n"
+"\n"
+"Downloaded: %s\n"
+"In use: %s\n"
+"\n"
+"Replace the one in use with the older file?"
+msgstr ""
+"下载的 TRMASTER.DTA 比正在使用的文件旧。\n"
+"\n"
+"下载的文件: %s\n"
+"正在使用: %s\n"
+"\n"
+"是否用较旧的文件替换正在使用的文件?"

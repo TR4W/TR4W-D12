@@ -16845,3 +16845,30 @@ msgstr "Statistika"
 #, fuzzy
 msgid "Branch number:"
 msgstr "Číslo pobočky:"
+
+#: uappstrings.strmasterkept
+#, fuzzy
+msgid "TRMASTER.DTA was not changed"
+msgstr "Soubor TRMASTER.DTA nebyl změněn"
+
+#: uappstrings.strmasternodate
+#, fuzzy
+msgid "no date"
+msgstr "bez data"
+
+#: uappstrings.strmasterolder
+#, fuzzy
+msgid ""
+"The downloaded TRMASTER.DTA is older than the one in use.\n"
+"\n"
+"Downloaded: %s\n"
+"In use: %s\n"
+"\n"
+"Replace the one in use with the older file?"
+msgstr ""
+"Stažený soubor TRMASTER.DTA je starší než ten, který se používá.\n"
+"\n"
+"Stažený: %s\n"
+"Používaný: %s\n"
+"\n"
+"Nahradit používaný soubor starším?"

@@ -17383,3 +17383,30 @@ msgstr "統計"
 #, fuzzy
 msgid "Branch number:"
 msgstr "支部番号:"
+
+#: uappstrings.strmasterkept
+#, fuzzy
+msgid "TRMASTER.DTA was not changed"
+msgstr "TRMASTER.DTA は変更されませんでした"
+
+#: uappstrings.strmasternodate
+#, fuzzy
+msgid "no date"
+msgstr "日付なし"
+
+#: uappstrings.strmasterolder
+#, fuzzy
+msgid ""
+"The downloaded TRMASTER.DTA is older than the one in use.\n"
+"\n"
+"Downloaded: %s\n"
+"In use: %s\n"
+"\n"
+"Replace the one in use with the older file?"
+msgstr ""
+"ダウンロードした TRMASTER.DTA は使用中のものより古いです。\n"
+"\n"
+"ダウンロード: %s\n"
+"使用中: %s\n"
+"\n"
+"使用中のファイルを古いファイルに置き換えますか?"

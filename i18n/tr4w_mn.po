@@ -16583,3 +16583,24 @@ msgstr ""
 #, fuzzy
 msgid "Branch number:"
 msgstr ""
+
+#: uappstrings.strmasterkept
+#, fuzzy
+msgid "TRMASTER.DTA was not changed"
+msgstr ""
+
+#: uappstrings.strmasternodate
+#, fuzzy
+msgid "no date"
+msgstr ""
+
+#: uappstrings.strmasterolder
+#, fuzzy
+msgid ""
+"The downloaded TRMASTER.DTA is older than the one in use.\n"
+"\n"
+"Downloaded: %s\n"
+"In use: %s\n"
+"\n"
+"Replace the one in use with the older file?"
+msgstr ""

@@ -305,6 +305,12 @@ function NameInOperatorSet(const AName: string): Boolean;
   index, or whose index points outside it. Touches no other state. *)
 function LoadTRMasterSnapshot(const aFileName: string; out aWhy: string): TTRMasterSnapshot;
 
+(* THE DATE A TRMASTER.DTA CARRIES, 'yyyymmdd', or '' for one that has none or
+  does not load. The header has no date; the call list the file is built from
+  holds one as a call that nobody has, VER20261230. Files from before December
+  2026 have none, and '' sorts before every date: older. *)
+function TRMasterFileDate(const aFileName: string): string;
+
 function GetRandomLetter: Char;
 function GetRandomNumber: Char;
 
@@ -3336,6 +3342,56 @@ begin
       end;
    finally
       Stream.Free;
+   end;
+end;
+
+(* 'yyyymmdd' when VER and eight digits stand at aAt, else ''. *)
+function VersionCallAt(const aData: TTRMasterBytes; aAt: integer): string;
+const
+   DATE_DIGITS = 8;
+var
+   i: integer;
+begin
+   Result := '';
+   if (aAt + 3 + DATE_DIGITS > Length(aData)) or
+      (aData[aAt] <> Ord('V'))                or
+      (aData[aAt + 1] <> Ord('E'))            or
+      (aData[aAt + 2] <> Ord('R'))            then
+      begin
+      Exit;
+      end;
+   for i := aAt + 3 to aAt + 2 + DATE_DIGITS do
+      begin
+      if not (aData[i] in [Ord('0')..Ord('9')]) then
+         begin
+         Result := '';
+         Exit;
+         end;
+      Result := Result + WideChar(aData[i]);
+      end;
+end;
+
+function TRMasterFileDate(const aFileName: string): string;
+var
+   loaded: TTRMasterSnapshot;
+   why: string;
+   i: integer;
+begin
+   Result := '';
+   loaded := LoadTRMasterSnapshot(aFileName, why);
+   if loaded = nil then
+      begin
+      Exit;
+      end;
+   try
+      i := 0;
+      while (Result = '') and (i < Length(loaded.Data)) do
+         begin
+         Result := VersionCallAt(loaded.Data, i);
+         inc(i);
+         end;
+   finally
+      loaded.Free;
    end;
 end;
 

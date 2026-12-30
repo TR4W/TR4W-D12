@@ -42,7 +42,7 @@
         <PackageName Value="LCL"/>
       </Item1>
     </RequiredPackages>
-    <Units Count="442">
+    <Units Count="443">
       <Unit0>
         <Filename Value="tr4w.lpr"/>
         <IsPartOfProject Value="True"/>
@@ -1951,6 +1951,10 @@
         <HasResources Value="True"/>
         <ResourceBaseClass Value="Form"/>
       </Unit441>
+      <Unit442>
+        <Filename Value="src/uTRMasterDownloadResult.pas"/>
+        <IsPartOfProject Value="True"/>
+      </Unit442>
     </Units>
   </ProjectOptions>
   <CompilerOptions>

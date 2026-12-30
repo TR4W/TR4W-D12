@@ -190,6 +190,10 @@ multipliers, CTY.DAT, band lookup and CRC32.
   `ReplaceCallHistory` the swap. A new SCP reader must go through the snapshot's `Data`,
   never open the file; a new reader of an entry's exchange must go through `ExchangeOf`.
   Everything runs on the main thread -- keep it so, or add a lock to BOTH stores.
+- **An older TRMASTER.DTA download asks before it replaces anything (2026-12-29).** The date is
+  the call `VER20261230` in the data (`TRMasterFileDate`; none before December 2026 = older).
+  `uTRMasterDownloadResult` is a leaf on purpose: naming `uTRMasterUpdate` in an interface
+  changes unit initialization order and crashes before start-up.
 - **EVERY FILE WE WRITE FOR THE OPERATOR GOES THROUGH `utils_file.OpenReportFile` /
   `CloseReportFile` (issue 313, M13 -- 2026-11-16).** The new file is `<name>.partial`
   and REPLACES the old one in one operation only when every write succeeded

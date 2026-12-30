@@ -7160,6 +7160,7 @@ begin
         SCP loads when the download finishes. *)
       BackgroundEvents.TRMasterTarget := TRMasterDownloadTarget;
       DownloadTRMasterAsync(BackgroundEvents.TRMasterTarget,
+        CharBufferText(CD.ActiveFilename),
         BackgroundEvents.TRMasterDownloadFinished);
       end;
 

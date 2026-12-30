@@ -16615,3 +16615,30 @@ msgstr "Tilastot"
 #, fuzzy
 msgid "Branch number:"
 msgstr "Osaston numero:"
+
+#: uappstrings.strmasterkept
+#, fuzzy
+msgid "TRMASTER.DTA was not changed"
+msgstr "Tiedostoa TRMASTER.DTA ei muutettu"
+
+#: uappstrings.strmasternodate
+#, fuzzy
+msgid "no date"
+msgstr "ei päiväystä"
+
+#: uappstrings.strmasterolder
+#, fuzzy
+msgid ""
+"The downloaded TRMASTER.DTA is older than the one in use.\n"
+"\n"
+"Downloaded: %s\n"
+"In use: %s\n"
+"\n"
+"Replace the one in use with the older file?"
+msgstr ""
+"Ladattu TRMASTER.DTA on vanhempi kuin käytössä oleva.\n"
+"\n"
+"Ladattu: %s\n"
+"Käytössä: %s\n"
+"\n"
+"Korvataanko käytössä oleva tiedosto vanhemmalla?"

@@ -47,6 +47,12 @@ The handler is `uMainWindowProc.TRMasterDownloadFinished`; the file it loads is
 `BackgroundEvents.TRMasterTarget`, set by the menu arm from
 `TRMasterDownloadTarget`.
 
+**An older download asks first (2026-12-29).** The file has no date in its header;
+`TRMasterFileDate` reads it from the call `VER20261230` that the call list carries
+(none before December 2026, which counts as older). The worker compares the new file
+with the one in use before it replaces anything. An older one waits beside the target
+(`tmdOlder`) until the handler has asked the operator; No is the default.
+
 ## Call history -- `uCallsigns.pas`, `uCallHistory.pas`, `logdupe.pas`
 
 `CallsignsList` is the station list; each entry has TWO exchange layers:

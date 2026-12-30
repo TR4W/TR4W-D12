@@ -198,6 +198,7 @@ uses
   uDXSpotParse in 'src\uDXSpotParse.pas',
   uCallHistory in 'src\uCallHistory.pas',
   uCallHistoryDownload in 'src\uCallHistoryDownload.pas',
+  uTRMasterDownloadResult in 'src\uTRMasterDownloadResult.pas',
   uTelnet in 'src\uTelnet.pas',
   uTelnetTrace in 'src\uTelnetTrace.pas',
   uBandmap in 'src\uBandmap.pas',

@@ -16959,3 +16959,30 @@ msgstr "Статистика"
 #, fuzzy
 msgid "Branch number:"
 msgstr "Номер отделения:"
+
+#: uappstrings.strmasterkept
+#, fuzzy
+msgid "TRMASTER.DTA was not changed"
+msgstr "Файл TRMASTER.DTA не изменён"
+
+#: uappstrings.strmasternodate
+#, fuzzy
+msgid "no date"
+msgstr "нет даты"
+
+#: uappstrings.strmasterolder
+#, fuzzy
+msgid ""
+"The downloaded TRMASTER.DTA is older than the one in use.\n"
+"\n"
+"Downloaded: %s\n"
+"In use: %s\n"
+"\n"
+"Replace the one in use with the older file?"
+msgstr ""
+"Загруженный файл TRMASTER.DTA старше используемого.\n"
+"\n"
+"Загружен: %s\n"
+"Используется: %s\n"
+"\n"
+"Заменить используемый файл более старым?"

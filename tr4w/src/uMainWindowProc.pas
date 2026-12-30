@@ -31,6 +31,7 @@ uses
   LCLType,
   Classes,   // TShiftState, TObject -- the LCL event signatures
   uCallHistoryDownload, // TCallHistoryDownloadResult -- the background event's parameter
+  uTRMasterDownloadResult, // TTRMasterDownloadResult -- likewise
   uTR4WStrings;
 
 type
@@ -117,7 +118,8 @@ type
       TRMasterTarget: string;
       procedure PotaDownloadFinished(Sender: TObject; aSucceeded: boolean);
       procedure PotaParksParsed(Sender: TObject; aParks: TStringList);
-      procedure TRMasterDownloadFinished(Sender: TObject; aSucceeded: boolean);
+      procedure TRMasterDownloadFinished(Sender: TObject;
+                                         aResult: TTRMasterDownloadResult);
       procedure CallHistoryDownloadFinished(Sender: TObject;
                                             aResult: TCallHistoryDownloadResult);
       procedure CTYVersionChecked(Sender: TObject; aLatestDate: integer);
@@ -162,7 +164,7 @@ uses
   LogWind,            // QuickDisplay
   uGetServerLog,      // WM_USER_HEADLESS_SYNC_REPLACE + the headless-sync state
   uPOTAParks,        // WM_POTA_DOWNLOAD_DONE / _LOAD_DONE and the loaders
-  uTRMasterUpdate,    // WM_TRMASTER_DOWNLOAD_DONE
+  uTRMasterUpdate,    // InstallWaitingTRMaster, DiscardWaitingTRMaster
   (* LogSCP and LogDupe MUST STAY AFTER MainUnit. LogSCP and LOGSTUFF form a
     uses cycle, and FPC initializes the cycle in the order it first enters
     it; entered through LogSCP, LOGSTUFF initializes first and finds
@@ -691,11 +693,38 @@ end;
   does not load changes nothing, and the operator is told so. Everything that
   reads SCP runs on this thread, so no lookup can be half way through. *)
 procedure TTR4WBackgroundEvents.TRMasterDownloadFinished(Sender: TObject;
-                                                         aSucceeded: boolean);
+                                                         aResult: TTRMasterDownloadResult);
+
+   function DateText(const aDate: string): string;
+   begin
+      if aDate = '' then
+         begin
+         Result := STRMasterNoDate;
+         end
+      else
+         begin
+         Result := Copy(aDate, 1, 4) + '-' + Copy(aDate, 5, 2) + '-' + Copy(aDate, 7, 2);
+         end;
+   end;
+
 var
    why: string;
+   installed: boolean;
 begin
-   if not aSucceeded then
+   installed := aResult.Outcome = tmdInstalled;
+   if aResult.Outcome = tmdOlder then
+      begin
+      (* NOTHING WAS REPLACED YET. YesOrNo answers No by default. *)
+      if YesOrNo(UnicodeFormat(STRMasterOlder,
+                               [DateText(aResult.NewDate), DateText(aResult.InUseDate)])) <> IDYES then
+         begin
+         DiscardWaitingTRMaster(aResult.WaitingFile);
+         QuickDisplay(STRMasterKept);
+         Exit;
+         end;
+      installed := InstallWaitingTRMaster(aResult.WaitingFile, TRMasterTarget);
+      end;
+   if not installed then
       begin
       QuickDisplay(TC_TRMASTERDTADOWNLOADFAILED);
       Exit;

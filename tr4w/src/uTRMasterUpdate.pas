@@ -15,6 +15,7 @@ unit uTRMasterUpdate;
 interface
 
 uses
+   uTRMasterDownloadResult,
    Version;
 
 const
@@ -25,18 +26,19 @@ const
    TRMASTER_DOWNLOAD_URL = TR4W_DATA_SITE + '/TRMASTER.DTA';
    TRMASTER_FALLBACK_URL = TR4W_WEBSITE + '/TRMASTER.DTA';
 
-type
-   (* Raised ON THE MAIN THREAD when the download finishes. *)
-   TTRMasterDownloadDoneEvent = procedure(Sender: TObject;
-                                          aSucceeded: boolean) of object;
-
-procedure DownloadTRMasterAsync(const ATargetFile: string;
+procedure DownloadTRMasterAsync(const aTargetFile, aFileInUse: string;
                                 const aOnDone: TTRMasterDownloadDoneEvent);
-// Starts a background thread that downloads TRMASTER.DTA to ATargetFile and
-// raises aOnDone on the main thread when it finishes.
+// Starts a background thread that downloads TRMASTER.DTA to aTargetFile and
+// raises aOnDone when it finishes. aFileInUse is the file SCP reads now, whose
+// date the new one is compared with; it is not always the target.
 
-function DownloadTRMasterFile(const ATargetFile: string): boolean;
-// Synchronous: downloads on the CALLING thread and returns success.
+(* PUTS THE FILE THAT WAITED IN PLACE, at the operator's word. *)
+function InstallWaitingTRMaster(const aWaitingFile, aTargetFile: string): boolean;
+procedure DiscardWaitingTRMaster(const aWaitingFile: string);
+
+procedure DownloadTRMasterFile(const aTargetFile, aFileInUse: string;
+                               aResult: TTRMasterDownloadResult);
+// Synchronous. Never raises; aResult is filled.
 //
 // For callers with no window to post to and no message loop to receive it --
 // a setup wizard, or a startup check.  Everywhere else prefer the async form:
@@ -60,36 +62,39 @@ type
    TTRMasterDownloadThread = class(TThread)
    private
       FTargetFile: string;
-      FSucceeded: boolean;
-      FOnDone:    TTRMasterDownloadDoneEvent;
+      FFileInUse:  string;
+      FResult:     TTRMasterDownloadResult;
+      FOnDone:     TTRMasterDownloadDoneEvent;
       procedure ReportDone(Sender: TObject);
    protected
       procedure Execute; override;
    public
-      constructor Create(const ATargetFile: string;
+      constructor Create(const aTargetFile, aFileInUse: string;
                          const aOnDone: TTRMasterDownloadDoneEvent);
+      destructor Destroy; override;
    end;
 
-constructor TTRMasterDownloadThread.Create(const ATargetFile: string;
+constructor TTRMasterDownloadThread.Create(const aTargetFile, aFileInUse: string;
    const aOnDone: TTRMasterDownloadDoneEvent);
 begin
    inherited Create(True);  // suspended; caller calls Resume
-   FTargetFile     := ATargetFile;
+   FTargetFile     := aTargetFile;
+   FFileInUse      := aFileInUse;
+   FResult         := TTRMasterDownloadResult.Create;
    FOnDone         := aOnDone;
    OnTerminate     := ReportDone;
    FreeOnTerminate := True;
 end;
 
+destructor TTRMasterDownloadThread.Destroy;
+begin
+   inherited Destroy;
+   FResult.Free;
+end;
+
 procedure TTRMasterDownloadThread.Execute;
 begin
-   if DownloadTRMasterFile(FTargetFile) then
-      begin
-      FSucceeded := True;
-      end
-   else
-      begin
-      FSucceeded := False;
-      end;
+   DownloadTRMasterFile(FTargetFile, FFileInUse, FResult);
 end;
 
 (* THE RESULT COMES BACK AS AN EVENT, ON THE MAIN THREAD.
@@ -100,23 +105,23 @@ end;
   handle. The thread stores its result during Execute and the event carries it
   out.
 
-  TYPED, so the caller is handed a boolean or a date rather than an integer
+  TYPED, so the caller is handed a result or a date rather than an integer
   whose meaning lives in a comment. *)
 procedure TTRMasterDownloadThread.ReportDone(Sender: TObject);
 begin
    if Assigned(FOnDone) then
       begin
-      FOnDone(Self, FSucceeded);
+      FOnDone(Self, FResult);
       end;
 end;
 
-procedure DownloadTRMasterAsync(const ATargetFile: string;
+procedure DownloadTRMasterAsync(const aTargetFile, aFileInUse: string;
                                 const aOnDone: TTRMasterDownloadDoneEvent);
 var
    Thread: TTRMasterDownloadThread;
 begin
-   logger.Info('[TRMaster] downloading to %s', [ATargetFile]);
-   Thread := TTRMasterDownloadThread.Create(ATargetFile, aOnDone);
+   logger.Info('[TRMaster] downloading to %s', [aTargetFile]);
+   Thread := TTRMasterDownloadThread.Create(aTargetFile, aFileInUse, aOnDone);
    Thread.Resume;
 end;
 
@@ -140,21 +145,46 @@ begin
    Result := True;
 end;
 
-function DownloadTRMasterFile(const ATargetFile: string): boolean;
+procedure DiscardWaitingTRMaster(const aWaitingFile: string);
+begin
+   SysUtils.DeleteFile(aWaitingFile);
+   SysUtils.DeleteFile(aWaitingFile + '.tmp');
+end;
+
+function InstallWaitingTRMaster(const aWaitingFile, aTargetFile: string): boolean;
+begin
+   Result := ReplaceFileAtomic(aWaitingFile, aTargetFile);
+   if Result then
+      begin
+      logger.Info('[TRMaster] saved %s', [aTargetFile]);
+      end
+   else
+      begin
+      logger.Error('[TRMaster] could not replace %s: %s',
+                   [aTargetFile, SysErrorMessage(GetLastOSError)]);
+      end;
+   DiscardWaitingTRMaster(aWaitingFile);
+end;
+
+procedure DownloadTRMasterFile(const aTargetFile, aFileInUse: string;
+                               aResult: TTRMasterDownloadResult);
 var
    stageId: TGUID;
    stagedFile: string;
 begin
-   Result := False;
+   aResult.Outcome := tmdFailed;
+   aResult.WaitingFile := '';
+   aResult.NewDate := '';
+   aResult.InUseDate := '';
    stagedFile := '';
    try
       try
          if CreateGUID(stageId) <> 0 then
             begin
-            logger.Error('[TRMaster] could not stage data beside %s', [ATargetFile]);
+            logger.Error('[TRMaster] could not stage data beside %s', [aTargetFile]);
             Exit;
             end;
-         stagedFile := ATargetFile + '.' + GUIDToString(stageId) + '.download';
+         stagedFile := aTargetFile + '.' + GUIDToString(stageId) + '.download';
          if not FetchTRMaster(TRMASTER_DOWNLOAD_URL, stagedFile) then
             begin
             logger.Warn('[TRMaster] trying fallback %s', [TRMASTER_FALLBACK_URL]);
@@ -163,27 +193,33 @@ begin
                Exit;
                end;
             end;
-         Result := ReplaceFileAtomic(stagedFile, ATargetFile);
-         if Result then
+
+         (* THE SAME DATE INSTALLS: it is the call list's date, and two builds
+           from one list can differ. *)
+         aResult.NewDate := TRMasterFileDate(stagedFile);
+         aResult.InUseDate := TRMasterFileDate(aFileInUse);
+         if aResult.NewDate < aResult.InUseDate then
             begin
-            logger.Info('[TRMaster] saved %s', [ATargetFile]);
+            logger.Warn('[TRMaster] the downloaded file (date "%s") is older than %s (date "%s"): not installed unless the operator says so',
+                        [aResult.NewDate, aFileInUse, aResult.InUseDate]);
+            aResult.WaitingFile := stagedFile;
+            aResult.Outcome := tmdOlder;
             end
-         else
+         else if InstallWaitingTRMaster(stagedFile, aTargetFile) then
             begin
-            logger.Error('[TRMaster] could not replace %s: %s',
-                         [ATargetFile, SysErrorMessage(GetLastOSError)]);
+            aResult.Outcome := tmdInstalled;
             end;
       except
          on E: Exception do
             begin
-            logger.Error('[TRMaster] download to %s failed: %s', [ATargetFile, E.Message]);
+            aResult.Outcome := tmdFailed;
+            logger.Error('[TRMaster] download to %s failed: %s', [aTargetFile, E.Message]);
             end;
       end;
    finally
-      if stagedFile <> '' then
+      if (stagedFile <> '') and (aResult.Outcome <> tmdOlder) then
          begin
-         SysUtils.DeleteFile(stagedFile);
-         SysUtils.DeleteFile(stagedFile + '.tmp');
+         DiscardWaitingTRMaster(stagedFile);
          end;
    end;
 end;

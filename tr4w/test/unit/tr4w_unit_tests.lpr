@@ -825,6 +825,7 @@ uses
    uDXSpotParse         in '..\..\src\uDXSpotParse.pas',
    uCallHistory         in '..\..\src\uCallHistory.pas',
    uCallHistoryDownload in '..\..\src\uCallHistoryDownload.pas',
+   uTRMasterDownloadResult in '..\..\src\uTRMasterDownloadResult.pas',
    uSpotAge             in '..\..\src\uSpotAge.pas',
    uLogTime             in '..\..\src\uLogTime.pas',
    uSelfSpotRule        in '..\..\src\uSelfSpotRule.pas',

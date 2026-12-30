@@ -16888,3 +16888,30 @@ msgstr "Statistici"
 #, fuzzy
 msgid "Branch number:"
 msgstr "Numărul filialei:"
+
+#: uappstrings.strmasterkept
+#, fuzzy
+msgid "TRMASTER.DTA was not changed"
+msgstr "TRMASTER.DTA nu a fost modificat"
+
+#: uappstrings.strmasternodate
+#, fuzzy
+msgid "no date"
+msgstr "fără dată"
+
+#: uappstrings.strmasterolder
+#, fuzzy
+msgid ""
+"The downloaded TRMASTER.DTA is older than the one in use.\n"
+"\n"
+"Downloaded: %s\n"
+"In use: %s\n"
+"\n"
+"Replace the one in use with the older file?"
+msgstr ""
+"Fișierul TRMASTER.DTA descărcat este mai vechi decât cel folosit.\n"
+"\n"
+"Descărcat: %s\n"
+"Folosit: %s\n"
+"\n"
+"Înlocuiți fișierul folosit cu cel mai vechi?"

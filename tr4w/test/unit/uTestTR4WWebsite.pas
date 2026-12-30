@@ -26,6 +26,7 @@ type
       procedure Test_EveryAddressIsBuiltFromIt;
       procedure Test_TheReportsCreditTheProgramAndTheSite;
       procedure Test_TRMasterDownloadUsesPagesAndProtectsTheLocalFile;
+      procedure Test_AnOlderTRMasterWaitsForTheOperator;
    end;
 
 implementation
@@ -38,7 +39,9 @@ uses
    uCheckLatestVersion,
    uHttpTransport,
    uTestFakeTransport,
+   uTRMasterDownloadResult,
    uTRMasterUpdate,
+   LogSCP,
    PostUnit;
 
 procedure TTR4WWebsiteTests.Test_TheSiteIsOneConstant;
@@ -79,12 +82,21 @@ var
    contents: TMemoryStream;
    fixture, target: string;
    validData: RawByteString;
+   answer: TTRMasterDownloadResult;
+
+   function Downloaded: boolean;
+   begin
+      DownloadTRMasterFile(target, target, answer);
+      Result := answer.Outcome = tmdInstalled;
+   end;
+
 begin
    BeginTest('Test_TRMasterDownloadUsesPagesAndProtectsTheLocalFile');
    fixture := ExpandFileName(ExtractFilePath(ParamStr(0)) + '..' + PathDelim +
       'contest-matrix' + PathDelim + 'MATRIX-TRMASTER.DTA');
    target := UniqueTempFileName('trmaster');
    contents := TMemoryStream.Create;
+   answer := TTRMasterDownloadResult.Create;
    fake := TFakeHttpTransport.Create;
    DeclareCertificateChecking;
    SetHttpTransportForTest(fake);
@@ -93,7 +105,7 @@ begin
       SetString(validData, PAnsiChar(contents.Memory), contents.Size);
       fake.ScriptStatus := 200;
       fake.ScriptBody := validData;
-      CheckTrue(DownloadTRMasterFile(target), 'Pages file was installed');
+      CheckTrue(Downloaded, 'Pages file was installed');
       CheckEquals(1, fake.Calls, 'a valid primary response uses one request');
       CheckEquals(TRMASTER_DOWNLOAD_URL, fake.Last.URL, 'Pages is tried first');
 
@@ -102,13 +114,13 @@ begin
       fake.HasFollowUp := True;
       fake.FollowUpStatus := 200;
       fake.FollowUpBody := validData;
-      CheckTrue(DownloadTRMasterFile(target), 'invalid Pages file triggers the fallback');
+      CheckTrue(Downloaded, 'invalid Pages file triggers the fallback');
       CheckEquals(2, fake.Calls, 'both hosts were tried');
       CheckEquals(TRMASTER_FALLBACK_URL, fake.Last.URL, 'fallback uses the legacy URL');
 
       fake.Calls := 0;
       fake.FollowUpFailure := hfCannotConnect;
-      CheckFalse(DownloadTRMasterFile(target), 'invalid primary and offline fallback fail');
+      CheckFalse(Downloaded, 'invalid primary and offline fallback fail');
       contents.LoadFromFile(target);
       CheckTrue((contents.Size = Length(validData)) and
          CompareMem(contents.Memory, Pointer(validData), Length(validData)),
@@ -116,6 +128,66 @@ begin
    finally
       SetHttpTransportForTest(nil);
       fake.Free;
+      answer.Free;
+      contents.Free;
+      DeleteFile(target);
+   end;
+end;
+
+procedure TTR4WWebsiteTests.Test_AnOlderTRMasterWaitsForTheOperator;
+var
+   fake: TFakeHttpTransport;
+   contents: TMemoryStream;
+   target: string;
+   plain: RawByteString;
+   answer: TTRMasterDownloadResult;
+
+   procedure Download(const aMark: RawByteString);
+   begin
+      fake.ScriptBody := plain + aMark;
+      DownloadTRMasterFile(target, target, answer);
+   end;
+
+begin
+   BeginTest('Test_AnOlderTRMasterWaitsForTheOperator');
+   target := UniqueTempFileName('trmaster');
+   contents := TMemoryStream.Create;
+   answer := TTRMasterDownloadResult.Create;
+   fake := TFakeHttpTransport.Create;
+   DeclareCertificateChecking;
+   SetHttpTransportForTest(fake);
+   try
+      contents.LoadFromFile(ExpandFileName(ExtractFilePath(ParamStr(0)) + '..' +
+         PathDelim + 'contest-matrix' + PathDelim + 'MATRIX-TRMASTER.DTA'));
+      SetString(plain, PAnsiChar(contents.Memory), contents.Size);
+      fake.ScriptStatus := 200;
+
+      Download('');
+      CheckTrue(answer.Outcome = tmdInstalled, 'no date, and no file yet: installed');
+      Download('VER20261225');
+      CheckTrue(answer.Outcome = tmdInstalled, 'a date replaces no date');
+      CheckEquals('20261225', TRMasterFileDate(target), 'the date is read from the file');
+      Download('VER20261225'#0);
+      CheckTrue(answer.Outcome = tmdInstalled, 'the same date installs');
+
+      Download('VER20261224');
+      CheckTrue(answer.Outcome = tmdOlder, 'an earlier date is older');
+      CheckEquals('20261225', TRMasterFileDate(target), 'and replaced nothing');
+      CheckTrue(FileExists(answer.WaitingFile), 'the older file waits');
+      DiscardWaitingTRMaster(answer.WaitingFile);
+      CheckFalse(FileExists(answer.WaitingFile), 'No: it is gone');
+
+      Download('VER2026122');
+      CheckTrue(answer.Outcome = tmdOlder, 'a file with no whole date is older');
+      CheckEquals('', answer.NewDate, 'and has no date');
+      CheckEquals('20261225', answer.InUseDate, 'the one in use has');
+      CheckTrue(InstallWaitingTRMaster(answer.WaitingFile, target), 'Yes: it is installed');
+      CheckEquals('', TRMasterFileDate(target), 'the older file is in place');
+      CheckFalse(FileExists(answer.WaitingFile), 'and nothing is left beside it');
+   finally
+      SetHttpTransportForTest(nil);
+      fake.Free;
+      answer.Free;
       contents.Free;
       DeleteFile(target);
    end;
@@ -127,6 +199,7 @@ begin
    Test_EveryAddressIsBuiltFromIt;
    Test_TheReportsCreditTheProgramAndTheSite;
    Test_TRMasterDownloadUsesPagesAndProtectsTheLocalFile;
+   Test_AnOlderTRMasterWaitsForTheOperator;
 end;
 
 end.
