@@ -1,7 +1,7 @@
 """
 HamDB name resolver -> CALL,NAME CSV (issues 531 and 591).
 
-Fills names for calls that QRZ has NOT got.  QRZ is the authority: it is asked
+Fills names for calls outside the US and Canada that QRZ has NOT got.  QRZ is the authority: it is asked
 first (trmaster_names_qrz.py), nothing it answered is replaced, and a call it
 lists as a club gets no name from here either.
 
@@ -50,6 +50,8 @@ MAX_NAME_LETTERS = 15
 # Series given to clubs only: Italy (IQ), France (F4K..), China (BY), Sweden (SK),
 # the Netherlands (PI4), Germany (DA0..DR0: the name is of the person responsible).
 CLUB_CALL_RE = re.compile(r"^(IQ\d|F\dK|BY\d|SK\d|PI4|D[A-R]0)")
+# The ITU series of the United States and Canada: QRZ covers those two (issue 531).
+US_OR_CANADA_RE = re.compile(r"^([KNW]|A[A-L]|V[A-GOXY]|C[F-KYZ]|X[J-O])")
 GERMAN_CALL_RE = re.compile(r"^D[A-R]\d")
 
 
@@ -132,10 +134,11 @@ def qrz_organizations(cache_path):
 
 
 def nameless_calls(dta_path, qrz_names):
-   """Calls of a built .dta that neither it nor QRZ names."""
+   """Calls of a built .dta, outside the US and Canada, that neither it nor QRZ names."""
    calls = tc.read_dta(dta_path)["calls"]
    return sorted(call for call, record in calls.items()
-                 if not record.get("Name") and call not in qrz_names)
+                 if not record.get("Name") and call not in qrz_names
+                 and not US_OR_CANADA_RE.match(call))
 
 
 def resolve(database, calls, organizations):

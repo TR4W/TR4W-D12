@@ -153,7 +153,8 @@ name, not the nickname — exportable to a `--names-csv`.)*
 Callsign data provided by HamDB.org (https://www.hamdb.org). Its terms: credit it with
 a link, and never sell the data.
 
-QRZ is the authority and is asked first. HamDB is read only for a call that no list
+QRZ is the authority and is asked first. HamDB is read only for a call from outside the
+US and Canada (issue 531) that no list
 and no QRZ record names, and a call QRZ lists as a club stays bare.
 
 - **One file, no lookups.** `hamdb_lite.sqlite.gz` is downloaded to `_work\` only when the

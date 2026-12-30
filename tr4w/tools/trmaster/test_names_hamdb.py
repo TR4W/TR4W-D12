@@ -121,10 +121,12 @@ def test_qrz_comes_first():
    with tempfile.TemporaryDirectory() as folder:
       site = make_site(os.path.join(folder, "site"), [
          ("DL1AA", "Hans", ""), ("DL2AA", "Karl", ""), ("DL3AA", "Fritz", ""),
-         ("OH0AA", "Ara", ""), ("K1ABC", "Robert", "")])
+         ("OH0AA", "Ara", ""), ("K1ABC", "Robert", ""),
+         ("AB1CD", "Robert", ""), ("VE3AAA", "Robert", ""), ("CO2AA", "Jose", "")])
       dta = os.path.join(folder, "pass1.dta")
       tc.write_dta(dta, {"DL1AA": {"Name": "HANNES"}, "DL2AA": {}, "DL3AA": {},
-                         "OH0AA": {}, "K1ABC": {}, "K1XYZ": {}})
+                         "OH0AA": {}, "K1ABC": {}, "AB1CD": {}, "VE3AAA": {},
+                         "CO2AA": {}, "K1XYZ": {}})
       qrz = os.path.join(folder, "qrz.csv")
       hamdb.write_csv(qrz, [("DL2AA", "KALLE")])
       cache = os.path.join(folder, "cache.json")
@@ -142,11 +144,11 @@ def test_qrz_comes_first():
          hamdb.refresh = real
       with open(out, newline="", encoding="utf-8") as handle:
          rows = [tuple(row) for row in csv.reader(handle)]
-      check(rows, [("DL3AA", "FRITZ"), ("K1ABC", "ROBERT")],
-            "only calls that neither the lists nor QRZ name, and no QRZ club")
+      check(rows, [("CO2AA", "JOSE"), ("DL3AA", "FRITZ")],
+            "only calls outside the US and Canada that no list and not QRZ name, and no QRZ club")
 
-      names = tb.add_missing_names({"K1ABC": "BOB"}, tb.load_names_csv(out, "HamDB"))
-      check(names, {"K1ABC": "BOB", "DL3AA": "FRITZ"}, "a QRZ name is never replaced")
+      names = tb.add_missing_names({"CO2AA": "PEPE"}, tb.load_names_csv(out, "HamDB"))
+      check(names, {"CO2AA": "PEPE", "DL3AA": "FRITZ"}, "a QRZ name is never replaced")
 
 
 if __name__ == "__main__":
