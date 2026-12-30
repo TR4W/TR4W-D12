@@ -13911,8 +13911,8 @@ msgstr ""
 
 #: uappstrings.scontestvaluesaskcorrect
 #, fuzzy
-msgid "The new values apply to new contacts. Also correct contacts already logged?"
-msgstr ""
+msgid "Also correct contacts already logged?"
+msgstr "Opravit i již zapsaná spojení?"
 
 #: uappstrings.scontestvaluesaskno
 #, fuzzy
@@ -14081,8 +14081,8 @@ msgstr ""
 
 #: uappstrings.scontestvaluesmessagesatopen
 #, fuzzy
-msgid "next contact; CW messages at the next open"
-msgstr ""
+msgid "next contact; if it changes the exchange, the next start"
+msgstr "další spojení; mění-li výměnu, až při příštím spuštění"
 
 #: uappstrings.scontestvaluesmycall
 #, fuzzy
@@ -14131,8 +14131,8 @@ msgstr ""
 
 #: uappstrings.scontestvaluessetupatopen
 #, fuzzy
-msgid "next contact; CW messages and contest set-up at the next open"
-msgstr ""
+msgid "next contact; contest set-up, and the exchange if it changes, at the next start"
+msgstr "další spojení; nastavení závodu, a výměna, pokud se mění, při příštím spuštění"
 
 #: uappstrings.scontestvaluesseveral
 #, fuzzy

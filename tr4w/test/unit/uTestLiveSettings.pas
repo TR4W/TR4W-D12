@@ -378,14 +378,17 @@ const
      Preferences asks for that at each Save
      (uTestPrefsPages.Test_ASaveRedrawsTheBandMap); the last is read when the
      operator tunes to a spot. *)
-   GROUP_MEMBERS_THAT_REPORT_NOTHING: array[0..13] of string =
+   GROUP_MEMBERS_THAT_REPORT_NOTHING: array[0..15] of string =
       (
       'BandMap.SelectionColor', 'BandMap.DupeColor', 'BandMap.MultColor',
       'BandMap.ActiveBandColor', 'BandMap.OtherBandColor',
       'BandMap.VfoMarkerColor', 'BandMap.SpecialCallColor',
       'BandMap.SpecialCallBonusStations', 'BandMap.DecayTime',
       'BandMap.GuardBand', 'BandMap.ItemHeight', 'BandMap.ItemWidth',
-      'BandMap.Size', 'BandMap.ClickGoesToExchange'
+      'BandMap.Size', 'BandMap.ClickGoesToExchange',
+      (* Neither is a value an open log uses: the station has no park of its own, and
+        the main callsign only fills in the New Contest dialog. *)
+      'My.Park', 'My.MainCallsign'
       );
 
 var
@@ -598,7 +601,7 @@ begin
          end;
          end;
       CheckTrue(paths >= FEWEST_PATHS, 'the effects were read: ' + IntToStr(paths));
-      CheckEquals(2, groups, 'and both groups');
+      CheckEquals(3, groups, 'and all three groups');
    finally
       lines.Free;
       literals.Free;

@@ -33,6 +33,14 @@ http://www.gnu.org/licenses/gpl-3.0.txt
   and continent the log was opened with in force for the contest's rules while
   the choice would differ (uContestFactory.HoldOpenLogStation).
 
+  AND EVERY OTHER VALUE THE EXCHANGE DEPENDS ON (issue 592; NY4I, 2026-12-30). A
+  branch number changed with the log open went into the log at once, and the keyer
+  went on sending the old one. Such a value is held in the settings object
+  (TMySettings.HoldForOpenLog), so that what is sent, recorded and exported is one
+  value. Only the values that change the exchange are held: a grid the contest does
+  not send is in force at once, and so is one sent through a word such as {MY_NAME},
+  which reads it as it is keyed.
+
   NO LIST OF CONTESTS AND NO CONTEST BY NAME. ExchangeChoiceNow asks a fresh
   object of the open contest's class what it would choose for the station as it
   is, and writes the answer down as text. It assigns nothing. FoundContest
@@ -70,8 +78,12 @@ procedure RecordOpenLogExchange;
   set up for the station as it is. *)
 procedure ForgetOpenLogExchange;
 
-(* THE CALLSIGN, COUNTRY OR CONTINENT CHANGED (uSettingsEffects). *)
+(* ONE OF THE STATION'S VALUES CHANGED (uSettingsEffects). *)
 procedure HoldOrReleaseStation;
+
+(* The choice for the station the open log is held to. The same as at the start,
+  whatever has changed: that is what holding is for. *)
+function ExchangeChoiceInForce: string;
 
 (* ARE WE A DX ENTRANT WHOSE QSO PARTY SENDS SOMETHING ELSE THAN A STATE -- the
   prefix, or DX? Then an empty MY STATE is no gap (issue 559: the New England
@@ -103,6 +115,7 @@ uses
    SysUtils,
    VC,
    utils_text,          (* UnicodeFormat *)
+   uAppLogger,          (* logger *)
    uAppStrings,
    uTR4WStrings,        (* RC_CALLSIGN *)
    uStationFactRecord,  (* StationFactCaption *)
@@ -120,6 +133,9 @@ var
    GInForce: string = '';
    GInForceFor: TContestHandle;
    GOpenedWith: TStationContext;   (* the station GInForce was chosen for *)
+   GFactOpened: array[TStationFact] of string;
+   GFactOpenedIsContests: array[TStationFact] of boolean;
+   GHoldNoted: string = '';        (* the last hold written to the log file *)
 
 type
    (* WHICH OF THE ENGINE'S DEFAULT MESSAGE SETS THE CONTEST ASKS FOR, with the
@@ -276,6 +292,16 @@ begin
 end;
 
 function ExchangeChoiceNow: string;
+begin
+   Settings.My.BeginLookingPastHolds;
+   try
+      Result := ExchangeChoiceInForce;
+   finally
+      Settings.My.EndLookingPastHolds;
+   end;
+end;
+
+function ExchangeChoiceInForce: string;
 var
    cls: TContestClass;
    obj: TContestBase;
@@ -300,7 +326,7 @@ begin
    try
       (* As FoundContest's head leaves it: the state before the contest says
         what it sends in its place, and the in-state answer taken again. *)
-      station := StationInSettings;
+      station := CurrentStation;
       station.MyState := Settings.My.ResolvedState;
       station.InHostState := obj.IsUSQSOParty and FoundMyStateInDomFile;
       obj.SetStation(station);
@@ -357,17 +383,30 @@ begin
    end;
 end;
 
-procedure RecordOpenLogExchange;
+procedure ReleaseAll;
 begin
    ReleaseOpenLogStation;
+   Settings.My.ReleaseOpenLogHolds;
+end;
+
+procedure RecordOpenLogExchange;
+var
+   fact: TStationFact;
+begin
+   ReleaseAll;
    GInForce := ExchangeChoiceNow;
    GInForceFor := Contest;
    GOpenedWith := StationInSettings;
+   for fact := Low(TStationFact) to High(TStationFact) do
+      begin
+      GFactOpened[fact] := Settings.My.Resolved(fact);
+      GFactOpenedIsContests[fact] := Settings.My.ResolvedIsContests(fact);
+      end;
 end;
 
 procedure ForgetOpenLogExchange;
 begin
-   ReleaseOpenLogStation;
+   ReleaseAll;
    GInForce := '';
 end;
 
@@ -404,17 +443,114 @@ begin
    end;
 end;
 
-procedure HoldOrReleaseStation;
+(* In the log file, once for each change of what is held: a support log then says
+  why the log shows a value that Preferences does not. *)
+procedure NoteHolds(aCallHeld: boolean);
+var
+   fact: TStationFact;
+   held: string;
 begin
-   if (GInForce <> '') and (GInForceFor = Contest) and
-      (ExchangeChoiceNow <> GInForce)              then
+   held := '';
+   if aCallHeld then
       begin
-      HoldOpenLogStation(GOpenedWith);
+      held := ' callsign=' + GOpenedWith.MyCall;
+      end;
+   for fact := Low(TStationFact) to High(TStationFact) do
+      begin
+      if Settings.My.IsHeldForOpenLog(fact) then
+         begin
+         held := held + ' ' + StationFactCommand(fact) + '=' + GFactOpened[fact];
+         end;
+      end;
+   if held = GHoldNoted then
+      begin
+      Exit;
+      end;
+   GHoldNoted := held;
+   if logger = nil then
+      begin
+      Exit;
+      end;
+   if held = '' then
+      begin
+      logger.Info('[OpenLogExchange] the open log and the settings agree again');
       end
    else
       begin
-      ReleaseOpenLogStation;
+      logger.Info('[OpenLogExchange] until the next start the open log keeps:%s', [held]);
       end;
+end;
+
+procedure HoldOrReleaseStation;
+type
+   TFacts = set of TStationFact;
+var
+   changed, needed: TFacts;
+   fact: TStationFact;
+   callNeeded: boolean;
+
+   procedure Hold(aFacts: TFacts; aCall: boolean);
+   var
+      one: TStationFact;
+   begin
+      ReleaseAll;
+      for one := Low(TStationFact) to High(TStationFact) do
+         begin
+         if one in aFacts then
+            begin
+            Settings.My.HoldForOpenLog(one, GFactOpened[one], GFactOpenedIsContests[one]);
+            end;
+         end;
+      if aCall then
+         begin
+         HoldOpenLogStation(GOpenedWith);
+         end;
+   end;
+
+begin
+   if (GInForce = '') or (GInForceFor <> Contest) or
+      (ExchangeChoiceNow = GInForce)              then
+      begin
+      ReleaseAll;
+      NoteHolds(False);
+      Exit;
+      end;
+
+   changed := [];
+   for fact := Low(TStationFact) to High(TStationFact) do
+      begin
+      if (Settings.My.ResolvedAtNextStart(fact) <> GFactOpened[fact]) or
+         (Settings.My.HasContestOverride(fact) <> GFactOpenedIsContests[fact]) then
+         begin
+         Include(changed, fact);
+         end;
+      end;
+
+   (* EACH CHANGE ON ITS OWN, everything else as it was: the exchange differs with it,
+     or it is no part of the exchange and is in force at once. *)
+   Hold(changed, False);
+   callNeeded := ExchangeChoiceInForce <> GInForce;
+   needed := [];
+   for fact := Low(TStationFact) to High(TStationFact) do
+      begin
+      if fact in changed then
+         begin
+         Hold(changed - [fact], True);
+         if ExchangeChoiceInForce <> GInForce then
+            begin
+            Include(needed, fact);
+            end;
+         end;
+      end;
+   Hold(needed, callNeeded);
+
+   (* Two changes that only together make a difference. *)
+   if ExchangeChoiceInForce <> GInForce then
+      begin
+      callNeeded := True;
+      Hold(changed, callNeeded);
+      end;
+   NoteHolds(callNeeded);
 end;
 
 (* A FACT IN FORCE, AS SOMETHING THE OPERATOR STATED: a zone the callsign gave
@@ -422,7 +558,7 @@ end;
   followed it. *)
 function FactStated(aFact: TStationFact): string;
 begin
-   Result := Settings.My.Resolved(aFact);
+   Result := Settings.My.ResolvedAtNextStart(aFact);
    if (aFact = sfZone) and (not Settings.My.HasContestOverride(sfZone)) and
       (not Settings.My.ZoneWasSet) then
       begin

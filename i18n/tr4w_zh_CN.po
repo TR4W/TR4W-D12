@@ -13234,8 +13234,8 @@ msgstr ""
 
 #: uappstrings.scontestvaluesaskcorrect
 #, fuzzy
-msgid "The new values apply to new contacts. Also correct contacts already logged?"
-msgstr ""
+msgid "Also correct contacts already logged?"
+msgstr "是否同时更正已记录的通联？"
 
 #: uappstrings.scontestvaluesaskno
 #, fuzzy
@@ -13399,8 +13399,8 @@ msgstr ""
 
 #: uappstrings.scontestvaluesmessagesatopen
 #, fuzzy
-msgid "next contact; CW messages at the next open"
-msgstr ""
+msgid "next contact; if it changes the exchange, the next start"
+msgstr "下一次通联；若改变交换内容，则在下次启动时"
 
 #: uappstrings.scontestvaluesmycall
 #, fuzzy
@@ -13449,8 +13449,8 @@ msgstr ""
 
 #: uappstrings.scontestvaluessetupatopen
 #, fuzzy
-msgid "next contact; CW messages and contest set-up at the next open"
-msgstr ""
+msgid "next contact; contest set-up, and the exchange if it changes, at the next start"
+msgstr "下一次通联；竞赛设置以及改变后的交换内容在下次启动时"
 
 #: uappstrings.scontestvaluesseveral
 #, fuzzy

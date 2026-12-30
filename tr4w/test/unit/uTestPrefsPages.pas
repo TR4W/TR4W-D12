@@ -33,6 +33,7 @@ type
       procedure Test_AClearedCountryIsTheCallsigns;
       procedure Test_ASaveSaysTheOpenLogKeepsItsExchange;
       procedure Test_WhichContestsKeepAnExchange;
+      procedure Test_592_WhatIsRecordedIsWhatIsSent;
       procedure Test_TwoRadioModeIsTheProfilesInUse;
       procedure Test_AnUnpluggedKeyerCanBeEdited;
       procedure Test_AnOlderFileKeepsItsTwoRadioMode;
@@ -1718,6 +1719,169 @@ begin
    end;
 end;
 
+(* ISSUE 592. A station value changed with the log open: while the messages are the
+  ones set up with the old value, the log records the old value too. Every contest,
+  every value, one at a time. *)
+procedure TPrefsPagesTests.Test_592_WhatIsRecordedIsWhatIsSent;
+const
+   BEFORE: array[TStationFact] of string = (
+      'FL', 'WCF', '5', '8', 'EL88PA', 'TOM', '3A', '80', 'A', '', 'NA-001',
+      '33701', '1234', '1980', '10', 'H', '27', '27');
+   AFTER: array[TStationFact] of string = (
+      'GA', 'GA', '4', '7', 'EM73AA', 'BOB', '2B', '81', 'B', '', 'NA-002',
+      '30301', '4321', '1981', '11', 'M', '9', '09');
+var
+   live: TLiveSnapshot;
+   my: TMySettings;
+   oldChanged: TSettingChanged;
+   oldContest: TContestHandle;
+   oldContinent: ContinentType;
+   oldMode: ZoneModeType;
+   oldSpeed: integer;
+   oldEnabled: boolean;
+   handle: TContestHandle;
+   obj: TContestBase;
+   fact: TStationFact;
+   atStart, sentBefore, name: string;
+   heldText: array[TStationFact] of string;
+   heldCount: array[TStationFact] of integer;
+
+   procedure SetFact(aFact: TStationFact; const aValue: string);
+   begin
+      CheckTrue(Settings.TrySetByCommand(StationFactCommand(aFact), aValue),
+                StationFactCommand(aFact) + ' = ' + aValue);
+   end;
+
+   (* What a QSO logged now says we sent, and the zones it records. *)
+   function SentNow: string;
+   begin
+      Result := SessionSentExchangeDisplayText(CW, Band20) + ' / ' +
+                IntToStr(LogStoreCurrentMyFacts.CQZone) + ' ' +
+                IntToStr(LogStoreCurrentMyFacts.ITUZone);
+   end;
+
+begin
+   BeginTest('Test_592_WhatIsRecordedIsWhatIsSent');
+   CheckTrue(ctyLoadInCountryFile(ExtractFilePath(ParamStr(0)) + '..' + PathDelim + '..' +
+             PathDelim + 'target' + PathDelim + 'cty.dat', False, False, True),
+             'the country file loads');
+   my := Settings.My;
+   ClearContestCFGCommands;
+   live := TLiveSnapshot.Create;
+   oldChanged := Settings.OnChanged;
+   oldContest := Contest;
+   oldContinent := MyContinent;
+   oldMode := CTY.ctyZoneMode;
+   oldSpeed := CodeSpeed;
+   oldEnabled := CWEnabled;
+   for fact := Low(TStationFact) to High(TStationFact) do
+      begin
+      heldText[fact] := '';
+      heldCount[fact] := 0;
+      end;
+   try
+      InstallSettingsEffects;
+      ForgetOpenLogExchange;
+      my.Country := '';
+      my.Call := 'NY4I';
+      for fact := Low(TStationFact) to High(TStationFact) do
+         begin
+         SetFact(fact, BEFORE[fact]);
+         end;
+      for handle in KnownContests do
+         begin
+         if ContestClassFor(handle) = nil then
+            begin
+            Continue;
+            end;
+         obj := ContestIdentity(handle);
+         Contest := handle;
+         ReleaseActiveContest;
+         CTY.ctyZoneMode := obj.ZoneMode;
+         RecordOpenLogExchange;
+         atStart := ExchangeChoiceInForce;
+         sentBefore := SentNow;
+         for fact := Low(TStationFact) to High(TStationFact) do
+            begin
+            name := obj.DisplayName + ', ' + StationFactCommand(fact);
+            SetFact(fact, AFTER[fact]);
+            CheckEquals(atStart, ExchangeChoiceInForce, name + ': the contest goes on as it was');
+            CheckEquals(AFTER[fact], my.ResolvedAtNextStart(fact), name + ': the setting is changed');
+            if ExchangeChoiceNow <> atStart then
+               begin
+               CheckTrue(my.IsHeldForOpenLog(fact), name + ': held');
+               CheckEquals(sentBefore, SentNow, name + ': recorded as it is sent');
+               Inc(heldCount[fact]);
+               if heldCount[fact] <= 8 then
+                  begin
+                  heldText[fact] := heldText[fact] + ' ' + ContestId(Contest) + ';';
+                  end;
+               end
+            else
+               begin
+               CheckFalse(my.IsHeldForOpenLog(fact), name + ': no part of the exchange, not held');
+               end;
+            SetFact(fact, BEFORE[fact]);
+            CheckFalse(my.IsHeldForOpenLog(fact), name + ': put back, not held');
+            end;
+         end;
+      for fact := Low(TStationFact) to High(TStationFact) do
+         begin
+         WriteLn('   592 ', StationFactCommand(fact), ': ', heldCount[fact], heldText[fact]);
+         end;
+      CheckTrue(Pos(' ' + ContestId(ContestHandleOf(NZFIELDDAY)) + ';', heldText[sfBranchNumber]) > 0,
+                'the Jock White branch number');
+
+      (* The case it was found with, and two values at once: one sent, one not. *)
+      Contest := ContestHandleOf(NZFIELDDAY);
+      ReleaseActiveContest;
+      RecordOpenLogExchange;
+      SetFact(sfBranchNumber, '09');
+      SetFact(sfGrid, 'EM73AA');
+      CheckEquals('27', my.ResolvedBranchNumber, 'the branch the log was opened with');
+      CheckEquals('EM73AA', my.ResolvedGrid, 'a grid it does not send is in force');
+      CheckEquals('EM73AA', string(AnsiString(LogStoreCurrentMyFacts.Grid)), 'and recorded');
+
+      (* The contest's own value, changed or taken away, is held just the same. *)
+      CheckTrue(Settings.TryOverrideForContest('MY BRANCH NUMBER', '11'), 'the contest states one');
+      CheckEquals('27', my.ResolvedBranchNumber, 'still the first');
+      CheckEquals('11', my.ResolvedAtNextStart(sfBranchNumber), 'the next start: the contest''s');
+      RecordOpenLogExchange;
+      CheckEquals('11', my.ResolvedBranchNumber, 'started again');
+      my.ClearContestOverride(sfBranchNumber);
+      CheckEquals('11', my.ResolvedBranchNumber, 'taken away: held');
+      CheckTrue(my.ResolvedIsContests(sfBranchNumber), 'as the contest''s');
+      CheckFalse(my.HasContestOverride(sfBranchNumber), 'though it states none now');
+      RecordOpenLogExchange;
+      CheckEquals('09', my.ResolvedBranchNumber, 'started again: the station''s');
+
+      (* A callsign in another country: the zone that is sent is the old call's. *)
+      Contest := ContestHandleOf(CQWWCW);
+      ReleaseActiveContest;
+      CTY.ctyZoneMode := ContestIdentity(Contest).ZoneMode;
+      my.Zone := '';
+      RecordOpenLogExchange;
+      CheckEquals('5', my.ResolvedZone, 'CQ WW from Florida');
+      my.Call := 'DL1AAA';
+      CheckEquals('14', my.Zone, 'the station has moved');
+      CheckEquals('5', my.ResolvedZone, 'the log sends the zone in its messages');
+      CheckEquals(5, LogStoreCurrentMyFacts.CQZone, 'and records it');
+   finally
+      Contest := oldContest;
+      CTY.ctyZoneMode := oldMode;
+      InstallTokenEffects;
+      Settings.OnChanged := oldChanged;
+      ReleaseActiveContest;
+      ForgetOpenLogExchange;
+      ClearContestCFGCommands;
+      live.Restore;
+      live.Free;
+      MyContinent := oldContinent;
+      CodeSpeed := oldSpeed;
+      CWEnabled := oldEnabled;
+   end;
+end;
+
 (* What the bench's file says of one profile's two radio mode: TRUE, FALSE, or
   '' when the profile states none. *)
 function ProfileModeInFile(const aProfile: string): string;
@@ -2137,6 +2301,7 @@ begin
    Test_AClearedCountryIsTheCallsigns;
    Test_ASaveSaysTheOpenLogKeepsItsExchange;
    Test_WhichContestsKeepAnExchange;
+   Test_592_WhatIsRecordedIsWhatIsSent;
    Test_TwoRadioModeIsTheProfilesInUse;
    Test_AnUnpluggedKeyerCanBeEdited;
    Test_AnOlderFileKeepsItsTwoRadioMode;

@@ -14443,8 +14443,8 @@ msgstr ""
 
 #: uappstrings.scontestvaluesaskcorrect
 #, fuzzy
-msgid "The new values apply to new contacts. Also correct contacts already logged?"
-msgstr ""
+msgid "Also correct contacts already logged?"
+msgstr "記録済みの交信も修正しますか？"
 
 #: uappstrings.scontestvaluesaskno
 #, fuzzy
@@ -14613,8 +14613,8 @@ msgstr ""
 
 #: uappstrings.scontestvaluesmessagesatopen
 #, fuzzy
-msgid "next contact; CW messages at the next open"
-msgstr ""
+msgid "next contact; if it changes the exchange, the next start"
+msgstr "次の交信から。エクスチェンジが変わる場合は次回起動時"
 
 #: uappstrings.scontestvaluesmycall
 #, fuzzy
@@ -14663,8 +14663,8 @@ msgstr ""
 
 #: uappstrings.scontestvaluessetupatopen
 #, fuzzy
-msgid "next contact; CW messages and contest set-up at the next open"
-msgstr ""
+msgid "next contact; contest set-up, and the exchange if it changes, at the next start"
+msgstr "次の交信から。コンテスト設定と、変わる場合のエクスチェンジは次回起動時"
 
 #: uappstrings.scontestvaluesseveral
 #, fuzzy

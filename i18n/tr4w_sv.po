@@ -11854,8 +11854,8 @@ msgstr "Apply"
 
 #: uappstrings.scontestvaluesaskcorrect
 #, fuzzy
-msgid "The new values apply to new contacts. Also correct contacts already logged?"
-msgstr "The new values apply to new contacts. Also correct contacts already logged?"
+msgid "Also correct contacts already logged?"
+msgstr "Rätta även redan loggade kontakter?"
 
 #: uappstrings.scontestvaluesaskno
 #, fuzzy
@@ -12023,8 +12023,8 @@ msgstr "(no contacts)"
 
 #: uappstrings.scontestvaluesmessagesatopen
 #, fuzzy
-msgid "next contact; CW messages at the next open"
-msgstr "next contact; CW messages at the next open"
+msgid "next contact; if it changes the exchange, the next start"
+msgstr "nästa kontakt; om det ändrar utväxlingen, vid nästa start"
 
 #: uappstrings.scontestvaluesmycall
 #, fuzzy
@@ -12073,8 +12073,8 @@ msgstr "%0:s: %1:s"
 
 #: uappstrings.scontestvaluessetupatopen
 #, fuzzy
-msgid "next contact; CW messages and contest set-up at the next open"
-msgstr "next contact; CW messages and contest set-up at the next open"
+msgid "next contact; contest set-up, and the exchange if it changes, at the next start"
+msgstr "nästa kontakt; testinställning, och utväxlingen om den ändras, vid nästa start"
 
 #: uappstrings.scontestvaluesseveral
 #, fuzzy

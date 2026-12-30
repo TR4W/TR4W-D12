@@ -84,10 +84,14 @@ type
    private
       FStation: array[TStationFact] of string;
       FResolved: array[TStationFact] of string;
+      FSent: array[TStationFact] of string;
    public
       constructor Create(aSettings: TR4WSettings);
       function Station(aFact: TStationFact): string;
       function Resolved(aFact: TStationFact): string;
+      (* What the open log has been sending: another value than Resolved while it
+         is held to the one it was opened with (issue 592). *)
+      function Sent(aFact: TStationFact): string;
    end;
 
    (* WHAT THE STATION PAGE SHOWS FOR EACH VALUE, AND WHETHER IT IS THE
@@ -237,10 +241,12 @@ begin
       begin
       FStation[fact] := '';
       FResolved[fact] := '';
+      FSent[fact] := '';
       if aSettings <> nil then
          begin
          FStation[fact] := aSettings.My.StationValue(fact);
-         FResolved[fact] := aSettings.My.Resolved(fact);
+         FResolved[fact] := aSettings.My.ResolvedAtNextStart(fact);
+         FSent[fact] := aSettings.My.Resolved(fact);
          end;
       end;
 end;
@@ -253,6 +259,11 @@ end;
 function TStationFactsBefore.Resolved(aFact: TStationFact): string;
 begin
    Result := FResolved[aFact];
+end;
+
+function TStationFactsBefore.Sent(aFact: TStationFact): string;
+begin
+   Result := FSent[aFact];
 end;
 
 function TStationFactsShown.Take(aSettings: TR4WSettings; aFact: TStationFact;

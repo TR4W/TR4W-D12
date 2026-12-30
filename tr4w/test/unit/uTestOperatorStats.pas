@@ -11,6 +11,8 @@ uses
    uLogBinaryFile,       (* UnixUTCToQSOTime *)
    uSpotAge,             (* UTCNow *)
    LogStuff,             (* Sheet *)
+   MainUnit,             (* ParseADIFRecord *)
+   uSettingsModel,
    uTestAutomaticXQSO,   (* SourceText *)
    uTestShowOffScreen;
 
@@ -26,6 +28,7 @@ type
       procedure Test_TheLoaderAndTheLiveEntryFeedIt;
       procedure Test_TheWindowSlot;
       procedure Test_TheWindowShowsTheOperators;
+      procedure Test_AnImportedContactHasAnOperator;
    public
       procedure RunAllTests; override;
    end;
@@ -272,6 +275,43 @@ begin
    end;
 end;
 
+(* Issue 184, NY4I: "If an ADIF import is done, but there is no operator, we take the
+  station callsign as the operator." *)
+procedure TOperatorStatsTests.Test_AnImportedContactHasAnOperator;
+const
+   RECORD_TEXT = '<CALL:5>K1ABC<BAND:3>20m<MODE:2>CW<QSO_DATE:8>20261201<TIME_ON:6>120000';
+var
+   oldOperator: OperatorType;
+   oldCall: string;
+   rx: ContestExchange;
+
+   function OperatorOf(const aTags: string): string;
+   begin
+      rx.Clear;
+      CheckTrue(ParseADIFRecord(RECORD_TEXT + aTags + '<EOR>', rx), 'the record is read');
+      Result := CharBufferText(rx.ceOperator);
+   end;
+
+begin
+   BeginTest('Test_AnImportedContactHasAnOperator');
+   oldOperator := CurrentOperator;
+   oldCall := Settings.My.Call;
+   try
+      Settings.My.Call := 'NY4I';
+      SetCharBuffer(CurrentOperator, 'N1MM');
+      CheckEquals('W1AW', OperatorOf('<OPERATOR:4>W1AW<STATION_CALLSIGN:5>W1AW4'), 'the one it names');
+      CheckEquals('W4ABC', OperatorOf('<STATION_CALLSIGN:5>W4ABC'), 'none: its own station');
+      CheckEquals('NY4I', OperatorOf(''), 'nor a station: ours, not who is logged in');
+
+      rx.Clear;
+      CheckTrue(ParseSessionADIFRecord(RECORD_TEXT + '<EOR>', rx), 'a WSJT-X contact');
+      CheckEquals('N1MM', CharBufferText(rx.ceOperator), 'made now: who is logged in');
+   finally
+      CurrentOperator := oldOperator;
+      Settings.My.Call := oldCall;
+   end;
+end;
+
 procedure TOperatorStatsTests.RunAllTests;
 begin
    Test_CountsTheLogAndTheLastHour;
@@ -283,6 +323,7 @@ begin
    Test_TheLoaderAndTheLiveEntryFeedIt;
    Test_TheWindowSlot;
    Test_TheWindowShowsTheOperators;
+   Test_AnImportedContactHasAnOperator;
 end;
 
 end.

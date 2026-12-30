@@ -52,11 +52,10 @@ type
    (* WHEN A CHANGED VALUE REACHES WHAT TR4W SENDS (plan 3, stage 4).
         vlNextContact          the next QSO captures it, and nothing else
                                reads it earlier
-        vlMessagesAtOpen       the next QSO, but the CW exchange memories
-                               were built from it when the contest opened
-                               (tSetupExchangeNumbers, FCONTEST's
-                               SetUp*Exchange) and keep the old text until
-                               the next open
+        vlMessagesAtOpen       the next QSO, unless the contest built its
+                               exchange from it as it opened: then the old
+                               value is sent AND recorded until the next start
+                               (uOpenLogExchange, issue 592)
         vlSetupAtOpen          as above, and the contest's set-up read it
                                too (CurrentStation / DescribeSession: the
                                zone mode, host-area membership, SentMyState,

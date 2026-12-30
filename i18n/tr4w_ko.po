@@ -14382,8 +14382,8 @@ msgstr ""
 
 #: uappstrings.scontestvaluesaskcorrect
 #, fuzzy
-msgid "The new values apply to new contacts. Also correct contacts already logged?"
-msgstr ""
+msgid "Also correct contacts already logged?"
+msgstr "이미 기록된 교신도 수정할까요?"
 
 #: uappstrings.scontestvaluesaskno
 #, fuzzy
@@ -14552,8 +14552,8 @@ msgstr ""
 
 #: uappstrings.scontestvaluesmessagesatopen
 #, fuzzy
-msgid "next contact; CW messages at the next open"
-msgstr ""
+msgid "next contact; if it changes the exchange, the next start"
+msgstr "다음 교신부터, 교환 정보가 바뀌면 다음 시작 시"
 
 #: uappstrings.scontestvaluesmycall
 #, fuzzy
@@ -14602,8 +14602,8 @@ msgstr ""
 
 #: uappstrings.scontestvaluessetupatopen
 #, fuzzy
-msgid "next contact; CW messages and contest set-up at the next open"
-msgstr ""
+msgid "next contact; contest set-up, and the exchange if it changes, at the next start"
+msgstr "다음 교신부터, 콘테스트 설정과 바뀌는 교환 정보는 다음 시작 시"
 
 #: uappstrings.scontestvaluesseveral
 #, fuzzy

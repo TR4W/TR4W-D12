@@ -1228,7 +1228,19 @@ page, This contest's values, the setup wizard. What a contest SENDS and scores i
     (called by `uSettingsEffects` for MY CALL, MY COUNTRY and MY CONTINENT) holds
     the callsign, country and continent the log was opened with in
     `uContestFactory.CurrentStation` while the choice would differ, and lets go
-    when it would not. Zone, grid and the rest stay live.
+    when it would not.
+  - **AND EVERY OTHER VALUE THE EXCHANGE DEPENDS ON** (issue 592; NY4I,
+    2026-12-30: "hold the original values until the restart"). A branch number
+    changed with the log open was recorded and not sent. The held value lives in
+    `TMySettings.HoldForOpenLog`, so `Resolved*` gives one answer to the keyer,
+    the QSO and the export. **`Resolved*` is what is in force;
+    `ResolvedAtNextStart` / `HasContestOverride` are the settings** -- an editor
+    reads the second. Only values that change the exchange are held; a grid the
+    contest does not send, or a name sent as `{MY_NAME}`, is live at once. Every
+    `My.*` setter raises `Changed` for this: a new station value needs a raising
+    setter too. `uProgramMain` records the opening values again after start-up,
+    because the zone is derived after `FoundContest`.
+    `Test_592_WhatIsRecordedIsWhatIsSent` walks every contest and value.
     **`CurrentStation` is for a contest's rules; `StationInSettings` is where we
     are**: what a QSO records (`LogStoreCurrentMyFacts`) and what the next start
     would choose read the second. `FoundContest` forgets the hold as its first

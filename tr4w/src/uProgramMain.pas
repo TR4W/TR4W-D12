@@ -142,7 +142,7 @@ uses
   uNewContest,
   uNewContestCommands,
   uContestReadiness,   // the startup "is this contest ready" check
-  uOpenLogExchange,    // DXEntrantSendsNoState
+  uOpenLogExchange,    // DXEntrantSendsNoState, RecordOpenLogExchange
   uTextFitAudit,
   uRadioPolling,
   uEditQSO,
@@ -3047,6 +3047,11 @@ begin
     allocated a Win32 resource, checked it, and dropped it. Keystrokes reach
     commands through uAppInputHooks, reading the same ACCELERATORS table. *)
 
+
+  (* AGAIN, NOW THAT EVERYTHING IS READ: the zone is worked out from the callsign
+    after the contest is set up, and a value the log would be held to must be the
+    one it was opened with (issue 592). *)
+  RecordOpenLogExchange;
 
   (* SUBSCRIBE TO SETTING CHANGES -- what crP used to do, in one place.
 

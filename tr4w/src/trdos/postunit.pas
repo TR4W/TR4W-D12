@@ -2655,7 +2655,7 @@ begin
    Result.MyBranchNumber := Settings.My.ResolvedBranchNumber;
    (* Only a state stated for THIS log -- see TMyStationExchange. *)
    Result.MyStatedState := '';
-   if Settings.My.HasContestOverride(sfState) then
+   if Settings.My.ResolvedIsContests(sfState) then
       begin
       Result.MyStatedState := Settings.My.ResolvedState;
       end;

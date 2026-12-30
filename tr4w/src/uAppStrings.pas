@@ -2449,8 +2449,8 @@ resourcestring
    SContestValuesNotRecorded    = '%d not recorded';
    SContestValuesOtherStations  = '%d logged at other stations';
    SContestValuesNextContact    = 'next contact';
-   SContestValuesMessagesAtOpen = 'next contact; CW messages at the next open';
-   SContestValuesSetupAtOpen    = 'next contact; CW messages and contest set-up at the next open';
+   SContestValuesMessagesAtOpen = 'next contact; if it changes the exchange, the next start';
+   SContestValuesSetupAtOpen    = 'next contact; contest set-up, and the exchange if it changes, at the next start';
    (* %s the contest's MY CALL. *)
    SContestValuesMyCall         = 'MY CALL: %s (not changed here)';
    (* %0:s the contest's MY CALL, %1:s the station's own call. *)
@@ -2476,8 +2476,7 @@ resourcestring
    (* %s the station's value it will follow. *)
    SContestValuesFollowText     = 'follow the station (%s)';
    SContestValuesApplyButton    = 'Apply';
-   SContestValuesAskCorrect     = 'The new values apply to new contacts. Also correct ' +
-                                  'contacts already logged?';
+   SContestValuesAskCorrect     = 'Also correct contacts already logged?';
    SContestValuesAskNo          = 'No, new contacts only';
    SContestValuesAskYes         = 'Yes, choose which...';
    SContestValuesCorrectIntro   = 'Tick each value to correct on contacts already logged. ' +

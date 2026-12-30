@@ -106,8 +106,9 @@ function CurrentQSOPointOverrides: TQSOPointOverrides;
   callsign, the country and the continent are those the log was opened with. *)
 function CurrentStation: TStationContext;
 
-(* THE SAME WITH NOTHING HELD: the station as the settings have it. For what a
-  QSO records of the station, and for what the next start would choose. *)
+(* THE SAME WITH THE CALLSIGN, COUNTRY AND CONTINENT OF THE SETTINGS, which a QSO
+  records whatever its contest is held to. The other values are held in the
+  settings object itself (TMySettings.HoldForOpenLog), and are the same in both. *)
 function StationInSettings: TStationContext;
 
 (* THE OPEN LOG GOES ON AS THE STATION IT WAS OPENED WITH, until it is opened
@@ -235,6 +236,32 @@ uses
    LogDupe,
    uContestRegistry;
 
+(* THE STATION THE OPEN LOG IS HELD TO -- HoldOpenLogStation. *)
+var
+   GStationHeld: boolean = False;
+   GHeldCall: string = '';
+   GHeldCountry: CallString = '';
+   GHeldContinent: ContinentType = UnknownContinent;
+
+function StationIsHeld: boolean;
+begin
+   Result := GStationHeld and (not Settings.My.LooksPastHolds);
+end;
+
+(* The callsign the open log goes by: a zone worked out from it must be the one in
+  its messages. *)
+function CallInForce: string;
+begin
+   if StationIsHeld then
+      begin
+      Result := GHeldCall;
+      end
+   else
+      begin
+      Result := Settings.My.Call;
+      end;
+end;
+
 (* THE ENGINE'S DOMESTIC-COUNTRY TEST, AS THE STATION CONTEXT'S SERVICE -- see
    TStationContext.IsDomesticCountryCall. A callsign is ASCII, so the
    conversion to CallString is the one the engine's own callers make. *)
@@ -256,7 +283,8 @@ function EngineMyCQZone: integer;
 var
    code: integer;
 begin
-   if Settings.My.HasContestOverride(sfZone) or Settings.My.ZoneWasSet then
+   if Settings.My.IsHeldForOpenLog(sfZone) or
+      Settings.My.HasContestOverride(sfZone) or Settings.My.ZoneWasSet then
       begin
       ValChecked(Settings.My.ResolvedZone, Result, code);
       if code <> 0 then
@@ -266,7 +294,7 @@ begin
       end
    else
       begin
-      Result := ctyGetCQZone(Settings.My.Call);
+      Result := ctyGetCQZone(CallInForce);
       end;
 end;
 
@@ -276,7 +304,7 @@ begin
    Result := Settings.My.ResolvedItuZone;
    if Result <= 0 then
       begin
-      Result := ctyGetITUZone(Settings.My.Call);
+      Result := ctyGetITUZone(CallInForce);
       end;
 end;
 
@@ -284,7 +312,7 @@ function SessionMemberNoSent: string;
 begin
    (* See the declaration. *)
    Result := '';
-   if Settings.My.HasContestOverride(sfMemberNo) then
+   if Settings.My.ResolvedIsContests(sfMemberNo) then
       begin
       Result := Settings.My.ResolvedMemberNo;
       end;
@@ -450,7 +478,7 @@ begin
       read it back; it reads the session's value now, so every contest sees
       exactly what it saw. *)
    Result.MyState := SentMyState;
-   Result.MyStateStatedForContest := Settings.My.HasContestOverride(sfState);
+   Result.MyStateStatedForContest := Settings.My.ResolvedIsContests(sfState);
    Result.ContestTitle := Settings.Contest.Title;
    Result.MyCall := Settings.My.Call;
    (* FoundContest's own in-state decision -- see TStationContext.InHostState. *)
@@ -473,7 +501,7 @@ begin
    Result.MyPrefecture := Settings.My.ResolvedPrefecture;
    Result.MyPowerClass := Settings.My.ResolvedPowerClass;
    Result.MyMemberNo := Settings.My.ResolvedMemberNo;
-   Result.MyMemberNoStatedForContest := Settings.My.HasContestOverride(sfMemberNo);
+   Result.MyMemberNoStatedForContest := Settings.My.ResolvedIsContests(sfMemberNo);
    Result.MyBranchNumber := Settings.My.ResolvedBranchNumber;
    Result.MyZoneText := Settings.My.ResolvedZone;
    (* MY LICENSE YEAR, as stated, and this year to read it against -- see
@@ -504,12 +532,6 @@ begin
       end;
 end;
 
-var
-   GStationHeld: boolean = False;
-   GHeldCall: string = '';
-   GHeldCountry: CallString = '';
-   GHeldContinent: ContinentType = UnknownContinent;
-
 procedure HoldOpenLogStation(const aStation: TStationContext);
 begin
    GHeldCall := aStation.MyCall;
@@ -526,7 +548,7 @@ end;
 function CurrentStation: TStationContext;
 begin
    Result := StationInSettings;
-   if GStationHeld then
+   if StationIsHeld then
       begin
       Result.MyCall := GHeldCall;
       Result.MyCountry := GHeldCountry;

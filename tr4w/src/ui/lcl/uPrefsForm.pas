@@ -11765,6 +11765,18 @@ var
    lines: string;
    rescore: boolean;
    answered: boolean;
+
+   (* The new year as it is sent, though the open log may still send the old. *)
+   function YearSentAtNextStart: string;
+   begin
+      Settings.My.BeginLookingPastHolds;
+      try
+         Result := SessionZoneTextSent(ContestIdentity(Contest));
+      finally
+         Settings.My.EndLookingPastHolds;
+      end;
+   end;
+
 begin
    correctYear := False;
    yearCount := 0;
@@ -11772,8 +11784,8 @@ begin
    if sfLicenseYear in aAsked then
       begin
       if LicenseYearCorrectionOf(ContestReceivedYearKind(ContestIdentity(Contest)),
-                                 aBefore.Resolved(sfLicenseYear),
-                                 Settings.My.ResolvedLicenseYear,
+                                 aBefore.Sent(sfLicenseYear),
+                                 Settings.My.ResolvedAtNextStart(sfLicenseYear),
                                  CurrentStation.CurrentYear, year) then
          begin
          yearCount := LogStoreCountQSOsSentYear(year.OldKnown, year.OldValue);
@@ -11786,8 +11798,8 @@ begin
    for fact := Low(TStationFact) to High(TStationFact) do
       begin
       if (fact in aAsked) and
-         StationFactCorrectionOf(fact, aBefore.Resolved(fact),
-                                 Settings.My.Resolved(fact), one) then
+         StationFactCorrectionOf(fact, aBefore.Sent(fact),
+                                 Settings.My.ResolvedAtNextStart(fact), one) then
          begin
          one.Count := LogStoreCountQSOsSentStationValue(one);
          if StationCorrectionAsks(sfsAlsoContest, True, one.Count) then
@@ -11813,7 +11825,7 @@ begin
       answered := AskStationCorrection(SLicenseYearCorrectTitle,
                      UnicodeFormat(SLicenseYearCorrectBody,
                         [yearCount, ShownLicenseYear(aContestSentBefore),
-                         ShownLicenseYear(SessionZoneTextSent(ContestIdentity(Contest)))]));
+                         ShownLicenseYear(YearSentAtNextStart)]));
       end
    else
       begin
@@ -11823,7 +11835,7 @@ begin
          lines := UnicodeFormat(SStationCorrectLine,
                      [StationFactCaption(sfLicenseYear), yearCount,
                       ShownLicenseYear(aContestSentBefore),
-                      ShownLicenseYear(SessionZoneTextSent(ContestIdentity(Contest)))]);
+                      ShownLicenseYear(YearSentAtNextStart)]);
          end;
       for one in corrections do
          begin

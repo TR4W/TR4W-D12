@@ -12288,7 +12288,21 @@ begin
 
   (* WHAT THE OPEN CONTEST KNOWS, handed in as data: the contest that reads the
     record is the one it NAMES, and never reads a global itself. *)
-  session.Operator           := CurrentOperator;
+  (* A RECORD THAT NAMES NO OPERATOR. One logged here, now, is the operator's who is
+    logged in. One from a file is the station's: its own STATION_CALLSIGN, else our
+    callsign (NY4I, 2026-12-30, issue 184) -- whoever runs the import did not make it. *)
+  if not aReadsContestId then
+     begin
+     session.Operator := CurrentOperator;
+     end
+  else if Trim(temps.MyCall) <> '' then
+     begin
+     SetCharBuffer(session.Operator, UpperCase(Trim(temps.MyCall)));
+     end
+  else
+     begin
+     SetCharBuffer(session.Operator, Settings.My.Call);
+     end;
   (* The open contest's grid-square and domestic-multiplier answers (M11 S6
     part 1b and part 2) -- the base ApplyADIFImport's domestic tests; this
     handed it the session's domestic kind and its "not none". ONE

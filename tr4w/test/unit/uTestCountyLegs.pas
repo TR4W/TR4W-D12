@@ -240,6 +240,7 @@ var
       rx.id := ShortString(aId);
       rx.ceContest := Contest;
       rx.ceComputerID := Settings.Computer.Id;
+      SetCharBuffer(rx.ceOperator, Settings.My.Call);   (* every contact has one: issue 184 *)
       rx.ceQSOID1 := 9300 + n;
       rx.ceQSOID2 := 9400 + n;
       rx.ceRoverQTH := ShortString(aRover);

@@ -2701,6 +2701,29 @@ type
         contest, in its log (uLogContestStatements). *)
       FContestValue: array[TStationFact] of string;
       FContestStated: array[TStationFact] of boolean;
+      (* What the open log holds on to: see HoldForOpenLog. *)
+      FHeld: array[TStationFact] of boolean;
+      FHeldValue: array[TStationFact] of string;
+      FHeldStated: array[TStationFact] of boolean;
+      FLookingPastHolds: integer;
+      (* EVERY FACT'S SETTER RAISES Changed: uSettingsEffects asks after each whether
+        the open log goes on with the old value (issue 592). *)
+      procedure SetItuZone(aValue: TMyItuZone);
+      procedure SetFocNumber(const aValue: string);
+      procedure SetLicenseYear(const aValue: string);
+      procedure SetIota(const aValue: string);
+      procedure SetCheck(const aValue: string);
+      procedure SetPrec(const aValue: string);
+      procedure SetFdClass(const aValue: string);
+      procedure SetSection(const aValue: string);
+      procedure SetName(const aValue: string);
+      procedure SetPostalCode(const aValue: string);
+      procedure SetPrefecture(const aValue: string);
+      procedure SetPowerClass(const aValue: string);
+      procedure SetMemberNo(const aValue: string);
+      procedure SetBranchNumber(const aValue: string);
+      procedure SetGrid(const aValue: string);
+      procedure SetState(const aValue: string);
       procedure SetCall(const aValue: string);
       procedure SetCountry(const aValue: string);
       procedure SetZone(const aValue: string);
@@ -2748,6 +2771,29 @@ type
         hold. A statement a log of another contest carries is kept, and is
         written back as it was; it is only not in force. *)
       function Resolved(aFact: TStationFact): string;
+
+      (* THE OPEN LOG GOES ON WITH THE VALUE IT WAS OPENED WITH, until TR4W is started
+        again (issues 535 and 592; NY4I, 2026-12-30: "hold the original values until
+        the restart"). A contest writes its exchange into the messages once, as it is
+        set up, so a value changed later was recorded in the log and not sent.
+        uOpenLogExchange decides which facts are held. While one is, Resolved and
+        ResolvedIsContests answer the held value for everybody: what is keyed, what a
+        QSO records and what is exported. The settings themselves are changed, and
+        are what the next start has: ResolvedAtNextStart. *)
+      procedure HoldForOpenLog(aFact: TStationFact; const aValue: string;
+                               aIsContests: boolean);
+      procedure ReleaseOpenLogHolds;
+      function IsHeldForOpenLog(aFact: TStationFact): boolean;
+      (* Between the two nothing is held, for a question about the next start. Main
+        thread; always paired in a try..finally. *)
+      procedure BeginLookingPastHolds;
+      procedure EndLookingPastHolds;
+      function LooksPastHolds: boolean;
+      function ResolvedAtNextStart(aFact: TStationFact): string;
+      (* Is the value in force one the contest stated? HasContestOverride is the
+        same of the settings. *)
+      function ResolvedIsContests(aFact: TStationFact): boolean;
+
       (* THE STATION'S OWN VALUE of a fact, as text, whatever the contest
         stated -- public since schema 9 phase 2, for the Station page's
         "also this contest" question (uStationFactChange), which compares the
@@ -2820,7 +2866,7 @@ type
       procedure DeriveZone(const aValue: string);
    published
       // Was the global MyFOCNumber in logwind.pas. MY FOC NUMBER.
-      property FocNumber: string read FFocNumber write FFocNumber;
+      property FocNumber: string read FFocNumber write SetFocNumber;
       (* THE YEAR THIS OPERATOR WAS FIRST LICENSED -- MY LICENSE YEAR, issue 298.
         A standard exchange fact of its own: the European HF Championship and
         KVP (two digits), and the contests that ask for four digits or for the
@@ -2835,14 +2881,14 @@ type
         (uContestBase.SentLicenseYearText): 85, 1985, or the count of years.
         A contest may state its own (the contest's override, as for MY STATE),
         so one station can run two contests with different years. *)
-      property LicenseYear: string read FLicenseYear write FLicenseYear;
+      property LicenseYear: string read FLicenseYear write SetLicenseYear;
       (* Was MyIOTA in logstuff.pas, and IT HAS NO READER -- the global was
         declared, initialised to '' and used by nothing but its own config
         row. Migrated rather than withdrawn on NY4I's instruction
         (2026-09-12): "migrate my iota too. it is for future use." So the
         command keeps working, an operator's .cfg keeps being understood,
         and the value is waiting when an IOTA contest wants it. *)
-      property Iota: string read FIota write FIota;
+      property Iota: string read FIota write SetIota;
       (* MY PARK -- THE POTA PARKS BEING ACTIVATED, AND THE STATION HAS NONE
         (issue 512). Parks belong to one log; a station park followed the
         operator into every other contest, whose contacts then recorded it and
@@ -2858,39 +2904,39 @@ type
       property Park: string read GetStationPark write SetStationPark;
       (* Was MyCheck in logwind.pas -- the year first licensed, sent in
         Sweepstakes. A station fact that only one contest asks for. *)
-      property Check: string read FCheck write FCheck;
+      property Check: string read FCheck write SetCheck;
       // Was MyPrec -- the Sweepstakes precedence letter.
-      property Prec: string read FPrec write FPrec;
+      property Prec: string read FPrec write SetPrec;
       (* Was MyFDClass -- the Field Day class, e.g. 2A. MY FD CLASS derives
         exactly: FdClass yields FD CLASS. *)
-      property FdClass: string read FFdClass write FFdClass;
+      property FdClass: string read FFdClass write SetFdClass;
       (* Was MySection in logwind.pas -- the ARRL or RAC section, sent in
         Field Day, Sweepstakes and the section-based contests. *)
-      property Section: string read FSection write FSection;
+      property Section: string read FSection write SetSection;
       (* Was MyName in logwind.pas -- the operator's name, sent in the QSO
         party and sprint exchanges and greeted by SAY HI. *)
-      property Name: string read FName write FName;
+      property Name: string read FName write SetName;
       // Was MyPostalCode in logwind.pas. MY POSTAL CODE.
-      property PostalCode: string read FPostalCode write FPostalCode;
+      property PostalCode: string read FPostalCode write SetPostalCode;
       (* THE JARL PREFECTURE NUMBER THIS STATION SENDS -- MY PREFECTURE. The
         ALL JA (02..48, 101..114 for Hokkaido's subprefectures), the JIDX and
         the KCJ exchange. NO RELATIONSHIP TO MY STATE (NY4I, 2026-11-23): a
         saved state is never copied into it. *)
-      property Prefecture: string read FPrefecture write FPrefecture;
+      property Prefecture: string read FPrefecture write SetPrefecture;
       (* THE POWER CLASS LETTER THIS STATION SENDS -- MY POWER CLASS: H, M, L
         or P in the ALL JA. A letter, not watts, so it is never CATEGORY-POWER
         and never ADIF TX_PWR. *)
-      property PowerClass: string read FPowerClass write FPowerClass;
+      property PowerClass: string read FPowerClass write SetPowerClass;
       (* THE CLUB MEMBER NUMBER THIS STATION SENDS -- MY MEMBER NO (NY4I,
         2026-12-10): a club's own number, as the club writes it (MC123, 343).
         TEXT, not a number: letters are part of some clubs' numbers. Its own
         fact, so no contest overloads MY STATE with it. Any shape is legal
         here; a contest that sends it judges its own. *)
-      property MemberNo: string read FMemberNo write FMemberNo;
+      property MemberNo: string read FMemberNo write SetMemberNo;
       (* THE NZART BRANCH NUMBER THIS STATION SENDS -- MY BRANCH NUMBER, the
         Jock White Field Day (issue 320). Text, so 05 is sent as typed. It
         was kept in MY ZONE, which is a CQ zone. *)
-      property BranchNumber: string read FBranchNumber write FBranchNumber;
+      property BranchNumber: string read FBranchNumber write SetBranchNumber;
       (* Was the global MyGrid in LOGGRID -- the operator's own Maidenhead
         locator, used for beam headings, for grid-square distance scoring,
         and as the sent exchange in the VHF and Makrothen contests.
@@ -2900,7 +2946,7 @@ type
         been passed to any of them without narrowing; their parameters are
         native strings now, which cost nothing because every other caller
         passes a ShortString and widening is silent. *)
-      property Grid: string read FGrid write FGrid;
+      property Grid: string read FGrid write SetGrid;
       (* Was the global MyZone in LOGWIND -- the operator's CQ zone, as
         TEXT, because several contests send it with a leading zero and one
         (Russian DX) temporarily appends the oblast to it.
@@ -2957,12 +3003,12 @@ type
         two rows in the config array pointing at this one global, and both
         still resolve -- see AlsoKnownAs. Preferences shows ONE box, because
         two would let editing either silently change the other. *)
-      property State: string read FState write FState;
+      property State: string read FState write SetState;
       (* Was MyITUZone in VC.pas, and ZERO IS MEANINGFUL: it means "use the
         CTY.DAT default", which is why the row allowed 0 in a range whose
         real zones start at 1. Issue #930 added it so a station in a
         multi-zone country could override that default. *)
-      property ItuZone: TMyItuZone read FItuZone write FItuZone;
+      property ItuZone: TMyItuZone read FItuZone write SetItuZone;
    end;
 
    (*
@@ -6276,6 +6322,90 @@ begin
    ClearContestOverrides;
 end;
 
+procedure TMySettings.SetFocNumber(const aValue: string);
+begin
+   SetStr(FFocNumber, aValue, 'FocNumber');
+end;
+
+procedure TMySettings.SetLicenseYear(const aValue: string);
+begin
+   SetStr(FLicenseYear, aValue, 'LicenseYear');
+end;
+
+procedure TMySettings.SetIota(const aValue: string);
+begin
+   SetStr(FIota, aValue, 'Iota');
+end;
+
+procedure TMySettings.SetCheck(const aValue: string);
+begin
+   SetStr(FCheck, aValue, 'Check');
+end;
+
+procedure TMySettings.SetPrec(const aValue: string);
+begin
+   SetStr(FPrec, aValue, 'Prec');
+end;
+
+procedure TMySettings.SetFdClass(const aValue: string);
+begin
+   SetStr(FFdClass, aValue, 'FdClass');
+end;
+
+procedure TMySettings.SetSection(const aValue: string);
+begin
+   SetStr(FSection, aValue, 'Section');
+end;
+
+procedure TMySettings.SetName(const aValue: string);
+begin
+   SetStr(FName, aValue, 'Name');
+end;
+
+procedure TMySettings.SetPostalCode(const aValue: string);
+begin
+   SetStr(FPostalCode, aValue, 'PostalCode');
+end;
+
+procedure TMySettings.SetPrefecture(const aValue: string);
+begin
+   SetStr(FPrefecture, aValue, 'Prefecture');
+end;
+
+procedure TMySettings.SetPowerClass(const aValue: string);
+begin
+   SetStr(FPowerClass, aValue, 'PowerClass');
+end;
+
+procedure TMySettings.SetMemberNo(const aValue: string);
+begin
+   SetStr(FMemberNo, aValue, 'MemberNo');
+end;
+
+procedure TMySettings.SetBranchNumber(const aValue: string);
+begin
+   SetStr(FBranchNumber, aValue, 'BranchNumber');
+end;
+
+procedure TMySettings.SetGrid(const aValue: string);
+begin
+   SetStr(FGrid, aValue, 'Grid');
+end;
+
+procedure TMySettings.SetState(const aValue: string);
+begin
+   SetStr(FState, aValue, 'State');
+end;
+
+procedure TMySettings.SetItuZone(aValue: TMyItuZone);
+begin
+   if FItuZone <> aValue then
+      begin
+      FItuZone := aValue;
+      Changed('ItuZone');
+      end;
+end;
+
 procedure TMySettings.SetCall(const aValue: string);
 begin
    SetStr(FCall, aValue, 'Call');
@@ -6408,12 +6538,14 @@ procedure TMySettings.SetContestOverride(aFact: TStationFact; const aValue: stri
 begin
    FContestValue[aFact] := aValue;
    FContestStated[aFact] := True;
+   Changed('ContestValue');
 end;
 
 procedure TMySettings.ClearContestOverride(aFact: TStationFact);
 begin
    FContestValue[aFact] := '';
    FContestStated[aFact] := False;
+   Changed('ContestValue');
 end;
 
 procedure TMySettings.ClearContestOverrides;
@@ -6436,7 +6568,69 @@ begin
    Result := FContestValue[aFact];
 end;
 
+procedure TMySettings.HoldForOpenLog(aFact: TStationFact; const aValue: string;
+                                     aIsContests: boolean);
+begin
+   FHeldValue[aFact] := aValue;
+   FHeldStated[aFact] := aIsContests;
+   FHeld[aFact] := True;
+end;
+
+procedure TMySettings.ReleaseOpenLogHolds;
+var
+   fact: TStationFact;
+begin
+   for fact := Low(TStationFact) to High(TStationFact) do
+      begin
+      FHeld[fact] := False;
+      end;
+end;
+
+function TMySettings.IsHeldForOpenLog(aFact: TStationFact): boolean;
+begin
+   Result := FHeld[aFact] and (not LooksPastHolds);
+end;
+
+procedure TMySettings.BeginLookingPastHolds;
+begin
+   Inc(FLookingPastHolds);
+end;
+
+procedure TMySettings.EndLookingPastHolds;
+begin
+   Dec(FLookingPastHolds);
+end;
+
+function TMySettings.LooksPastHolds: boolean;
+begin
+   Result := FLookingPastHolds > 0;
+end;
+
+function TMySettings.ResolvedIsContests(aFact: TStationFact): boolean;
+begin
+   if IsHeldForOpenLog(aFact) then
+      begin
+      Result := FHeldStated[aFact];
+      end
+   else
+      begin
+      Result := HasContestOverride(aFact);
+      end;
+end;
+
 function TMySettings.Resolved(aFact: TStationFact): string;
+begin
+   if IsHeldForOpenLog(aFact) then
+      begin
+      Result := FHeldValue[aFact];
+      end
+   else
+      begin
+      Result := ResolvedAtNextStart(aFact);
+      end;
+end;
+
+function TMySettings.ResolvedAtNextStart(aFact: TStationFact): string;
 begin
    if (aFact = sfPark) and
       not (Assigned(OpenContestHasParks) and OpenContestHasParks()) then

@@ -203,6 +203,7 @@ const
      SetUpContest calls the same routine once the contest is known. What is
      left for here is the case the hook index could never cover properly --
      a value changed from Preferences, mid-session. *)
+   MY_GROUP   = 'My.';
    MY_COUNTRY = 'My.Country';
    MY_ZONE    = 'My.Zone';
 
@@ -648,10 +649,10 @@ begin
       RecalculateMyCountryContinentAndZoneNew(UTF8Encode(Settings.My.Call));
       end;
 
-   (* The open log goes on taking the exchange it was opened with (issue 535).
-     After the country and the continent are what they will be. *)
-   if UnicodeSameText(aPath, MY_COUNTRY) or UnicodeSameText(aPath, MY_CALL)
-      or UnicodeSameText(aPath, MY_CONTINENT) then
+   (* The open log goes on with the exchange it was opened with (issues 535 and
+     592), whichever of the station's values changed. After the country and the
+     continent are what they will be. *)
+   if (Pos(MY_GROUP, aPath) = 1) or UnicodeSameText(aPath, MY_CONTINENT) then
       begin
       HoldOrReleaseStation;
       end;
@@ -849,6 +850,8 @@ procedure InstallTokenEffects;
 begin
    (* The same handler; what changes is the gate. *)
    GEffectsLive := False;
+   (* Nothing would let a held value go from here on. *)
+   ForgetOpenLogExchange;
    Settings.OnChanged := @SettingChanged;
 end;
 

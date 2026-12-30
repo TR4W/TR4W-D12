@@ -224,6 +224,7 @@ uses
    uAppPaths,           (* BackupDir *)
    uContestBase,        (* TContestBase, ContestUsesStationFact *)
    uContestRegistry,    (* ContestIdentity *)
+   uOpenLogExchange,    (* TOpenLogExchangeWatch *)
    uStationFactChange,  (* ContestValueRows, ContestValueSource, ClearContestValue *)
    uContestValues,      (* the rules *)
    uPOTAActivation,     (* ParkStateConflict -- the parks against the state (issue 502) *)
@@ -410,8 +411,8 @@ begin
          row.Key.IsOperator := False;
          row.Key.Fact := fact;
          row.FollowedAtOpen := ContestValueSource(Settings, fact) = cvsFollowsStation;
-         row.ShownText := Settings.My.Resolved(fact);
-         row.SentBefore := row.ShownText;
+         row.ShownText := Settings.My.ResolvedAtNextStart(fact);
+         row.SentBefore := Settings.My.Resolved(fact);
          row.Tally := LogStoreTallyLoggedValues(row.Key);
          FRows.Add(row);
          end;
@@ -720,7 +721,7 @@ function TfrmContestValues.StateAfterOK: string;
 var
    r: integer;
 begin
-   Result := Settings.My.ResolvedState;
+   Result := Settings.My.ResolvedAtNextStart(sfState);
    r := RowOfFact(sfState);
    if r < 0 then
       begin
@@ -1020,6 +1021,8 @@ var
    anyCorrectable: boolean;
    row: TContestValueRow;
    answer: TModalResult;
+   watch: TOpenLogExchangeWatch;
+   notice: string;
 begin
    (* OK IS THE DEFAULT BUTTON, so Enter typed in a cell editor arrives
      here too. There it only ends the edit: the operator is still typing. A
@@ -1073,7 +1076,19 @@ begin
       Exit;
       end;
 
-   ApplyToNewContacts;
+   (* As Preferences: a value the exchange depends on is held until the next start,
+     and that is said before anything is asked about the contacts (issue 592). *)
+   watch := TOpenLogExchangeWatch.Create;
+   try
+      ApplyToNewContacts;
+      notice := watch.Notice;
+   finally
+      watch.Free;
+   end;
+   if notice <> '' then
+      begin
+      ShowMessage(LclText(notice));
+      end;
 
    (* THEN ONE QUESTION, DEFAULT NO (NY4I, 2026-12-02). *)
    anyCorrectable := False;
@@ -1215,7 +1230,7 @@ begin
          end
       else
          begin
-         newValue := Settings.My.Resolved(row.Key.Fact);
+         newValue := Settings.My.ResolvedAtNextStart(row.Key.Fact);
          end;
       if not RowIsCorrectable(row.Key) then
          begin
@@ -1257,7 +1272,7 @@ begin
             end
          else
             begin
-            grdCorrect.Cells[CCOL_TO, gridRow] := LclText(Settings.My.Resolved(row.Key.Fact));
+            grdCorrect.Cells[CCOL_TO, gridRow] := LclText(Settings.My.ResolvedAtNextStart(row.Key.Fact));
             end;
          (* The default old value: what this contest sent before (Q7). *)
          index := DefaultOldFilterIndex(row.Tally, row.Key, row.SentBefore);

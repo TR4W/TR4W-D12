@@ -12480,8 +12480,9 @@ msgid "Apply"
 msgstr "Applica"
 
 #: uappstrings.scontestvaluesaskcorrect
-msgid "The new values apply to new contacts. Also correct contacts already logged?"
-msgstr "I nuovi valori valgono per i nuovi QSO. Correggere anche i QSO già registrati?"
+#, fuzzy
+msgid "Also correct contacts already logged?"
+msgstr "Correggere anche i QSO già registrati?"
 
 #: uappstrings.scontestvaluesaskno
 msgid "No, new contacts only"
@@ -12627,8 +12628,9 @@ msgid "(no contacts)"
 msgstr "(nessun QSO)"
 
 #: uappstrings.scontestvaluesmessagesatopen
-msgid "next contact; CW messages at the next open"
-msgstr "prossimo QSO; messaggi CW alla prossima apertura"
+#, fuzzy
+msgid "next contact; if it changes the exchange, the next start"
+msgstr "prossimo QSO; se cambia lo scambio, al prossimo avvio"
 
 #: uappstrings.scontestvaluesmycall
 msgid "MY CALL: %s (not changed here)"
@@ -12667,8 +12669,9 @@ msgid "%0:s: %1:s"
 msgstr "%0:s: %1:s"
 
 #: uappstrings.scontestvaluessetupatopen
-msgid "next contact; CW messages and contest set-up at the next open"
-msgstr "prossimo QSO; messaggi CW e impostazione del contest alla prossima apertura"
+#, fuzzy
+msgid "next contact; contest set-up, and the exchange if it changes, at the next start"
+msgstr "prossimo QSO; impostazione del contest, e lo scambio se cambia, al prossimo avvio"
 
 #: uappstrings.scontestvaluesseveral
 msgid "several values (%s)"
