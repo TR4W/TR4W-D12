@@ -1300,45 +1300,6 @@ begin
    {$ENDIF}
 end;
 
-(* CAN THIS PROGRAM CREATE A FILE IN THAT DIRECTORY?
-
-  Asked by DOING IT, not by reading permission bits.  A read-only mount, a
-  directory owned by root, a full disk and a container's restrictions all
-  produce the same answer to the operator -- "you cannot write here" -- and
-  only an attempt covers all four.  An AppImage is the case that matters: its
-  own mount is read-only however the bits read.
-
-  Never raises: every failure IS the answer. *)
-function DirectoryIsWritable(const aDir: string): boolean;
-var
-   probe: string;
-   f: THandle;
-begin
-   Result := False;
-   if aDir = '' then
-      begin
-      Exit;
-      end;
-
-   probe := IncludeTrailingPathDelimiter(aDir) +
-            '.tr4w-write-probe-' + IntToStr(GetProcessID);
-   try
-      f := FileCreate(probe);
-      if f = THandle(-1) then
-         begin
-         Exit;
-         end;
-      FileClose(f);
-      DeleteFile(probe);
-      Result := True;
-   except
-      on E: Exception do
-         begin
-         Result := False;
-         end;
-   end;
-end;
-
 function DiagnoseSQLiteLoad(const aLibraryPath: string): string;
 var
    dllPath: string;

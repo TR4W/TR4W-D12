@@ -68,6 +68,7 @@ type
       procedure Test_TheNoticeIsDueOncePerRoot;
       procedure Test_TheFirstRunCarriesTheSettingsAcross;
       procedure Test_TheRealProbeLeavesNothingBehind;
+      procedure Test_ThreadsMayProbeOneFolderTogether;
       procedure Test_EveryKindAnswersItsAccessor;
       procedure Test_ExportsGoBesideTheContestLog;
       procedure Test_OnlyTR4WsOwnFoldersUseTheOutputFolders;
@@ -323,6 +324,62 @@ begin
    CheckEquals(0, found, 'the probe deleted its file');
    CheckFalse(DirectoryIsWritable(dir + 'no-such-folder'), 'a missing folder is not writable');
    CheckFalse(DirectoryIsWritable(''), 'no folder is not writable');
+end;
+
+type
+   TProbingThread = class(TThread)
+   private
+      FDir: string;
+      FRefused: integer;
+   protected
+      procedure Execute; override;
+   public
+      constructor CreateFor(const aDir: string);
+      property Refused: integer read FRefused;
+   end;
+
+constructor TProbingThread.CreateFor(const aDir: string);
+begin
+   FDir := aDir;
+   inherited Create(True);
+end;
+
+procedure TProbingThread.Execute;
+var
+   i: integer;
+begin
+   for i := 1 to 200 do
+      begin
+      if not DirectoryIsWritable(FDir) then
+         begin
+         Inc(FRefused);
+         end;
+      end;
+end;
+
+(* Issue 536: two threads that used one probe file could refuse a good folder. *)
+procedure TWritableRootTests.Test_ThreadsMayProbeOneFolderTogether;
+var
+   threads: array[1..4] of TProbingThread;
+   dir: string;
+   i: integer;
+begin
+   BeginTest('Test_ThreadsMayProbeOneFolderTogether');
+   dir := NewScratchDir('probes');
+   for i := Low(threads) to High(threads) do
+      begin
+      threads[i] := TProbingThread.CreateFor(dir);
+      end;
+   for i := Low(threads) to High(threads) do
+      begin
+      threads[i].Start;
+      end;
+   for i := Low(threads) to High(threads) do
+      begin
+      threads[i].WaitFor;
+      CheckEquals(0, threads[i].Refused, 'a writable folder is never refused');
+      threads[i].Free;
+      end;
 end;
 
 procedure TWritableRootTests.Test_EveryKindAnswersItsAccessor;
@@ -806,6 +863,7 @@ begin
    Test_TheNoticeIsDueOncePerRoot;
    Test_TheFirstRunCarriesTheSettingsAcross;
    Test_TheRealProbeLeavesNothingBehind;
+   Test_ThreadsMayProbeOneFolderTogether;
    Test_EveryKindAnswersItsAccessor;
    Test_ExportsGoBesideTheContestLog;
    Test_OnlyTR4WsOwnFoldersUseTheOutputFolders;
