@@ -202,6 +202,14 @@ jobs:
       - name: Checkout source
         uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
 
+      # Every package carries the tracked file. A run started by hand makes no release.
+      - name: Refuse an old TRMASTER.DTA
+        if: github.event_name == 'push'
+        shell: powershell
+        run: |
+          & "$env:GITHUB_WORKSPACE\tr4w\build\Assert-FreshTrmaster.ps1"
+          if ($LASTEXITCODE -ne 0) { throw 'TRMASTER.DTA is too old to release (see above).' }
+
       - name: Read the version and decide the platforms
         id: plan
         shell: powershell

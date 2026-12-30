@@ -426,6 +426,10 @@ about to tag. If not, do [section 5](#5-when-to-update-versionpas) first.
 
 ### Publish the current TRMASTER.DTA
 
+**A release needs a TRMASTER.DTA of at most 7 days.** A tag's build stops at once with an older one
+(`tr4w/build/Assert-FreshTrmaster.ps1`, which can be run by hand before tagging). Every package
+carries the tracked file.
+
 Operators can update Super Check Partial with **Help → Download TRMASTER.DTA**
 while keeping their installed TR4W version.
 
