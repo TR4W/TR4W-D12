@@ -41,6 +41,53 @@ rename this "## Unreleased" to "### X.X.X (YYYY-MM-DD) — HANDLE", move it unde
 appropriate month group below, and bump tr4w/src/Version.pas to match.
 -->
 
+### 5.1.30 (2026-12-30) - NY4I
+
+#### Serial ports on Linux (`uPortAddress.pas`, `ComPortEnumerator.pas`, `uSerialPort.pas`) — Issue #565
+
+- **The store holds the permanent name** (`/dev/serial/by-id/...`). `SavedDeviceName`,
+  `EffectiveDeviceName` and `ShownDeviceName` answer three questions; `KeepPermanentPortNames`
+  converts saved nodes at start-up.
+- **`TSerialPort.UnixReadTimeout`** replaces FPC's `SerReadTimeout`, which never returned on Linux
+  once the adapter was gone. Pinned by `uTestSerialUnplug` with a pseudo-terminal.
+
+#### Start-up and user interface (`uProgramMain.pas`, `src/ui/lcl/`) — Issues #380, #585, #592
+
+- `InstallCompleteOrAccepted` runs before the wizard; `MissingInstallParts` includes `cacert.pem`.
+  `TCallbookRecord.Failed` tells a failed lookup from an unknown call.
+- `TSearchBox.DoEnter` takes no focus while its page is hidden (gtk2).
+- **`uShiftKeys`** tells left Shift from right on each platform; AppKit answers on macOS.
+- The default button stands last on macOS and GTK; button icons follow the desktop's setting.
+- `uLCLCoexist` is `uLCLApplication`. `Lint-Layers` keeps radio, contest and domain units away from
+  the windows.
+- A setting the open contest depends on is held until the restart.
+
+#### Radios and messages — Issues #66, #334, #561, #569
+
+- K4: the RIT offset is worked out and sent as `RO`; `RU;` and `RD;` do nothing with RIT off.
+- Voice memories: Kenwood over the network sends `PB01;` and `PB1<n>5;`; HamLib uses
+  `rig_send_voice_mem`. The phone S&P call can be one.
+- `{MY_CNTY}`, `{MY_POWER}`; `{MY_STATE}` is always the state. FLRig and DXLab Commander send the
+  mode on a change of band. The port warning covers rotators.
+
+#### Contests — Issues #52, #268, #376, #389, #471
+
+- Vermont: the contest states its dupe group by mode; no lookup fills the exchange.
+- LZ DX: multipliers for an LZ entrant. WAE: a QTC series is activity.
+- What each contest registered by its id writes of an exchange is pinned.
+
+#### Log and network — Issues #184, #336, #453, #536, #586
+
+- The operator is filled in before a contact is sent anywhere, and on import. A new check lists
+  contacts without one.
+- QRZ: `LOGID` or `LOGIDS`, and a sentence for each refusal.
+- A row with an unknown band or mode is refused by the log's writers and counted for the operator.
+
+#### Build — Issues #531, #588
+
+- Every redirected program goes through `Invoke-Tr4wNative` (Windows PowerShell 5.1).
+- TRMASTER build: HamDB names only calls outside the US and Canada.
+
 ### 5.1.29 (2026-12-29) - NY4I
 
 5.1.28 was tagged and its draft release was not published.

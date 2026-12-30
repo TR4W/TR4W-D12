@@ -48,6 +48,65 @@ user-facing — no file paths or source-level jargon.
 
 ## 5.1.x — December 2026
 
+### 5.1.30 (2026-12-30) - NY4I
+
+#### Please read first
+
+- **Rescore** a Vermont QSO Party log with both RTTY and FT8 contacts, and an LZ DX log from a
+  station in Bulgaria. The changes are described below.
+
+#### Linux
+
+- A WinKeyer or a radio on a USB serial adapter that is unplugged connects again when you plug it
+  back in, also when Linux gives it another `ttyUSB` number. You do not have to choose the port
+  again. Two adapters of the same model with no serial number still cannot be told apart.
+- Changing tabs on the radio page of the setup wizard no longer shows "Cannot focus a disabled or
+  invisible window".
+- In Preferences, New Contest and Edit QSO, the default button is on the right, as on other Linux
+  and Mac programs.
+
+#### macOS
+
+- Left Shift moves the RIT down and right Shift moves it up. Both keys moved it down before.
+- The default button is on the right, and buttons and title bars no longer have Windows-style icons.
+- The **Spectrum** button in the radio window fits its text.
+
+#### Starting TR4W
+
+- If some of TR4W's own files are missing, a message says which ones and where they belong, before
+  the setup wizard opens. You can continue or exit.
+- The setup wizard says so when it cannot reach HamDB.org to look up your callsign.
+
+#### Radios, CW and voice
+
+- **Elecraft K4:** the Shift keys move the RIT offset also when RIT is off. RIT is not turned on.
+- **Phone S&P F1** can play a voice memory in the radio, and with two radios each plays its own.
+  A Kenwood TS-890 over the network, and HamLib, now get the right command for it.
+  Please report whether it plays on yours.
+- FLRig and DXLab Commander get the mode when the band changes.
+- The CW box in the main window is gray only when TR4W cannot send CW, not in SSB or digital.
+- New message words: `{MY_CNTY}` and `{MY_POWER}`. `{MY_STATE}` is always your state, also in your
+  own state's QSO party.
+- **List of Commands** says what every command does.
+- The warning about two devices on one port also covers rotators.
+
+#### Contests
+
+- **Vermont QSO Party:** RTTY and FT8 contacts are no longer dupes of each other. The grid of a dupe
+  does not count. As the rules require, call history and callsign files do not fill in the exchange.
+- **LZ DX:** a station in Bulgaria counts zones and countries, not districts.
+- **WAE:** a QTC series counts as activity for the ten-minute rule.
+- A setting that the open contest depends on keeps its value until you restart TR4W. The text
+  beside it says so.
+
+#### Your log
+
+- Every contact has an operator. With nobody logged in, or in an import that names none, it is the
+  station's callsign. **Verification Checks** lists older contacts that have none.
+- When QRZ refuses a contact, TR4W says why in plain words.
+- A contact from another station on the network with an unknown band or mode is left out, and TR4W
+  tells you how many.
+
 ### 5.1.29 (2026-12-29) - NY4I
 
 Version 5.1.28 was not published. This summary includes its changes, for anyone updating
