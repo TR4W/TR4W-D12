@@ -169,7 +169,8 @@ keyer in silence.
   and the exit continues).
 - `DescribePortConflicts(store, profile, keyers)` compares the profile's
   WinKeyer port with every radio's CAT port and with the keyer port of a slot
-  that names no keyer device. Without `keyers` it is not asked.
+  that names no keyer device. Without `keyers` it is not asked. Every rotator that
+  turns (`RotatorIsLive`) is compared the same way (issue 334).
 
 ## The CPU keyer's element ring is a FIELD, and it is pinned (2026-10-17)
 
@@ -834,7 +835,8 @@ picks the NAME KNOWN exchange from `CD.GetName` alone.
 **ONE GRAMMAR: `src/uMessageText.pas`** (a leaf, pinned by
 `uTestMessageText`). **NY4I's rule: `{` stands for `<03>` and `}` for
 `<04>`, nothing more.** A body is any text but a brace and runs exactly as
-`<03>BODY<04>` runs (`{SPEED+}`, `{ALT-D}`, `{SRS=PB1;}`); the name (up to the
+`<03>BODY<04>` runs (`{SPEED+}`, `{ALT-D}`, `{SRS=PB1;}`). Each row says what it does
+(`caMeaning`, issue 380), shown beside the name in the List of Commands. The name (up to the
 first `=`) matches in any case, the rest is verbatim. A leading `$` is the
 inactive radio, the old Ctrl-A (`{$SPEED+}`). A body is a TOKEN (`ROVERCALL`,
 `ROVERQTH`, `MY_DXCC_PREFIX`), a COMMAND (every `sCommandsArray` row -- commands ONLY since issue 561; what the picker shows

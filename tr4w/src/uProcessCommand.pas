@@ -73,6 +73,9 @@ type
       above that comparison to make the ShortString look like a C string.
       A string field needs neither. *)
     caCommand: string;
+    (* One line for the List of commands (issue 380): read from what the routine
+      does. In English, as the rest of that list is (NY4I, 2026-12-25). *)
+    caMeaning: string;
     caAddress: TCommandHandler;
   end;
 
@@ -128,60 +131,60 @@ const
     braces ({BANDUP}, {MM_GRABLASTCALL}); one with an argument is {OTRSP=RX1}. *)
   sCommandsArray                        : array of TsCommandsArrayType =
     [
-    (caCommand: 'MM_CLEAR_THE_TX_BUFFER'; caAddress: csMMTTY_CLEAR_THE_TX_BUFFER),
-    (caCommand: 'MM_SWITCH_TO_TX'; caAddress: csMMTTY_SWITCH_TO_TX),
-    (caCommand: 'MM_SWITCH_TO_RX_IMMEDIATELY'; caAddress: csMMTTY_SWITCH_TO_RX_IMMEDIATELY),
-    (caCommand: 'MM_SWITCH_TO_RX_AFTER_THE_TRANSMISSION_IS_COMPLETED'; caAddress: csMMTTY_SWITCH_TO_RX_AFTER_THE_TRANSMISSION_IS_COMPLETED),
-    (caCommand: 'MM_GRABLASTCALL'; caAddress: csMMTTY_GRABLASTCALL),
-    (caCommand: 'BOOLSWAP'; caAddress: scBOOLSWAP),
-    (caCommand: 'ALT-D'; caAddress: scDupeCheck),
-    (caCommand: 'WK_SWAPTUNE'; caAddress: scWK_SWAPTUNE),
-    (caCommand: 'WK_RESET'; caAddress: scWK_RESET),
-    (caCommand: 'NEXTBANDMAP'; caAddress: NEXTBANDMAPENTRY),
-    (caCommand: 'NEXTBANDMAP_ACTIVE'; caAddress: NextBandMapEntryActive),   // issue 406
-    (caCommand: 'NEXTBANDMAP_INACTIVE'; caAddress: scNEXTBANDMAPINACTIVE),
-    (caCommand: 'SENDTOCLUSTER'; caAddress: scSENDTOCLUSTER),
-    (caCommand: 'SPOTME'; caAddress: scSPOTME),   // issue 188
-    (caCommand: 'LASTCQFREQ'; caAddress: scLASTCQFREQ),
-    (caCommand: 'LASTSPFREQ'; caAddress: scLASTSPFREQ),
-    (caCommand: 'LOGIN'; caAddress: scLOGIN),
-    (caCommand: 'ENTER'; caAddress: ProcessReturn),
-    (caCommand: 'ESCAPE'; caAddress: Escape_proc),
-    (caCommand: 'COMPLETECALL'; caAddress: CompleteCallsign),
-    (caCommand: 'SWAPRADIOS'; caAddress: SwapRadios),
-    (caCommand: 'TOGGLEMODES'; caAddress: ToggleModes),
-    (caCommand: 'TOGGLESTEREOPIN'; caAddress: ToggleStereoPin),
-    (caCommand: 'OTRSP'; caAddress: scOTRSP),   // issue 61: OTRSP RX focus
-    (caCommand: 'SPAN'; caAddress: scSPAN),   // issue 192: the panadapter
-    (caCommand: 'TOGGLECW'; caAddress: scTOGGLECW),
-    (caCommand: 'BANDUP'; caAddress: scBANDUP),
-    (caCommand: 'BANDDOWN'; caAddress: scBANDDOWN),
-    (caCommand: 'CWMONITORON'; caAddress: scCWMONITORON),
-    (caCommand: 'CWMONITOROFF'; caAddress: scCWMONITOROFF),
-    (caCommand: 'WINEXEC'; caAddress: scWINEXEC),
-    (caCommand: 'DISABLECW'; caAddress: scDISABLECW),
-    (caCommand: 'ENABLECW'; caAddress: scENABLECW),
-    (caCommand: 'EXCHANGERADIOS'; caAddress: scEXCHANGERADIOS),
-    (caCommand: 'SAPMODE'; caAddress: scSAPMODE),
-    (caCommand: 'CQMODE'; caAddress: scCQMODE),
-    (caCommand: 'CONTROLENTER'; caAddress: tr4w_log_qso_without_cw),
-    (caCommand: 'CWENABLETOGGLE'; caAddress: scCWENABLETOGGLE),
-    (caCommand: 'EXECUTE'; caAddress: scEXECUTE),
-    (caCommand: 'CABRILLO'; caAddress: scCABRILLO),
-    (caCommand: 'INITIALIZEQSO'; caAddress: InitializeQSO),
-    (caCommand: 'AUTOCQ'; caAddress: RunAutoCQ),
-    (caCommand: 'SPACEBAR'; caAddress: SpaceBarProc2),
-    (caCommand: 'PLAYMESSAGE_ACTIVE'; caAddress: scPlayMessageActive),
-    (caCommand: 'PLAYMESSAGE_INACTIVE'; caAddress: scPlayMessageInActive),
-    (caCommand: 'SRS'; caAddress: scSRS),
-    (caCommand: 'SRSI'; caAddress: scSRSI),
-    (caCommand: 'SRS1'; caAddress: scSRS1),
-    (caCommand: 'SRS2'; caAddress: scSRS2),
-    (caCommand: 'RADIOONELPTMASK'; caAddress: scRADIOONELPTMASK),
-    (caCommand: 'FLUSHINITIALEX'; caAddress: scFLUSHINITIALEX),
-    (caCommand: 'SNLOCKOUT'; caAddress: scSNLOCKOUT),
-    (caCommand: 'CLEARDUPESHEET'; caAddress: tClearDupeSheet),
-    (caCommand: 'CLEARMULTSHEET'; caAddress: tClearMultSheet)
+    (caCommand: 'MM_CLEAR_THE_TX_BUFFER'; caMeaning: 'MMTTY: drop the text that waits to be sent'; caAddress: csMMTTY_CLEAR_THE_TX_BUFFER),
+    (caCommand: 'MM_SWITCH_TO_TX'; caMeaning: 'MMTTY: transmit'; caAddress: csMMTTY_SWITCH_TO_TX),
+    (caCommand: 'MM_SWITCH_TO_RX_IMMEDIATELY'; caMeaning: 'MMTTY: receive now'; caAddress: csMMTTY_SWITCH_TO_RX_IMMEDIATELY),
+    (caCommand: 'MM_SWITCH_TO_RX_AFTER_THE_TRANSMISSION_IS_COMPLETED'; caMeaning: 'MMTTY: receive when all is sent'; caAddress: csMMTTY_SWITCH_TO_RX_AFTER_THE_TRANSMISSION_IS_COMPLETED),
+    (caCommand: 'MM_GRABLASTCALL'; caMeaning: 'Put the last call that MMTTY received in the call window'; caAddress: csMMTTY_GRABLASTCALL),
+    (caCommand: 'BOOLSWAP'; caMeaning: 'Switch a setting on or off: BOOLSWAP=AUTO S&P ENABLE'; caAddress: scBOOLSWAP),
+    (caCommand: 'ALT-D'; caMeaning: 'Dupe check on the other radio'; caAddress: scDupeCheck),
+    (caCommand: 'WK_SWAPTUNE'; caMeaning: 'WinKeyer: tuning carrier on or off'; caAddress: scWK_SWAPTUNE),
+    (caCommand: 'WK_RESET'; caMeaning: 'WinKeyer: reset'; caAddress: scWK_RESET),
+    (caCommand: 'NEXTBANDMAP'; caMeaning: 'Next spot of the band map, on the radio your settings choose'; caAddress: NEXTBANDMAPENTRY),
+    (caCommand: 'NEXTBANDMAP_ACTIVE'; caMeaning: 'Next spot of the band map, on the active radio'; caAddress: NextBandMapEntryActive),   // issue 406
+    (caCommand: 'NEXTBANDMAP_INACTIVE'; caMeaning: 'Next spot of the band map, on the other radio'; caAddress: scNEXTBANDMAPINACTIVE),
+    (caCommand: 'SENDTOCLUSTER'; caMeaning: 'Send a line to the DX cluster: SENDTOCLUSTER=SH/DX'; caAddress: scSENDTOCLUSTER),
+    (caCommand: 'SPOTME'; caMeaning: 'Spot my own call, when the contest allows it'; caAddress: scSPOTME),   // issue 188
+    (caCommand: 'LASTCQFREQ'; caMeaning: 'Go back to my CQ frequency, in CQ mode'; caAddress: scLASTCQFREQ),
+    (caCommand: 'LASTSPFREQ'; caMeaning: 'Go back to my last S&P frequency, in S&P mode'; caAddress: scLASTSPFREQ),
+    (caCommand: 'LOGIN'; caMeaning: 'Ask for the operator''s call'; caAddress: scLOGIN),
+    (caCommand: 'ENTER'; caMeaning: 'The same as the Enter key'; caAddress: ProcessReturn),
+    (caCommand: 'ESCAPE'; caMeaning: 'The same as the Esc key'; caAddress: Escape_proc),
+    (caCommand: 'COMPLETECALL'; caMeaning: 'Complete the call from COMPLETE CALLSIGN MASK'; caAddress: CompleteCallsign),
+    (caCommand: 'SWAPRADIOS'; caMeaning: 'Make the other radio active'; caAddress: SwapRadios),
+    (caCommand: 'TOGGLEMODES'; caMeaning: 'Go to the next mode'; caAddress: ToggleModes),
+    (caCommand: 'TOGGLESTEREOPIN'; caMeaning: 'SO2R box: stereo on or off'; caAddress: ToggleStereoPin),
+    (caCommand: 'OTRSP'; caMeaning: 'SO2R box: OTRSP=RX1'; caAddress: scOTRSP),   // issue 61: OTRSP RX focus
+    (caCommand: 'SPAN'; caMeaning: 'Panadapter span: SPAN=50'; caAddress: scSPAN),   // issue 192: the panadapter
+    (caCommand: 'TOGGLECW'; caMeaning: 'CW on or off (in another mode, the voice keyer)'; caAddress: scTOGGLECW),
+    (caCommand: 'BANDUP'; caMeaning: 'Next band up'; caAddress: scBANDUP),
+    (caCommand: 'BANDDOWN'; caMeaning: 'Next band down'; caAddress: scBANDDOWN),
+    (caCommand: 'CWMONITORON'; caMeaning: 'TR4W''s own CW sidetone on'; caAddress: scCWMONITORON),
+    (caCommand: 'CWMONITOROFF'; caMeaning: 'TR4W''s own CW sidetone off'; caAddress: scCWMONITOROFF),
+    (caCommand: 'WINEXEC'; caMeaning: 'Run a Windows program: WINEXEC=NOTEPAD.EXE'; caAddress: scWINEXEC),
+    (caCommand: 'DISABLECW'; caMeaning: 'CW off'; caAddress: scDISABLECW),
+    (caCommand: 'ENABLECW'; caMeaning: 'CW on'; caAddress: scENABLECW),
+    (caCommand: 'EXCHANGERADIOS'; caMeaning: 'The two radios trade frequency and mode'; caAddress: scEXCHANGERADIOS),
+    (caCommand: 'SAPMODE'; caMeaning: 'S&P mode'; caAddress: scSAPMODE),
+    (caCommand: 'CQMODE'; caMeaning: 'CQ mode'; caAddress: scCQMODE),
+    (caCommand: 'CONTROLENTER'; caMeaning: 'Log the QSO and send nothing'; caAddress: tr4w_log_qso_without_cw),
+    (caCommand: 'CWENABLETOGGLE'; caMeaning: 'The same as TOGGLECW'; caAddress: scCWENABLETOGGLE),
+    (caCommand: 'EXECUTE'; caMeaning: 'Run the commands in a file: EXECUTE=FILE.CFG'; caAddress: scEXECUTE),
+    (caCommand: 'CABRILLO'; caMeaning: 'Make the Cabrillo file'; caAddress: scCABRILLO),
+    (caCommand: 'INITIALIZEQSO'; caMeaning: 'Clear the call and the exchange for the next QSO'; caAddress: InitializeQSO),
+    (caCommand: 'AUTOCQ'; caMeaning: 'Start auto-CQ'; caAddress: RunAutoCQ),
+    (caCommand: 'SPACEBAR'; caMeaning: 'The same as the Space bar in the call window'; caAddress: SpaceBarProc2),
+    (caCommand: 'PLAYMESSAGE_ACTIVE'; caMeaning: 'Voice memory in the active radio: PLAYMESSAGE_ACTIVE=1'; caAddress: scPlayMessageActive),
+    (caCommand: 'PLAYMESSAGE_INACTIVE'; caMeaning: 'Voice memory in the other radio: PLAYMESSAGE_INACTIVE=1'; caAddress: scPlayMessageInActive),
+    (caCommand: 'SRS'; caMeaning: 'Send a CAT command to the active radio: SRS=PB1;'; caAddress: scSRS),
+    (caCommand: 'SRSI'; caMeaning: 'Send a CAT command to the other radio: SRSI=PB1;'; caAddress: scSRSI),
+    (caCommand: 'SRS1'; caMeaning: 'Send a CAT command to Radio 1: SRS1=PB1;'; caAddress: scSRS1),
+    (caCommand: 'SRS2'; caMeaning: 'Send a CAT command to Radio 2: SRS2=PB1;'; caAddress: scSRS2),
+    (caCommand: 'RADIOONELPTMASK'; caMeaning: 'Does nothing now: TR4W has no parallel port'; caAddress: scRADIOONELPTMASK),
+    (caCommand: 'FLUSHINITIALEX'; caMeaning: 'Read the initial exchange file again'; caAddress: scFLUSHINITIALEX),
+    (caCommand: 'SNLOCKOUT'; caMeaning: 'Reserve a serial number on the multi-op network'; caAddress: scSNLOCKOUT),
+    (caCommand: 'CLEARDUPESHEET'; caMeaning: 'Clear the dupe sheet: every station can be worked again'; caAddress: tClearDupeSheet),
+    (caCommand: 'CLEARMULTSHEET'; caMeaning: 'Clear the multipliers of the log so far'; caAddress: tClearMultSheet)
     ];
 
   (* WHAT THE OPERATOR IS SHOWN BESIDE THE COMMANDS, and no command: the characters and
@@ -191,12 +194,15 @@ const
     routine that it could not run (issue 561).
 
     The words (ROVERCALL, EXCHANGE, MY_STATE and the others, INACTIVE) are
-    listed bare, as a command is: the picker adds the braces. NONE OF THIS IS
+    listed bare, as a command is: the picker adds the braces. The braces
+    themselves are rows too (issue 380). NONE OF THIS IS
     TRANSLATED (NY4I, 2026-12-25). *)
   MESSAGE_CODES                         : array of string =
     [
     ' INACTIVE = Put it first: the message goes out on the other radio',
     ' INACTIVE_SWAP = The same, and a call typed next makes the other radio active',
+    ' { = Begins a command or a word: {ENTER}',
+    ' } = Ends it',
     '  # = QSO Number ',
     '  @ = HisCall ',
     '  $ = Salutation/Name ',
@@ -234,7 +240,6 @@ const
     ' & = AS',
     ' , = Send GMT time',
     ' .  = Repeat previous GMT time',
-    ' ALT-D = Dupe Check R2',
     ' CN = Check Entered Number',
     ' OTRSP=RX1    = Listen to Radio 1',
     ' OTRSP=RX2    = Listen to Radio 2',
@@ -1227,7 +1232,7 @@ var
 begin
   for i := 0 to High(sCommandsArray) do
      begin
-     aRows.Add(AnsiString(sCommandsArray[i].caCommand));
+     aRows.Add(AnsiString(sCommandsArray[i].caCommand + ' = ' + sCommandsArray[i].caMeaning));
      end;
   for i := 0 to High(MESSAGE_CODES) do
      begin

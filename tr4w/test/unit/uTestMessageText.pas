@@ -427,6 +427,10 @@ begin
       rows.Free;
    end;
    CheckEquals(2, words, 'both words are listed');
+   CheckEquals('{', string(MessagePickerText(AnsiString(GetInsertableCommand(' { = Begins a word')))),
+               'a brace is put in as it is');
+   CheckEquals('}', string(MessagePickerText(AnsiString(GetInsertableCommand(' } = Ends it')))),
+               'and so is the other');
 end;
 
 (* ISSUE 561: a row of the picker is a command with a routine, or a code with its
@@ -443,6 +447,11 @@ begin
       CheckEquals(sCommandsArray[i].caCommand, GetInsertableCommand(sCommandsArray[i].caCommand),
                   'and is only its name');
       CheckEquals(0, Pos('=', sCommandsArray[i].caCommand), 'with no meaning beside it');
+      (* Issue 380: every command says what it does, and only its name goes in. *)
+      CheckTrue(sCommandsArray[i].caMeaning <> '', sCommandsArray[i].caCommand + ' says what it does');
+      CheckEquals(sCommandsArray[i].caCommand,
+                  GetInsertableCommand(sCommandsArray[i].caCommand + ' = ' + sCommandsArray[i].caMeaning),
+                  'and its name alone goes in');
       end;
    for i := 0 to High(MESSAGE_CODES) do
       begin
