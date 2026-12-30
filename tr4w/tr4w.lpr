@@ -83,7 +83,7 @@ uses
     Finalization runs in REVERSE initialization order. Interfaces' finalization
     frees the Application object and the widget set, so whatever initialises
     BEFORE it is finalised AFTER the LCL is gone. With Interfaces reached only
-    through uLCLCoexist's implementation section, it initialised in the middle
+    through uLCLApplication's implementation section, it initialised in the middle
     of the graph, and every TR4W UI unit that initialised earlier -- uAppTimers,
     uPrefsForm, uSetupWizardForm and others -- ran its finalization against a
     nil Application. On Linux and macOS, where shutdown is Halt and the
@@ -423,7 +423,7 @@ uContestFileKind in 'src\domain\uContestFileKind.pas',
   uWin32Compat in 'src\utils\uWin32Compat.pas',
   // The LCL side of hosting a toolkit in TR4W's own loop.  FPC-only:
   // Delphi cannot compile the LCL, just as FPC cannot compile FMX.
-  uLCLCoexist in 'src\ui\lcl\uLCLCoexist.pas',
+  uLCLApplication in 'src\ui\lcl\uLCLApplication.pas',
   uLCLTranslate in 'src\ui\lcl\uLCLTranslate.pas',
   uUILanguage in 'src\uUILanguage.pas',
   uCommandHelp in 'src\uCommandHelp.pas',

@@ -55,7 +55,7 @@ recur** — and roughly fifty lines of canvas work in `MainUnit` are deleted.
 
 ## LINUX SCALES FORMS, AND IT DOES SO AFTER `OnCreate` (2026-11-28)
 
-`Application.Scaled` is on for Linux only (`uLCLCoexist`). The LCL scales a
+`Application.Scaled` is on for Linux only (`uLCLApplication`). The LCL scales a
 form at the end of `TCustomForm.AfterConstruction`, after `OnCreate` and the
 constructor. So:
 
@@ -637,7 +637,7 @@ decided whether stations could talk. Now it connects nothing and stops nothing:
 button** (2026-11-16). Every startup dialog (New Contest, the wizard, the
 legacy-ini question, any `MessageDlg`) is stDefault and owned by the hidden
 `AppHandle`, so TR4W had NO button there: the pinned icon showed nothing, and a
-click started a second copy. `uLCLCoexist.ApplyStartupTaskBarBehavior` sets
+click started a second copy. `uLCLApplication.ApplyStartupTaskBarBehavior` sets
 `Application.TaskBarBehavior := tbSingleButton` (and `Title := 'TR4W'`) in
 `InitLCLApplication`, which shows `AppHandle` through `UpdateVisible`;
 `ShowTR4WMainForm` puts `tbDefault` back BEFORE `Visible := True` (that

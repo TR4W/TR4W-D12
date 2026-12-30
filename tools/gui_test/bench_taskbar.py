@@ -1,7 +1,7 @@
 """TR4W has a taskbar button while the New Contest dialog is up, and exactly one once the main window shows.
 
 NY4I, 2026-11-16: with the startup New Contest dialog up the pinned TR4W icon showed
-no "running" mark, and a click started a second copy. The fix (uLCLCoexist.
+no "running" mark, and a click started a second copy. The fix (uLCLApplication.
 StartupTaskBarBehavior) shows the LCL's Application window, which carries the one
 button until the main window shows.
 

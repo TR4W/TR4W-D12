@@ -74,7 +74,7 @@ logger's lifetime speculatively.
 
 Source checks made after the reply:
 
-- The isolated pre-fix tr4w.lpr does not name Interfaces; uLCLCoexist reaches it
+- The isolated pre-fix tr4w.lpr does not name Interfaces; uLCLApplication reaches it
   through its implementation uses clause. The server and unit-test entry
   points explicitly list Interfaces early, below the Unix manager units.
 - The installed mac-ci Lazarus source at revision

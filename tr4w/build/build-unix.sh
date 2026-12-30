@@ -404,7 +404,7 @@ find_toolchain() {
    # This used to warn and carry on, and the build then died ~300 lines
    # later with
    #
-   #     uLCLCoexist.pas(120,4) Fatal: Can't find unit Interfaces
+   #     uLCLApplication.pas(120,4) Fatal: Can't find unit Interfaces
    #
    # which names a unit rather than the reason. interfaces.ppu lives IN the
    # widgetset directory -- one per widgetset -- so "no cocoa units" and

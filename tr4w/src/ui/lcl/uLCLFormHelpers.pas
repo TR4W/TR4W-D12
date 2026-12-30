@@ -312,7 +312,7 @@ procedure FitFormToWorkArea(const aForm: TCustomForm; aMonitor: TMonitor = nil);
 
 (* THE MAIN WINDOW EXISTS AND IS ON SCREEN. Before that -- startup, up to
   ShowTR4WMainForm -- a dialog has nothing to be owned by, and the taskbar
-  button is the Application window's (uLCLCoexist.StartupTaskBarBehavior). *)
+  button is the Application window's (uLCLApplication.StartupTaskBarBehavior). *)
 function MainWindowShowing: boolean;
 
 (* A NON-MODAL TOOL WINDOW HAS NO OWNER FORM -- issue #1 (2026-10-29).
@@ -335,7 +335,7 @@ function MainWindowShowing: boolean;
   (TR4W has no Application.MainForm and TaskBarBehavior is tbDefault), so a
   tool window gets NO taskbar button of its own and ShowInTaskBar needs no
   setting. BEFORE the main window shows it is the Application window that
-  carries TR4W's one button -- uLCLCoexist.StartupTaskBarBehavior (2026-11-16).
+  carries TR4W's one button -- uLCLApplication.StartupTaskBarBehavior (2026-11-16).
   gtk2 is different: there stDefault gives every form a taskbar entry
   already, owned or not.
 
@@ -983,7 +983,7 @@ begin
      builds the form hidden, and modals still open before ShowTR4WMainForm --
      the legacy-ini question among them. Owned by a hidden window, such a
      dialog is cut off from the taskbar button the Application window carries
-     until then (uLCLCoexist.StartupTaskBarBehavior). Left unowned it is owned
+     until then (uLCLApplication.StartupTaskBarBehavior). Left unowned it is owned
      by that Application window, like every other startup dialog. *)
    if (aForm = nil) or (not MainWindowShowing) then
       begin

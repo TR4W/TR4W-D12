@@ -72,13 +72,11 @@ These bridge two RTLs. Only the FPC half has been compiled since August.
 | ~~`utils/uAnsiStr.pas`~~ | ~~string boundaries~~ | **DELETED 2026-09-15.** Eight of its nine routines had no caller; `LclText` moved to `utils_text` |
 | `utils/uFileText.pas` | file boundaries | its header says it **owns** the behaviour rather than shimming around it. Probably keep; read before touching |
 
-### `ui/lcl/uLCLCoexist.pas` — live, but its premise ended
+### `ui/lcl/uLCLApplication.pas`: no longer a shim
 
-`InitLCLApplication` and `RunLCLApplication` are called from `uProgramMain`, so
-the unit is not dead. It was written so LCL forms could coexist with TR4W's
-hand-rolled `GetMessage` loop — and that loop is gone; `Application.Run` has
-owned the program since 2026-08-23. The code is real, the **name and the premise**
-are historical.
+It was `uLCLCoexist`, written so LCL forms could coexist with TR4W's own
+`GetMessage` loop. That loop went on 2026-08-23, and the name and the stale
+notes went on 2026-12-30. It sets up, starts and runs the LCL application.
 
 ---
 

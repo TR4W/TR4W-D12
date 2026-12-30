@@ -2937,7 +2937,7 @@ end;
 (* The navigation strip is widened to its widest caption here, and the park
   list given its height, not in the constructor: the inherited call has by then
   scaled the form, so the text and the controls are measured at the same size
-  (uLCLCoexist.InitLCLApplication). *)
+  (uLCLApplication.InitLCLApplication). *)
 procedure TPrefsForm.AfterConstruction;
 begin
    inherited AfterConstruction;

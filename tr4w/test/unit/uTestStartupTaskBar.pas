@@ -5,7 +5,7 @@ unit uTestStartupTaskBar;
    Before the main window shows, the hidden Application window carries the
    button (tbSingleButton), so the pinned icon shows TR4W running while the New
    Contest dialog is up; once it shows, the main form carries it (tbDefault).
-   See uLCLCoexist.StartupTaskBarBehavior.
+   See uLCLApplication.StartupTaskBarBehavior.
 
    And a modal is owned by the main window only while that window is ON SCREEN:
    owned by the hidden main form CreateMainWindow builds, a startup dialog would
@@ -34,7 +34,7 @@ implementation
 
 uses
    Forms,
-   uLCLCoexist,
+   uLCLApplication,
    uLCLFormHelpers,
    uMainForm,
    uTestMainFormHarness;   (* EnsureTestMainForm / ReleaseTestMainForm *)

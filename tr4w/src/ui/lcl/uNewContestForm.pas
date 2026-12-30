@@ -558,7 +558,7 @@ begin
 end;
 
 (* THE SIZES THAT DEPEND ON THE SCREEN'S SCALE. The LCL scales the form at the
-  end of the inherited call, after OnCreate (uLCLCoexist.InitLCLApplication).
+  end of the inherited call, after OnCreate (uLCLApplication.InitLCLApplication).
   Measured in OnCreate, the contest list's width was added in screen pixels and
   then scaled again: 3764 px wide on a 2160 px screen. *)
 procedure TfrmNewContest.AfterConstruction;

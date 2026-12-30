@@ -677,7 +677,7 @@ begin
 end;
 
 (* THE GEOMETRY, once the inherited call has scaled the form
-  (uLCLCoexist.InitLCLApplication). The designed sizes are kept for every later
+  (uLCLApplication.InitLCLApplication). The designed sizes are kept for every later
   page change, so read in the constructor they would shrink the window to its
   unscaled size on the second page. *)
 procedure TfrmSetupWizard.AfterConstruction;

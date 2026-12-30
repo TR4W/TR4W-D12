@@ -1477,7 +1477,7 @@ begin
      ends with the exit code 1 and a named crash. *)
    Application.CaptureExceptions := False;
 
-   (* As the program installs it (uLCLCoexist): suites build and free forms
+   (* As the program installs it (uLCLApplication): suites build and free forms
      without turning the message loop, which is exactly what sets it off. *)
    InstallMacScrollGuard;
 

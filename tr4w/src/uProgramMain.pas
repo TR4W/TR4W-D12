@@ -325,7 +325,7 @@ uses
   uPlatformProcess,
   // The LCL side of hosting a toolkit in TR4W's own loop.  FPC-only:
   // Delphi cannot compile the LCL, just as FPC cannot compile FMX.
-  uLCLCoexist,
+  uLCLApplication,
   uLCLTranslate,
   uEmbeddedTranslations,
   uLCLFormHelpers,
@@ -1687,10 +1687,8 @@ begin
      One assignment on one platform; see the routine. *)
    ApplyPlatformLook;
 
-   // Application.Initialize creates the widgetset.  Application.Run at the
-   // bottom of this file drives it -- Phase 3c, 2026-08-23.  The hand-rolled
-   // GetMessage loop that owned the program until then is gone; what lived
-   // inside it is in uAppInputHooks.
+   (* Creates the widget set. RunLCLApplication, at the end of this routine,
+     drives it. *)
    InitLCLApplication;
 
    (* LIGHT UNTIL THE STATION'S CHOICE CAN BE READ (issue 408), so a warning

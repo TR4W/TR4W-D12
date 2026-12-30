@@ -1437,7 +1437,7 @@
         <IsPartOfProject Value="True"/>
       </Unit326>
       <Unit327>
-        <Filename Value="src/ui/lcl/uLCLCoexist.pas"/>
+        <Filename Value="src/ui/lcl/uLCLApplication.pas"/>
         <IsPartOfProject Value="True"/>
       </Unit327>
       <Unit328>

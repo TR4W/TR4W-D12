@@ -14,52 +14,18 @@
 If not, ref:
 http://www.gnu.org/licenses/gpl-3.0.txt
 }
-unit uLCLCoexist;
+unit uLCLApplication;
 {$I ..\..\tr4w.inc}
 
-{
-  TR4W's LCL dependency, in one unit.
+(* THE LCL APPLICATION: set up, start, run.
 
-  HISTORICAL, AND NO LONGER TRUE OF THE FIRST LINE: this unit was called into
-  being to host LCL forms inside TR4W's OWN GetMessage / TranslateMessage /
-  DispatchMessage loop, and its header said "Application.Run is never called".
-  That stopped being true on 2026-08-23 (Phase 3c).  RunLCLApplication below IS
-  that call, and tr4w.lpr no longer has a loop of its own.
+  The Application object's settings are made here and nowhere else, before it
+  starts: the title, scaling, button images and who carries the taskbar button.
+  InitLCLApplication comes first of all windows, a start-up warning included;
+  RunLCLApplication is the last thing the start-up does.
 
-  What survives from the old arrangement, because it is still the reason this
-  unit exists: tr4w.lpr does not link Forms, so every reference to Application
-  lives here.
-
-  THIS UNIT IS DELIBERATELY ALMOST EMPTY, and the reason is worth stating
-  because its FMX counterpart is not.
-
-  uFMXCoexist carried TellFMXTheApplicationIsRunning, a shim installed because
-  FMX asks "is the application running?" before it will activate a form, and on
-  Windows that answer came from TPlatformWin.FRunning -- set by Application.Run,
-  which this architecture did not then call.  Every hosted FMX form therefore
-  stayed Active=False for its whole life, and the only visible symptom was that
-  an edit accepted keystrokes but SHOWED NO CARET (bench, 2026-08-05).
-
-  The LCL was asked the same question directly rather than assumed to differ
-  (spike\lclprobe, 2026-08-13).  With Application.Initialize called and
-  Application.Run never called, inside a hand-rolled loop:
-
-      form Active      : TRUE
-      form Visible     : TRUE
-      handle allocated : TRUE
-      edit Focused     : TRUE
-
-  So there is nothing to mirror.  The LCL activates and focuses a hosted form
-  without being told anything, which is why this unit holds an initialiser and
-  no shim.
-
-  WHICH WINDOWS ARE OURS was in uHostedFormWindows -- pure Win32, naming no
-  toolkit, shared with the FMX side.  A form registered its handle as it showed
-  and unregistered as it closed, and tr4w.lpr's loop asked that unit whether a
-  message belonged to a hosted window before applying its own CW-memory and
-  accelerator handling.  With the loop gone nothing asks any more: the registry
-  is still written by eighteen forms and read by nobody, and should be retired.
-}
+  It was uLCLCoexist until 2026-12-30, from the time TR4W ran its own message
+  loop and the LCL was a guest in it. That ended on 2026-08-23. *)
 
 interface
 
@@ -79,21 +45,7 @@ uses
 // finished starting up.
 procedure InitLCLApplication;
 
-{ Tell the operator that TR4W is already running, and say it VISIBLY.
-
-  This was a raw MessageBoxW(0, ...) in tr4w.lpr with MB_SYSTEMMODAL.
-  Application.Initialize has already run by this point, so the LCL owns the
-  message pump such a dialog needs; going around it with a raw Win32 call was
-  gratuitous.
-
-  A NOTE ON WHAT THIS DID *NOT* FIX, because an earlier version of this comment
-  claimed otherwise.  It was written believing the raw call created no window at
-  all -- read off a probe that reported no top-level window for the process.
-  That probe could not see ANY window, not even Notepad's, so it proved nothing;
-  NY4I confirmed the dialog does appear on his desktop.  The real cause of the
-  invisible, unkillable-looking TR4W was a HEADLESS EXPORT reaching this dialog,
-  and that is fixed in tr4w.lpr by deciding batch mode before the
-  single-instance check. }
+(* Tells the operator that TR4W is already running. Never from a headless run. *)
 procedure ReportAlreadyRunning(const aMessage: string);
 
 (* A WARNING AT STARTUP, WHILE THERE IS NO MAIN WINDOW TO OWN IT.  The title is
@@ -102,21 +54,8 @@ procedure ReportAlreadyRunning(const aMessage: string);
   headless run -- there is nobody to dismiss it. *)
 procedure ReportStartupWarning(const aMessage: string);
 
-{ Hand the program to the LCL and do not come back.
-
-  Phase 3c: TR4W ran its own GetMessage loop until 2026-08-23, which is why the
-  initialiser above used to be called InitLCLForHostedLoop -- the LCL was a
-  guest inside TR4W's loop.  It is the other way round now.
-
-  Application.Run is HERE, with Application.Initialize, because both came out of
-  that hosted loop. It is history and not a rule: uProgramMain uses the LCL
-  itself now. What keeps them here is one place for the Application's settings. }
+(* Hands the program to the LCL's message loop and does not come back. *)
 procedure RunLCLApplication;
-
-// True once InitLCLApplication has run.  A form that creates itself before
-// the widgetset is initialised fails in ways that do not name the cause, so
-// the form units assert on this rather than discovering it at random.
-function LCLReadyForHostedForms: boolean;
 
 (* WHO CARRIES TR4W'S TASKBAR BUTTON (NY4I, 2026-11-16).
 
@@ -196,17 +135,6 @@ var
 
 procedure ReportAlreadyRunning(const aMessage: string);
 begin
-   (* MessageDlg, NOT Application.MessageBox.
-
-     The old call was the only thing here that needed a byte pointer, and the
-     comment that stood in its place explained the cast rather than questioning
-     the call: TApplication.MessageBox takes PChar meaning PAnsiChar, and this
-     unit compiles with {$MODESWITCH UnicodeStrings}, so the text had to be
-     narrowed to bytes first or the box would render one letter and stop.
-
-     MessageDlg takes STRINGS, is what an LCL program written from scratch
-     would call, and drops both the pointer and the code page. It also drops
-     LCLType, which was in the uses clause only for MB_OK and MB_ICONWARNING. *)
    ReportStartupWarning(aMessage);
 end;
 
@@ -363,12 +291,6 @@ begin
      (issue 498). *)
    Application.Run;
 end;
-
-function LCLReadyForHostedForms: boolean;
-begin
-   Result := gInitialised;
-end;
-
 
 finalization
 {$IFDEF WINDOWS}
