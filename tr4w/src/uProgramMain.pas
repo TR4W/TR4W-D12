@@ -227,6 +227,7 @@ uses
   uTR4WConfigFile,
   uSettingsModel,   // Settings -- where retired CFGCA rows now live
   uMacAppearance,   (* ApplyMacAppearance -- light or dark windows on macOS *)
+  uShiftKeys,       (* ShiftKeysPressed -- which Shift key, on every platform *)
   uDrawingDark,     (* DrawAsTheDesktop -- and on Linux *)
   uSettingsEffects, // InstallSettingsEffects -- the replacement for crP; StartYcccSwitching
   uRadioConfigLegacyMap,

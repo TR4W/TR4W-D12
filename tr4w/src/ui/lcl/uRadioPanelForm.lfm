@@ -106,13 +106,12 @@ object frmRadioPanel: TfrmRadioPanel
     Caption = 'SPLIT'
     TabOrder = 9
   end
-  object btnSpectrum: TButton
+  object btnSpectrum: TSpeedButton
     Left = 5
     Height = 21
     Top = 78
     Width = 80
     Caption = 'Spectrum'
-    TabOrder = 10
     Visible = False
     OnClick = SpectrumClick
   end
@@ -141,7 +140,7 @@ object frmRadioPanel: TfrmRadioPanel
     Left = 50
     Height = 18
     Top = 101
-    Width = 95
+    Width = 90
     Alignment = taCenter
     AutoSize = False
     Caption = '(assigned at run time)'

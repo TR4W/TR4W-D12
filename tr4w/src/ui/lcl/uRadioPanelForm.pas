@@ -29,7 +29,7 @@ unit uRadioPanelForm;
 interface
 
 uses
-   Classes, SysUtils, LCLType, Forms, Controls, StdCtrls, ExtCtrls, Graphics, VC,
+   Classes, SysUtils, LCLType, Forms, Controls, StdCtrls, Buttons, ExtCtrls, Graphics, VC,
   uTR4WStrings,
   uElementPanel,     (* TTextPanel *)
   uLCLFormHelpers;   { TDesignLayout -- named in the class declaration below,
@@ -49,7 +49,7 @@ type
       lblXIT: TPanel;
       lblSplit: TPanel;
       lblStatus: TPanel;
-      btnSpectrum: TButton;
+      btnSpectrum: TSpeedButton;
       lblActive: TLabel;
       pnlTransmit: TPanel;
       procedure HandleClose(Sender: TObject; var CloseAction: TCloseAction);

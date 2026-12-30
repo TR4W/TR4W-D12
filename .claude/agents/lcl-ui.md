@@ -1825,3 +1825,11 @@ test, because `uOperatorList` counts an X-QSO. Keep a further statistic the same
   Contest and Edit QSO only; the other dialogs with a default button still have the Windows order everywhere.
 - `Application.ShowButtonGlyphs` is `sbgSystem` (`InitLCLApplication`), which hides button images on Windows and
   macOS. A button that shows an icon of ours sets `GlyphShowMode := gsmAlways`, as the cluster toolbar does.
+
+## Two things macOS does differently (2026-12-30)
+
+- **Which Shift key is asked of `uShiftKeys.ShiftKeysPressed`, never of `GetKeyState`.** An LCL OnKeyDown gets
+  `VK_SHIFT` for both keys. `GetKeyState(VK_LSHIFT)` means "either one" on Cocoa and gtk2, and Cocoa has no
+  answer for `VK_RSHIFT`: both keys sent "RIT down" on a Mac.
+- **A `TButton` has a fixed height on macOS** (the rounded bezel), so in a window that scales its controls the
+  caption outgrows it. The radio window's Spectrum button is a `TSpeedButton`, which is drawn at any size.
