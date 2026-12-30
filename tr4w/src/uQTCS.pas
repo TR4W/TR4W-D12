@@ -416,6 +416,12 @@ begin
         if Result then
            begin
            ShowRecordsAppendedToLog(Length(aRecords));
+           (* QTC TRAFFIC IS ACTIVITY under the ten-minute rule (issue 389; WAE
+             rules, section 3: "including QSO and QTC traffic"), as a QSO is. *)
+           if Settings.Operating.TenMinuteRule <> NoTenMinuteRule then
+              begin
+              UpdateTenMinuteDate(aRecords[High(aRecords)].Band, aRecords[High(aRecords)].Mode);
+              end;
            for I := 0 to High(aRecords) do
               begin
               IncrementQTCCount(aRecords[I].Callsign);
