@@ -1,8 +1,14 @@
-"""Verify or publish the TRMASTER.DTA asset from a public TR4W release."""
+"""Put TRMASTER.DTA where Help > Download TRMASTER.DTA finds it.
+
+   python publish_trmaster.py              check the file and say what the site serves
+   python publish_trmaster.py --publish    put it there and wait until it is served
+
+The file is tr4w/target/TRMASTER.DTA, the one that is committed and shipped.  The
+workflow publish-trmaster.yml runs this for every push to main that changes it.
+"""
 
 import argparse
 import hashlib
-import json
 import subprocess
 import tempfile
 import time
@@ -13,26 +19,10 @@ import trmaster_codec
 from pages_deploy import DEFAULT_DEPLOY_URL, publish_files
 
 
-RELEASE_REPO = "TR4W/TR4W-D12"
-ASSET_NAME = "TRMASTER.DTA"
+TARGET_FILE = Path(__file__).resolve().parents[2] / "target" / "TRMASTER.DTA"
+ASSET_NAME = TARGET_FILE.name
 PUBLIC_URL = "https://tr4w.github.io/TRMASTER.DTA"
-
-
-def release_asset(tag, directory):
-   release = subprocess.check_output([
-      "gh", "release", "view", f"--repo={RELEASE_REPO}",
-      "--json=tagName,isDraft,isPrerelease,publishedAt,assets", "--", tag,
-   ])
-   details = json.loads(release)
-   if details["tagName"] != tag or details["isDraft"] or details["isPrerelease"] or not details["publishedAt"]:
-      raise ValueError(f"{tag} must be a published stable release tag")
-   if not any(asset["name"] == ASSET_NAME for asset in details["assets"]):
-      raise ValueError(f"{tag} has no {ASSET_NAME} release asset")
-   subprocess.run([
-      "gh", "release", "download", f"--repo={RELEASE_REPO}",
-      f"--pattern={ASSET_NAME}", f"--dir={directory}", "--", tag,
-   ], check=True)
-   return directory / ASSET_NAME
+DEPLOY_WAIT_SECONDS = 600
 
 
 def verify_asset(path):
@@ -47,41 +37,47 @@ def verify_asset(path):
    return digest
 
 
-def verify_pages(digest):
-   deadline = time.monotonic() + 180
+def public_digest():
+   """SHA-256 of what the program would download now; None when nothing is there."""
    request = Request(PUBLIC_URL, headers={"Cache-Control": "no-cache"})
-   while time.monotonic() < deadline:
-      try:
-         with urlopen(request, timeout=15) as response:
-            if hashlib.file_digest(response, "sha256").hexdigest() == digest:
-               return
-      except OSError:
-         # Pages can return 404 until the first deployment finishes.
-         pass
-      time.sleep(5)
-   raise RuntimeError(f"{PUBLIC_URL} has not served the expected SHA-256 yet. "
-                      "Check the Pages deployment and rerun the command to verify it.")
+   try:
+      with urlopen(request, timeout=30) as response:
+         return hashlib.sha256(response.read()).hexdigest()
+   except OSError:
+      # Pages answers 404 until the first deployment finishes.
+      return None
+
+
+def wait_until_served(digest):
+   deadline = time.monotonic() + DEPLOY_WAIT_SECONDS
+   while public_digest() != digest:
+      if time.monotonic() > deadline:
+         raise RuntimeError(f"{PUBLIC_URL} does not serve this file yet. "
+                            "Check the Pages deployment and run the command again.")
+      time.sleep(10)
 
 
 def main():
-   parser = argparse.ArgumentParser(description=__doc__)
-   parser.add_argument("tag", help="exact tag of the published stable TR4W release")
-   parser.add_argument("--publish", action="store_true", help="update the public Pages copy")
+   parser = argparse.ArgumentParser(description=__doc__,
+                                    formatter_class=argparse.RawDescriptionHelpFormatter)
+   parser.add_argument("--publish", action="store_true", help="update the public copy")
+   parser.add_argument("--deploy-url", default=DEFAULT_DEPLOY_URL,
+                       help="git address of the Pages repository")
    args = parser.parse_args()
    try:
+      digest = verify_asset(TARGET_FILE)
+      if public_digest() == digest:
+         print(f"{PUBLIC_URL} serves this file already.")
+         return 0
+      if not args.publish:
+         print(f"{PUBLIC_URL} does NOT serve this file. Use --publish to put it there.")
+         return 0
       with tempfile.TemporaryDirectory(prefix="trmaster-") as directory:
-         workspace = Path(directory)
-         asset = release_asset(args.tag, workspace)
-         digest = verify_asset(asset)
-         if not args.publish:
-            print("Asset verified. Use --publish to update the Pages copy.")
-            return 0
-         if publish_files([asset], DEFAULT_DEPLOY_URL, f"Publish {ASSET_NAME} from {args.tag}", workspace):
-            print("Pushed the Pages source update. Waiting for the public file.", flush=True)
-         else:
-            print("The Pages source already has this file. Verifying the public file.", flush=True)
-         verify_pages(digest)
-         print(f"Verified public download at {PUBLIC_URL}")
+         publish_files([TARGET_FILE], args.deploy_url,
+                       f"{ASSET_NAME}, SHA-256 {digest[:16]}", Path(directory))
+      print("Pushed. Waiting for the public file.", flush=True)
+      wait_until_served(digest)
+      print(f"{PUBLIC_URL} serves this file.")
    except (OSError, RuntimeError, ValueError, subprocess.CalledProcessError) as error:
       parser.exit(1, f"{parser.prog}: {error}\n")
    return 0

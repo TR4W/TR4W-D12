@@ -449,7 +449,9 @@ operators".
 
 **`release.yml` ends in a DRAFT, and a draft's asset URLs are `releases/download/untagged-<hash>/...`**,
 which the public cannot download (measured on the existing drafts). So nothing that publishes a link
-to a release can run in that job. The download page's `latest.json` is written by its own workflow,
+to a release can run in that job. A push to `main` that changes `tr4w/target/TRMASTER.DTA` runs
+`publish-trmaster.yml`, which puts it where Help > Download looks (`tr4w.github.io`, another repository:
+secret `PAGES_DEPLOY_KEY`). The download page's `latest.json` is written by its own workflow,
 `publish-latest.yml`, on `release: published`, from `tools/latest_release_json.py` (which refuses an
 untagged URL). It commits one file to `gh-pages`; `mkdocs gh-deploy` deletes it, so re-run the
 workflow after a site deploy (DOCS.md). Written 2026-11-23, **never run on GitHub**.

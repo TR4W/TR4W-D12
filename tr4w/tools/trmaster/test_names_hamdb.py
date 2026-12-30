@@ -67,6 +67,20 @@ def test_operator_name():
    check(hamdb.operator_name("BA6IA", "Xinxiangshiwuxiandianxiehui", ""), "", "joined words")
 
 
+def test_a_german_name_in_one_field():
+   def name(call, first, last):
+      return hamdb.operator_name(call, *hamdb.first_and_last(call, first, last))
+   check(name("DH1AA", "", "Thomas Muster"), "THOMAS", "the first word")
+   check(name("DF1AA", "", "Dr. Gerhard Beispiel"), "GERHARD", "behind a title")
+   check(name("DJ1AA", "", "Dr. Klaus-A. Muster"), "KLAUS", "an initial joined to it")
+   check(name("DA1AA", "", "Roland Michael Muster"), "ROLAND", "two given names")
+   check(name("DF0AA", "", "Carsten Muster"), "", "a club call, though a person is named")
+   check(name("DL0AA", "Karl", "Muster"), "", "a club call with a first name too")
+   check(name("DL1AA", "", "DARC Ortsverband Muster"), "", "a club")
+   check(name("DL1AA", "", "Muster"), "", "a last name alone")
+   check(name("JA1AA", "", "Muster Taro"), "", "elsewhere the order is not known")
+
+
 def test_manifest():
    good = {"files": {"sqlite_gz": {"filename": "a.sqlite.gz", "sha256": "AB" * 32}}}
    check(hamdb.published_file(good), ("a.sqlite.gz", "ab" * 32), "a usable manifest")
@@ -137,6 +151,7 @@ def test_qrz_comes_first():
 
 if __name__ == "__main__":
    test_operator_name()
+   test_a_german_name_in_one_field()
    test_manifest()
    test_refresh()
    test_qrz_comes_first()

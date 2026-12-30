@@ -1,0 +1,58 @@
+# Puts tr4w/target/TRMASTER.DTA on https://tr4w.github.io/TRMASTER.DTA, where
+# Help > Download TRMASTER.DTA looks first, whenever a push to main changes it.
+#
+# The whole job is tools/trmaster/publish_trmaster.py, which can be run by hand too.
+# It refuses a file that does not read back, and ends only when the site serves the
+# new one.
+#
+# THE SITE IS ANOTHER REPOSITORY (TR4W/TR4W.github.io), which GITHUB_TOKEN cannot
+# write to.  PAGES_DEPLOY_KEY is the private half of a deploy key with write access to
+# that one repository and nothing else.
+
+name: Publish TRMASTER.DTA
+
+on:
+  push:
+    branches: [main]
+    paths: ['tr4w/target/TRMASTER.DTA']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish-trmaster
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    name: Put TRMASTER.DTA on the download site
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            tr4w/target
+            tr4w/tools/trmaster
+
+      - name: Publish and wait until it is served
+        env:
+          PAGES_DEPLOY_KEY: ${{ secrets.PAGES_DEPLOY_KEY }}
+        run: |
+          if [ -z "$PAGES_DEPLOY_KEY" ]; then
+            echo "::error::The secret PAGES_DEPLOY_KEY is not set."
+            exit 1
+          fi
+          umask 077
+          printf '%s\n' "$PAGES_DEPLOY_KEY" > "$RUNNER_TEMP/deploy_key"
+          trap 'rm -f "$RUNNER_TEMP/deploy_key"' EXIT
+          gh_keys="$RUNNER_TEMP/known_hosts"
+          curl -fsS https://api.github.com/meta | jq -r '.ssh_keys[] | "github.com " + .' > "$gh_keys"
+          export GIT_SSH_COMMAND="ssh -i $RUNNER_TEMP/deploy_key -o IdentitiesOnly=yes -o UserKnownHostsFile=$gh_keys"
+          git config --global user.name "github-actions[bot]"
+          git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          python3 tr4w/tools/trmaster/publish_trmaster.py --publish \
+            --deploy-url git@github.com:TR4W/TR4W.github.io.git

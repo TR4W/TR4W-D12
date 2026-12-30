@@ -162,8 +162,23 @@ and no QRZ record names, and a call QRZ lists as a club stays bare.
 - **Names only, no new calls.** The other 1.4 million calls would spoil partial-call
   matching. The grids are left out: many are the center of a city or a postal code.
   Measured 2026-12-29 outside the US and Canada: 14% are in another square than QRZ's.
-- **Measured 2026-12-29:** 441 names for the 4,251 calls that had none. QRZ has
+- **German names.** HamDB has many of them whole in the last name (`Thomas Umbreit`), so
+  for a German call the first word of that is taken. A club call (`DA0`..`DR0`) gets no
+  name: the one listed is the person responsible for it. 114 names on 2026-12-29.
+- **Measured 2026-12-29**, before the German names: 441 names for the 4,251 calls that had none. QRZ has
   no record of 141 of them; for the other 300 it has a record without a usable first name.
+
+## Publishing it (`publish_trmaster.py`)
+
+**Help > Download TRMASTER.DTA** fetches `https://tr4w.github.io/TRMASTER.DTA`, then
+`https://tr4w.net/TRMASTER.DTA` if that fails. The workflow
+`.github/workflows/publish-trmaster.yml` puts `tr4w/target/TRMASTER.DTA` at the first
+address for every push to `main` that changes it, and fails if the site does not serve it.
+So: build, copy to `target`, commit, push. No release and no tag is needed.
+
+`python publish_trmaster.py` checks the file and says whether the site serves it;
+`--publish` does by hand what the workflow does. The copy on tr4w.net is not updated by
+either: TR4W 4.x and the first 5.x versions read only that one.
 
 ## Merge precedence (per call)
 

@@ -427,27 +427,23 @@ about to tag. If not, do [section 5](#5-when-to-update-versionpas) first.
 ### Publish the current TRMASTER.DTA
 
 Operators can update Super Check Partial with **Help → Download TRMASTER.DTA**
-while keeping their installed TR4W version. The GitHub release carries the
-dataset shipped with that tag. The stable Pages download carries the dataset
-you choose to publish.
+while keeping their installed TR4W version.
 
-Build and review new data with `tr4w/tools/trmaster/build_trmaster.cmd`, then
-put the result in `tr4w/target/TRMASTER.DTA` and commit it before tagging.
-After the release is public, run the publisher from the repository root with
-its exact tag. It uses your authenticated GitHub CLI and your Git write access
-to the TR4W organization Pages repository.
+Build and review new data with `tr4w/tools/trmaster/build_trmaster.cmd`, put the
+result in `tr4w/target/TRMASTER.DTA`, commit it and push `main`. The workflow
+`publish-trmaster.yml` then puts that file on the root Pages repository and ends
+when the public URL serves the same bytes. No release and no tag is involved. It
+needs the secret `PAGES_DEPLOY_KEY`: the private half of a deploy key with write
+access to `TR4W/TR4W.github.io` only.
+
+By hand, with your own Git access to that repository:
 
 ```powershell
-py -3.12 tr4w/tools/trmaster/publish_trmaster.py vX.Y.Z
-py -3.12 tr4w/tools/trmaster/publish_trmaster.py vX.Y.Z --publish
+py -3.12 tr4w/tools/trmaster/publish_trmaster.py              # is it served?
+py -3.12 tr4w/tools/trmaster/publish_trmaster.py --publish
 ```
 
-The first command downloads and checks the release asset. The second validates
-the asset, commits it to the root Pages repository, and waits for the public
-URL to serve matching bytes. A rerun skips the push when the Pages source
-already contains those bytes. If verification times out after a push, check the
-Pages deployment and rerun it. The first publish creates the Pages URL, so the
-network URL check will report 404 there until that deployment completes.
+If verification times out after a push, check the Pages deployment and run it again.
 
 Keep `https://tr4w.net/TRMASTER.DTA` current for releases already in use.
 Continue copying the same file there with the existing website process, or

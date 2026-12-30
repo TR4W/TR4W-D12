@@ -40,6 +40,7 @@ LOCAL_FILE = "hamdb_lite.sqlite.gz"
 ORGANIZATION_WORDS = CLUB_WORDS | {
    "CLUBE", "CIRCOLO", "GRUPPO", "GRUPO", "LIGA", "LEAGUE", "MUSEO", "MUSEUM",
    "RADIOCLUB", "RADIOKLUB", "RADIOAMATORI", "RADIOAFICIONADOS", "SECTION",
+   "ORTSVERBAND", "AMATEURFUNKGRUPPE", "DARC", "VFDB", "SCHULE", "UNIVERSITAT",
    "SEZIONE", "SECCION", "UNION", "VEREIN", "ORARI", "BRANCH", "CONTESTTEAM",
 }
 TITLES = {"MR", "MRS", "MS", "DR", "ING", "PROF"}
@@ -47,8 +48,9 @@ TITLES = {"MR", "MRS", "MS", "DR", "ING", "PROF"}
 MAX_NAME_WORDS = 3
 MAX_NAME_LETTERS = 15
 # Series given to clubs only: Italy (IQ), France (F4K..), China (BY), Sweden (SK),
-# the Netherlands (PI4).
-CLUB_CALL_RE = re.compile(r"^(IQ\d|F\dK|BY\d|SK\d|PI4)")
+# the Netherlands (PI4), Germany (DA0..DR0: the name is of the person responsible).
+CLUB_CALL_RE = re.compile(r"^(IQ\d|F\dK|BY\d|SK\d|PI4|D[A-R]0)")
+GERMAN_CALL_RE = re.compile(r"^D[A-R]\d")
 
 
 # --- the file ----------------------------------------------------------------
@@ -101,7 +103,7 @@ def operator_name(call, first_name, last_name):
    everything = set(words) | set(ascii_fold(last_name).upper().split())
    if not words or len(words) > MAX_NAME_WORDS or everything & ORGANIZATION_WORDS:
       return ""
-   name = words[0]
+   name = re.sub(r"-[A-Z]$", "", words[0])      # Klaus-A. is Klaus
    # Some records hold a part of the callsign where the name belongs.
    if name in call or not tb.valid_name(name):
       return ""
@@ -109,6 +111,14 @@ def operator_name(call, first_name, last_name):
    if len(name) > MAX_NAME_LETTERS or not set(name) & set("AEIOUY"):
       return ""
    return name
+
+
+def first_and_last(call, first_name, last_name):
+   """HamDB has many German names as 'Thomas Umbreit' in the last name alone."""
+   words = last_name.split()
+   if first_name.strip() or len(words) < 2 or not GERMAN_CALL_RE.match(call):
+      return first_name, last_name
+   return " ".join(words[:-1]), words[-1]
 
 
 def qrz_organizations(cache_path):
@@ -136,7 +146,7 @@ def resolve(database, calls, organizations):
       found = database.execute(
          "SELECT fname, name FROM callsigns WHERE call = ?", (call,)).fetchone()
       if found:
-         name = operator_name(call, found[0] or "", found[1] or "")
+         name = operator_name(call, *first_and_last(call, found[0] or "", found[1] or ""))
          if name:
             rows.append((call, name))
    return rows
