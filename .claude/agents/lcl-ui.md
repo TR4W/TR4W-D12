@@ -472,7 +472,7 @@ because in the main window it sends CW. `uSettingHelpForm.ShowSettingHelp` shows
 **The main window's boxes have tooltips** (issue 549), set in
 `TTR4WMainForm.SetElementHints`, not in the `.lfm`: `gen_main_elements.py` does
 not keep a `ShowHint`. The CQ or S&P box follows `SetOpMode`. The LCL shows no
-tooltip for a DISABLED control, so the CW method and speed have none outside CW.
+tooltip for a DISABLED control, so a CW method that cannot key has none.
 
 The PTT box is THREE cells wide, so the sentence `TX INHIBITED: <reason>` goes
 on the keyed radio's status panel. `uTXInhibitView` owns when, on the main thread only
@@ -1599,16 +1599,17 @@ Every other agent — each owns a window. `i18n` on any caption.
   window as closed. A close handler that records "closed" also calls `ForgetHiddenWindow`.
 - `OnHide`/`OnShow` fire on every minimise and restore, not only on an operator's open and close.
 
-## The WPM and CW method cells follow the mode (2026-12-14)
+## The WPM cell follows the mode; the CW method cell does not (2026-12-30)
 
 - The WPM cell (`pnlCodeSpeed`) is greyed, text kept, outside CW/Phone/FM
   (`LogWind.ShowCodeSpeedLive`, through the PROPERTY: `EnableElement` drops a
-  write made before the handle, and `DisplayCodeSpeed` runs at startup). The CW
-  method cell is greyed outside CW in `uStateBridge.ApplyKeyer`.
+  write made before the handle, and `DisplayCodeSpeed` runs at startup).
+- **The CW method cell is gray only when the method cannot key** (NY4I,
+  2026-12-30: gray is for true faults), in `uStateBridge.ApplyKeyer`. It was
+  gray outside CW too, and in SSB an open keyer port read as a dead one.
 - **The mode-change trigger is `LogWind.DisplayBandMode`**, the one funnel every
   mode change passes (key, poller job, band change, SO2R swap); it re-greys the
-  WPM cell and rings `NoteKeyingMayHaveChanged`. Display only: the only
-  `KeyerState` subscriber is the bridge.
+  WPM cell. Display only.
 
 ## The totals grid's Parks row (POTA, 2026-12-22; NOT SEEN ON SCREEN YET)
 

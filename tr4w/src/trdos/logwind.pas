@@ -966,8 +966,6 @@ uses
   uMenu,
   (* ClockMinuteKey, ClockChangesSince -- the tick's minute and hour work (issue 413). *)
   uClockChange,
-  (* NoteKeyingMayHaveChanged -- a mode change re-asks the CW method cell. *)
-  uKeyerState,
   (* MinitourPosition, MinitourStarts -- the minitour row's rule (issue 484). *)
   uMinitour;
 
@@ -1314,18 +1312,14 @@ begin
   LastDisplayedBand := Band;
   LastDisplayedMode := Mode;
 
-  (* A MODE CHANGE REACHES BOTH KEYING CELLS (NY4I, 2026-12-14). Every
+  (* A MODE CHANGE REACHES THE CODE SPEED CELL (NY4I, 2026-12-14). Every
     path that changes the mode -- the mode key, the radio poller's
     RunBandModeDisplay job, a band change, the SO2R swap -- comes through
     here, and not all of them call DisplayCodeSpeed (which would also
-    write SpeedMemory). The code speed cell greys outside CW/Phone/FM, and
-    the CW method cell (uStateBridge.ApplyKeyer) greys outside CW; its
-    doorbell is KeyerState, which only notifies -- display, not keying.
-    Every caller passes ActiveMode, so ApplyKeyer reads the same mode. *)
+    write SpeedMemory). It greys outside CW/Phone/FM. *)
   if modeChanged then
      begin
      ShowCodeSpeedLive(Mode);
-     NoteKeyingMayHaveChanged;
      end;
   //  LastDisplayedFMMode := FMMode;
 

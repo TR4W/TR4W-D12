@@ -3023,7 +3023,7 @@ end;
 
 (* WHAT EACH BOX IS (issue 549). In code, not in the .lfm: the panels' blocks
   belong to tools/gen_main_elements.py, which does not keep a ShowHint. The LCL
-  shows no tooltip for a disabled control, so the CW boxes have none outside CW. *)
+  shows no tooltip for a disabled control, so a CW method that cannot key has none. *)
 procedure TTR4WMainForm.SetElementHints;
 begin
    SetPanelHint(pnlPTTStatus, uAppStrings.SHintTransmit);

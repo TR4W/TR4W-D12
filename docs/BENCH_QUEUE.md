@@ -576,11 +576,11 @@ Unit tested for the CSV/summary builders and the setting (`uTestCWTimingLog`); t
 
 - [ ] **The CATEGORY-MODE row follows the contest chosen.** File > New Contest: with no contest chosen the CATEGORY-MODE row is blank. Choose the Weekly RTTY Test: RTTY. ARRL RTTY Roundup, CQ WW RTTY: RTTY. WW Digi: DIGI. CQ WW CW (or ARRL SS CW): CW. CQ WW SSB: SSB. A contest of several modes (Salmon Run, Winter Field Day) and a contest that does not yet state its modes (CQ WPX CW, ARRL DX CW, IARU HF ...): blank -- pick one. Pick a value, then choose another contest: the row resets to that contest's value. Pick a value and press OK: the new log's Cabrillo header says CATEGORY-MODE: that value; leave it blank: `CATEGORY-MODE:` with no value. The other five CATEGORY rows still start at their first item.
 
-## Added 2026-12-14 -- THE WPM AND CW METHOD CELLS GREY OUTSIDE THEIR MODE (lcl-ui, cw-keying)
+## Added 2026-12-14 -- THE WPM CELL GREYS OUTSIDE ITS MODE; THE CW METHOD CELL NO LONGER DOES (lcl-ui, cw-keying)
 
-Unit tested for the WPM cell only (`uTestStatusAndNotice.Test_TheCodeSpeedCellIsGreyInDigital`); the CW method cell and the mode-change trigger (`LogWind.DisplayBandMode`) are not.
+Unit tested for the WPM cell only (`uTestStatusAndNotice.Test_TheCodeSpeedCellIsGreyInDigital`). Changed 2026-12-30 (NY4I): the CW method cell is gray only when it cannot key.
 
-- [ ] **Switch the main window between CW, Phone and Digital** (the mode key, and by turning the radio's mode with CAT polling on). In Digital the WPM cell keeps its last speed but is greyed; in Phone/FM it shows the DVK text, live; back in CW it is live. The CW method cell (CAT / WK / CPU ...) keeps its caption, is grey outside CW, and live again in CW (unless it cannot key, as before). Keying itself must not change. Also open a contest that starts in Digital: both cells grey from the first paint.
+- [ ] **Switch the main window between CW, Phone and Digital** (the mode key, and by turning the radio's mode with CAT polling on). In Digital the WPM cell keeps its last speed but is greyed; in Phone/FM it shows the DVK text, live; back in CW it is live. The CW method cell (CAT / WK / CPU ...) keeps its caption and stays black in every mode while it can key. Keying itself must not change. Also open a contest that starts in Digital: the WPM cell is grey from the first paint.
 
 ## Added 2026-12-14 -- WW DIGI: A WSJT-X QSO WITH NO GRID IS LOGGED ZZ00 (contest-factory, integrations)
 

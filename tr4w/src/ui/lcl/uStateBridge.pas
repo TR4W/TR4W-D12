@@ -100,8 +100,7 @@ uses
    uKeyerState,    (* the CW method's doorbell: WinKeyer state, and
                      KeyingMayHaveChanged *)
    uCWKeyerBase,   // ActiveCWKeyer -- which method will actually key
-   uAppStrings,    // STXInhibitedIndicator -- issue #97
-   LogWind;        (* ActiveMode -- the CW method cell is grey outside CW *)
+   uAppStrings;    // STXInhibitedIndicator -- issue #97
 
 type
    { QueueAsyncCall wants a method, so one object owns the hop. }
@@ -305,16 +304,15 @@ end;
   line alone keeps a remembered value -- it reports a change of method, not
   of paint.
 
-  GREY OUTSIDE CW (NY4I, 2026-12-14): in Phone or Digital no CW is sent, so
-  the method is shown greyed, its caption kept. Display only -- nothing that
-  decides whether CW keys reads this cell. The mode change rings the
-  doorbell from LogWind.DisplayBandMode. *)
+  GRAY IS A FAULT AND NOTHING ELSE: the method cannot key (NY4I, 2026-12-30:
+  "The gray status should be saved for true faults"). From 2026-12-14 it was
+  gray outside CW as well, and in SSB an open port read as a dead one. The mode
+  has no say here. *)
 procedure TStateBridge.ApplyKeyer(Data: PtrInt);
 var
    keyer: TCWKeyer;
    caption: string;
    canKey: boolean;
-   live: boolean;
 begin
    if TR4WMainForm = nil then    (* see ApplyPTT *)
       begin
@@ -339,10 +337,9 @@ begin
       begin
       TR4WMainForm.pnlWinKey.Caption := caption;
       end;
-   live := canKey and (LogWind.ActiveMode = VC.CW);
-   if TR4WMainForm.pnlWinKey.Enabled <> live then
+   if TR4WMainForm.pnlWinKey.Enabled <> canKey then
       begin
-      EnableElement(mweWinKey, live);
+      EnableElement(mweWinKey, canKey);
       end;
 end;
 
@@ -350,7 +347,7 @@ procedure TStateBridge.KeyerChanged;
 begin
    (* Called from wkOpen and the WinKey read thread, and through
      KeyerState.KeyingMayHaveChanged from the keyer ports, a radio rebuild, the
-     SO2R swap, the YCCC box and a mode change (LogWind.DisplayBandMode). *)
+     SO2R swap and the YCCC box. *)
    if OnMainThread then
       begin
       ApplyKeyer(0);
