@@ -210,19 +210,15 @@ change. The tag-time CI run (`release.yml`) is unaffected.
 harness ASK before any command that runs `FullBuild.ps1` or its `.cmd` twin. Reads of the file
 (`rg`, `git add`, `cat`) do not prompt. Approve the prompt only when NY4I asked for the run.
 
-**THE SAME HOOK ASKS BEFORE THE CONTEST MATRIX, AND ONLY THAT (NY4I, 2026-11-24: *"let's keep this
-simple now ... put the command hook on only running the 17 minute test ... I would be fine letting the
-ci-runner do it"*).** Measured that day: the unit suite is about 4 minutes, the lints 2, the corpus
-under 1, the matrix about 17 (213 contests). It began on 2026-11-22 as a lock on the whole group of
-checks (*"We have wasted days with needless builds"*: about 35 full app builds and 60 unit-suite builds
-in one session), and the cheap ones are free again. **FREE, never prompting:** `Build-App.ps1`,
-`Build-Server.ps1`, `Build-Tests.ps1` (any form), the unit-test exe, `Build-Bench.ps1`,
-`Run-Lints.ps1`, the corpus, the ADIF round trip and the ADIF validator. They are cheap, not
-free of cost: run each ONCE per batch. **ASKS:** `run-contest-matrix.sh` and `freeze-contest-matrix.sh`.
-The matrix is not run here for now; **NOTHING ELSE RUNS IT TODAY** (neither `release.yml` nor
-`FullBuild.ps1` calls it), so a change that can move a contest's setup, scoring or export is
-unchecked until it does. Run it for a named contest when a change reaches one, or ask NY4I.
-`.claude/gates-preapproved` (untracked) pre-approves the matrix for an unattended run.
+**THE SAME HOOK ASKS BEFORE THE CONTEST MATRIX IS RE-FROZEN, AND NOTHING ELSE.** `freeze-contest-matrix.sh`
+rewrites what counts as correct, so NY4I sees the differences and says yes first. **EVERY CHECK RUNS WITHOUT
+ASKING (NY4I, 2026-12-30: *"you can remove the extra approval steps since we have the times more
+reasonable"*):** `Build-App.ps1`, `Build-Server.ps1`, `Build-Tests.ps1` (any form), `Build-Bench.ps1`,
+`Run-Lints.ps1`, the corpus, the ADIF round trip, the ADIF validator and `run-contest-matrix.sh`. They are
+cheap, not free of cost: run each ONCE per batch, after the code has settled, and independent ones at the same
+time. **NOTHING ELSE RUNS THE MATRIX** (neither `release.yml` nor `FullBuild.ps1` calls it): run it when a
+change can move a contest set-up, scoring or parsing, and before a release tag.
+`.claude/gates-preapproved` (untracked) pre-approves the freeze for an unattended run.
 
 **WHAT THE MATRIX IS NOW (NY4I, 2026-12-23, issue 477): A SHARED-ENGINE SIDE-EFFECT DETECTOR.** Its
 record per contest and station keeps what a change in code every contest shares would move and

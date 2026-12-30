@@ -53,21 +53,22 @@ PASSES = [
    r"ls tr4w",
 ]
 
-# The second gate (2026-11-24): the contest matrix only, about 17 minutes.
+# The second gate: re-freezing the contest matrix.
 ASKS += [
-   r"bash tr4w/test/contest-matrix/run-contest-matrix.sh",
-   r"cd /c/tr4w-d12 && bash tr4w/test/contest-matrix/run-contest-matrix.sh 2>&1 | tail -40",
    r"bash tr4w/test/contest-matrix/freeze-contest-matrix.sh --reason x ALL_JA",
+   r"cd /c/tr4w-d12 && bash tr4w/test/contest-matrix/freeze-contest-matrix.sh --reason x",
+   r"bash tr4w/test/contest-matrix/run-contest-matrix.sh; bash tr4w/test/contest-matrix/freeze-contest-matrix.sh --reason x",
 ]
 
-# Tests, lints, the corpus and the ADIF checks are cheap (about 4 min, 2 min,
-# under 1 min) and no longer ask; they were the 2026-11-22 group.
+# Running a check never asks: the matrix since 2026-12-30, the others since 2026-11-24.
 PASSES += [
    r".\tr4w\build\Build-Tests.ps1",
    r".\tr4w\build\Build-Tests.ps1 -Run",
    r".\tr4w\build\Build-Tests.ps1 -Checked -Run",
    r"cd C:\tr4w-d12\tr4w; .\build\Build-Tests.ps1 -Run 2>&1 | Select-String PASSED",
    r"powershell -File tr4w\build\Run-Lints.ps1",
+   r"bash tr4w/test/contest-matrix/run-contest-matrix.sh",
+   r"cd /c/tr4w-d12 && bash tr4w/test/contest-matrix/run-contest-matrix.sh 2>&1 | tail -40",
    r"tr4w\build\Run-Lints.cmd",
    r"powershell -File tr4w\build\Build-Bench.ps1",
    r"tr4w\test\unit\tr4w_unit_tests_fpc.exe",

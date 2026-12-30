@@ -23,21 +23,14 @@ broken one must not wedge every shell command).
 
 Not covered, on purpose: a script that itself calls FullBuild. Nothing here does.
 
-THE SECOND GATE -- THE CONTEST MATRIX ONLY (NY4I, 2026-11-24). It began on
-2026-11-22 as a whole group -- tests, lints, corpus, matrix, ADIF checks -- after
-"we have wasted days with needless builds" (one session ran about 35 full app
-builds and 60 unit-suite builds). Measured on 2026-11-24, the unit suite is
-about 4 minutes, the lints 2, the corpus under 1, and the contest matrix about
-17: only the matrix is long enough to be worth a prompt. NY4I: "let's keep this
-simple now ... put the command hook on only running the 17 minute test ... I
-would be fine letting the ci-runner do it." So run-contest-matrix.sh and
-freeze-contest-matrix.sh ask; Build-Tests, the unit-test exe, Build-Bench,
-Run-Lints, the corpus, the ADIF round trip and the ADIF validator are FREE, as
-Build-App and Build-Server always were. (Run them once per batch all the same:
-they are cheap, not free of cost.)
+THE SECOND GATE -- RE-FREEZING THE CONTEST MATRIX. freeze-contest-matrix.sh rewrites
+what counts as correct, so NY4I sees the differences and says yes first. RUNNING the
+matrix does not ask any more (NY4I, 2026-12-30: "you can remove the extra approval steps
+since we have the times more reasonable"), nor do the tests, the lints, the corpus and
+the ADIF checks. They are cheap, not free of cost: run each once per batch.
 
 The marker `.claude/gates-preapproved` (untracked, local to a clone) pre-approves
-the matrix for an unattended run, as `fullbuild-preapproved` does for FullBuild.
+the freeze for an unattended run, as `fullbuild-preapproved` does for FullBuild.
 """
 import json
 import os
@@ -46,14 +39,13 @@ import sys
 
 FULLBUILD_REASON = ('FullBuild.ps1 takes about 13 minutes and runs only when NY4I asks '
                     '(pre-release / pre-push). Approve only if he asked for it.')
-GATES_REASON = ('THE CONTEST MATRIX takes about 17 minutes (213 contests, one process each). '
-                'NY4I, 2026-11-24: it is not run here for now; the CI runner is the place '
-                'for it. Approve only if he asked for this run.')
+GATES_REASON = ('This rewrites the contest matrix records: what counts as correct. Approve only '
+                'if NY4I has seen the differences and said yes.')
 
 # (pattern, reason, marker file) -- the first gate whose pattern a run segment names.
 GATES = [
    (re.compile(r'fullbuild', re.IGNORECASE), FULLBUILD_REASON, 'fullbuild-preapproved'),
-   (re.compile(r'run-contest-matrix|freeze-contest-matrix', re.IGNORECASE),
+   (re.compile(r'freeze-contest-matrix', re.IGNORECASE),
     GATES_REASON, 'gates-preapproved'),
 ]
 
