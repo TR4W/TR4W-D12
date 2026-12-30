@@ -53,10 +53,11 @@ twins of the same work and reports 200+ conflicts across the whole tree.
 
 ```powershell
 git -C <clone> status --short                  # anything uncommitted? save it elsewhere first
-git -C <clone> log --oneline d12/main..main    # any local commits not on the remote?
-git -C <clone> fetch d12
-git -C <clone> reset --hard d12/main
+git -C <clone> remote                          # the remote's name: d12 on Windows clones, origin on the Mac
+git -C <clone> log --oneline <remote>/main..main    # any local commits not on the remote?
+git -C <clone> fetch <remote>
+git -C <clone> reset --hard <remote>/main
 ```
 
 If the middle command lists commits, those are yours and `reset` would discard
-them: cherry-pick them onto `d12/main` afterwards rather than merging.
+them: cherry-pick them onto `<remote>/main` afterwards rather than merging.

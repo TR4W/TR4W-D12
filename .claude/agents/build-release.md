@@ -478,12 +478,13 @@ never raises `Application.ModalStarted`** (issue 543): a Linux run waited at one
 - **Never force-push `main`** — no `--force`, no `--force-with-lease`, no
   delete-and-recreate. Enforced server-side by the `protect-main` ruleset with no
   bypass actors. A previous rewrite produced 200+ conflicts across the whole tree
-  and cost a day. When a push is rejected, **rebase or merge onto `d12/main`** —
+  and cost a day. When a push is rejected, **rebase or merge onto the remote's `main`** —
   do not work around it.
 - **No `Claude-Session:` trailer in any commit message or PR body.** This
   repository is **public** and that trailer links a private transcript.
   `Co-Authored-By` is fine. If one reaches the remote the fix is **forward-only**.
-- **`d12` is the only remote.** There is no `origin`.
+- **There is one remote, and its name differs by clone** (`d12` on the Windows
+  clones, `origin` on the Mac). Run `git remote` and use what it prints.
 
 ## The Linux unit-test stage is judged, and a crash is never forgiven (issue #141, 2026-10-27)
 

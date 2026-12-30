@@ -73,7 +73,7 @@ rewrite had stripped the SSH signatures, giving every commit a new SHA.
 
 This is now enforced server-side — ruleset `protect-main` blocks `non_fast_forward` and `deletion`
 with **no bypass actors**, so the push is simply **rejected**. When that happens, **do not work
-around it**: rebase or merge onto `d12/main` and push normally. If history genuinely needs rewriting,
+around it**: rebase or merge onto the remote's `main` and push normally. If history genuinely needs rewriting,
 push it to a new branch and ask NY4I.
 
 ### The one rewrite, and the one thing not to do about it
@@ -165,10 +165,11 @@ TR4W is a free amateur radio contest logging application, written in Object Pasc
 the Lazarus LCL). **Unit and line counts are not stated here on purpose**: they drift, and a
 stale count is believed. Measure.
 
-**Repository:** `TR4W/TR4W-D12`, and **`d12` is the only remote** (there is no `origin`). The D7
+**Repository:** `TR4W/TR4W-D12`, and it is **the only remote. ITS NAME DIFFERS BY CLONE** (`d12` on
+the Windows clones, `origin` on the Mac): run `git remote` and use what it prints. The D7
 *tree* on disk at `C:\TR4W` is still the authority on old behaviour -- see note 7 below.
 
-**Branch:** **`main`**. `d12/master` is `457bc14d` (2026-07-03) and is `main`'s own ancestor, simply
+**Branch:** **`main`**. The remote's `master` is `457bc14d` (2026-07-03) and is `main`'s own ancestor, simply
 stale; it is not D7 heritage and pushing to it would not reach another project.
 
 **Toolchain:** **FreePascal 3.2.2 + the Lazarus LCL.** Delphi was left behind on 2026-08-13 and
