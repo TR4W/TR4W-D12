@@ -124,7 +124,7 @@ object frmRadioPanel: TfrmRadioPanel
     BevelOuter = bvLowered
     Font.Color = clRed
     ParentFont = False
-    TabOrder = 11
+    TabOrder = 10
   end
   object pnlTransmit: TPanel
     Left = 5
@@ -134,7 +134,7 @@ object frmRadioPanel: TfrmRadioPanel
     BevelOuter = bvLowered
     Font.Style = [fsBold]
     ParentFont = False
-    TabOrder = 12
+    TabOrder = 11
   end
   object lblActive: TLabel
     Left = 50
