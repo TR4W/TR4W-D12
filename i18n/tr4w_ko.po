@@ -3798,7 +3798,7 @@ msgstr "기능 키"
 #: tfrmhamscore.btnpushnow.caption
 #, fuzzy
 msgid "Push Now"
-msgstr "지금 구매"
+msgstr "지금 보내기"
 
 # 2026-11-21: obsolete -- the .lfm caption was reworded to 'Re-send Log to HamScore...'; the identifier moved to a new entry.
 #: tfrmhamscore.btnresync.caption
@@ -3809,12 +3809,12 @@ msgstr "지금 구매"
 #: tfrmhamscore.caption
 #, fuzzy
 msgid "HamScore"
-msgstr "햄스 코어"
+msgstr "HamScore"
 
 #: tfrmhamscore.lblqueuetitle.caption
 #, fuzzy
 msgid "Queued contacts:"
-msgstr "Queued 접촉:"
+msgstr "대기 중인 교신:"
 
 #: tfrmhamscore.lblstatustitle.caption
 #, fuzzy
@@ -9850,7 +9850,7 @@ msgstr "일반 http : HamScore 암호는 암호화되지 않습니다. https://h
 #: tfrmhamscore.btnresync.caption
 #, fuzzy
 msgid "Re-send Log to HamScore..."
-msgstr "HamScore에 로그인 ..."
+msgstr "HamScore로 로그 다시 보내기..."
 
 #: uappstrings.shamscoreresyncbody
 #, fuzzy

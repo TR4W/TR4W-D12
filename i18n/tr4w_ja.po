@@ -3817,7 +3817,7 @@ msgstr "機能キー"
 #: tfrmhamscore.btnpushnow.caption
 #, fuzzy
 msgid "Push Now"
-msgstr "今すぐプッシュする"
+msgstr "今すぐ送信"
 
 # 2026-11-21: obsolete -- the .lfm caption was reworded to 'Re-send Log to HamScore...'; the identifier moved to a new entry.
 #: tfrmhamscore.btnresync.caption
@@ -3828,12 +3828,12 @@ msgstr "今すぐプッシュする"
 #: tfrmhamscore.caption
 #, fuzzy
 msgid "HamScore"
-msgstr "ハムスコア"
+msgstr "HamScore"
 
 #: tfrmhamscore.lblqueuetitle.caption
 #, fuzzy
 msgid "Queued contacts:"
-msgstr "急な連絡先:"
+msgstr "送信待ちの交信:"
 
 #: tfrmhamscore.lblstatustitle.caption
 #, fuzzy
@@ -9904,7 +9904,7 @@ msgstr "プレーン http: ハムスコアのパスワードは暗号化され�
 #: tfrmhamscore.btnresync.caption
 #, fuzzy
 msgid "Re-send Log to HamScore..."
-msgstr "Re-send ログに HamScore..."
+msgstr "ログを HamScore に再送信..."
 
 #: uappstrings.shamscoreresyncbody
 #, fuzzy

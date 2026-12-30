@@ -4750,7 +4750,7 @@ msgstr "区"
 #: tfrmhamscore.btnpushnow.caption
 #, fuzzy
 msgid "Push Now"
-msgstr "现在推"
+msgstr "立即发送"
 
 # 2026-11-21: obsolete -- the .lfm caption was reworded to 'Re-send Log to HamScore...'; the identifier moved to a new entry.
 #: tfrmhamscore.btnresync.caption
@@ -4761,12 +4761,12 @@ msgstr "现在推"
 #: tfrmhamscore.caption
 #, fuzzy
 msgid "HamScore"
-msgstr "中分数"
+msgstr "HamScore"
 
 #: tfrmhamscore.lblqueuetitle.caption
 #, fuzzy
 msgid "Queued contacts:"
-msgstr "队列联系人 :"
+msgstr "排队的通联:"
 
 #: tfrmhamscore.lblstatustitle.caption
 #, fuzzy

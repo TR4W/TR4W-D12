@@ -3145,7 +3145,7 @@ msgstr "Chaves de função"
 #: tfrmhamscore.btnpushnow.caption
 #, fuzzy
 msgid "Push Now"
-msgstr "Empurre agora"
+msgstr "Enviar agora"
 
 # 2026-11-21: obsolete -- the .lfm caption was reworded to 'Re-send Log to HamScore...'; the identifier moved to a new entry.
 #: tfrmhamscore.btnresync.caption

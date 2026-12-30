@@ -3480,7 +3480,7 @@ msgstr "Функциональные клавиши"
 #: tfrmhamscore.btnpushnow.caption
 #, fuzzy
 msgid "Push Now"
-msgstr "Push Now"
+msgstr "Отправить сейчас"
 
 # 2026-11-21: obsolete -- the .lfm caption was reworded to 'Re-send Log to HamScore...'; the identifier moved to a new entry.
 #: tfrmhamscore.btnresync.caption
@@ -3491,12 +3491,12 @@ msgstr "Push Now"
 #: tfrmhamscore.caption
 #, fuzzy
 msgid "HamScore"
-msgstr "Хэмскёр"
+msgstr "HamScore"
 
 #: tfrmhamscore.lblqueuetitle.caption
 #, fuzzy
 msgid "Queued contacts:"
-msgstr "Очередные контакты:"
+msgstr "Связи в очереди:"
 
 #: tfrmhamscore.lblstatustitle.caption
 #, fuzzy
@@ -9489,7 +9489,7 @@ msgstr "Простой http: ваш пароль HamScore отправляетс
 #: tfrmhamscore.btnresync.caption
 #, fuzzy
 msgid "Re-send Log to HamScore..."
-msgstr "Повторная отправка Log to HamScore"
+msgstr "Повторно отправить журнал в HamScore..."
 
 #: uappstrings.shamscoreresyncbody
 #, fuzzy

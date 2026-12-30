@@ -3202,7 +3202,7 @@ msgstr "Teclas de funcion"
 #: tfrmhamscore.btnpushnow.caption
 #, fuzzy
 msgid "Push Now"
-msgstr "Empuja ahora"
+msgstr "Enviar ahora"
 
 # 2026-11-21: obsolete -- the .lfm caption was reworded to 'Re-send Log to HamScore...'; the identifier moved to a new entry.
 #: tfrmhamscore.btnresync.caption
@@ -3218,7 +3218,7 @@ msgstr "HamScore"
 #: tfrmhamscore.lblqueuetitle.caption
 #, fuzzy
 msgid "Queued contacts:"
-msgstr "Contactos solicitados:"
+msgstr "Contactos en cola:"
 
 #: tfrmhamscore.lblstatustitle.caption
 #, fuzzy

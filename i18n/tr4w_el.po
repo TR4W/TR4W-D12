@@ -3121,7 +3121,7 @@ msgstr "Πλήκτρα συνάρτησης"
 #: tfrmhamscore.btnpushnow.caption
 #, fuzzy
 msgid "Push Now"
-msgstr "Σπρώξτε τώρα"
+msgstr "Αποστολή τώρα"
 
 # 2026-11-21: obsolete -- the .lfm caption was reworded to 'Re-send Log to HamScore...'; the identifier moved to a new entry.
 #: tfrmhamscore.btnresync.caption
@@ -3132,7 +3132,7 @@ msgstr "Σπρώξτε τώρα"
 #: tfrmhamscore.caption
 #, fuzzy
 msgid "HamScore"
-msgstr "Χάμγκορ"
+msgstr "HamScore"
 
 #: tfrmhamscore.lblqueuetitle.caption
 #, fuzzy
@@ -9164,7 +9164,7 @@ msgstr "Απλό http: ο κωδικός του HamScore σας αποστέλλ
 #: tfrmhamscore.btnresync.caption
 #, fuzzy
 msgid "Re-send Log to HamScore..."
-msgstr "Επαναστείλατε αρχείο καταγραφής στο HamScore..."
+msgstr "Εκ νέου αποστολή του ημερολογίου στο HamScore..."
 
 #: uappstrings.shamscoreresyncbody
 #, fuzzy

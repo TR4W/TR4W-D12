@@ -3451,7 +3451,7 @@ msgstr "Klávesy pamětí"
 #: tfrmhamscore.btnpushnow.caption
 #, fuzzy
 msgid "Push Now"
-msgstr "Push Now"
+msgstr "Odeslat nyní"
 
 # 2026-11-21: obsolete -- the .lfm caption was reworded to 'Re-send Log to HamScore...'; the identifier moved to a new entry.
 #: tfrmhamscore.btnresync.caption
@@ -9380,7 +9380,7 @@ msgstr "Plain http: vaše heslo HamScore je odesláno bez šifrování. Použít
 #: tfrmhamscore.btnresync.caption
 #, fuzzy
 msgid "Re-send Log to HamScore..."
-msgstr "Odeslat deník HamScore..."
+msgstr "Znovu odeslat deník do HamScore..."
 
 #: uappstrings.shamscoreresyncbody
 #, fuzzy

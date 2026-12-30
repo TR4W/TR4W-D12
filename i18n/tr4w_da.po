@@ -3113,7 +3113,7 @@ msgstr "Funktionsnøgler"
 #: tfrmhamscore.btnpushnow.caption
 #, fuzzy
 msgid "Push Now"
-msgstr "Skub nu"
+msgstr "Send nu"
 
 # 2026-11-21: obsolete -- the .lfm caption was reworded to 'Re-send Log to HamScore...'; the identifier moved to a new entry.
 #: tfrmhamscore.btnresync.caption
@@ -9150,7 +9150,7 @@ msgstr "Plain http: din HamScore adgangskode sendes ukrypteret. Brug https: / / 
 #: tfrmhamscore.btnresync.caption
 #, fuzzy
 msgid "Re-send Log to HamScore..."
-msgstr "Send log tilbage til HamScore..."
+msgstr "Send loggen til HamScore igen..."
 
 #: uappstrings.shamscoreresyncbody
 #, fuzzy

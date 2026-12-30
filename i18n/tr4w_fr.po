@@ -3819,7 +3819,7 @@ msgstr "Clés de fonction"
 #: tfrmhamscore.btnpushnow.caption
 #, fuzzy
 msgid "Push Now"
-msgstr "Poussez maintenant"
+msgstr "Envoyer maintenant"
 
 # 2026-11-21: obsolete -- the .lfm caption was reworded to 'Re-send Log to HamScore...'; the identifier moved to a new entry.
 #: tfrmhamscore.btnresync.caption
@@ -3830,12 +3830,12 @@ msgstr "Poussez maintenant"
 #: tfrmhamscore.caption
 #, fuzzy
 msgid "HamScore"
-msgstr "Noix de jambon"
+msgstr "HamScore"
 
 #: tfrmhamscore.lblqueuetitle.caption
 #, fuzzy
 msgid "Queued contacts:"
-msgstr "Personnes-ressources en attente :"
+msgstr "Contacts en attente :"
 
 #: tfrmhamscore.lblstatustitle.caption
 #, fuzzy
@@ -9924,7 +9924,7 @@ msgstr "Simple http: votre mot de passe HamScore est envoyé non chiffré. Utili
 #: tfrmhamscore.btnresync.caption
 #, fuzzy
 msgid "Re-send Log to HamScore..."
-msgstr "Re-envoyer le journal à HamScore..."
+msgstr "Renvoyer le journal à HamScore..."
 
 #: uappstrings.shamscoreresyncbody
 #, fuzzy

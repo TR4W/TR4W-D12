@@ -3121,7 +3121,7 @@ msgstr "Funktioavaimet"
 #: tfrmhamscore.btnpushnow.caption
 #, fuzzy
 msgid "Push Now"
-msgstr "Työnnä nyt"
+msgstr "Lähetä nyt"
 
 # 2026-11-21: obsolete -- the .lfm caption was reworded to 'Re-send Log to HamScore...'; the identifier moved to a new entry.
 #: tfrmhamscore.btnresync.caption
@@ -3137,7 +3137,7 @@ msgstr "HamScore"
 #: tfrmhamscore.lblqueuetitle.caption
 #, fuzzy
 msgid "Queued contacts:"
-msgstr "Lähetetyt yhteystiedot:"
+msgstr "Jonossa olevat yhteydet:"
 
 #: tfrmhamscore.lblstatustitle.caption
 #, fuzzy
@@ -9163,7 +9163,7 @@ msgstr "Plain http: sinun HamScore salasana lähetetään salaamatta. Käytä ht
 #: tfrmhamscore.btnresync.caption
 #, fuzzy
 msgid "Re-send Log to HamScore..."
-msgstr "Lähetä loki HamScore..."
+msgstr "Lähetä loki uudelleen HamScoreen..."
 
 #: uappstrings.shamscoreresyncbody
 #, fuzzy
