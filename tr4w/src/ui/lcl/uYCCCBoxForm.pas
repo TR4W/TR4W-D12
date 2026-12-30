@@ -73,6 +73,7 @@ uses
    MainUnit,           (* CloseTR4WWindow, FrmSetFocus *)
    LOGK1EA,            (* ActiveRadio *)
    LOGSUBS1,           (* SwapRadios *)
+   LogWind,            (* QuickDisplayError *)
    SysUtils,
    uAppStrings,
    uLCLFormHelpers;    (* LeaveFormUnowned *)
@@ -331,6 +332,15 @@ begin
    if ycccActive then
       begin
       YCCCSetRxMode(aRadio2, aBoth);
+      end
+   else if YCCCSwitchingWanted then
+      begin
+      QuickDisplayError(SYCCCNotSentNoBox);
+      end
+   else
+      begin
+      (* The keyer may have the box open, and the window then says Connected. *)
+      QuickDisplayError(SPrefsYCCCBoxHeading + ': ' + SYCCCWinOff);
       end;
    FrmSetFocus;
 end;

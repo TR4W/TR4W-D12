@@ -118,6 +118,9 @@ function YCCCSwitchRefuses(const aTxSwitch, aComputerTx: integer): boolean;
   that is plugged in later, or again, is opened within seconds and told which radio is
   active. *)
 function YCCCOpen: boolean;
+(* No more switching. The headphones go back to radio 1, as in a box that TR4W never
+  switched, and the box is closed unless the keyer uses it. *)
+procedure YCCCCloseForSwitching;
 (* The switching was asked for, whether or not the box is there. What is set below while
   it is not there is what it is told when it comes. *)
 function YCCCSwitchingWanted: boolean;
@@ -989,6 +992,23 @@ begin
    end;
 end;
 
+procedure YCCCCloseForSwitching;
+begin
+   YCCCSetRxMode(False, False);
+   FOpenLock.Enter;
+   try
+      Exclude(FUses, yuSwitching);
+      ycccActive := False;
+      if FUses = [] then
+         begin
+         CloseBox;
+         FLink := ylOff;
+         end;
+   finally
+      FOpenLock.Leave;
+   end;
+end;
+
 function YCCCOpenForKeyer(out aReason: string): boolean;
 begin
    FOpenLock.Enter;
@@ -1209,6 +1229,10 @@ begin
 end;
 
 procedure YCCCShutDown;
+begin
+end;
+
+procedure YCCCCloseForSwitching;
 begin
 end;
 

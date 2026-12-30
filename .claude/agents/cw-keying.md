@@ -761,6 +761,9 @@ output lapses until OTRSP AUX is wired.
   when neither uses it. A box that comes back brings the switching with it if there is a keyer to reopen it;
   with switching alone a thread in `uYCCCSO2R` looks every 3 s (`LookAgainProc`). It stands aside while the keyer
   uses the box: the keyer must see that the box was gone.
+- **YCCC SO2R ENABLE works at once, both ways** (2026-12-29; it used to wait for a restart, and with the keyer on the
+  box the window said Connected while a green arrow did nothing). `uSettingsEffects.StartYcccSwitching` starts it, late in
+  the start-up, and the setting is followed from then on. Nothing before that opens the box, so a unit test never does.
 - **A box that is not there is still told** (`YCCCSwitchingWanted`): the state is kept and sent when it opens.
   PTT is not kept.
 - `OTRSP` and a radio swap say that the box is missing, **only with YCCC SO2R ENABLE on**: other stations split

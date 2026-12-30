@@ -143,6 +143,7 @@ type
       FItems: TSearchItems;
       FItemIndex: integer;
       FOnSelect: TNotifyEvent;
+      FOnOpening: TNotifyEvent;
       FFreeText: boolean;
       FPopup: TSearchPopup;
       (* The item of each row of the open list. *)
@@ -222,6 +223,10 @@ type
       property OnChange;
       (* A row was chosen, never typing. After OnChange. *)
       property OnSelect: TNotifyEvent read FOnSelect write FOnSelect;
+      (* Before the whole list opens, never while typing narrows it: the moment to
+        fill the rows again when they can change, as the ports of a computer do. The
+        handler selects the value again. *)
+      property OnOpening: TNotifyEvent read FOnOpening write FOnOpening;
       property OnEnter;
       property OnExit;
    end;
@@ -945,6 +950,14 @@ var
    note: TCaption;
    i, row: integer;
 begin
+   if aAll and Assigned(FOnOpening) then
+      begin
+      FOnOpening(Self);
+      if not FFreeText then
+         begin
+         SelectAll;      (* the box was written: what is typed next replaces it *)
+         end;
+      end;
    if FFreeText and (FItems.Count = 0) then
       begin
       (* Nothing is offered: a plain box. *)

@@ -891,6 +891,10 @@ token -> width at 96 dpi. **A token is never an index or a caption** --
 
 ## The searchable drop-down is `uSearchBox` (issues 519 and 516, 2026-12-22; run on Windows only)
 
+A list that can change while its window is open (serial ports) is filled again in
+`OnOpening`, which runs before the whole list opens; the keyer editor does this, and looks
+for the YCCC box once a second so the closed box follows it too.
+
 - **`TSearchBox` replaces a `TComboBox` whose list is long.** `FreeText` False: a
   value of the list (`AddItem(text, value)`, `Value`, `SelectValue`); typing only
   narrows, and leaving without a choice puts the old text back. True: any text is

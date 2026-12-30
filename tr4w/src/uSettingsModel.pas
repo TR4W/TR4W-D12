@@ -1396,10 +1396,11 @@ type
       FSo2rEnable: boolean;
       FHeadphoneLatch: boolean;
       FSplitStereo: boolean;
+      procedure SetSo2rEnable(aValue: boolean);
       procedure SetHeadphoneLatch(aValue: boolean);
       procedure SetSplitStereo(aValue: boolean);
    published
-      property So2rEnable: boolean read FSo2rEnable write FSo2rEnable;
+      property So2rEnable: boolean read FSo2rEnable write SetSo2rEnable;
       (* TR4W'S OWN, unlike the headphone mode and the blend, which the box keeps: it has
         no command for these two (NY4I, 2026-12-29). uYCCCSO2R.YCCCStateToSend. *)
       property HeadphoneLatch: boolean read FHeadphoneLatch write SetHeadphoneLatch;
@@ -5715,6 +5716,11 @@ begin
       end;
    FCodeSpeed := aValue;
    Changed('CodeSpeed');
+end;
+
+procedure TYcccSettings.SetSo2rEnable(aValue: boolean);
+begin
+   SetBool(FSo2rEnable, aValue, 'So2rEnable');
 end;
 
 procedure TYcccSettings.SetHeadphoneLatch(aValue: boolean);

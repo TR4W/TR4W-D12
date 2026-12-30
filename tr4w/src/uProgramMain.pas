@@ -228,7 +228,7 @@ uses
   uSettingsModel,   // Settings -- where retired CFGCA rows now live
   uMacAppearance,   (* ApplyMacAppearance -- light or dark windows on macOS *)
   uDrawingDark,     (* DrawAsTheDesktop -- and on Linux *)
-  uSettingsEffects, // InstallSettingsEffects -- the replacement for crP
+  uSettingsEffects, // InstallSettingsEffects -- the replacement for crP; StartYcccSwitching
   uRadioConfigLegacyMap,
   uRadioConfigApply,
   // The FMX twins were DELETED 2026-08-17, at the start of the Win32-to-LCL
@@ -3575,17 +3575,7 @@ begin
      owns both rules, and a profile apply opens through it too. *)
    wkStart;
 
-   if Settings.Yccc.So2rEnable then
-      begin
-      logger.Info('Opening YCCC SO2R box');
-      if not YCCCOpen then
-         begin
-         logger.Warn('YCCC SO2R box not found or failed to open');
-         end;
-      (* It opens with stereo off, whatever STEREO PIN HIGH says (issue 487). Also when it
-        is not there: a box that comes later is told this. *)
-      SetStereoPinState(StereoPinState);
-      end;
+   StartYcccSwitching;
 
   CD.MasterFileExists := SysUtils.FileExists(CharBufferBytes(CD.ActiveFilename));
 

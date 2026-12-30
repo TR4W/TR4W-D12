@@ -102,6 +102,11 @@ procedure InstallTokenEffects;
   yet. *)
 procedure InstallSettingsEffects;
 
+(* THE YCCC BOX STARTS SWITCHING RADIOS if YCCC SO2R ENABLE is on, and from here on
+  follows the setting. Once, late in the start-up. Before it a change opens nothing,
+  so a unit test that ticks the box in Preferences leaves the real one alone. *)
+procedure StartYcccSwitching;
+
 (* VC'S AlertColor FROM ITS SPELLING; one that is not in the palette, or is
   blank, changes nothing. The effect of ALERT COLOR, and what start-up calls
   with the stored value before New Contest opens, when there are no settings
@@ -126,7 +131,7 @@ uses
    uDupesheet,     (* ClearAltD *)
    LogSubs1,       (* SwapActiveRadio *)
    LogK1EA,        (* ActiveRadio *)
-   uYCCCSO2R,      (* YCCCHeadphoneRulesChanged *)
+   uYCCCSO2R,      (* YCCCHeadphoneRulesChanged, YCCCOpen *)
    LogSubs2,
    LogCfg,         (* StartCWSessionFromSettings *)
    uSettingsModel,
@@ -143,6 +148,7 @@ uses
                      resolves against, set by the CONTEST arm *)
    PostUnit,       // Contest -- the active contest (a registry handle)
    uContestNames,  (* TryContestFromName -- the CONTEST arm's resolver *)
+   uAppLogger,     (* logger *)
    LogWind,        (* Settings.My.Call -- the callsign the derivation starts
                      from; DispalayLogGridLines; DisplayInsertMode *)
                    // DisplayInsertMode, the INS/OVR panel;
@@ -299,6 +305,7 @@ const
    CW_ENABLE          = 'Cw.Enable';
    CW_CODE_SPEED      = 'Cw.CodeSpeed';
    CW_STEREO_PIN_HIGH = 'Cw.StereoPinHigh';
+   YCCC_SO2R_ENABLE   = 'Yccc.So2rEnable';
    YCCC_HEADPHONE_LATCH = 'Yccc.HeadphoneLatch';
    YCCC_SPLIT_STEREO  = 'Yccc.SplitStereo';
 
@@ -334,6 +341,38 @@ const
      need this -- uProgramMain starts the copier with the loaded value. *)
    BACKUP_DESTINATION = 'Log.BackupDestination';
 
+
+var
+   GYcccStarted: boolean = False;
+
+procedure ApplyYcccSwitching;
+begin
+   if (not GYcccStarted) or (Settings.Yccc.So2rEnable = YCCCSwitchingWanted) then
+      begin
+      Exit;
+      end;
+   if not Settings.Yccc.So2rEnable then
+      begin
+      YCCCCloseForSwitching;
+      Exit;
+      end;
+   logger.Info('Opening YCCC SO2R box');
+   if not YCCCOpen then
+      begin
+      logger.Warn('YCCC SO2R box not found or failed to open');
+      end;
+   (* Radio 2 may be active already. Also when the box is not there: one that comes
+     later is told this. It opens with stereo off, whatever STEREO PIN HIGH says
+     (issue 487). *)
+   YCCCSetActiveRadio(Integer(ActiveRadio));
+   SetStereoPinState(StereoPinState);
+end;
+
+procedure StartYcccSwitching;
+begin
+   GYcccStarted := True;
+   ApplyYcccSwitching;
+end;
 
 function InGroup(const aPath, aPrefix: string): boolean;
 begin
@@ -779,6 +818,11 @@ begin
       (* A no-op until the contest's own open has loaded the file, and off the
         main thread. *)
       ReloadCallHistoryIfOpen;
+      end;
+
+   if UnicodeSameText(aPath, YCCC_SO2R_ENABLE) then
+      begin
+      ApplyYcccSwitching;
       end;
 
    if UnicodeSameText(aPath, YCCC_HEADPHONE_LATCH) or

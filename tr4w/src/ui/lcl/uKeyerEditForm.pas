@@ -123,6 +123,11 @@ type
       FBuilt: boolean;
       (* The Test button's, while it runs (uWinKeyerCheck); it frees itself. *)
       FCheck: TWinKeyerCheckThread;
+      (* Runs while the window is open. *)
+      FBoxTimer: TTimer;
+      FBoxShownPresent: boolean;      (* what the row of the YCCC box says *)
+      procedure HandleBoxTimer(Sender: TObject);
+      procedure HandleHide(Sender: TObject);
       procedure TestDone(Sender: TObject);
       function TimingEdit(const aTiming: TwkTiming): TEdit;
       function TimingLabel(const aTiming: TwkTiming): TLabel;
@@ -133,6 +138,7 @@ type
       procedure PopulateWinKeyCombos;
       procedure PopulateSidetoneCombo;
       procedure PopulatePortCombo;
+      procedure HandlePortListOpening(Sender: TObject);
       procedure AddYCCCBox;
       procedure LoadFromKeyer;
       function SaveToKeyer(out aError: string): boolean;
@@ -179,6 +185,9 @@ uses
    uSettingsBinding,    // ApplyCommandHelpHint -- the one tooltip rule
    ComPortEnumerator;
 
+const
+   BOX_LOOK_MS = 1000;      (* one look takes about half a millisecond *)
+
 constructor TfrmKeyerEdit.Create(AOwner: TComponent);
 var
    timing: TwkTiming;
@@ -196,6 +205,12 @@ begin
    OnShow       := HandleShow;
    OnClose      := HandleClose;
    OnCloseQuery := HandleCloseQuery;
+   OnHide       := HandleHide;
+   cbxPort.OnOpening := HandlePortListOpening;
+   FBoxTimer := TTimer.Create(Self);
+   FBoxTimer.Enabled := False;
+   FBoxTimer.Interval := BOX_LOOK_MS;
+   FBoxTimer.OnTimer := HandleBoxTimer;
 
    for timing := Low(TwkTiming) to High(TwkTiming) do
       begin
@@ -409,7 +424,8 @@ var
    shown, note: string;
 begin
    shown := SPrefsYCCCBoxHeading;
-   if not YCCCBoxIsPresent then
+   FBoxShownPresent := YCCCBoxIsPresent;
+   if not FBoxShownPresent then
       begin
       shown := shown + '  ' + TC_PREFS_PORT_NOT_PRESENT;
       end;
@@ -440,6 +456,49 @@ begin
    end;
 end;
 
+(* WHAT IS PLUGGED IN NOW: a device connected while this window is open is in the list
+  the next time it is opened (NY4I, 2026-12-29, a YCCC box shown as not present). *)
+procedure TfrmKeyerEdit.HandlePortListOpening(Sender: TObject);
+var
+   chosen: string;
+   modified: boolean;
+begin
+   modified := IsModified;
+   chosen := SelectedTag(cbxPort);
+   PopulatePortCombo;
+   SelectStoredPort(cbxPort, chosen);
+   if not modified then
+      begin
+      (* "(not present)" gone from the port that was chosen is no edit. *)
+      FCleanSignature := ControlValuesSignature(Self);
+      end;
+end;
+
+(* THE CLOSED BOX FOLLOWS THE YCCC BOX too, as it is plugged in and out (NY4I,
+  2026-12-29). An open list is left alone; it is right the next time it opens. *)
+procedure TfrmKeyerEdit.HandleBoxTimer(Sender: TObject);
+var
+   marked: boolean;
+begin
+   if cbxPort.Popup.IsOpen or
+      (not SameDeviceName(SelectedTag(cbxPort), PORT_YCCC_BOX)) or
+      (YCCCBoxIsPresent = FBoxShownPresent) then
+      begin
+      Exit;
+      end;
+   marked := cbxPort.SelLength > 0;
+   HandlePortListOpening(cbxPort);
+   if marked then
+      begin
+      cbxPort.SelectAll;
+      end;
+end;
+
+procedure TfrmKeyerEdit.HandleHide(Sender: TObject);
+begin
+   FBoxTimer.Enabled := False;
+end;
+
 procedure TfrmKeyerEdit.EditKeyer(const aKeyer: TKeyerDefinition;
                                   const aOnDone: TKeyerEditDone);
 begin
@@ -463,6 +522,7 @@ begin
    PopulatePortCombo;   // ports may have changed since the form was built
    LoadFromKeyer;
    FCleanSignature := ControlValuesSignature(Self);
+   FBoxTimer.Enabled := True;
 end;
 
 (* Not SaveToKeyer into a scratch copy: an untouched new keyer has no port,

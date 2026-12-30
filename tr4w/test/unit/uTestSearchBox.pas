@@ -25,6 +25,8 @@ type
       procedure Test_WhatATextKeeps;
       procedure Test_AValueFromTheList;
       procedure Test_FilledAsACombo;
+      procedure Test_TheListIsFilledAgainAsItOpens;
+      procedure RefillWithABoxPluggedIn(Sender: TObject);
       procedure Test_FreeText;
       procedure Test_TheListStandsUnderTheBox;
       procedure Test_EveryBoxOfEveryFormIsNamed;
@@ -264,6 +266,50 @@ begin
       CheckEquals('', string(box.Text), 'with its text');
    finally
       source.Free;
+      form.Free;
+   end;
+end;
+
+procedure TSearchBoxTests.RefillWithABoxPluggedIn(Sender: TObject);
+var
+   box: TSearchBox;
+   chosen: string;
+begin
+   box := Sender as TSearchBox;
+   chosen := box.Value;
+   box.ClearItems;
+   FillRadios(box);
+   box.AddItem('YCCC SO2R box', 'YCCC');
+   box.SelectValue(chosen);
+end;
+
+procedure TSearchBoxTests.Test_TheListIsFilledAgainAsItOpens;
+var
+   form: TForm;
+   box: TSearchBox;
+begin
+   BeginTest('Test_TheListIsFilledAgainAsItOpens');
+   Application.Initialize;
+   FChanges := 0;
+   form := TForm.CreateNew(nil);
+   try
+      box := TSearchBox.Create(form);
+      box.Parent := form;
+      FillRadios(box);
+      box.SelectValue('TS890');
+      box.OnChange := CountChange;
+      box.OnOpening := RefillWithABoxPluggedIn;
+
+      TypeIn(box, 'yccc');
+      CheckEquals(0, Length(box.Shown), 'typing does not fill it');
+      Press(box, VK_ESCAPE);
+      Press(box, VK_F4);
+      CheckEquals(5, Length(box.Shown), 'opening it does');
+      CheckEquals('TS890', box.Value, 'the value stands');
+      CheckEquals(0, FChanges, 'and nothing is told');
+      Press(box, VK_ESCAPE);
+      CheckEquals('Kenwood TS-890S', string(box.Text), 'left as it was');
+   finally
       form.Free;
    end;
 end;
@@ -566,6 +612,7 @@ begin
    Test_WhatATextKeeps;
    Test_AValueFromTheList;
    Test_FilledAsACombo;
+   Test_TheListIsFilledAgainAsItOpens;
    Test_FreeText;
    Test_TheListStandsUnderTheBox;
 end;

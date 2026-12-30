@@ -37,6 +37,7 @@ type
    protected
       procedure Test_QtcEnableAddsAndRemovesTheLogColumn;
       procedure Test_ACwValueStatedByTheLogReachesTheSession;
+      procedure Test_TheYcccBoxIsLeftAloneBeforeStartUpOpensIt;
       procedure Test_AlertColorIsUsedFromTheFileAndWhenItChanges;
       procedure Test_NewContestHasTheStoredAlertColor;
       procedure Test_AutoQsoNumberDecrementRedrawsTheNumber;
@@ -71,6 +72,7 @@ uses
    uLogStore,
    uSettingsEffects,
    uSettingsModel,
+   uYCCCSO2R,            (* YCCCSwitchingWanted *)
    uTestLatestContest,   (* MakeTestContestLog / ScrubTestLog *)
    uTestSettingValueWidth; (* SeedRows *)
 
@@ -605,10 +607,32 @@ begin
    end;
 end;
 
+(* YCCC SO2R ENABLE opens the box when it is changed, but only after start-up has
+  asked for it: this binary must never open the one on the bench. *)
+procedure TLiveSettingsTests.Test_TheYcccBoxIsLeftAloneBeforeStartUpOpensIt;
+var
+   saved: TSavedLive;
+   savedEnable: boolean;
+begin
+   BeginTest('YCCC SO2R ENABLE opens no box before start-up does');
+   saved := SaveLive;
+   savedEnable := Settings.Yccc.So2rEnable;
+   try
+      Settings.Yccc.So2rEnable := False;
+      InstallSettingsEffects;
+      Settings.Yccc.So2rEnable := True;
+      CheckFalse(YCCCSwitchingWanted, 'nothing asked for the box');
+   finally
+      Settings.Yccc.So2rEnable := savedEnable;
+      RestoreLive(saved);
+   end;
+end;
+
 procedure TLiveSettingsTests.RunAllTests;
 begin
    Test_QtcEnableAddsAndRemovesTheLogColumn;
    Test_ACwValueStatedByTheLogReachesTheSession;
+   Test_TheYcccBoxIsLeftAloneBeforeStartUpOpensIt;
    Test_AlertColorIsUsedFromTheFileAndWhenItChanges;
    Test_NewContestHasTheStoredAlertColor;
    Test_AutoQsoNumberDecrementRedrawsTheNumber;
