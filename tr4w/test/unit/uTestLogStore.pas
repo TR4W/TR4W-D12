@@ -146,6 +146,7 @@ type
          a leg refused, a commit refused, a full disk or a held lock leaves
          NONE of its legs in the log; the retry writes one linked set. *)
       procedure TestALiveEntryIsAllOrNothing;
+      procedure TestALiveQSONamesItsOperatorBeforeItIsWritten;
       procedure TestAFullDiskRefusesTheWholeEntryAndTheRetryWritesOneSet;
       procedure TestALockedLogRefusesTheWholeEntry;
       (* ISSUE 385 (2026-11-26): a WAE QTC book marks the QSOs it sent as
@@ -3339,6 +3340,43 @@ begin
       end;
 end;
 
+(* Issue 184. The row had an operator and the packet, the loggers and the statistics
+  a blank one: the store filled in only its own copy. *)
+procedure TLogStoreTests.TestALiveQSONamesItsOperatorBeforeItIsWritten;
+var
+   qso, stored: ContestExchange;
+   oldOperator: OperatorType;
+   oldCall: string;
+begin
+   BeginTest('a live QSO names its operator before anything is built from it');
+   PrepareMigration(FIXTURE_SET);
+   oldOperator := CurrentOperator;
+   oldCall := Settings.My.Call;
+   try
+      CheckTrue(LogStoreEnsureOpen, 'the open migrates the log');
+      CheckTrue(LogSourceReadFromEnd(1, qso), 'a QSO to log again');
+      qso.Callsign := NEW_CALL;
+      qso.id := 'test-logstore-operator';
+
+      Settings.My.Call := 'W4ABC';
+      SetCharBuffer(CurrentOperator, 'N1MM');
+      LogStoreStampOperator(qso);
+      CheckEquals('N1MM', CharBufferText(qso.ceOperator), 'who is logged in');
+
+      CurrentOperator := Default(OperatorType);
+      LogStoreStampOperator(qso);
+      CheckEquals('W4ABC', CharBufferText(qso.ceOperator), 'nobody logged in: the station');
+      CheckTrue(LogStoreAppendQSO(qso), 'it is logged');
+      CheckTrue(LogSourceReadFromEnd(1, stored), 'and read back');
+      CheckEquals(CharBufferText(qso.ceOperator), CharBufferText(stored.ceOperator),
+                  'the row names the same operator');
+   finally
+      CurrentOperator := oldOperator;
+      Settings.My.Call := oldCall;
+      Restore;
+   end;
+end;
+
 (* A LEG REFUSED, AND A COMMIT REFUSED: NONE OF THE ENTRY IS IN THE LOG.
 
   Leg 2 of 3 is refused by a RAISE(FAIL) trigger; then the entry is refused
@@ -4104,6 +4142,7 @@ begin
    TestSeveralValuesAreOneBackupAndOneTransaction;
    TestSeveralValuesWhoseCommitFailsChangeNothing;
    TestALiveEntryIsAllOrNothing;
+   TestALiveQSONamesItsOperatorBeforeItIsWritten;
    TestAFullDiskRefusesTheWholeEntryAndTheRetryWritesOneSet;
    TestALockedLogRefusesTheWholeEntry;
    TestAQTCMarksItsQSOsWithNoTrw;

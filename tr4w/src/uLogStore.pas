@@ -156,6 +156,12 @@ function LogStoreAppendLiveQSOs(const aLegs: array of ContestExchange;
   record that names none (NY4I, 2026-10-18). *)
 function LogStoreCurrentMyFacts: TQsoMyFacts;
 
+(* WHO MAKES THIS CONTACT, for one made here now: who is logged in, else the
+  station the store records on it (FillBlankOperator, issue 184). Before anything is
+  built from the contact, so that the row, the network packet, the loggers and the
+  statistics name the same operator. *)
+procedure LogStoreStampOperator(var aQso: ContestExchange);
+
 (* THE FACTS THE STORE WILL RECORD ON aQso when it is logged now: the session's,
   plus a rover's own place. The DXKeeper hand-off of a QSO being logged reads
   them, so its ADIF is the record the export will write later. *)
@@ -4143,6 +4149,19 @@ function LogStoreBackupPeriodic(const aBackupDir: string;
 begin
    aPath := LogStorePeriodicBackupPath(aBackupDir);
    Result := BackupIntoFolder(aBackupDir, aPath, aReport, aFailure);
+end;
+
+procedure LogStoreStampOperator(var aQso: ContestExchange);
+var
+   declared: AnsiString;
+begin
+   declared := '';
+   if GRepository <> nil then
+      begin
+      declared := GRepository.DeclaredCall;
+      end;
+   aQso.ceOperator := CurrentOperator;
+   FillBlankOperator(aQso, [LogStoreCurrentMyFacts.Call, declared]);
 end;
 
 (* OUR STATION, AS IT IS AT THIS MOMENT -- what a QSO being logged now

@@ -211,6 +211,12 @@ begin
    start := Pos('CountOperatorOf(RXData);', body);
    stop := Pos('counted := QSOCountsTowardTotals(contestRules, RXData);', body);
    CheckTrue((start > 0) and (start < stop), 'a QSO just logged is counted');
+
+   start := Pos('LogStoreStampOperator(RXData);', text);
+   CheckTrue(start > 0, 'a QSO made here is given its operator');
+   CheckTrue(start < Pos('aLeg.Packet := RXData;', text), 'before the network packet');
+   CheckTrue(start < Pos('aLeg.Message := BuildLoggedQso(RXData,', text), 'and the loggers');
+   CheckEquals(0, Pos('RXData.ceOperator := CurrentOperator', text), 'and by nothing else');
 end;
 
 procedure TOperatorStatsTests.Test_TheWindowSlot;

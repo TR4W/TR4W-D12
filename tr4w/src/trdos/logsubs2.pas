@@ -2069,7 +2069,7 @@ begin
     it is written to the log file and sent between stations. Its width is
     not ours to widen. *)
   RXData.ceQSOID2 := NextQsoSequence(Cardinal(GetTickCount64));
-     RXData.ceOperator := CurrentOperator;
+     LogStoreStampOperator(RXData);
      (* THE YEAR THIS STATION SENT travels with the QSO (issue 300, protocol 4),
        so a multi-op peer's row records it. Only a QSO made HERE: a peer's
        arrives carrying its own. *)
