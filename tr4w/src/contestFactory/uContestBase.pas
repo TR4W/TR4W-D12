@@ -4843,7 +4843,12 @@ type
          it per QSO. A contest's formula is CombineWithMultipliers; its bonuses
          are BonusStations and BonusPoints. *)
       function FinalScore(const aTotals: TScoreTotals;
-                          aView: TLoggedQSOView): longint;
+                          aView: TLoggedQSOView): longint; overload;
+      (* The same with WholeLogMultiplierCount already made: it walks the log,
+         and a caller that also shows it need not count twice. *)
+      function FinalScore(const aTotals: TScoreTotals;
+                          aView: TLoggedQSOView;
+                          aWholeLogMultipliers: integer): longint; overload;
 
       (* THE SCORE THE CABRILLO FILE CLAIMS -- issue 86. FinalScore for every
          contest but one that is several contests at once: IN7QPNE's entrant
@@ -8929,12 +8934,18 @@ end;
 
 function TContestBase.FinalScore(const aTotals: TScoreTotals;
                                  aView: TLoggedQSOView): longint;
+begin
+   Result := FinalScore(aTotals, aView, WholeLogMultiplierCount(aTotals, aView));
+end;
+
+function TContestBase.FinalScore(const aTotals: TScoreTotals;
+                                 aView: TLoggedQSOView;
+                                 aWholeLogMultipliers: integer): longint;
 var
    totals: TScoreTotals;
 begin
    totals := aTotals;
-   AddWholeLogMultipliers(totals.Mults, totals.ScoredBand,
-                          WholeLogMultiplierCount(aTotals, aView));
+   AddWholeLogMultipliers(totals.Mults, totals.ScoredBand, aWholeLogMultipliers);
    Result := CombineScore(totals) + BonusPoints(totals, aView);
 end;
 

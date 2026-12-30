@@ -84,6 +84,7 @@ type
       procedure Test_VermontClubStations;
       procedure Test_VermontGridMultipliers;
       procedure Test_VermontGridsAreReported;
+      procedure Test_ADigitalOnlyLogHasItsSummaryRows;
       procedure Test_VermontGridExchange;
       procedure Test_VermontGridADIF;
    end;
@@ -1921,6 +1922,63 @@ begin
    end;
 end;
 
+var
+   GDigitalRecords: array[0..1] of ContestExchange;
+   GNextDigital: integer;
+
+function NextDigitalRecord(out aQso: ContestExchange): boolean;
+begin
+   Result := GNextDigital <= High(GDigitalRecords);
+   if Result then
+      begin
+      aQso := GDigitalRecords[GNextDigital];
+      Inc(GNextDigital);
+      end;
+end;
+
+(* THE SUMMARY SHEET OF A LOG WITH FT8 ALONE, as the file holds it (issue 268):
+   its digital row, its total row with the grids, and the score they give. *)
+procedure TContestVermontQPTests.Test_ADigitalOnlyLogHasItsSummaryRows;
+var
+   engine: TQSOPartyEngine;
+   lines: TStringList;
+   fileName: string;
+   i: integer;
+begin
+   BeginTest('Test_ADigitalOnlyLogHasItsSummaryRows');
+   fileName := string(GetTempDir) + 'tr4w-summary-' + IntToStr(GetProcessID) + '.txt';
+   lines := TStringList.Create;
+   engine := TQSOPartyEngine.Create(VermontHandle);
+   try
+      engine.Activate(False);
+      ResetLoggedQSOs;
+      GDigitalRecords[0] := VermontQso(Band20, Digital, eFT8, 'FN34');
+      GDigitalRecords[1] := VermontQso(Band20, Digital, eFT8, 'FN33');
+      for i := Low(GDigitalRecords) to High(GDigitalRecords) do
+         begin
+         GDigitalRecords[i].QSOPoints := 2;
+         AddLoggedQSO(GDigitalRecords[i]);
+         end;
+      GNextDigital := 0;
+      TallySummaryTotals(@NextDigitalRecord);
+
+      CheckTrue(OpenExportFileNamed(fileName), 'the file opens');
+      WriteScoreInformationToSummarySheet;
+      CheckTrue(CloseExportFile(True), 'and is kept');
+      lines.LoadFromFile(AnsiString(fileName));
+
+      CheckTrue(Pos(string(SummaryTableRow(BandStringsArray[Band20], 'DIGI', 2, 2, 4)),
+                    lines.Text) > 0, 'the digital row: ' + lines.Text);
+      CheckTrue(Pos(string(SummaryTableRow('Total', '', 2, 2, 4)) + '         2',
+                    lines.Text) > 0, 'the total row, with two grids');
+   finally
+      SysUtils.DeleteFile(fileName);
+      ResetLoggedQSOs;
+      engine.Free;
+      lines.Free;
+   end;
+end;
+
 (* TYPED IN VERMONT, and the questions the engine asks of a grid QSO. *)
 procedure TContestVermontQPTests.Test_VermontGridExchange;
 var
@@ -2045,6 +2103,7 @@ begin
    Test_VermontClubStations;
    Test_VermontGridMultipliers;
    Test_VermontGridsAreReported;
+   Test_ADigitalOnlyLogHasItsSummaryRows;
    Test_VermontGridExchange;
    Test_VermontGridADIF;
 end;

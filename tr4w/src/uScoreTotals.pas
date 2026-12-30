@@ -260,7 +260,8 @@ function ContestFinalScore(aContest: TContestHandle;
                            const aTotals: TScoreTotals): longint;
 begin
    CountWholeLogMultipliers(aContest, aTotals);
-   Result := ScoringContest(aContest).FinalScore(aTotals, LoggedQSOs);
+   Result := ScoringContest(aContest).FinalScore(aTotals, LoggedQSOs,
+                                                   GWholeLogMultipliers);
 end;
 
 function ReportedMultTotals(aContest: TContestHandle): TScoreMultTotals;
