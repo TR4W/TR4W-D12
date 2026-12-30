@@ -69,7 +69,8 @@ type
 implementation
 
 uses
-   SysUtils, uFactoryRadioBase, uRadioRegistry, uRadioElecraftK4, uRadioElecraftK3, VC;
+   SysUtils, uFactoryRadioBase, uRadioRegistry, uRadioElecraftK4, uRadioElecraftK3,
+   uRadioFLRig, VC;
 
 type
    // Reaches the protected VFO array.  A descendant may touch its inherited
@@ -90,6 +91,23 @@ type
       procedure SendToRadio(s: string); overload; override;
       procedure SetMode(mode: TRadioMode; vfo: TVFO = nrVFOA); override;
    end;
+
+   TPromptFLRig = class(TFLRigRadio)
+      Sent: string;
+      procedure SendToRadio(s: string); overload; override;
+      procedure SetMode(mode: TRadioMode; vfo: TVFO = nrVFOA); override;
+   end;
+
+procedure TPromptFLRig.SetMode(mode: TRadioMode; vfo: TVFO = nrVFOA);
+begin
+   Sent := Sent + 'MODE';
+end;
+
+procedure TPromptFLRig.SendToRadio(s: string);
+begin
+   Sent := Sent + 'FREQ ';
+   Self.vfo[nrVFOA].frequency := 21257000;
+end;
 
 procedure TPromptK4.SetMode(mode: TRadioMode; vfo: TVFO = nrVFOA);
 begin
@@ -302,6 +320,7 @@ procedure TSplitReassertTests.TestTheBandIsAskedBeforeTheRadioIsTold;
 var
    k4: TPromptK4;
    k3: TPromptK3;
+   flrig: TPromptFLRig;
 begin
    BeginTest('TestTheBandIsAskedBeforeTheRadioIsTold');
    k4 := TPromptK4.Create;
@@ -326,6 +345,18 @@ begin
       CheckEquals('FA00021257000;MODE', k3.Sent, 'K3, another band: the mode goes too');
    finally
       k3.Free;
+   end;
+   flrig := TPromptFLRig.Create;
+   try
+      flrig.vfo[nrVFOA].frequency := 14320000;
+      flrig.vfo[nrVFOA].mode := rmUSB;
+      flrig.SetFrequency(21257000, nrVFOA, rmUSB);
+      CheckEquals('FREQ MODE', flrig.Sent, 'FLRig, another band: the mode goes too');
+      flrig.Sent := '';
+      flrig.SetFrequency(21300000, nrVFOA, rmUSB);
+      CheckEquals('FREQ ', flrig.Sent, 'FLRig, the same band: the frequency alone');
+   finally
+      flrig.Free;
    end;
 end;
 

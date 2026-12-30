@@ -950,11 +950,17 @@ begin
       CheckEquals(CommanderMessage('CmdSetMode', CommanderField('1', 'USB')), r.sent[1], '');
       CheckEquals(0, Pos('CmdSetFreqMode', r.All), 'never CmdSetFreqMode: it resets split');
 
-      (* Paired: a mode the radio already reports is not sent again. *)
-      r.sent.Clear;
+      (* Paired: a mode the radio already reports is not sent again on its band. *)
+      r.ProcessMsg('<CmdFreq:10>14,025.000');
       r.ProcessMsg('<CmdMode:3>USB');
+      r.sent.Clear;
       r.SetFrequency(14026000, nrVFOA, rmUSB);
       CheckEquals(1, r.sent.Count, 'mode already USB: frequency only');
+
+      (* On another band the radio recalls the mode it last used there. *)
+      r.sent.Clear;
+      r.SetFrequency(21257000, nrVFOA, rmUSB);
+      CheckEquals(2, r.sent.Count, 'another band: the mode goes too');
    finally
       r.Free;
    end;

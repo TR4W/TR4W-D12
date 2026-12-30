@@ -318,6 +318,16 @@ begin
       Exit(True);
       end;
 
+   (* A KEYPAD DIGIT IN A FIELD OUTSIDE THE MAIN WINDOW IS A DIGIT, not a CW
+     memory (issue 569). Preferences, the editors and modal forms never get
+     here; this is for a field on any other tool window. *)
+   if (aKey >= VK_NUMPAD0) and (aKey <= VK_NUMPAD9) and
+      (owner <> nil) and (owner <> TCustomForm(TR4WMainForm)) and
+      ((aFocused is TCustomEdit) or (aFocused is TCustomComboBox)) then
+      begin
+      Exit(True);
+      end;
+
    (* ARM ONE: PGUP AND PGDN, WHICH A SCROLLABLE CONTROL ANSWERS ITSELF.
 
      THE MAIN WINDOW IS NEVER AFFECTED, exactly as in the editing arm below:

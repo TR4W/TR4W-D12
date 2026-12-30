@@ -461,6 +461,7 @@ keyer, UDP destination and external logger windows and the setting help. No acce
 or keypad CW memory leaves them. A new modeless editor goes in that list and in
 `uTestEditingKeys`. A MODAL form keeps the keypad's digits too
 (`uAppInputHooks.AModalFormHasTheKeyboard`): Edit QSO sent CW memories from the number pad.
+So does an edit or combo box on any other tool window (`KeystrokeBelongsToTheControl`).
 
 **F1 there is help** (issue 568), taken by `uAppInputHooks` even when the setting has none,
 because in the main window it sends CW. `uSettingHelpForm.ShowSettingHelp` shows the

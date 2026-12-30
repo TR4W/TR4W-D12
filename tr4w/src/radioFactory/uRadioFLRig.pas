@@ -775,6 +775,8 @@ begin
 end;
 
 procedure TFLRigRadio.SetFrequency(freq: longint; vfo: TVFO; mode: TRadioMode);
+var
+   modeStays: boolean;
 begin
    if freq <= 0 then
       begin
@@ -782,6 +784,9 @@ begin
       Exit;
       end;
 
+   (* ASKED BEFORE THE RADIO IS TOLD: its answer to the new frequency may be read, on
+     another thread, before the next line runs, and the band then looks unchanged. *)
+   modeStays := ModeStaysSetAt(freq, mode, vfo);
    if vfo = nrVFOB then
       begin
       SendToRadio(XmlRpcMethodCall('rig.set_vfoB', [XmlRpcHzParam(freq)]));
@@ -791,7 +796,7 @@ begin
       SendToRadio(XmlRpcMethodCall('rig.set_vfoA', [XmlRpcHzParam(freq)]));
       end;
 
-   if (mode <> rmNone) and (not ModeAlreadySet(mode, vfo)) then
+   if (mode <> rmNone) and (not modeStays) then
       begin
       SetMode(mode, vfo);
       end;

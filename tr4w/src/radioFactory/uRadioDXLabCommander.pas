@@ -888,6 +888,8 @@ begin
 end;
 
 procedure TDXLabCommanderRadio.SetFrequency(freq: longint; vfo: TVFO; mode: TRadioMode);
+var
+   modeStays: boolean;
 begin
    if freq <= 0 then
       begin
@@ -915,8 +917,11 @@ begin
       Exit;
       end;
 
+   (* ASKED BEFORE THE RADIO IS TOLD: its answer to the new frequency may be read, on
+     another thread, before the next line runs, and the band then looks unchanged. *)
+   modeStays := ModeStaysSetAt(freq, mode, nrVFOA);
    SendToRadio(CommanderMessage('CmdSetFreq', FrequencyParameter(freq)));
-   if (mode <> rmNone) and (not ModeAlreadySet(mode, nrVFOA)) then
+   if (mode <> rmNone) and (not modeStays) then
       begin
       SetMode(mode, nrVFOA);
       end;

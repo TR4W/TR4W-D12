@@ -105,6 +105,9 @@ begin
       edit.Parent := form;
 
       Settings.Operating.StandardEditKeys := False;
+      CheckTrue(KeystrokeBelongsToTheControl(VK_NUMPAD0, [], edit),
+                'a keypad digit is typed, whatever the setting');
+      CheckTrue(KeystrokeBelongsToTheControl(VK_NUMPAD9, [], edit), 'and the last one');
       CheckFalse(KeystrokeBelongsToTheControl(Ord('C'), [ssCtrl], edit),
                  'OFF by default: Ctrl+C still clears the mult sheet');
 
@@ -147,6 +150,8 @@ begin
       Settings.Operating.StandardEditKeys := True;
       CheckFalse(KeystrokeBelongsToTheControl(Ord('C'), [ssCtrl], edit),
                  'a control the rule cannot place keeps the accelerator');
+      CheckFalse(KeystrokeBelongsToTheControl(VK_NUMPAD5, [], edit),
+                 'and the keypad keeps its CW memories');
    finally
       Settings.Operating.StandardEditKeys := saved;
       edit.Free;
@@ -211,11 +216,15 @@ begin
 
       button        := TButton.Create(form);
       button.Parent := form;
+      CheckFalse(KeystrokeBelongsToTheControl(VK_NUMPAD5, [], button),
+                 'a keypad digit on a button still sends its CW memory');
       CheckFalse(KeystrokeBelongsToTheControl(Ord('C'), [ssCtrl], button),
                  'Ctrl+C on a button is not a copy -- the command still fires');
 
       combo        := TComboBox.Create(form);
       combo.Parent := form;
+      CheckTrue(KeystrokeBelongsToTheControl(VK_NUMPAD5, [], combo),
+                'a keypad digit is typed into it');
       CheckTrue(KeystrokeBelongsToTheControl(Ord('V'), [ssCtrl], combo),
                 'a combo box is somewhere paste means something');
    finally
