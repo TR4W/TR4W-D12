@@ -93,6 +93,10 @@ type
         continent stored as unknown. *)
       UnknownContinents: integer;
 
+      (* QSOs that name no operator, with no station callsign to stand in: the
+        file never holds the station's own (issue 184). *)
+      WithoutOperator: integer;
+
       (* A STAGED FILE LEFT BY AN EARLIER IMPORT THAT NEVER FINISHED, and
         deleted before this one began: its path, or empty when there was none.
         The caller says so in its own log, because this unit has no logger
@@ -131,9 +135,13 @@ function StagedImportFileName(const aTargetFile: string): string;
 
   Never raises for a bad source: a failed import comes back as Ok = False with a
   message, because an operator importing a season of logs needs to know which
-  one would not read and still get the rest. *)
+  one would not read and still get the rest.
+
+  aStationCall is the operator of a QSO that names none
+  (uLogRepository.FillBlankOperator); '' when the caller does not know it. *)
 function ImportBinaryLog(const aSourceFile, aTargetFile: string;
-                         aAfterRecord: TLogImportRecordHook = nil): TLogImportResult;
+                         aAfterRecord: TLogImportRecordHook = nil;
+                         const aStationCall: AnsiString = ''): TLogImportResult;
 
 implementation
 
@@ -189,6 +197,7 @@ end;
   connection closes, and Windows will not rename an open file. *)
 function BuildStagedLog(aReader: TLogBinaryReader; const aStaged: string;
                         aAfterRecord: TLogImportRecordHook;
+                        const aStationCall: AnsiString;
                         var aResult: TLogImportResult;
                         out aFailure: string): boolean;
 var
@@ -209,6 +218,7 @@ begin
 
          repo := TLogRepository.Create(db);
          try
+            repo.ImportStationCall := aStationCall;
             (* ONE TRANSACTION FOR THE WHOLE IMPORT. Ten thousand separate
               commits would each fsync -- section 8 sets synchronous = FULL --
               and turn a second into minutes. The per-QSO commit that section 9b
@@ -366,6 +376,7 @@ begin
                   end;
                repo.Commit;
                aResult.UnknownContinents := repo.DecodeAnomalies;
+               aResult.WithoutOperator := repo.QSOsWithoutOperator(0).Count;
                Result := True;
                end;
          finally
@@ -403,7 +414,8 @@ begin
 end;
 
 function ImportBinaryLog(const aSourceFile, aTargetFile: string;
-                         aAfterRecord: TLogImportRecordHook): TLogImportResult;
+                         aAfterRecord: TLogImportRecordHook;
+                         const aStationCall: AnsiString): TLogImportResult;
 var
    reader: TLogBinaryReader;
    staged: string;
@@ -456,7 +468,7 @@ begin
          Result.DiscardedStaged := leftover;
          end;
 
-      if not BuildStagedLog(reader, staged, aAfterRecord, Result, failure) then
+      if not BuildStagedLog(reader, staged, aAfterRecord, aStationCall, Result, failure) then
          begin
          DeleteStagedFiles(staged);
          if Result.RecordsFailed > 0 then

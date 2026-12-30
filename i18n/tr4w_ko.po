@@ -17386,3 +17386,18 @@ msgstr "QRZ의 응답을 이해할 수 없습니다. QRZ에서 QSO를 확인하�
 #, fuzzy
 msgid "%d QSO(s) from the network were not saved: TR4W does not know their band or mode. They are listed in tr4w.log."
 msgstr "네트워크에서 온 QSO %d개를 저장하지 않았습니다. TR4W가 밴드 또는 모드를 알지 못합니다. tr4w.log에 나와 있습니다."
+
+#: uappstrings.slogcheckoperatorsall
+#, fuzzy
+msgid "Every QSO in %s names its operator."
+msgstr "%s의 모든 QSO에 운용자가 있습니다."
+
+#: uappstrings.slogcheckoperatorsmissing
+#, fuzzy
+msgid "%0:d QSO(s) in %1:s name no operator, so the counts by operator leave them out. Set it in Edit QSO, or for many at once with \"%3:s\" on the Tools menu. Nothing has been changed. The first: %2:s."
+msgstr "%1:s의 QSO %0:d개에 운용자가 없어 운용자별 집계에서 빠집니다. QSO 편집에서 입력하거나, 여러 개를 한 번에 바꾸려면 도구 메뉴의 \"%3:s\"을(를) 사용하세요. 변경된 것은 없습니다. 처음 몇 개: %2:s."
+
+#: uappstrings.sverifycheckoperators
+#, fuzzy
+msgid "Every QSO has an operator"
+msgstr "모든 QSO에 운용자가 있습니다"

@@ -16907,3 +16907,18 @@ msgstr "Odpovědi QRZ nebylo možné porozumět; zkontrolujte spojení na QRZ"
 #, fuzzy
 msgid "%d QSO(s) from the network were not saved: TR4W does not know their band or mode. They are listed in tr4w.log."
 msgstr "%d spojení ze sítě nebylo uloženo: TR4W nezná jejich pásmo nebo druh provozu. Jsou uvedena v souboru tr4w.log."
+
+#: uappstrings.slogcheckoperatorsall
+#, fuzzy
+msgid "Every QSO in %s names its operator."
+msgstr "Každé QSO v %s má uvedeného operátora."
+
+#: uappstrings.slogcheckoperatorsmissing
+#, fuzzy
+msgid "%0:d QSO(s) in %1:s name no operator, so the counts by operator leave them out. Set it in Edit QSO, or for many at once with \"%3:s\" on the Tools menu. Nothing has been changed. The first: %2:s."
+msgstr "%0:d QSO v %1:s nemá uvedeného operátora, takže v počtech podle operátorů chybí. Doplňte ho v okně úprav QSO, nebo hromadně příkazem „%3:s“ v nabídce Nástroje. Nic nebylo změněno. První: %2:s."
+
+#: uappstrings.sverifycheckoperators
+#, fuzzy
+msgid "Every QSO has an operator"
+msgstr "Každé QSO má operátora"

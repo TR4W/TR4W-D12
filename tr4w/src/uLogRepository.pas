@@ -337,10 +337,10 @@ type
       LIVE builder, so every imported QSO claimed to have sent today's
       exchange (D3). A row carries its own now; see TLogQsoAppends.Add. *)
 
-   (* QSOs THAT CARRY NO EXCHANGE ID -- TLogRepository.QSOsWithoutExchangeId.
-      Count is every one; Sample is the first few, in log order, as
+   (* QSOs THAT LACK A VALUE EVERY QSO SHOULD HAVE -- QSOsWithoutExchangeId
+      and QSOsWithoutOperator. Count is every one; Sample is the first few, in log order, as
       "CALL yyyy-mm-dd hh:mm" -- enough to find them, not a listing. *)
-   TMissingExchangeIds = record
+   TQsosLackingValue = record
       Count: integer;
       Sample: string;
    end;
@@ -473,6 +473,7 @@ type
       (* The contest row's my_call -- the call the entry DECLARED (see
          DeclaredCall), read with the contest. *)
       FDeclaredCall: AnsiString;
+      FImportStationCall: AnsiString;
 
       FUpdate: TSQLQuery;
       (* THE ONE WRITE OF A ROW'S my_* COLUMNS AFTER ITS INSERT -- Edit QSO
@@ -527,6 +528,7 @@ type
       procedure BindInto(aQuery: TSQLQuery; const aQso: ContestExchange;
                          const aGuid: AnsiString; aInserting: boolean);
       procedure BindRecord(const aQso: ContestExchange; const aGuid: AnsiString);
+      function QSOsWithNo(const aColumn: AnsiString; aSampleSize: integer): TQsosLackingValue;
       procedure BindUpdate(const aQso: ContestExchange);
       procedure ReadRecord(aQuery: TSQLQuery; out aQso: ContestExchange);
       (* The my_* columns: the insert's (aQuery = FInsert) and the editor's
@@ -565,6 +567,10 @@ type
         NULL. NON-ZERO MEANS THE RECORD DID NOT DECODE CORRECTLY -- an
         importer should report this rather than claim a clean import. *)
       property DecodeAnomalies: integer read FDecodeAnomalies;
+
+      (* The station callsign of a log that does not declare its own yet: a
+        binary log being imported. See FillBlankOperator. *)
+      property ImportStationCall: AnsiString read FImportStationCall write FImportStationCall;
 
       (* PUT THE NEXT SAVED QSO IN THIS SET -- a county line, a POTA n-fer.
 
@@ -1241,7 +1247,13 @@ type
          rather than anything repairing them. Notes and QTC records are not
          QSOs and are not counted; deleted QSOs are, since they are still
          contacts in the log. aSampleSize caps the sample, not the count. *)
-      function QSOsWithoutExchangeId(aSampleSize: integer): TMissingExchangeIds;
+      function QSOsWithoutExchangeId(aSampleSize: integer): TQsosLackingValue;
+
+      (* The same, of QSOs that name no operator (NY4I, issue 184: every
+         contact has one). A new row gets one as it is written -- see
+         FillBlankOperator -- so these are older rows, and a binary log
+         imported with no station callsign to hand. *)
+      function QSOsWithoutOperator(aSampleSize: integer): TQsosLackingValue;
 
       function LoadQSO(aRowId: Int64; out aQso: ContestExchange): boolean;
 
@@ -1327,6 +1339,17 @@ function NewRowGuid(const aQso: ContestExchange): AnsiString;
   is how the two drift. WRITING it is this routine, which may use all eleven
   bytes and NUL-pads the tail. *)
 procedure AnsiToCharArray(var aBuffer: array of AnsiChar; const aValue: AnsiString);
+
+(* EVERY CONTACT HAS AN OPERATOR (NY4I, 2026-12-30, issue 184). A QSO that names
+  none takes the station's callsign: the first of aStationCalls that is not blank.
+  A named operator is never touched, nor a note or a QTC. With no callsign known it
+  stays blank, and the verification check reports it.
+
+  Asked where a row is INSERTED, which is every import and every QSO logged, and by
+  Edit QSO. Any other update keeps what the row holds, so an old blank is reported
+  and not filled behind the operator's back. *)
+procedure FillBlankOperator(var aQso: ContestExchange;
+                            const aStationCalls: array of AnsiString);
 
 (* THE COLUMN LIST EVERY qso READER SELECTS, in the order ReadRecord reads it.
   Exported for the pin tests and for nothing else. *)
@@ -2528,6 +2551,8 @@ begin
    if aInserting then
       begin
       P('guid').AsString := aGuid;
+      FillBlankOperator(rec, [FMyFactsForNextSave.Call, FDeclaredCall,
+                              FImportStationCall]);
       end;
    BindText(P('exchange_id'), AnsiString(rec.id));
 
@@ -5068,22 +5093,53 @@ begin
    end;
 end;
 
-function TLogRepository.QSOsWithoutExchangeId(aSampleSize: integer): TMissingExchangeIds;
+procedure FillBlankOperator(var aQso: ContestExchange;
+                            const aStationCalls: array of AnsiString);
+var
+   i: integer;
+begin
+   if (aQso.ceRecordKind <> rkQSO) or
+      (Trim(CharBufferBytes(aQso.ceOperator)) <> '') then
+      begin
+      Exit;
+      end;
+   for i := Low(aStationCalls) to High(aStationCalls) do
+      begin
+      if Trim(aStationCalls[i]) <> '' then
+         begin
+         SetCharBufferBytes(aQso.ceOperator, AnsiString(UpperCase(Trim(aStationCalls[i]))));
+         Exit;
+         end;
+      end;
+end;
+
+function TLogRepository.QSOsWithoutExchangeId(aSampleSize: integer): TQsosLackingValue;
+begin
+   Result := QSOsWithNo('exchange_id', aSampleSize);
+end;
+
+function TLogRepository.QSOsWithoutOperator(aSampleSize: integer): TQsosLackingValue;
+begin
+   Result := QSOsWithNo(OPERATOR_CALL_COLUMN, aSampleSize);
+end;
+
+function TLogRepository.QSOsWithNo(const aColumn: AnsiString;
+                                   aSampleSize: integer): TQsosLackingValue;
 var
    q: TSQLQuery;
    at: TDateTime;
 begin
-   Result := Default(TMissingExchangeIds);
+   Result := Default(TQsosLackingValue);
    q := NewReadQuery;
    try
       (* ONE READ, IN LOG ORDER. The sample is the first rows; the count is
         all of them, read as the rows go by rather than by a second query.
         '' is tested as well as NULL because a row written before BindText
         stored the empty string would carry one. *)
-      q.SQL.Text := 'SELECT callsign, qso_at FROM qso ' +
-                    'WHERE record_kind = ''QSO'' ' +
-                    'AND (exchange_id IS NULL OR exchange_id = '''') ' +
-                    'ORDER BY id';
+      q.SQL.Text := AnsiString('SELECT callsign, qso_at FROM qso ' +
+                               'WHERE record_kind = ''QSO'' ' +
+                               'AND COALESCE(' + aColumn + ', '''') = '''' ' +
+                               'ORDER BY id');
       q.Open;
       while not q.EOF do
          begin

@@ -16211,3 +16211,18 @@ msgstr "无法理解 QRZ 的答复；请在 QRZ 上检查该 QSO"
 #, fuzzy
 msgid "%d QSO(s) from the network were not saved: TR4W does not know their band or mode. They are listed in tr4w.log."
 msgstr "来自网络的 %d 个 QSO 未保存：TR4W 不认识其波段或模式。详见 tr4w.log。"
+
+#: uappstrings.slogcheckoperatorsall
+#, fuzzy
+msgid "Every QSO in %s names its operator."
+msgstr "%s 中的每个 QSO 都注明了操作员。"
+
+#: uappstrings.slogcheckoperatorsmissing
+#, fuzzy
+msgid "%0:d QSO(s) in %1:s name no operator, so the counts by operator leave them out. Set it in Edit QSO, or for many at once with \"%3:s\" on the Tools menu. Nothing has been changed. The first: %2:s."
+msgstr "%1:s 中有 %0:d 个 QSO 没有操作员，因此未计入按操作员的统计。请在编辑 QSO 时填写，或用“工具”菜单中的“%3:s”一次更改多个。未做任何更改。前几个：%2:s。"
+
+#: uappstrings.sverifycheckoperators
+#, fuzzy
+msgid "Every QSO has an operator"
+msgstr "每个 QSO 都有操作员"

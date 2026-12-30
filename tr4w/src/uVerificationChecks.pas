@@ -109,7 +109,7 @@ uses
    SysUtils,
    uAppStrings, // SVerifyCheck* -- the names and the could-not-complete text
    uUnknownSubmodes, // CheckSubmodesKnown
-   uLogStore;   // LogStoreCheckIntegrity, LogStoreCheckExchangeIds, LogStoreCheckLockState
+   uLogStore;   // LogStoreCheckIntegrity, LogStoreCheckExchangeIds, LogStoreCheckOperators, LogStoreCheckLockState
 
 type
    TRegisteredCheck = record
@@ -195,7 +195,15 @@ begin
 end;
 
 
-(* THE THIRD CHECK: IS THE LOG LOCKED? (NY4I, 2026-10-31: the lock checks
+(* QSOs WITH NO OPERATOR (NY4I, 2026-12-30, issue 184: every contact has one).
+  A new QSO is given one as it is written; this finds the older ones. *)
+function CheckContestLogOperators(out aDetail: string): boolean;
+begin
+   Result := LogStoreCheckOperators(aDetail);
+end;
+
+
+(* IS THE LOG LOCKED? (NY4I, 2026-10-31: the lock checks
   belong here as well as at startup.) A transaction left open by a TR4W
   connection, a write lock held by another program, the -wal/-shm beside the
   log (reported, never removed) and the watchdog's interventions this session.
@@ -221,6 +229,12 @@ begin
 end;
 
 
+function NameContestLogOperators: string;
+begin
+   Result := SVerifyCheckOperators;
+end;
+
+
 (* Issue 582: the export asks the operator about the ones this finds. *)
 function NameSubmodesKnown: string;
 begin
@@ -239,6 +253,8 @@ initialization
                              @CheckContestLogIntegrity);
    RegisterVerificationCheck(@NameContestLogExchangeIds,
                              @CheckContestLogExchangeIds);
+   RegisterVerificationCheck(@NameContestLogOperators,
+                             @CheckContestLogOperators);
    RegisterVerificationCheck(@NameSubmodesKnown,
                              @CheckSubmodesKnown);
    RegisterVerificationCheck(@NameContestLogLockState,

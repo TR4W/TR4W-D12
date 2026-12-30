@@ -61,6 +61,7 @@ type
       procedure TestAHookMayRollBackItsOwnSavepoint;
       procedure TestAnEditKeepsTheSentExchange;
       procedure TestQSOsWithoutAnExchangeIdAreReported;
+      procedure TestEveryNewQSOHasAnOperator;
       procedure TestTheContestStartTimeIsReadAtOpen;
       procedure TestEveryNowTheLogStoresIsUTC;
       procedure TestTheRepositoryFindsExactlyTheRowsTheServerIsOwed;
@@ -3352,7 +3353,7 @@ var
    db: TLogDatabase;
    repo: TLogRepository;
    qso: ContestExchange;
-   missing: TMissingExchangeIds;
+   missing: TQsosLackingValue;
    fn: string;
 begin
    BeginTest('QSOs with no exchange id are counted and sampled');
@@ -3396,6 +3397,72 @@ begin
          CheckEquals(0, Pos('K5ABC', missing.Sample),
                      'and the sample stops at its size; the count does not: ' +
                      missing.Sample);
+      finally
+         repo.Free;
+      end;
+   finally
+      db.Free;
+   end;
+   Scrub(fn);
+end;
+
+(* EVERY CONTACT HAS AN OPERATOR (issue 184). Inserted with none, a QSO takes the
+  station's callsign: its own facts' first, then the import's. With neither it
+  stays blank and is reported, and an update does not fill it. *)
+procedure TLogRepositoryTests.TestEveryNewQSOHasAnOperator;
+var
+   db: TLogDatabase;
+   repo: TLogRepository;
+   qso, back: ContestExchange;
+   facts: TQsoMyFacts;
+   rowId: Int64;
+   fn: string;
+
+   function SavedOperator(aNumber: integer; const aOperator, aFactsCall: AnsiString): string;
+   begin
+      MakeDistinctQSO(qso, aNumber);
+      SetCharBufferBytes(qso.ceOperator, aOperator);
+      facts := NotCapturedMyFacts;
+      if aFactsCall <> '' then
+         begin
+         facts.Source := mfsLogged;
+         facts.Call := aFactsCall;
+         end;
+      repo.SetNextMyFacts(facts);
+      rowId := repo.SaveQSO(qso);
+      CheckTrue(repo.LoadQSO(rowId, back), 'the row is read back');
+      Result := CharBufferText(back.ceOperator);
+   end;
+
+begin
+   BeginTest('a new QSO with no operator takes the station callsign');
+   fn := TempLogName('operators.db');
+   Scrub(fn);
+
+   db := TLogDatabase.Create;
+   try
+      db.CreateNew(fn);
+      repo := TLogRepository.Create(db);
+      try
+         CheckEquals('K1ABC', SavedOperator(1, 'K1ABC', 'W1AW'), 'a named operator is kept');
+         CheckEquals('W1AW', SavedOperator(2, '', 'W1AW'), 'none: the station that sent it');
+         CheckEquals(0, repo.QSOsWithoutOperator(5).Count, 'nothing to report');
+
+         CheckEquals('', SavedOperator(3, '', ''), 'no callsign known: blank');
+         CheckTrue(repo.UpdateQSO(rowId, back), 'an update of it');
+         CheckEquals(1, repo.QSOsWithoutOperator(5).Count, 'leaves it, and it is reported');
+         CheckTrue(Pos('K3ABC', repo.QSOsWithoutOperator(5).Sample) > 0, 'by its call');
+
+         repo.ImportStationCall := 'w1aw';
+         CheckEquals('W1AW', SavedOperator(4, '', ''), 'an import that was told the station');
+
+         MakeDistinctQSO(qso, 5);
+         SetCharBufferBytes(qso.ceOperator, '');
+         qso.ceRecordKind := rkNote;
+         rowId := repo.SaveQSO(qso);
+         CheckTrue(repo.LoadQSO(rowId, back), 'the note is read back');
+         CheckEquals('', CharBufferText(back.ceOperator), 'a note is not a contact');
+         repo.Commit;
       finally
          repo.Free;
       end;
@@ -3765,6 +3832,7 @@ begin
    TestAHookMayRollBackItsOwnSavepoint;
    TestAnEditKeepsTheSentExchange;
    TestQSOsWithoutAnExchangeIdAreReported;
+   TestEveryNewQSOHasAnOperator;
    TestTheContestStartTimeIsReadAtOpen;
    TestEveryNowTheLogStoresIsUTC;
    TestTheRepositoryFindsExactlyTheRowsTheServerIsOwed;

@@ -815,6 +815,14 @@ begin
       EarlyTrace(SysUtils.Format('[ImportLog] note: %s', [res.Message]));
       end;
 
+   (* No settings are read this early, and the file does not hold the station's
+     callsign, so nothing can stand in here. *)
+   if res.WithoutOperator > 0 then
+      begin
+      EarlyTrace(SysUtils.Format('[ImportLog] note: %d QSO(s) name no operator',
+                                 [res.WithoutOperator]));
+      end;
+
    Result := 0;
 end;
 

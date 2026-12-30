@@ -17445,3 +17445,18 @@ msgstr "QRZ の応答を解釈できませんでした。QRZ で QSO を確認�
 #, fuzzy
 msgid "%d QSO(s) from the network were not saved: TR4W does not know their band or mode. They are listed in tr4w.log."
 msgstr "ネットワークからの %d 件の QSO は保存されませんでした。バンドまたはモードが TR4W で認識できません。詳細は tr4w.log にあります。"
+
+#: uappstrings.slogcheckoperatorsall
+#, fuzzy
+msgid "Every QSO in %s names its operator."
+msgstr "%s のすべての QSO にオペレーターがあります。"
+
+#: uappstrings.slogcheckoperatorsmissing
+#, fuzzy
+msgid "%0:d QSO(s) in %1:s name no operator, so the counts by operator leave them out. Set it in Edit QSO, or for many at once with \"%3:s\" on the Tools menu. Nothing has been changed. The first: %2:s."
+msgstr "%1:s の %0:d 件の QSO にオペレーターがないため、オペレーター別の集計に含まれません。QSO の編集で設定するか、まとめて設定するには［ツール］メニューの「%3:s」を使ってください。何も変更されていません。最初の数件: %2:s。"
+
+#: uappstrings.sverifycheckoperators
+#, fuzzy
+msgid "Every QSO has an operator"
+msgstr "すべての QSO にオペレーターがあります"

@@ -175,6 +175,7 @@ uses
   uLogStore,
   (* TQsoMyFacts -- our station as recorded for the QSO being edited. *)
   uQsoMyFacts,
+  uLogRepository,   (* FillBlankOperator *)
   (* EditedStationFactRefusal -- the save's check of our station's values. *)
   uStationFactRecord,
   (* TStationFact, sfPowerClass -- the contest's own check of a power. *)
@@ -1227,6 +1228,11 @@ begin
     BY THE STATION THIS QSO WILL HAVE ONCE SAVED (log schema 3, stage 3) --
     its recorded one, or the operator's correction of it in this dialog. *)
   CalculateQSOPoints(EditableQSORXData, MyFactsAsSaved);
+
+  (* A BLANK OPERATOR BOX MEANS THE STATION (issue 184), here so that the loggers
+    and the network get it as the row does. *)
+  FillBlankOperator(EditableQSORXData, [MyFactsAsSaved.Call,
+                                        UTF8Encode(Settings.My.Call)]);
 
   (* A GATE ON OPENING THE BINARY .TRW STOOD HERE AND DISCARDED EVERY EDIT on
     a log this build made, which has no .TRW (NY4I's bench, 2026-09-02). The

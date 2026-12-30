@@ -16498,3 +16498,18 @@ msgstr "No se pudo entender la respuesta de QRZ; compruebe el QSO en QRZ"
 #, fuzzy
 msgid "%d QSO(s) from the network were not saved: TR4W does not know their band or mode. They are listed in tr4w.log."
 msgstr "%d QSO de la red no se guardaron: TR4W no conoce su banda o su modo. Figuran en tr4w.log."
+
+#: uappstrings.slogcheckoperatorsall
+#, fuzzy
+msgid "Every QSO in %s names its operator."
+msgstr "Cada QSO en %s indica su operador."
+
+#: uappstrings.slogcheckoperatorsmissing
+#, fuzzy
+msgid "%0:d QSO(s) in %1:s name no operator, so the counts by operator leave them out. Set it in Edit QSO, or for many at once with \"%3:s\" on the Tools menu. Nothing has been changed. The first: %2:s."
+msgstr "%0:d QSO(s) en %1:s no indican operador, así que faltan en los totales por operador. Indíquelo al editar el QSO, o para muchos a la vez con \"%3:s\" en el menú Herramientas. No se ha cambiado nada. Los primeros: %2:s."
+
+#: uappstrings.sverifycheckoperators
+#, fuzzy
+msgid "Every QSO has an operator"
+msgstr "Cada QSO tiene un operador"

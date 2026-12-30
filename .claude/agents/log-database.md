@@ -529,6 +529,11 @@ when the `.db` is missing" IS the recovery.
 - **Do not "restore" per-record commits.** 1,316 records: 1,268 -> 429 ms for
   parse and write.
 
+**EVERY CONTACT HAS AN OPERATOR (issue 184).** `uLogRepository.FillBlankOperator` gives a QSO that names none the
+station's callsign: on every INSERT (the row's own station, the log's declared call, then `ImportStationCall`) and
+in Edit QSO's save. An update fills nothing; `LogStoreCheckOperators` reports the blanks. `/IMPORTLOG` knows no
+station callsign, so it only counts them.
+
 **A RESCORE NEVER MINTS AN EXCHANGE ID (ruling 3, F6).** An id is an identity,
 not scoring. A QSO without one is REPORTED by the Tools-menu verification check
 `Every QSO has an exchange id` (`LogStoreCheckExchangeIds` ->

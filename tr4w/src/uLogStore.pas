@@ -320,6 +320,8 @@ function LogStoreAppendQSOs(aQsos: TLogQsoAppends; out aFailedIndex: integer;
   passed. Reads only. Registered with uVerificationChecks, which is the Tools
   menu's verification window. *)
 function LogStoreCheckExchangeIds(out aReport: string): boolean;
+(* The same, for QSOs that name no operator (issue 184). *)
+function LogStoreCheckOperators(out aReport: string): boolean;
 
 (* Rewrites the row the multi-op network identifies by (ceQSOID1, ceQSOID2).
   Does nothing when that pair is unset.  Never raises. *)
@@ -3286,7 +3288,8 @@ var
          begin
          DeleteFile(dbName);
          end;
-      res := ImportBinaryLog(CharBufferText(TR4W_LOG_FILENAME), dbName);
+      res := ImportBinaryLog(CharBufferText(TR4W_LOG_FILENAME), dbName, nil,
+                             UTF8Encode(Settings.My.Call));
 
       (* AN EARLIER MIGRATION DIED PART WAY, AND THIS ONE STARTED AGAIN.
         ImportBinaryLog builds under a staged name and publishes by rename, so
@@ -3748,12 +3751,20 @@ begin
       end;
 end;
 
-function LogStoreCheckExchangeIds(out aReport: string): boolean;
+type
+   TQsoValueCheck = (qvcExchangeId, qvcOperator);
+
+(* A VALUE EVERY QSO SHOULD HAVE: is there one without it? Reported, never
+  repaired. *)
+function CheckEveryQsoHas(aValue: TQsoValueCheck; out aReport: string): boolean;
 const
+   (* For tr4w.log, which stays in English. *)
+   VALUE_NAME: array[TQsoValueCheck] of string = ('exchange id', 'operator');
    (* Enough to find them in the log window, not a listing. *)
    SAMPLE_SIZE = 5;
 var
-   missing: TMissingExchangeIds;
+   missing: TQsosLackingValue;
+   allText, missingText: string;
 begin
    Result := False;
    aReport := '';
@@ -3765,7 +3776,18 @@ begin
       end;
 
    try
-      missing := GRepository.QSOsWithoutExchangeId(SAMPLE_SIZE);
+      if aValue = qvcOperator then
+         begin
+         missing := GRepository.QSOsWithoutOperator(SAMPLE_SIZE);
+         allText := SLogCheckOperatorsAll;
+         missingText := SLogCheckOperatorsMissing;
+         end
+      else
+         begin
+         missing := GRepository.QSOsWithoutExchangeId(SAMPLE_SIZE);
+         allText := SLogCheckExchangeIdsAll;
+         missingText := SLogCheckExchangeIdsMissing;
+         end;
    except
       (* As the integrity check: a check that raises has answered, and the
         answer is no. *)
@@ -3778,24 +3800,35 @@ begin
 
    if missing.Count = 0 then
       begin
-      aReport := UnicodeFormat(SLogCheckExchangeIdsAll, [LogStoreFileName]);
+      aReport := UnicodeFormat(allText, [LogStoreFileName]);
       Result := True;
       Exit;
       end;
 
-   (* REPORTED, NOT REPAIRED. Minting ids here would be the rescore's old
+   (* REPORTED, NOT REPAIRED. Minting exchange ids here would be the rescore's old
      behaviour moved to a menu item, and it is the minting that was ruled
      out: an id is an identity, and one invented now is not the one any
      other program knew this contact by. *)
-   aReport := UnicodeFormat(SLogCheckExchangeIdsMissing,
-                            [missing.Count, LogStoreFileName, missing.Sample]);
+   aReport := UnicodeFormat(missingText,
+                            [missing.Count, LogStoreFileName, missing.Sample,
+                             SMenuCorrectStationFacts]);
    if logger <> nil then
       begin
       (* The log stays in English whatever language the operator chose; the
         localized sentence is for the screen (aReport), not for support. *)
-      logger.Warn('[LogStore] validity check: %d QSO(s) in %s have no exchange id, for example %s',
-                  [missing.Count, LogStoreFileName, missing.Sample]);
+      logger.Warn('[LogStore] validity check: %d QSO(s) in %s have no %s, for example %s',
+                  [missing.Count, LogStoreFileName, VALUE_NAME[aValue], missing.Sample]);
       end;
+end;
+
+function LogStoreCheckExchangeIds(out aReport: string): boolean;
+begin
+   Result := CheckEveryQsoHas(qvcExchangeId, aReport);
+end;
+
+function LogStoreCheckOperators(out aReport: string): boolean;
+begin
+   Result := CheckEveryQsoHas(qvcOperator, aReport);
 end;
 
 (* THE LIVE LOG, AS A BACKUP SOURCE. Everything else about a backup -- the

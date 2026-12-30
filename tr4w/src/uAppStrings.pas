@@ -894,6 +894,7 @@ resourcestring
      would stay English in every language (IK2JUB, 2026-12-20). *)
    SVerifyCheckLogIntegrity  = 'Contest log database integrity';
    SVerifyCheckExchangeIds   = 'Every QSO has an exchange id';
+   SVerifyCheckOperators     = 'Every QSO has an operator';
    SVerifyCheckLogNotLocked  = 'Contest log is not locked';
    (* Issue 311: the backup destination, tested as a copy would use it. *)
    SVerifyCheckBackupDestination = 'Backup destination can be written';
@@ -949,6 +950,15 @@ resourcestring
       '%0:d QSO(s) in %1:s carry no exchange id. They export with no ' +
       'APP_TR4W_ID, so other software cannot match them across an export ' +
       'and a re-import. Nothing has been changed. The first: %2:s.';
+   (* %s is the log's file name. *)
+   SLogCheckOperatorsAll = 'Every QSO in %s names its operator.';
+   (* %0:d how many QSOs, %1:s the log's file name, %2:s the first few of
+     them, each a call and a UTC date and time, %3:s the Tools menu's own
+     caption (SMenuCorrectStationFacts). *)
+   SLogCheckOperatorsMissing =
+      '%0:d QSO(s) in %1:s name no operator, so the counts by operator leave ' +
+      'them out. Set it in Edit QSO, or for many at once with "%3:s" on the ' +
+      'Tools menu. Nothing has been changed. The first: %2:s.';
    SLogCheckLockNoLog = 'No contest log is open, so there is no lock to check.';
    (* %0:d is a number of seconds, %1:s names the connection(s) holding a
      transaction open. *)

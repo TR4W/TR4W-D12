@@ -16677,3 +16677,18 @@ msgstr "Η απάντηση του QRZ δεν ήταν κατανοητή· ελ
 #, fuzzy
 msgid "%d QSO(s) from the network were not saved: TR4W does not know their band or mode. They are listed in tr4w.log."
 msgstr "%d επαφές από το δίκτυο δεν αποθηκεύτηκαν: το TR4W δεν γνωρίζει τη μπάντα ή τον τρόπο εκπομπής τους. Αναφέρονται στο tr4w.log."
+
+#: uappstrings.slogcheckoperatorsall
+#, fuzzy
+msgid "Every QSO in %s names its operator."
+msgstr "Κάθε QSO στο %s αναφέρει τον χειριστή του."
+
+#: uappstrings.slogcheckoperatorsmissing
+#, fuzzy
+msgid "%0:d QSO(s) in %1:s name no operator, so the counts by operator leave them out. Set it in Edit QSO, or for many at once with \"%3:s\" on the Tools menu. Nothing has been changed. The first: %2:s."
+msgstr "%0:d QSO στο %1:s δεν αναφέρουν χειριστή, γι' αυτό λείπουν από τις μετρήσεις ανά χειριστή. Ορίστε τον στην επεξεργασία του QSO ή, για πολλά μαζί, με το «%3:s» στο μενού Εργαλεία. Δεν άλλαξε τίποτα. Τα πρώτα: %2:s."
+
+#: uappstrings.sverifycheckoperators
+#, fuzzy
+msgid "Every QSO has an operator"
+msgstr "Κάθε QSO έχει χειριστή"

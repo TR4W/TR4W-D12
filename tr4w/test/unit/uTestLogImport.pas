@@ -54,6 +54,7 @@ type
       procedure TestImportKeepsWhatExportWouldFilterOut;
       procedure TestImportRefusesAnExistingTarget;
       procedure TestImportReportsAMissingSource;
+      procedure TestABlankOperatorTakesTheStationCall;
       procedure TestImportRefusesAContestNumberItDoesNotKnow;
       procedure PatchAndImport(aRecord, aOffset: integer; aValue: Byte;
                                out aResult: TLogImportResult;
@@ -71,7 +72,7 @@ type
 implementation
 
 uses
-   SysUtils, Classes, sqldb, VC, uLogDatabase, uLogRepository, uLogBinaryFile,
+   SysUtils, Classes, sqldb, VC, utils_text, uLogDatabase, uLogRepository, uLogBinaryFile,
    uContestRegistry;   (* FirstByIdContestHandle, IsKnownContest -- Q108 S3 *)
 
 (* TInt64Array comes from uLogRepository -- see RelatedRowIds. *)
@@ -640,6 +641,64 @@ begin
       end;
 end;
 
+(* The binary log names no station, so whoever imports it says which it is
+  (issue 184). Record 1's operator is blanked in the file's own layout. *)
+procedure TLogImportTests.TestABlankOperatorTakesTheStationCall;
+var
+   source, fn: string;
+   s: TMemoryStream;
+   probe: TTrwRecordV17;
+   db: TLogDatabase;
+   repo: TLogRepository;
+   rec: ContestExchange;
+   res: TLogImportResult;
+begin
+   BeginTest('a binary log''s blank operator takes the station callsign');
+   source := TempDb('blank_operator.trw');
+   fn := TempDb('blank_operator.db');
+   Scrub(source);
+   Scrub(fn);
+   probe := Default(TTrwRecordV17);
+   s := TMemoryStream.Create;
+   try
+      s.LoadFromFile(BinaryLogFixture('cqww_ssb_2025_ny4i'));
+      s.Position := TRW_RECORD_SIZE + (PtrUInt(@probe.ceOperator) - PtrUInt(@probe));
+      s.WriteBuffer(probe.ceOperator, SizeOf(probe.ceOperator));
+      s.SaveToFile(source);
+   finally
+      s.Free;
+   end;
+
+   res := ImportBinaryLog(source, fn);
+   CheckTrue(res.Ok, 'imported with no station known: ' + res.Message);
+   CheckEquals(1, res.WithoutOperator, 'the blank one is counted');
+   Scrub(fn);
+
+   res := ImportBinaryLog(source, fn, nil, 'W1AW');
+   CheckTrue(res.Ok, 'imported for W1AW: ' + res.Message);
+   CheckEquals(0, res.WithoutOperator, 'none is left blank');
+   db := TLogDatabase.Create;
+   try
+      db.OpenReadOnly(fn);
+      repo := TLogRepository.Create(db);
+      try
+         CheckTrue(repo.LoadQSO(1, rec), 'the first QSO is read');
+         CheckEquals('W1AW', CharBufferText(rec.ceOperator), 'it has the station''s callsign');
+         CheckTrue(repo.LoadQSO(2, rec), 'the second QSO is read');
+         CheckTrue(CharBufferText(rec.ceOperator) <> 'W1AW', 'a named operator is kept');
+      finally
+         repo.Free;
+      end;
+   finally
+      db.Free;
+   end;
+   Scrub(fn);
+   if FileExists(source) then
+      begin
+      DeleteFile(source);
+      end;
+end;
+
 procedure TLogImportTests.TestImportRefusesARecordThatIsNotOne;
 
    procedure Refused(aRecord, aOffset: integer; aValue: Byte;
@@ -1050,6 +1109,7 @@ begin
    TestImportKeepsWhatExportWouldFilterOut;
    TestImportRefusesAnExistingTarget;
    TestImportReportsAMissingSource;
+   TestABlankOperatorTakesTheStationCall;
    TestImportRefusesAContestNumberItDoesNotKnow;
    TestImportRefusesARecordThatIsNotOne;
    TestAnUnknownContinentIsImportedAndCounted;
