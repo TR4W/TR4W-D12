@@ -1,87 +1,114 @@
-# Adding a New Icom Network Radio to TR4W
+# Adding a New Icom Radio to TR4W: the CI-V Facts
 
-This document is a practical checklist for implementing a new Icom radio in TR4W.
-For each item, look up the value in the radio's CI-V manual and compare against the defaults.
-If a value differs from the default, override it in the radio's constructor (see examples below).
+This document lists what the Icom family base (`tr4w/src/radioFactory/uRadioIcomBase.pas`) sends and
+expects, so that a new model can be checked against its CI-V manual.
+
+**The steps for adding a radio are in [`ADDING_A_RADIO.md`](ADDING_A_RADIO.md)**, and that document is
+the authority on files, registration and capabilities. This one covers only the CI-V values.
+
+**Checked against `uRadioIcomBase.pas` on 2026-12-30.** Where this document and the code disagree,
+the code is right: correct this document.
 
 ---
 
 ## Step 1: Values to Look Up in the CI-V Manual
 
 ### 1.1 CI-V Address (required)
-Every radio has a unique factory default CI-V address.
+Every model has a factory default CI-V address. The model's unit sets it:
+`RadioAddress := $XX;` in the constructor. It must match the address on the unit's own
+`RegisterRadio` call (a unit test enforces this).
 
-| Radio | CI-V Address |
-|-------|-------------|
-| IC-705 | $A4 |
-| IC-7100 | $88 |
-| IC-7300 | $94 |
-| IC-7300MK2 | $B6 |
-| IC-7600 | $7A |
-| IC-7610 | $98 |
-| IC-7760 | $B2 |
-| IC-7850/7851 | $8E |
-| IC-9700 | $A2 |
-| IC-905 | $AC |
-
-Set via: `RadioAddress := $XX;` in the constructor.
+To find the address of a model TR4W already supports, search for `RadioAddress :=` under
+`tr4w/src/radioFactory/`. No table is kept here: it would go stale.
 
 ### 1.2 Controller Address (usually $E0)
-The CI-V controller address identifies TR4W (the PC). Almost all radios expect $E0.
-**Exception: IC-7760 uses $E1.** If packets are silently ignored, check this first.
+The controller address identifies TR4W (the PC). The base class uses $E0.
+**Exception: the IC-7760 uses $E1.** If frames are ignored without an answer, check this first.
 
-Set via: override `ControllerAddress` if the radio differs from $E0.
+Set via: `ControllerAddress := $XX;` in the constructor (see `uRadioIcom7760.pas`).
 
-### 1.3 CI-V Transceive Menu Item (required — varies by radio)
-TR4W queries whether CI-V Transceive is enabled at startup to warn the user if it is off.
-This is a two-byte menu item number in command `$1A $05 <byte1> <byte2>`, value $00=off/$01=on.
+### 1.3 CI-V Transceive Menu Item (network radios)
+When a **network** link opens, TR4W reads whether CI-V Transceive is on, and warns the operator when
+it is off. The read is `$1A $05 <byte1> <byte2>`; the reply carries the same two bytes and then
+$00 (off) or $01 (on). **A serial link does not send this read.**
 
-| Radio | Menu Item | Notes |
-|-------|-----------|-------|
-| IC-7610 | $01 $50 | Default in base class |
-| IC-7760 | $01 $50 | Same as IC-7610 |
-| IC-9700 | $01 $27 | Different — must override |
-| IC-705 | $01 $31 | Different — must override |
-| IC-7100 | $00 $95 | Different — must override |
-| IC-7300MK2 | $00 $89 | Different — must override |
-| IC-7600 | TBD | Check manual |
-| IC-7850/7851 | $01 $55 | Different — must override (TBD, verify) |
-| IC-905 | $01 $42 | Different — must override |
+The two bytes are the menu item number, and they differ by model.
+
+| Radio | Menu Item | Where it is set |
+|-------|-----------|-----------------|
+| base class default | $01 $50 | `TIcomRadio.Create` |
+| IC-705 | $01 $31 | its constructor |
+| IC-905 | $01 $42 | its constructor |
+| IC-7100 | $00 $95 | its constructor |
+| IC-7110 | $01 $36 | its constructor |
+| IC-7300MK2 | $00 $89 | its constructor |
+| IC-9700 | $01 $27 | its constructor |
+
+Every other model takes the default, the IC-7610 and the IC-7760 among them.
+
+**Not verified:** the IC-7850 and IC-7851 take the default $01 $50. An earlier version of this
+document gave $01 $55 for them and marked it "to be verified". Check the manual before relying on
+either value.
 
 Set via: `FTransceiveMenuBytes := #$XX + #$XX;` in the constructor.
-Look up in: SET menu > Connectors > CI-V Transceive. Note the item number shown in the manual's command table for `$1A $05`.
+Look up in: SET menu > Connectors > CI-V Transceive. Note the item number in the manual's command
+table for `$1A $05`.
 
-### 1.4 VFO B Query Format
-Most radios use `$25 $01` to query VFO B frequency (5 BCD bytes in response).
-**IC-7760 is an exception** — it uses an extended format with an extra sub-command byte in both query and response.
+### 1.4 Can the Radio Address Each VFO? (`$25` / `$26`)
+`$25` and `$26` read and set a named VFO ($00 = selected, $01 = unselected) without changing which
+one is selected. The base class uses them when the radio has the `rcReadVFOB` capability.
 
-If the radio has an extended `$25`/`$26` format, override `QueryVFOBFrequency`, `SetFrequency`, and `ProcessCIVFrame` as done in `uRadioIcom7760.pas`.
+- `TIcomModernRadio` has `rcReadVFOB`. Descend from it when the manual lists `$25` and `$26`.
+- `TIcomReadLimitedRadio` does not. Descend from it when the manual does not list them. The base
+  class then selects VFO B (`$07 $01`), sends the plain command, and selects VFO A again (`$07 $00`).
+
+The IC-7760 needs no override for this: the base class accepts a `$25` reply both with the VFO byte
+and without it. (The IC-718 overrides `QueryVFOBFrequency` and the IC-9700 overrides
+`ProcessCIVFrame`, each for its own reason: read those units.)
 
 ---
 
-## Step 2: Commands TR4W Uses (Verify Each Works on the New Radio)
+## Step 2: Commands TR4W Uses (Verify Each on the New Radio)
 
-These are all CI-V commands sent or handled by TR4W. Verify they exist and behave as expected on the new radio. Most are standard across all Icom radios, but sub-command numbers and data formats can differ.
+Every frame is `FE FE <radio> <controller> <command> <data> FD`. The tables give the command and
+the data.
 
 ### Frequency
+A frequency is **5 BCD bytes, least significant byte first, 1 Hz resolution** (ten digits).
+
 | Command | Direction | Purpose |
 |---------|-----------|---------|
-| `$03` | Query → Radio | Read VFO A frequency (response: 5 BCD bytes, 10 Hz resolution) |
-| `$00` | Transceive ← Radio | VFO A frequency push (unsolicited, same 5 BCD format) |
-| `$05 <5 BCD>` | Set → Radio | Write VFO A frequency |
-| `$25 $01` | Query → Radio | Read VFO B frequency |
-| `$25 $00/$01 <5 BCD>` | Set → Radio | Write VFO A/B frequency |
-| `$26` | Transceive ← Radio | VFO B full state push (freq + mode + filter) |
+| `$00 <5 BCD>` | Push from radio | The selected VFO's frequency changed at the radio |
+| `$03` | Read | The selected VFO's frequency. Sent only to a radio without `rcReadVFOB` |
+| `$05 <5 BCD>` | Set | The selected VFO's frequency |
+| `$25 $00` | Read | VFO A (selected) frequency. Reply: `$25 $00 <5 BCD>` |
+| `$25 $01` | Read | VFO B (unselected) frequency. Reply: `$25 $01 <5 BCD>` |
+| `$25 $01 <5 BCD>` | Set | VFO B frequency |
+| `$25 $00 <5 BCD>` | Set | VFO A frequency, on a radio with a SUB receiver (IC-9700) only |
+| `$07 $00` / `$07 $01` | Set | Select VFO A / VFO B, on a radio without `rcReadVFOB` |
+| `$07 $D2` | Read | Which VFO is active ($00 or $01). Sent only when the model sets `FSupportsActiveVFOQuery` (IC-7760) |
+
+After every frequency set, TR4W reads the frequency back, so a refused frequency is corrected.
 
 ### Mode
 | Command | Direction | Purpose |
 |---------|-----------|---------|
-| `$04` | Query → Radio | Read current mode (response: 1 byte) |
-| `$01` | Transceive ← Radio | Mode push (1 byte) |
-| `$06 <mode> <filter>` | Set → Radio | Write mode + filter |
-| `$1A $06` | Query → Radio | Read data mode sub-mode ($00=off, $01/$02/$03=D1/D2/D3) |
+| `$01 <mode> [<filter>]` | Push from radio | The selected VFO's mode changed at the radio |
+| `$04` | Read | The selected VFO's mode. Reply: `$04 <mode> [<filter>]` |
+| `$06 <mode> <filter>` | Set | The selected VFO's mode and filter |
+| `$06 <mode>` | Set | The same, for a radio that refuses the filter byte (IC-718; Omni VI in CW) |
+| `$26 $00` / `$26 $01` | Read | VFO A / VFO B mode. Reply: `$26 <vfo> <mode> <data mode> <filter>` |
+| `$26 <vfo> <mode> <data mode> <filter>` | Set | A named VFO's mode: VFO B on a radio with `rcReadVFOB`, both VFOs on the IC-9700 |
+| `$1A $06` | Read | Data mode. Reply: `$1A $06 <dm> [<filter>]`, dm $00 = off, $01/$02/$03 = D1/D2/D3 |
+| `$1A $06 <dm>` | Set | Data mode on (the configured D1/D2/D3) or off ($00) |
+| `$1A $03 <n>` | Set | Filter width (`SetFilter`): $01 mid, $02 narrow, $03 wide |
 
-**Mode byte mapping** (standard across all Icom radios):
+**In the `$26` reply the data mode byte comes BEFORE the filter byte.**
+
+TR4W sends `$1A $06 $00` only when leaving a data mode for a voice mode. Sent when not needed, it
+stops the CI-V transceive stream on the IC-7760.
+
+**Mode byte mapping:**
 
 | Byte | Mode |
 |------|------|
@@ -91,123 +118,125 @@ These are all CI-V commands sent or handled by TR4W. Verify they exist and behav
 | $03 | CW |
 | $04 | FSK (RTTY) |
 | $05 | FM |
-| $06 | WFM (mapped to FM in TR4W) |
+| $06 | WFM (read as FM; never set) |
 | $07 | CW-R |
 | $08 | FSK-R |
 | $12 | PSK |
 | $13 | PSK-R |
-| $17 | DV (D-STAR; mapped to Phone/D-STAR in TR4W) |
+| $17 | DV (D-STAR) |
+
+AFSK and Data are set as USB ($01) with the data mode on; reverse Data is LSB ($00) with the data
+mode on.
 
 ### Split
 | Command | Direction | Purpose |
 |---------|-----------|---------|
-| `$0F` | Query → Radio | Read split status (response: $00=off, $01=on) |
-| `$0F $00/$01` | Set → Radio | Disable/enable split |
+| `$0F` | Read | Split state. Reply: `$0F $00` (off) or `$0F $01` (on) |
+| `$0F $00` / `$0F $01` | Set | Split off / on |
+
+A radio without `rcReadSplit` (IC-718) refuses the read; TR4W then keeps the state it last set.
 
 ### RIT / XIT
 | Command | Direction | Purpose |
 |---------|-----------|---------|
-| `$21 $00` | Query → Radio | Read shared RIT/XIT offset (3 BCD bytes + sign byte) |
-| `$21 $01` | Query → Radio | Read RIT on/off ($00/$01) |
-| `$21 $02` | Query → Radio | Read XIT on/off ($00/$01) |
-| `$21 $01 $00/$01` | Set → Radio | RIT off/on |
-| `$21 $02 $00/$01` | Set → Radio | XIT off/on |
-| `$21 $00 <3 BCD> <sign>` | Set → Radio | Write RIT/XIT offset |
+| `$21 $00` | Read | The offset, shared by RIT and XIT. Reply: `$21 $00 <2 BCD> <sign>` |
+| `$21 $01` | Read | RIT state. Reply: `$21 $01 $00/$01` |
+| `$21 $02` | Read | XIT state. Reply: `$21 $02 $00/$01` |
+| `$21 $00 <2 BCD> <sign>` | Set | The offset |
+| `$21 $01 $00` / `$21 $01 $01` | Set | RIT off / on |
+| `$21 $02 $00` / `$21 $02 $01` | Set | XIT off / on |
 
-> **IC-7760 uses different `$21` sub-commands**: `$21 $00`=offset, `$21 $01`=RIT on/off, `$21 $02`=XIT on/off. This matches the base class. No override needed for RIT/XIT on IC-7760.
+The offset is **2 BCD bytes, least significant byte first, 0 to 9999 Hz, then one sign byte**:
+$00 plus, $01 minus. The sign byte is always sent: without it the radio takes the offset as plus
+(measured, IC-7110).
+
+Some radios have no `$21 $02` (the IC-7100). TR4W stops asking after the first refusal, until the
+link next comes up. A radio declared without XIT (`HasXIT` false) is sent no XIT command at all.
 
 ### TX / PTT
 | Command | Direction | Purpose |
 |---------|-----------|---------|
-| `$1C $00` | Query → Radio | Read TX/RX status (response: $00=RX, $01=TX) |
-| `$1C $00 $01` | Set → Radio | Enable TX (PTT on) |
-| `$1C $01 $00` | Set → Radio | Enable RX (PTT off) |
+| `$1C $00` | Read | TX state. Reply: `$1C $00 $00` (receive) or `$1C $00 $01` (transmit) |
+| `$1C $00 $01` | Set | Transmit (PTT on) |
+| `$1C $00 $00` | Set | Receive (PTT off) |
 
 ### CW
 | Command | Direction | Purpose |
 |---------|-----------|---------|
-| `$17 $00 <text>` | Set → Radio | Send CW text string |
-| `$17 $FF` | Set → Radio | Stop CW transmission |
-| `$14 $0C` | Query → Radio | Read CW speed (response: $0C + 2 BCD bytes, 0-255 range) |
-| `$14 $0C <BCD-hi> <BCD-lo>` | Set → Radio | Write CW speed |
+| `$17 <text>` | Set | Send CW text. **No sub-command byte**: the text follows `$17` directly |
+| `$17 $FF` | Set | Stop sending CW |
+| `$14 $0C` | Read | Keyer speed. Reply: `$14 $0C <BCD-hi> <BCD-lo>`, a value 0 to 255 |
+| `$14 $0C <BCD-hi> <BCD-lo>` | Set | Keyer speed |
 
-**CW speed formula**: `icomValue = (wpm - 6) * 255 div 42` (range: 6 WPM=0, 48 WPM=255).
-Encoded as two BCD bytes: `high = icomValue div 100`, `low = icomValue mod 100`.
-Not all radios support all speeds — check the radio's CW speed range.
+The speed value is two BCD bytes: the first holds `value div 100`, the second `value mod 100`.
 
-### Transceiver ID / Init Trigger
+**Set:** `value = ceiling((wpm - min) * 255 / (max - min))`. Minimum and maximum come from the
+radio's capabilities (`CWSpeedMin`, `CWSpeedMax`): 6 and 48 on a modern Icom, 6 and 60 on the IC-718.
+It is a ceiling because the radio truncates when it decodes.
+
+**Read:** `wpm = 6 + round(value * 42 / 255)`. This uses 6 and 48 for every radio and does not read
+the capabilities.
+
+### Voice Keyer
 | Command | Direction | Purpose |
 |---------|-----------|---------|
-| `$19 $00` | Query → Radio | Read transceiver ID; radio responds with its CI-V address, triggering TR4W's full-state query sequence |
+| `$28 $00 <n>` | Set | Play voice memory n (1 to 8) |
+| `$28 $00 $00` | Set | Stop playback |
 
-After `$19` response, TR4W queries: `$03` (freq), `$04` (mode), `$1A $06` (data mode), `$1C $00` (TX status), `$21 $00/$01` (RIT), `$21 $02` (XIT), `$0F` (split), `$14 $0C` (CW speed), `$1A $05 <menu>` (transceive check).
+### Transceiver ID
+| Command | Direction | Purpose |
+|---------|-----------|---------|
+| `$19 $00` | Read | Transceiver ID. Reply: `$19 $00 <id>` |
+
+It is sent once per connection, after the first mode reply (`$04` or `$26`), when the bus is quiet.
+The id is the model's DEFAULT CI-V address, not the address the operator may have set on the radio.
+TR4W only logs it, and logs when it differs from the configured address. **It starts nothing.**
+
+### Band Edges (probes)
+| Command | Direction | Purpose |
+|---------|-----------|---------|
+| `$02` | Read | Band edges. Sent once per connection; the reply is logged |
+| `$1E` | Read | TX band count and edges. See [`ICOM_BAND_ENUMERATION.md`](ICOM_BAND_ENUMERATION.md) |
+
+A radio that refuses `$1E` is not asked again until the link next comes up.
+
+### Band Scope
+`$27` carries the band scope. It is not covered here: see `TIcomRadio.StartSpectrum` and
+`uIcomScope.pas`.
+
+### Replies
+`$FB` is "command accepted" and `$FA` is "command refused".
 
 ---
 
-## Step 3: Implementation Checklist
+## Step 3: What TR4W Asks, and When
 
-1. **Create `src/uRadioIcomXXXX.pas`** — copy `uRadioIcom705.pas` as the minimal template.
-2. **Set `RadioAddress`** — from the CI-V manual.
-3. **Set `radioModel`** — human-readable string shown in UI and logs.
-4. **Set `FTransceiveMenuBytes`** — look up the CI-V Transceive menu item (Step 1.3 above). Only needed if different from `$01 $50`.
-5. **Check controller address** — if not $E0, override it.
-6. **Check VFO B format** — if not standard `$25 $01`, override `QueryVFOBFrequency`, `SetFrequency`, `ProcessCIVFrame`.
-7. **Register in `uRadioFactory.pas`** — add the new class to the factory's creation logic.
-8. **Register in `uCAT.pas`** — add to `UpdateIcomCredentialsVisibility` so username/password fields appear for network mode.
-9. **Register in `logradio.pas`** — add to `SetUpRadioInterface` so the factory creates the correct class.
+**When a network link opens** (`CIVStreamOpened`): `$1A $05 <menu>` (transceive check), `$1A $06`
+(data mode, where the radio has one), `$14 $0C` (CW speed), then the band scope commands.
 
----
+**On every poll** (`PollRadioState`), each one only when the radio has the capability:
 
-## Step 4: Minimal Template
+| Query | Capability |
+|-------|------------|
+| `$21 $01`, `$21 $00`, `$21 $02` | `rcReadRIT` |
+| `$0F` | `rcReadSplit` |
+| `$1C $00` | `rcReadTXStatus` |
+| `$07 $D2` | none: the model sets `FSupportsActiveVFOQuery` |
 
-```pascal
-unit uRadioIcomXXXX;
-
-interface
-
-uses
-  uRadioIcomBase, VC;
-
-type
-  TIcomXXXXRadio = class(TIcomRadio)
-  public
-    constructor Create; reintroduce;
-  end;
-
-implementation
-
-uses
-  Log4D;
-
-var
-  logger: TLogLogger;
-
-constructor TIcomXXXXRadio.Create;
-begin
-  inherited Create;
-  RadioAddress := $XX;          // From CI-V manual
-  radioModel := 'Icom IC-XXXX';
-  // Only set FTransceiveMenuBytes if different from default $01 $50:
-  // FTransceiveMenuBytes := #$01 + #$XX;
-  logger.Info('[TIcomXXXXRadio.Create] Created IC-XXXX radio instance with CI-V address $XX');
-end;
-
-initialization
-  logger := TLogLogger.GetLogger('uRadioIcomXXXX');
-
-end.
-```
+**The selected VFO's frequency and mode are NOT polled here.** They arrive as `$00` and `$01`
+pushes, which is why CI-V Transceive must be on. The shared polling thread asks for frequency and
+mode when it connects.
 
 ---
 
 ## Known Radio-Specific Quirks
 
-| Radio | Quirk | Fix |
-|-------|-------|-----|
-| IC-7760 | Controller address is $E1, not $E0 | Hardcoded in `BuildCIVCommand7760()` override |
-| IC-7760 | VFO B uses extended `$25 $01` / `$26 $01` format with extra sub-command byte | `ProcessCIVFrame`, `QueryVFOBFrequency`, `SetFrequency` overrides in `uRadioIcom7760.pas` |
-| IC-7760 | Shared RIT/XIT offset (`$21 $00`) — one offset controls both | Handled in base class RIT/XIT set/query |
-| IC-9700 | CI-V Transceive menu item is `$01 $27` (not `$01 $50`) | `FTransceiveMenuBytes` override in constructor |
-| IC-705 | CI-V Transceive menu item is `$01 $31` (not `$01 $50`) | `FTransceiveMenuBytes` override in constructor |
-| IC-7100 | Serial-only (no network); CI-V address `$88`; transceive menu `$00 $95` | `FTransceiveMenuBytes` override in constructor |
-| IC-7300 | Serial-only — no network support | Use legacy serial path; no network class |
+| Radio | Quirk | Where it is handled |
+|-------|-------|---------------------|
+| IC-7760 | Controller address is $E1, not $E0 | `ControllerAddress := $E1` in its constructor |
+| IC-7760 | Answers `$07 $D2` (which VFO is active) | `FSupportsActiveVFOQuery := True` in its constructor |
+| IC-7760 | An unneeded `$1A $06 $00` stops its transceive stream | `TIcomRadio.SetMode` sends it only when leaving a data mode |
+| IC-9700 | MAIN and SUB receivers: a push does not say which one it is for | `FMainBandProcessingOnly := True`; both VFOs are read and set through `$25` / `$26` |
+| IC-7100 | No `$21 $02` (XIT state) | Learned from the first refusal |
+| IC-718 | Refuses `$21`, `$0F` read, `$1C` and `$07 $D2`; `$06` takes no filter byte; speed range 6 to 60 | Its own unit, `uRadioIcom718.pas` |
+| IC-7300 | Serial only | Registered with `[rlSerial]` |

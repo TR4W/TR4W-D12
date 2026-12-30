@@ -29,6 +29,7 @@ uses
     LCLType, which declares them for every platform. *)
   LCLIntf,
   LCLType,
+  uShiftKeys,   // ShiftKeysPressed -- which Shift key, on every platform
   Classes,   // TShiftState, TObject -- the LCL event signatures
   uCallHistoryDownload, // TCallHistoryDownloadResult -- the background event's parameter
   uTRMasterDownloadResult, // TTRMasterDownloadResult -- likewise
@@ -409,6 +410,9 @@ end;
 { Key := 0 consumes (the loop's `goto NoTransMess`); a bare Exit lets the key
   through untouched (the loop's `goto TransMess`). }
 procedure TTR4WEntryEvents.EntryKeyDown(var Key: word; const aField: TTR4WEntryField);
+var
+   leftShift: boolean;
+   rightShift: boolean;
 begin
    (* `GetKeyState(...) < 0` RATHER THAN `and $8000 <> 0`, at all three sites
      below. It is what the LCL itself writes, and it is not merely style: the
@@ -509,21 +513,14 @@ begin
       // change; in RUN mode it tunes the RIT, and the VFO DISPLAY must change
       // to show the RX frequency.  4.105.6 / 4.97.3.
       //
-      // LEFT vs RIGHT SHIFT IS ASKED OF THE KEYBOARD, NOT OF THE MESSAGE.  The
-      // loop read the scan code out of lParam -- 42 left, 54 right -- and an
-      // LCL OnKeyDown has no lParam to read: it is handed a virtual key and a
-      // TShiftState, and the win32 widgetset does not split VK_SHIFT into
-      // VK_LSHIFT / VK_RSHIFT (there is no VK_LSHIFT anywhere under
-      // lcl\interfaces\win32).
-      //
-      // GetKeyState is therefore the substitute, and it is the ONE genuinely
-      // Windows-only line in this class.  Better named here than buried in a
-      // scan-code test: no LCL cross-platform API distinguishes the two shift
-      // keys, so this behaviour needs a per-platform answer whenever a Mac or
-      // Linux build is attempted.
+      // LEFT OR RIGHT IS ASKED OF uShiftKeys.  An LCL OnKeyDown is handed
+      // VK_SHIFT for both keys, and GetKeyState tells the sides apart on
+      // Windows only: asked here, it sent "RIT down" for both keys on macOS.
       if Settings.Operating.ShiftKeyEnable then
          begin
-         if GetKeyState(VK_LSHIFT) < 0 then
+         ShiftKeysPressed(leftShift, rightShift);
+
+         if leftShift then
             begin
             if OpMode = CQOpMode then
                begin
@@ -535,7 +532,7 @@ begin
                end;
             end;
 
-         if GetKeyState(VK_RSHIFT) < 0 then
+         if rightShift then
             begin
             if OpMode = CQOpMode then
                begin

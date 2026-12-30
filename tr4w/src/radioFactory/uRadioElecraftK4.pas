@@ -172,6 +172,7 @@ Type TK4Radio = class(TElecraftRadio)
       procedure XITClear(whichVFO: TVFO); override;
       procedure RITBumpDown; override;
       procedure RITBumpUp; override;
+      procedure StepRIT(const aHz: integer);
       procedure RITOn(whichVFO: TVFO); override;
       procedure RITOff(whichVFO: TVFO); override;
       procedure XITOn(whichVFO: TVFO); override;
@@ -932,14 +933,39 @@ begin
    Self.SendToRadio(whichVFO,'RC','');
 end;
 
+const
+   K4_RIT_STEP_HZ  = 10;
+   K4_RIT_LIMIT_HZ = 9999;   (* RO carries four digits *)
+
+(* THE OFFSET IS SET, NOT STEPPED BY THE RADIO (NY4I, 2026-12-30). RU; and RD;
+  were sent here, and a K4 with RIT off answered thirteen of them with
+  nothing: the offset stayed +0000. The operator moves the offset with the
+  Shift keys whether or not RIT is on, and RIT is not turned on for it. So the
+  new offset is worked out from the one the radio reported and sent as RO,
+  then asked for, so that what is shown is what the radio holds. *)
+procedure TK4Radio.StepRIT(const aHz: integer);
+var
+   offset: integer;
+begin
+   offset := Self.RITOffset[nrVFOA] + aHz;
+   if Abs(offset) > K4_RIT_LIMIT_HZ then
+      begin
+      Exit;
+      end;
+   Self.SetRITFreq(nrVFOA, offset);
+   (* At once, not when the answer comes: the next step starts from it. *)
+   Self.SetRITOffset(offset);
+   Self.SendToRadio('RO;');
+end;
+
 procedure TK4Radio.RITBumpDown;
 begin
-   Self.SendToRadio('RD;');
+   Self.StepRIT(-K4_RIT_STEP_HZ);
 end;
 
 procedure TK4Radio.RITBumpUp;
 begin
-   Self.SendToRadio('RU;');
+   Self.StepRIT(K4_RIT_STEP_HZ);
 end;
 
 procedure TK4Radio.RITOn (whichVFO: TVFO);
@@ -993,7 +1019,8 @@ begin
          begin
          s := '-';
          end;
-      s := s + Format('%4d',[Abs(hz)]);
+      (* Four digits with leading zeros: %4d wrote spaces. *)
+      s := s + Format('%.4d',[Abs(hz)]);
       Self.SendToRadio('RO' + s + ';');
       end
    else

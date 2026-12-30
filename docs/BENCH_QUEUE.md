@@ -1,5 +1,13 @@
 # Bench queue — what is waiting for a real run
 
+## Added 2026-12-30 -- THE SHIFT KEYS, THE K4'S RIT STEP AND THE SPECTRUM BUTTON (lcl-ui, radio-factory)
+
+- [x] **macOS, K4**: in CQ mode left Shift moves the RIT offset down and right Shift up, 10 Hz a press, with RIT off; in S&P they move the VFO. NY4I, 2026-12-30. Before, both keys sent "RIT down".
+- [x] **macOS, radio window made large**: the Spectrum button fills its cell and its caption is inside it. NY4I, 2026-12-30.
+- [ ] **Windows and Linux, any radio**: left Shift down and right Shift up, in CQ mode (RIT) and in S&P (VFO). The key is now asked of `uShiftKeys`; only the macOS arm has been run.
+- [ ] **K4 on Windows, RIT off**: the Shift keys move the offset shown in the radio window. EXPECT: the same as on the Mac. It sent RU; and RD; before, which a K4 with RIT off did not answer.
+- [ ] **Windows and Linux**: the Spectrum button in the radio window is a speed button now. EXPECT: it looks like a button, opens the spectrum, and does not take the keyboard from the call window.
+
 ## Added 2026-12-28 -- ENTER AND ESC IN THE ALT-D WINDOW ON LINUX (issue 583; lcl-ui)
 
 - [ ] **Linux, two radio mode.** Alt-D from the keyboard and from a function key, type a call, Enter. EXPECT: the window closes and the box under the score shows the call and "Space bar for" the other radio's band. Esc closes it and that box is empty. Neither key sends CW.
