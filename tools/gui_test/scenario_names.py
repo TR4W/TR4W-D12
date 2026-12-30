@@ -21,7 +21,9 @@ SCENARIOS = (
    # Issue 475: reused Edit QSO and a QSO with no received number (bench_editqso475.py).
    "bench-editqso475",
    # Issue 580: a corrected exchange in Edit QSO (bench_editqso571.py).
-   "bench-editqso571",
+   "bench-editqso571", "bench-editqso571-state",
+   # Issues 35, 42, 287 and 320.
+   "bench-rolo", "bench-hamscore-window", "bench-branch-number", "bench-branch-old",
    # Issue 568: F1 in the settings windows. Issue 474: exchanges from a data file.
    "bench-help-f1", "bench-exchange-entry",
    # Issue 398: the activator's park list in New Contest (bench_parks398.py).

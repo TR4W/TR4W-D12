@@ -103,6 +103,16 @@ CASES = {
    # Issue 580: a contact corrected in the Exchange Received box of Edit QSO, and
    # both whole exports after it (Field Day and POTA, bench_editqso571.py).
    "edit-qso-571": "bench-editqso571",
+   # Issue 571: the State/Prov box of Edit QSO on POTA contacts, the same driver.
+   "edit-qso-571-state": "bench-editqso571-state",
+   # Issue 35: the RSGB RoLo, entered and exported (bench_rolo.py).
+   "rolo": "bench-rolo",
+   # Issue 42: the HamScore window in German and Spanish (bench_hamscore_window.py).
+   "hamscore-window": "bench-hamscore-window",
+   # Issues 287 and 320: MY BRANCH NUMBER (bench_branch_number.py). -old needs two old
+   # logs in C:\\TR4W-Test\\readiness, so it is opt-in.
+   "branch-number": "bench-branch-number",
+   "branch-old": "bench-branch-old",
    # Issue 568: F1 held in every settings window keys nothing (bench_help_f1.py).
    "help-f1": "bench-help-f1",
    # Issue 474: exchanges typed as the sponsor states them, from a data file
@@ -253,7 +263,8 @@ INSTALL_DATA_CASES = {"wizard-switch", "wizard-preserve", "wizard-partial", "ins
 # offer and install check, so these start with no argument.
 NO_DATABASE_CASES = {"wizard-switch", "wizard-preserve", "wizard-partial", "release-ui", "allja",
    "mcdok-a", "mcdok-b", "mcdok-c", "mcdok-d", "mcdok-pcc-a", "mcdok-pcc-c", "mcd-prefill",
-   "arrl10-a", "arrl10-b", "arrl10-c", "arrl10-d", "backup-mult-slides", "edit-qso-475", "edit-qso-571", "exchange-entry",
+   "arrl10-a", "arrl10-b", "arrl10-c", "arrl10-d", "backup-mult-slides", "edit-qso-475", "edit-qso-571", "edit-qso-571-state", "exchange-entry",
+   "rolo", "branch-number", "branch-old",
    "parks-list", "parks-create", "parks-state", "parks-nolist", "parks-prefill",
    "county", "county-texas", "county-ky",
    "save-zones-cwopen", "save-zones-cqww", "save-qtc", "ss-refused",
@@ -295,6 +306,7 @@ OPT_IN_CASES = {"wizard-download", "wizard-callbook", "wizard-keyer", "wizard-ex
    # They need the guest's park list, as parks-* do.
    "park-setup", "park-values",
    "log-parks", "park-owner",
+   "branch-old",
    # It asks a web site.
    "cty-newer"}
 # The public cluster list the DX cluster pickers read. On Windows it is found

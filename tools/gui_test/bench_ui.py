@@ -32,7 +32,18 @@ def run(root, run_name, phase):
       # Creates its own ARRL 10 log (bench_editqso475.py; issue 475).
       from bench_editqso475 import run as run_editqso475
       return run_editqso475(root, run_name, output, journal, phase)
-   if phase == "bench-editqso571":
+   if phase == "bench-rolo":
+      # Creates its own RoLo logs (bench_rolo.py; issue 35).
+      from bench_rolo import run as run_rolo
+      return run_rolo(root, run_name, output, journal, phase)
+   if phase == "bench-hamscore-window":
+      from bench_hamscore_window import run as run_hamscore_window
+      return run_hamscore_window(root, run_name, output, journal, phase)
+   if phase in ("bench-branch-number", "bench-branch-old"):
+      # Creates its own logs (bench_branch_number.py; issues 287 and 320).
+      from bench_branch_number import run as run_branch_number
+      return run_branch_number(root, run_name, output, journal, phase)
+   if phase in ("bench-editqso571", "bench-editqso571-state"):
       # Creates its own Field Day and POTA logs (bench_editqso571.py; issue 580).
       from bench_editqso571 import run as run_editqso571
       return run_editqso571(root, run_name, output, journal, phase)

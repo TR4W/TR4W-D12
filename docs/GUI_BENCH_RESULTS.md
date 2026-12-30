@@ -714,3 +714,32 @@ Observed:
   `599 DL` alone with no QTH. Neither has a state or a county.
 
 NOT COVERED: a WinKeyer that is there, is unplugged and comes back; what the keyer's own sidetone reads as once TR4W has read it.
+
+## Issues 35, 42, 287, 320 and 571, 2026-12-30
+
+Exe SHA256 `d287af0d...`, debug CRC `04194330`, 5.1.29, 96 DPI. The exe was built again during the session (07:03 UTC); the runs in this
+table are all on the later build.
+
+| Case | Issue | Result | Suite |
+| --- | --- | --- | --- |
+| rolo | 35 | PASS: RoLo CW and SSB, four contacts each, 40 points each | `20261230T071238-5736e0` |
+| hamscore-window | 42 | FAIL in German on one text, `Push Now`; Spanish passes | `20261230T070338-385e60` |
+| branch-number | 287, 320 | 11 of 13 steps pass; see the defect below | `20261230T072036-05fe65` |
+| branch-old (opt-in) | 320 | PASS: two logs that builds of 2026-11-13 made | `20261230T071114-5d49e3` |
+| edit-qso-571-state | 571 | PASS: the state box in a POTA log | `20261230T071809-ebe2a7` |
+
+**Defect: the log records a branch number that was not sent.** With a Jock White log open that sends 27, change Branch number to 09 in
+Preferences and answer `Also this contest`. TR4W says that the open log still uses its original exchange until the next start. It
+then keys `5NN 003 27` and `5NN 004 27`, and stores `599 3 09` and `599 4 09`. After the first of them the main window says 09 too. After
+a restart all three say 09.
+
+Observed:
+
+- The German catalog holds `Push Now` as the translation of `Push Now`, so it is filled and still English.
+- A new RoLo SSB log starts on CW when there is no radio. A contact logged there gets 0 points and is an `X-QSO:` line.
+- New Contest does not offer the Branch number of Preferences; the row starts empty. `MY SECTION` is the only value it offers.
+- A POTA contact with a state and no park shows the state in the Park column too.
+
+branch-old needs `jock-white-old-v7.db` and `jock-white-old-v8.db` in the guest's readiness folder.
+
+NOT COVERED: an old Jock White log with contacts in it (both hold none); RoLo with a radio; HamScore turned on.

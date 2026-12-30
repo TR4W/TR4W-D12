@@ -13,6 +13,13 @@
                       W4XZZ US-0663 GA -> US-0008 SC, park and state; N9XZZ, typed, a
                       park alone, saved with nothing changed.
 
+   bench-editqso571-state   Issue 571: the State/Prov box itself, in a POTA log, for
+                      contacts whose exchange text does not give the state. W5XZZ came
+                      with a state and nothing else (CA -> OH, and the QTH that
+                      was a copy of it), K7XZZ with a park and a state (NV -> UT), N9XZZ
+                      was typed with a park alone (none -> WI), and W4XZZ is saved with
+                      nothing changed. No contact shows a box that POTA does not use.
+
 THE GRAY BOXES are the ones this contact's exchange text gives (rules 2, 4 and 5 of the
 issue): a box is found by its place (qso_entry.main_edits). The reason of a refusal is
 drawn by the form and has no window, so it is read by OCR and must be red.
@@ -51,6 +58,12 @@ FIELD_DAY = (("W5XZZ", {"CLASS": "2A", "ARRL_SECT": "NTX", "SRX_STRING": "2A NTX
 PARKS = (("W5XZZ", {"STATE": "CA", "SRX_STRING": "599 CA"}),
    ("K7XZZ", {"STATE": "NV", "NAME": "TOM", "SRX_STRING": "599 NV TOM"}),
    ("W4XZZ", {"STATE": "GA", "SIG": "POTA", "SIG_INFO": "US-0663", "POTA_REF": "US-0663", "SRX_STRING": "599 US-0663 GA"}))
+# The state is not in the exchange text of these, so its box can be typed in.
+STATES = (("W5XZZ", {"STATE": "CA"}),
+   ("K7XZZ", {"STATE": "NV", "SIG": "POTA", "SIG_INFO": "US-0663", "POTA_REF": "US-0663", "SRX_STRING": "599 US-0663"}),
+   ("W4XZZ", {"STATE": "GA", "SIG": "POTA", "SIG_INFO": "US-0008", "POTA_REF": "US-0008", "SRX_STRING": "599 US-0008"}))
+# The boxes only a few contests use, and which POTA is not one of (issue 571).
+NOT_IN_POTA = ("Age", "Chapter", "Check", "Class", "Precedence", "Prefecture")
 # What a correction may change in the row; the other columns must stay.
 MAY_CHANGE = {"exchange_received", "rcvd_class", "rcvd_qth", "domestic_qth", "domestic_mult", "server_dirty"}
 # What is ours in an ADIF record, and so may repeat a word of the old exchange.
@@ -236,6 +249,52 @@ class EditRun(PrefsRun):
       self.facts[self.part + "-" + call] = seen
       return seen["changed"]
 
+   def group_texts(self, editor, boxes, call):
+      """{group: what it says, its captions included (OCR)}: the contact's own boxes and
+      Contest Specific. The group under them holds OUR values, with a Check and a
+      Precedence of its own, and is left out."""
+      own = boxes["specific"].parent().rectangle()
+      areas = {"main": (own.left, boxes["call"].rectangle().top - 4, own.right, own.top - 2),
+         "specific": (own.left, own.top, own.right, own.bottom)}
+      found = {}
+      for name, area in areas.items():
+         path = self.output / (self.part + "-" + call + "-group-" + name + ".png")
+         capture(editor, path, region=area, focus=False)
+         found[name] = ocr(path)
+      if "Parks worked" not in found["specific"] or "Callsign" not in found["main"]:
+         raise RuntimeError("The captions were not read: " + repr(found))
+      return found
+
+   def correct_state(self, call, old, new, wanted):
+      """The State/Prov box of CALL from OLD to NEW, saved. WANTED: {column: (before,
+      after)} of all that changes in the row."""
+      before, seen = self.rows(), {}
+      self.facts[self.part + "-" + call] = seen
+      editor = self.open_contact(call)
+      boxes, seen["opened"], gray = self.look(editor, call, "opened")
+      seen["gray_opened"] = sorted(gray)
+      seen["groups"] = self.group_texts(editor, boxes, call)
+      expect(seen["opened"]["state"] == old and "state" not in gray, "State/Prov is " + repr(seen["opened"]["state"])
+         + (", gray" if "state" in gray else ""))
+      offered = [word for word in NOT_IN_POTA for text in seen["groups"].values() if re.search(r"\b" + word + r"\b", text, re.I)]
+      expect(not offered, "A POTA contact is offered " + repr(offered))
+      box = HwndWrapper(boxes["state"].handle)
+      box.click_input()
+      self.journal.perform("State/Prov to " + new, lambda: box.type_keys("{HOME}+{END}{DEL}" + new + "{TAB}"))
+      time.sleep(0.5)
+      _, seen["corrected"], _ = self.look(editor, call, "corrected")
+      expect(seen["corrected"]["state"] == new, "The box took " + repr(seen["corrected"]["state"]))
+      expect(self.rows() == before, "The log changed before Save")
+      seen["said"] = self.press_save(editor)
+      expect(not self.visible(editor.handle), "Save left the window open: " + repr(seen["said"]))
+      after = self.rows()
+      expect(set(before) == set(after) and all(before[other] == after[other] for other in before if other != call),
+         "Another contact changed")
+      seen["changed"] = {column: (before[call][column], value) for column, value in after[call].items() if before[call][column] != value}
+      self.grid_picture(call + "-saved")
+      expect(seen["changed"] == wanted, "Changed: " + repr(seen["changed"]) + ", wanted " + repr(wanted))
+      return seen["changed"]
+
    def refuse(self, editor, boxes, call, text, before, seen):
       self.type_exchange(boxes, text)
       _, after, gray = self.look(editor, call, "refused")
@@ -331,6 +390,7 @@ def filled(run, entries, typed, held):
       log_without_cw(run.main, *typed, run.journal)
       time.sleep(1.0)
       stored = {call: row["exchange_received"] for call, row in run.rows().items()}
+      run.facts[run.part + "_held"] = stored
       expect(stored == held, "The log holds " + repr(stored))
       run.grid_picture("filled")
       return {"said": said, "rows": run.rows()}
@@ -370,18 +430,39 @@ def field_day(run):
    run.step("restart", lambda: restarted(run))
 
 
+def new_pota(run):
+   run.start_another()
+   run.new_contest()
+   choose_pota(run, run.app)
+   run.journal.perform("click OK", lambda: ok_button(run.startup).click_input())
+   run.take_main(may_warn=True)
+   return run.main.window_text()
+
+
+def states(run):
+   run.part, kept, run.row_y = "pota", {}, {}
+   if not run.step("create", lambda: new_pota(run)):
+      return
+   if not run.step("fill", filled(run, STATES, ("N9XZZ", "US-0002"),
+         {"W5XZZ": None, "K7XZZ": "US-0663", "W4XZZ": "US-0008", "N9XZZ": "US-0002"})):
+      return
+   if not run.step("files-before", lambda: kept.update(before=run.export_both("before"))):
+      return
+   run.step("unchanged", lambda: run.saved_unchanged("W4XZZ", {"specific", "qth"}, {"state"}, {"state": "GA", "specific": "US-0008"}))
+   run.step("state-alone", lambda: run.correct_state("W5XZZ", "CA", "OH",
+      {"domestic_qth": ("CA", "OH"), "domestic_mult": ("CA", "OH"), "rcvd_qth": ("CA", "OH"), "server_dirty": (0, 1)}))
+   run.step("park-and-state", lambda: run.correct_state("K7XZZ", "NV", "UT",
+      {"domestic_qth": ("NV", "UT"), "domestic_mult": ("NV", "UT"), "server_dirty": (0, 1)}))
+   run.step("park-alone", lambda: run.correct_state("N9XZZ", "", "WI",
+      {"domestic_qth": (None, "WI"), "domestic_mult": (None, "WI"), "server_dirty": (0, 1)}))
+   run.step("files", judged_files(run, kept, {"W5XZZ": ({"QTH": "OH", "STATE": "OH"}, None, ("CA",)),
+      "K7XZZ": ({"STATE": "UT"}, None, ("NV",)), "N9XZZ": ({"STATE": "WI"}, None, ())}))
+   run.step("restart", lambda: restarted(run))
+
+
 def parks(run):
    run.part, kept, run.row_y = "pota", {}, {}
-
-   def create():
-      run.start_another()
-      run.new_contest()
-      choose_pota(run, run.app)
-      run.journal.perform("click OK", lambda: ok_button(run.startup).click_input())
-      run.take_main(may_warn=True)
-      return run.main.window_text()
-
-   if not run.step("create", create):
+   if not run.step("create", lambda: new_pota(run)):
       return
    if not run.step("fill", filled(run, PARKS, ("N9XZZ", "US-0002"),
          {"W5XZZ": "CA", "K7XZZ": "NV TOM", "W4XZZ": "US-0663 GA", "N9XZZ": "US-0002"})):
@@ -416,4 +497,4 @@ def run(root, run_name, output, journal, phase):
       # The start-up check for a newer country file asks a web site. And no CW.
       data["settings"].update({"Country": {"UpdateCheckOnStartup": False}, "Cw": {"Enable": False}})
    job.seed(station)
-   return guarded(job, lambda: steps(job))
+   return guarded(job, lambda: states(job) if phase == "bench-editqso571-state" else steps(job))

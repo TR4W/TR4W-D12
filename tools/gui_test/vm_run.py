@@ -96,6 +96,7 @@ def main():
        str(source / "bench_locked.py"),
        str(source / "bench_search.py"), str(source / "visual_assert.py"), str(source / "search_box.py"),
        str(source / "qso_entry.py"), str(source / "bench_editqso475.py"), str(source / "bench_editqso571.py"),
+       str(source / "bench_rolo.py"), str(source / "bench_hamscore_window.py"), str(source / "bench_branch_number.py"),
        str(source / "bench_help_f1.py"), str(source / "bench_exchange_entry.py"), str(source / "exchange_data.py"),
        str(source / "fixtures/exchange-entry.json"), str(source.parents[1] / "tr4w/test/export-test/cases.json"),
        str(source / "evidence.py"),
