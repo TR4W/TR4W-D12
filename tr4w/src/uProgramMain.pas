@@ -985,6 +985,13 @@ begin
       end;
 end;
 
+(* What a radio warns of, shown: showwarning logs it, comes to the main thread
+  itself and shows no box when there is nobody to read it. *)
+procedure RadioWarningToOperator(const aText: string);
+begin
+   showwarning(aText);
+end;
+
 (* A SETTINGS SAVE THE DISK REFUSED (issue 165, 2026-11-20) -- what the
   operator sees, once per run (uTR4WConfigFile latches it and logs every
   failure). Never from a headless run, and never off the main thread: a
@@ -1982,6 +1989,9 @@ begin
      read. See KeychainNoticeToLog. *)
    TLogLogger.GetLogger('TR4WDebugLog.Keychain').Level := Log4D.Warn;
    SetKeychainNotice(KeychainNoticeToLog);
+
+   (* Before any radio exists. *)
+   SetRadioWarning(RadioWarningToOperator);
 
    (* THE CONTEST MATRIX RUNS WITH AN EMPTY VAULT (issue 195, 2026-11-04).
      TR4WSettings.UnprotectSecretsAfterLoad asks the active vault for every

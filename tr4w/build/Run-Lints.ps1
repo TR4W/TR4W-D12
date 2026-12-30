@@ -132,6 +132,9 @@ $lints = @(
    # than after it: a `uses Forms` in src\domain\ arrives in a commit that is
    # about something else, and nothing would point at it.
    @{ Name = 'Lint-DomainPurity';    Arg = (Join-Path $Tr4wDir 'src\domain'); NeedsFpc = $false }
+   # RADIO, CONTEST AND DOMAIN CODE KNOW NO WINDOW, and the units naming MainUnit
+   # only become fewer (issue 585). One uses clause can undo it, and it compiles.
+   @{ Name = 'Lint-Layers';          Arg = $src;     NeedsFpc = $false }
    @{ Name = 'Lint-LineEndings';     Arg = $Tr4wDir; NeedsFpc = $false }
 
    # NOTHING SECRET IS TRACKED. It takes no argument: it asks git what is

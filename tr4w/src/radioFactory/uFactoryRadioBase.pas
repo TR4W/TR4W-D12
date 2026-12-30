@@ -373,6 +373,12 @@ function PTTByCATReportFor(knowledge: TPTTByCATKnowledge; viaCommands: Boolean):
 function PTTByCATKnowledgeText(knowledge: TPTTByCATKnowledge): string;
 
 Type TSimpleEventProc = procedure(const aStrParam:string) of object;
+
+(* Where a radio's warning to the operator goes. The radio says what is wrong;
+  the program shows it, so no radio unit names a window unit (issue 585).
+  CALLED FROM A READING THREAD: the receiver gets itself to the main thread.
+  With no receiver -- a unit test, a bench program -- the log is all of it. *)
+Type TRadioWarningProc = procedure(const aText: string);
 Type PBoolean = ^Boolean;  // Pointer to Boolean type
 Type TReadingThread = class(TThread)
   protected
@@ -1469,6 +1475,8 @@ Type TFactoryRadioBase = class(TObject)
         base answers for a server that gave its reason in words. *)
       function LinkRefusalCondition: string; virtual;
       function LinkRefusalNotice(const aReason: string): string; virtual;
+      (* Warns the operator of something only they can put right. *)
+      procedure WarnOperator(const aText: string);
       (* The longest wait between tries while it is refused. It is short: a
         session may start, or the radio be released, at any moment. *)
       function LinkRefusalRetryMs: integer; virtual;
@@ -1660,6 +1668,8 @@ end;
   hands on a byte-exact reply. *)
 function WireStringFromBytes(const b: TBytes): string;
 
+procedure SetRadioWarning(const aReceiver: TRadioWarningProc);
+
 implementation
 
 //Uses Unit1;
@@ -1707,6 +1717,25 @@ var
    // Inside TFactoryRadioBase's own methods the class FIELD still wins over this
    // variable, so per-radio categories are unaffected.
    logger: TLogLogger;
+
+   GRadioWarning: TRadioWarningProc = nil;
+
+procedure SetRadioWarning(const aReceiver: TRadioWarningProc);
+begin
+   GRadioWarning := aReceiver;
+end;
+
+procedure TFactoryRadioBase.WarnOperator(const aText: string);
+begin
+   if Assigned(GRadioWarning) then
+      begin
+      GRadioWarning(aText);
+      end
+   else
+      begin
+      logger.Warn(aText);
+      end;
+end;
 
 // Byte-exact conversions for binary serial protocols (Icom CI-V). In a CI-V
 // frame string each Char carries exactly one wire byte (Ord 0..255, including

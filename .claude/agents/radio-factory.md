@@ -748,6 +748,9 @@ library, define-many/activate-one).
   `NoMode` means "cannot say", so the CW-by-CAT end and flush tests take it like CW. What `$05`/`$06` tune then has
   not been tried. On the 7610 and 7760 the code takes SUB AS
   VFO B; not checked against their guides.
+- **A radio names no window unit** (issue 585, held by `Lint-Layers`). To warn the operator a driver calls
+  `WarnOperator`; `uProgramMain` hands its receiver to `SetRadioWarning`, and that shows the box. It is called
+  from the reading thread. Still to move: `QuickDisplayError` in the IC-9700 and TCI, `Tree` in HamLib.
 - **THE TRANSVERTER OFFSET IS ADDED IN ONE PLACE AND TAKEN OFF IN ONE PLACE** (issue 345): a driver's `vfo[]` and
   `OwnFrequency` are the RADIO's frequency, `frequency[]`, `band[]` and `CoversFrequency` are ON THE AIR, and
   `RadioObject.SetRadioFreq` subtracts it. A driver that asks whether its own frequency is covered calls

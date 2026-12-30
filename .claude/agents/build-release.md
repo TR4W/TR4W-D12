@@ -157,6 +157,10 @@ Add a lint by editing the array in `Run-Lints.ps1` — **one place**. The list
 previously lived only in `tr4w.dproj`'s PreBuildEvent, so it gated msbuild and
 nothing else.
 
+**`Lint-Layers`** (issue 585) reads every uses clause under `src` and fails when a radio, contest or domain
+unit reaches `MainUnit` or an LCL window unit through any chain; the exceptions are named in `$ALLOWED`. It also
+holds the count of units outside `src\ui` that name `MainUnit`. `-List` prints each exception's chain.
+
 **`Lint-ContestNameTests` is a per-file ratchet** (`$CEILINGS` table in the
 script; `-List` prints the lines, `-Emit` the table, `-SelfTest` the fixture).
 It counts any `ContestType` member (read from `VC.pas`, `DUMMYCONTEST` excepted;

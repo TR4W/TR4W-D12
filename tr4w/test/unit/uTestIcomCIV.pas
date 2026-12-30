@@ -24,6 +24,7 @@ type
       procedure Test_PTTOffPayloadIsSubcommandPlusData;
       procedure Test_PTTPayloadsAreNotBareSubcommands;
       procedure Test_IC7110ReadsTransceiveOnNetworkStartup;
+      procedure Test_TransceiveOffWarnsTheOperatorOnce;
 
       // BCD byte encode/decode
       procedure Test_ByteToBCD_Zero;
@@ -71,7 +72,8 @@ type
 implementation
 
 uses
-   uRadioIcom7110;
+   uRadioIcom7110,
+   uFactoryRadioBase;   (* SetRadioWarning *)
 
 type
    TIcom7110StartupProbe = class(TIcom7110Radio)
@@ -80,6 +82,7 @@ type
    public
       procedure SendToRadio(s: string); overload; override;
       function OpenStreamAndGetFirstCommand: string;
+      procedure Hear(const aFrame: string);
    end;
 
 procedure TIcom7110StartupProbe.SendToRadio(s: string);
@@ -95,6 +98,57 @@ begin
    FFirstCommand := '';
    CIVStreamOpened;
    Result := FFirstCommand;
+end;
+
+procedure TIcom7110StartupProbe.Hear(const aFrame: string);
+begin
+   ProcessCIVFrame(aFrame);
+end;
+
+var
+   GWarnings: integer;
+   GLastWarning: string;
+
+procedure CountWarning(const aText: string);
+begin
+   Inc(GWarnings);
+   GLastWarning := aText;
+end;
+
+(* THE RADIO REPORTS, THE PROGRAM SHOWS (issue 585): with CI-V Transceive off,
+  exactly one warning reaches the receiver, however often the radio answers. *)
+procedure TIcomCIVTests.Test_TransceiveOffWarnsTheOperatorOnce;
+const
+   ANSWER = #$FE#$FE#$E0#$BA#$1A#$05#$01#$36;
+var
+   radio: TIcom7110StartupProbe;
+begin
+   BeginTest('CI-V Transceive off: one warning; on: none');
+   SetRadioWarning(CountWarning);
+   try
+      GWarnings := 0;
+      GLastWarning := '';
+      radio := TIcom7110StartupProbe.Create;
+      try
+         radio.Hear(ANSWER + #$01#$FD);
+         CheckEquals(0, GWarnings, 'on: nothing to say');
+      finally
+         radio.Free;
+      end;
+
+      radio := TIcom7110StartupProbe.Create;
+      try
+         radio.Hear(ANSWER + #$00#$FD);
+         radio.Hear(ANSWER + #$00#$FD);
+         CheckEquals(1, GWarnings, 'off: said once');
+         CheckTrue(Pos('CI-V Transceive is disabled', GLastWarning) > 0,
+                   'and it says what is off');
+      finally
+         radio.Free;
+      end;
+   finally
+      SetRadioWarning(nil);
+   end;
 end;
 
 procedure TIcomCIVTests.Test_IC7110ReadsTransceiveOnNetworkStartup;
@@ -492,6 +546,7 @@ begin
    Test_PTTOffPayloadIsSubcommandPlusData;
    Test_PTTPayloadsAreNotBareSubcommands;
    Test_IC7110ReadsTransceiveOnNetworkStartup;
+   Test_TransceiveOffWarnsTheOperatorOnce;
    // BCD byte
    Test_ByteToBCD_Zero;
    Test_ByteToBCD_SingleDigit;
