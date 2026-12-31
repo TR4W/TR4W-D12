@@ -197,18 +197,19 @@ $fpcExit = $script:LastFpcExit
 # on was rebuilt differently; the compiler then faults inside itself rather than
 # reporting a mismatch.
 #
-# TWO WORDINGS, ONE FAULT. FPC reports this either as the Fatal
+# THREE WORDINGS, ONE FAULT. FPC reports this either as the Fatal
 # "Compilation raised exception internally" or as the compiler's own crash,
 # "An unhandled exception occurred at $...", depending on where it dies. The
 # first version of this retry matched only the first, and Run-Lints failed a
-# clean tree the very next time with the second -- so both are matched.
+# clean tree the very next time with the second -- so both are matched. A THIRD,
+# "Internal error 200306067", is the same fault (2026-12-31).
 #
 # RETRIED ONCE, AND LOUDLY. A silent retry would hide a compiler that genuinely
 # crashes on our code -- the retry says what it did, so a REPEATING internal
 # error still reads as one. Only this exact message is retried; every other
 # failure is reported as it stands.
 if ($fpcExit -ne 0 -and
-    ($output | Select-String -Quiet 'Compilation raised exception internally|An unhandled exception occurred at')) {
+    ($output | Select-String -Quiet 'Compilation raised exception internally|An unhandled exception occurred at|Internal error 200306067')) {
    Write-Host "Compile-Linux: internal compiler error on $Unit -- this is the" -ForegroundColor DarkYellow
    Write-Host "  stale-unit artefact, not a source problem. Clearing $out and retrying ONCE." -ForegroundColor DarkYellow
    Remove-Item -Recurse -Force -LiteralPath $out -ErrorAction SilentlyContinue
