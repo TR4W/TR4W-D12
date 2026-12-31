@@ -132,19 +132,18 @@ end;
 
 procedure TSerialLinkKindTests.Test_SameDeviceName;
 begin
-   BeginTest('two names are one port by the platform''s own rule');
+   BeginTest('two names are one port: case counts in a path only');
    CheckTrue(SameDeviceName('COM7', 'COM7'), 'identical');
    CheckTrue(SameDeviceName(' COM7 ', 'COM7'), 'trimmed');
    CheckTrue(SameDeviceName('/dev/ttyUSB0', '/dev/ttyUSB0'), 'a node');
    CheckFalse(SameDeviceName('/dev/ttyUSB0', '/dev/ttyUSB1'), 'two nodes');
    CheckFalse(SameDeviceName('', ''), 'no port is not one port');
    CheckFalse(SameDeviceName('  ', 'COM7'), 'blanks are no port');
-   {$IFDEF WINDOWS}
-   CheckTrue(SameDeviceName('com7', 'COM7'), 'Windows names are case-insensitive');
-   {$ELSE}
+   (* On every platform, so that a Windows run checks the Unix rule too. *)
+   CheckTrue(SameDeviceName('com7', 'COM7'), 'a Windows name in any case');
+   CheckTrue(SameDeviceName('serial 5', 'SERIAL 5'), 'TR4W''s own name in any case');
    CheckFalse(SameDeviceName('/dev/ttyusb0', '/dev/ttyUSB0'),
               'a Unix path is case-sensitive');
-   {$ENDIF}
 end;
 
 procedure TSerialLinkKindTests.Test_FirstPortClash;

@@ -244,9 +244,10 @@ function ShownDeviceName(const aName: string): string;
 
   A permanent name and the device it stands for now are the same port.
 
-  CASE-INSENSITIVE ON WINDOWS ONLY, because that is what the operating system
-  does: 'com7' opens COM7 there, and /dev/ttyUSB0 and /dev/ttyusb0 are two
-  different paths everywhere else.  Trimmed, like EffectiveDeviceName.
+  CASE COUNTS ONLY IN A UNIX PATH, because that is what the operating system
+  does: 'com7' opens COM7 on Windows, and /dev/ttyUSB0 and /dev/ttyusb0 are two
+  different files.  TR4W's own names ('SERIAL 5') are the same in any case on
+  every platform.  Trimmed, like EffectiveDeviceName.
 
   AN EMPTY NAME MATCHES NOTHING, itself included -- '' is "no port", and two
   devices with no port are not sharing one.
@@ -433,13 +434,16 @@ begin
       Result := False;
       Exit;
       end;
-   {$IFDEF WINDOWS}
-   (* UnicodeSameText, not SameText: SysUtils' SameText is AnsiString in FPC
-     3.2.2 and this unit is UnicodeString. *)
-   Result := UnicodeSameText(left, right);
-   {$ELSE}
-   Result := left = right;
-   {$ENDIF}
+   if left[1] = '/' then
+      begin
+      Result := left = right;
+      end
+   else
+      begin
+      (* UnicodeSameText, not SameText: SysUtils' SameText is AnsiString in FPC
+        3.2.2 and this unit is UnicodeString. *)
+      Result := UnicodeSameText(left, right);
+      end;
 end;
 
 function FirstPortClash(const aNames, aShareGroups: array of string;
