@@ -458,6 +458,9 @@ type
          worked exchanges are ok". So CallHistoryFields and
          CallHistorySiteName keep the base's "none", though a QSOP_VT file
          exists, and an earlier contact in this log still fills the exchange.
+         A DX station's prefix still comes from CTY.DAT
+         (ExchangeMayBePrefilledFromCountryFile, the base's True): "That is an
+         acceptable lookup" (NY4I, the same day).
          See TContestBase.ExchangeMayBePrefilledFromOutside. *)
       function ExchangeMayBePrefilledFromOutside: boolean; override;
    end;

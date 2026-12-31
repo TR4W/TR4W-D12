@@ -94,6 +94,7 @@ user-facing — no file paths or source-level jargon.
 
 - **Vermont QSO Party:** RTTY and FT8 contacts are no longer dupes of each other. The grid of a dupe
   does not count. As the rules require, call history and callsign files do not fill in the exchange.
+  A DX station's country prefix still comes from its callsign.
 - **LZ DX:** a station in Bulgaria counts zones and countries, not districts.
 - **WAE:** a QTC series counts as activity for the ten-minute rule.
 - A setting that the open contest depends on keeps its value until you restart TR4W. The text

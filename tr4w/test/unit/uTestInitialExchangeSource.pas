@@ -477,6 +477,7 @@ var
    savedContest: TContestHandle;
    savedReverse: boolean;
    expected: string;
+   vermont: TContestHandle;
 begin
    BeginTest('Test_NoneLeavesTheFillFromTheCall');
    saved := SaveState;
@@ -508,6 +509,20 @@ begin
                   'NONE is in force');
       CheckEquals(expected, Trim(InitialExchangeEntry(PROBE_CALL)),
                   'NONE: the prefix is still filled in');
+
+      CheckTrue(FindContestById('VT-QSO-PARTY', vermont), 'the Vermont QSO Party');
+      Contest := vermont;
+      CheckFalse(ContestIdentity(Contest).ExchangeMayBePrefilledFromOutside,
+                 'Vermont refuses outside sources');
+      CheckEquals('DL', Trim(InitialExchangeEntry(PROBE_CALL)),
+                  'Vermont: the prefix the call gives is no outside source');
+
+      (* THE COUNTRY FILE'S ZONE, asked for by the setting. *)
+      ContestSession.WriteInitialExchange(ZoneInitialExchange);
+      Contest := ContestHandleOf(CQWWCW);
+      CheckEquals('14', Trim(InitialExchangeEntry(PROBE_CALL)), 'CQ WW: the zone');
+      Contest := ContestHandleOf(MAKROTHEN);
+      CheckEquals('', Trim(InitialExchangeEntry(PROBE_CALL)), 'Makrothen: nothing');
    finally
       Settings.InitialExchange.Reverse := savedReverse;
       Contest := savedContest;

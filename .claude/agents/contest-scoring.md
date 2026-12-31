@@ -1306,9 +1306,10 @@ text begins with a precedence, so 28 typed there is `28A WCF 92`; as
 `28 A WCF 92` it would be refused as ambiguous. With no precedence the blank
 stays, or `28A` would join the section. TRMASTER's prefill is still `80WCF`.
 **A contest may refuse the prefill (2026-12-26):**
-`ExchangeMayBePrefilledFromOutside` and `ExchangeMayBePrefilledFromThisLog`, both
-True in the base and False in the Makrothen; the Vermont QSO Party answers False to
-the first only (its 9(A) forbids lookups). `InitialExchangeEntry` asks them, so
+`ExchangeMayBePrefilledFromOutside`, `ExchangeMayBePrefilledFromCountryFile` (CTY.DAT)
+and `ExchangeMayBePrefilledFromThisLog`, all True in the base and False in the
+Makrothen; the Vermont QSO Party answers False to the first only (its 9(A) forbids
+address lookups; NY4I: CTY.DAT is acceptable). `InitialExchangeEntry` asks them, so
 INITIAL EXCHANGE SOURCE cannot turn a source back on; `DisplayUserInfo` hides the
 grid too, and the QTH and section where the exchange carries a QTH.
 Other contests whose remembered text carries a field before the QTH (NAQP's

@@ -3920,21 +3920,25 @@ type
          serial could not be told from the check. *)
       function PrefillJoinsTypedText(const aPrefill: string): boolean; virtual;
 
-      (* MAY THE RECEIVED EXCHANGE BE PREFILLED? -- two questions, because a
-         sponsor can forbid one and not the other (NY4I, 2026-12-26, for the
+      (* MAY THE RECEIVED EXCHANGE BE PREFILLED? -- three questions, because a
+         sponsor can forbid one and not another (NY4I, 2026-12-26, for the
          Makrothen: "Log what you copy").
 
          FromOutside: from anything but this contest's own log -- the call
-         history file, INITIAL.EX, TRMASTER.DTA, CTY.DAT, and whatever the
-         INITIAL EXCHANGE SOURCE setting names. FromThisLog: from a contact
+         history file, INITIAL.EX, TRMASTER.DTA, and whatever the INITIAL
+         EXCHANGE SOURCE setting names. FromCountryFile: a country or a zone
+         from CTY.DAT, and the contest's own InitialExchangeFromCall, which
+         reads it. With FromOutside False only that last one is left (Vermont:
+         a DX station's prefix). FromThisLog: from a contact
          already made with the station in this contest.
 
-         BOTH ANSWER TRUE HERE, a deliberate default: few sponsors say
+         ALL ANSWER TRUE HERE, a deliberate default: few sponsors say
          anything. uTestCallHistory names every contest that answers
          otherwise. Asked in LOGEDIT.InitialExchangeEntry, the one place a
          prefill is made, so no setting can turn a source back on. No station
          decides it, so it is asked of ContestIdentity. *)
       function ExchangeMayBePrefilledFromOutside: boolean; virtual;
+      function ExchangeMayBePrefilledFromCountryFile: boolean; virtual;
       function ExchangeMayBePrefilledFromThisLog: boolean; virtual;
 
       (* WHAT THIS CONTEST PREFILLS FROM A CALL HISTORY FILE -- 2026-11-07
@@ -10499,6 +10503,11 @@ begin
 end;
 
 function TContestBase.ExchangeMayBePrefilledFromOutside: boolean;
+begin
+   Result := True;
+end;
+
+function TContestBase.ExchangeMayBePrefilledFromCountryFile: boolean;
 begin
    Result := True;
 end;

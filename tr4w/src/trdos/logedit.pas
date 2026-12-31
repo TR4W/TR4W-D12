@@ -2936,6 +2936,21 @@ begin
      ContestIdentity(Contest).ExchangeMayBePrefilledFromThisLog);
 end;
 
+(* THE CONTEST'S OWN ANSWER FROM THE CALL AND ITS CTY.DAT COUNTRY -- Q50, ruled
+  2026-10-15: a Russian oblast, a QSO party's DX prefix. '' for every other
+  contest and call, and for a contest that does not let CTY.DAT fill the
+  exchange. The call goes as typed. ContestIdentity: the rule needs no station. *)
+function PrefillFromCall(const Call: CallString): string;
+begin
+  if (not ContestIdentity(Contest).ExchangeMayBePrefilledFromCountryFile) or
+     (not ContestIdentity(Contest).InitialExchangeFromCall(string(Call),
+                                                           ctyGetCountryID(string(Call)),
+                                                           Result))        then
+     begin
+     Result := '';
+     end;
+end;
+
 function InitialExchangeEntry(Call: CallString): string;
 
 { This function will give you an initial exchange window entry if it
@@ -2943,9 +2958,6 @@ function InitialExchangeEntry(Call: CallString): string;
 
 var
   CharPosition, Zone {, Result1}: integer;
-  (* The contest's InitialExchangeFromCall answer (Q50). TempQTH, which the
-    Russian fallback located the call into, went with it. *)
-  contestAnswer: string;
   TestString: ShortString;
   StandardCall, Command: Str20;
   Exchange: Str80;
@@ -2956,6 +2968,8 @@ var
   heading : Integer;
   (* The zone a call-history entry offers -- InitialZoneFromCallHistory. *)
   historyZone: ShortString;
+  (* The contest lets CTY.DAT fill the exchange. *)
+  fromCountryFile: boolean;
 begin
   {TR6.74 - Removed any manipulation of IntialExchangePutUp from this
    routine.  It is up to whomever calls it to decide if they want to
@@ -2989,12 +3003,17 @@ begin
        TempString := ShortString(RememberedExchangeToPrefill(Call));
        end;
 
-  (* EVERYTHING BELOW ASKS AN OUTSIDE SOURCE -- TRMASTER.DTA, CTY.DAT, the call
-    itself -- so a contest that refuses them stops here, whatever INITIAL
-    EXCHANGE SOURCE says. *)
+  (* EVERYTHING BELOW ASKS AN OUTSIDE SOURCE, so a contest that refuses them
+    stops here, whatever INITIAL EXCHANGE SOURCE says. What the contest itself
+    reads from the call and CTY.DAT is a question of its own. *)
+  fromCountryFile := ContestIdentity(Contest).ExchangeMayBePrefilledFromCountryFile;
   if (TempString = '') and
      (not ContestIdentity(Contest).ExchangeMayBePrefilledFromOutside) then
      begin
+     if not Settings.InitialExchange.Reverse then
+        begin
+        InitialExchangeEntry := ' ' + PrefillFromCall(Call);
+        end;
      Exit;
      end;
   //  GetInitialExchange(Call);
@@ -3027,7 +3046,7 @@ begin
                    begin
                    Zone := ctyGetCQZone(Call);
 
-                   if Zone > 0 then
+                   if fromCountryFile and (Zone > 0) then
                       begin
                       Str(Zone, TempString);
                       Exchange := Exchange + TempString + ' ';
@@ -3043,7 +3062,7 @@ begin
                    begin
                    Zone := ctyGetITUZone(Call);
 
-                   if Zone > 0 then
+                   if fromCountryFile and (Zone > 0) then
                       begin
                       Str(Zone, TempString);
                       Exchange := Exchange + TempString + ' ';
@@ -3267,7 +3286,8 @@ begin
 
            TempZone := ctyGetZone(Call);
 
-           if (TempZone <> DUMMYZONE)  and
+           if fromCountryFile          and
+              (TempZone <> DUMMYZONE)  and
               (TempZone <> 0)          then
               begin
               Str(TempZone, TempString);
@@ -3401,22 +3421,10 @@ begin
 
      end; { if case }
 
-     (* THE CONTEST'S OWN ANSWER FROM THE CALL, WHEN NOTHING ELSE GAVE ONE --
-       Q50, ruled 2026-10-15. This was `Contest in [RUSSIANDX, RDA,
-       RU3AXMEMORIAL]` with RussianID of the CTY.DAT country and the call's
-       oblast (D7's rule, the one that ran); each of those three contests
-       states it now as InitialExchangeFromCall, through
-       uCallSignRoutines.RussianStationOblast, and every other contest answers
-       False. The call goes as typed, as before. ContestIdentity: the rule
-       needs no station. *)
+     (* THE CONTEST'S OWN ANSWER FROM THE CALL, WHEN NOTHING ELSE GAVE ONE. *)
      if TempString = '' then
         begin
-        if ContestIdentity(Contest).InitialExchangeFromCall(string(Call),
-                                                            ctyGetCountryID(string(Call)),
-                                                            contestAnswer) then
-           begin
-           TempString := ShortString(contestAnswer);
-           end;
+        TempString := ShortString(PrefillFromCall(Call));
         end;
      if Settings.InitialExchange.Reverse then
         begin

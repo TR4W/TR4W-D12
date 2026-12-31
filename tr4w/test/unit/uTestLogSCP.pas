@@ -493,6 +493,7 @@ var
    savedContest: TContestHandle;
    savedList: TCallsignsList;
    savedKind: InitialExchangeType;
+   vermont: TContestHandle;
 begin
    savedContest := Contest;
    savedList := CallsignsList;
@@ -502,6 +503,10 @@ begin
       ContestSession.WriteInitialExchange(GridInitialExchange);
       Contest := ContestHandleOf(BATAVIA_FT8);
       CheckEquals('FN31', Trim(InitialExchangeEntry('W1AW')), 'Batavia: the file''s grid');
+
+      CheckTrue(FindContestById('VT-QSO-PARTY', vermont), 'the Vermont QSO Party');
+      Contest := vermont;
+      CheckEquals('', Trim(InitialExchangeEntry('W1AW')), 'Vermont: not from the file');
 
       Contest := ContestHandleOf(MAKROTHEN);
       CheckEquals('', Trim(InitialExchangeEntry('W1AW')), 'Makrothen: not from the file');

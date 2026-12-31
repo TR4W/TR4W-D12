@@ -1027,6 +1027,8 @@ begin
       isVermont := ContestId(HandleOf(contests[k])) = 'VT-QSO-PARTY';
       CheckTrue(contests[k].ExchangeMayBePrefilledFromOutside = not (isMakrothen or isVermont),
                 ContestWho(contests[k]) + ': from outside sources');
+      CheckTrue(contests[k].ExchangeMayBePrefilledFromCountryFile = not isMakrothen,
+                ContestWho(contests[k]) + ': from the country file');
       CheckTrue(contests[k].ExchangeMayBePrefilledFromThisLog = not isMakrothen,
                 ContestWho(contests[k]) + ': from this log');
       end;

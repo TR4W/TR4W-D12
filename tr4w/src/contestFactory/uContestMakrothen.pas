@@ -138,6 +138,7 @@ type
       (* NOTHING FILLS THE RECEIVED GRID -- see
          TContestBase.ExchangeMayBePrefilledFromOutside. *)
       function ExchangeMayBePrefilledFromOutside: boolean; override;
+      function ExchangeMayBePrefilledFromCountryFile: boolean; override;
       function ExchangeMayBePrefilledFromThisLog: boolean; override;
    end;
 
@@ -296,6 +297,12 @@ end;
    correct locators from a callbook, QRZ, a call history file or any other
    source". *)
 function TContestMakrothen.ExchangeMayBePrefilledFromOutside: boolean;
+begin
+   Result := False;
+end;
+
+(* "... or any other source". *)
+function TContestMakrothen.ExchangeMayBePrefilledFromCountryFile: boolean;
 begin
    Result := False;
 end;
