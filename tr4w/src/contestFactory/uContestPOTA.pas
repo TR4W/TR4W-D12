@@ -65,8 +65,8 @@ http://www.gnu.org/licenses/gpl-3.0.txt
 
   ONE CONTACT IS ONE RECORD (issue 399, NY4I 2026-12-21): a station in several
   parks at once -- a two-fer, an n-fer -- is one row, one QSO and one point,
-  with every park in it (uReceivedParks), and one ADIF record whose POTA_REF,
-  SIG_INFO and SRX_STRING are the list. Until then it was a row per park,
+  with every park in it (uReceivedParks), and one ADIF record whose POTA_REF and
+  SIG_INFO are the list. Until then it was a row per park,
   linked like a county line; a log made before still holds such rows, and the
   export makes one record of them (uADIF.MergeLinkedADIFContacts). *)
 unit uContestPOTA;
@@ -466,16 +466,18 @@ begin
    Result := True;
 end;
 
-(* THE SRX_STRING IS THE PARKS WORKED, ELSE THE EXCHANGE AS TYPED -- never the
-   RST in front of it, whatever the exchange's RST flag says. PostUnit's POTA
-   branch, moved. *)
+(* THE SRX_STRING IS THE EXCHANGE AS TYPED, every word of it and nothing added,
+   whatever the exchange's RST flag says (NY4I, 2026-12-31: "POTA is ... more
+   WYSIWYG"; free text beside a park was in the log and not in the ADIF). The
+   parks have tags of their own (EmitADIFContestFields). A contact with nothing
+   typed -- from WSJT-X, or a file without an SRX_STRING -- gives its parks. *)
 function TContestPOTA.FormatADIFReceivedExchange(const aQso: ContestExchange;
                                                  aExchangeCarriesRST: boolean): string;
 begin
-   Result := ReceivedParkList(aQso);
+   Result := string(aQso.ExchString);
    if Result = '' then
       begin
-      Result := string(aQso.ExchString);
+      Result := ReceivedParkList(aQso);
       end;
 end;
 

@@ -288,11 +288,16 @@ begin
                  EmitADIFField('MY_DXCC', '291') +
                  EmitADIFField('MY_STATE', 'GA');
 
-   (* A PARK WORKED: it is the SRX_STRING, and nothing follows. The QSO here
-      carries no country, so no DXCC. *)
+   (* A PARK WORKED, WITH WORDS OF HIS OWN: the SRX_STRING is all of it as typed
+      (NY4I, 2026-12-31). The QSO here carries no country, so no DXCC. *)
+   CheckEquals(activation + EmitADIFField('SRX_STRING', '599 us1234 nice view'),
+               ExchangeBlock(my, POTAQso('US-1234', '599 us1234 nice view')),
+               'a park: activation, then what was typed');
+
+   (* NOTHING TYPED (WSJT-X, a file without an SRX_STRING): the park. *)
    CheckEquals(activation + EmitADIFField('SRX_STRING', 'US-1234'),
-               ExchangeBlock(my, POTAQso('US-1234', 'PA')),
-               'a park: activation, then the park');
+               ExchangeBlock(my, POTAQso('US-1234', '')),
+               'a park and nothing typed: the park');
 
    (* A HUNTER WHO SENT A STATE -- DXCC from his callsign's country (Q62; it
       was the literal 291), STATE as sent. *)
@@ -322,7 +327,7 @@ begin
 
    (* THE RECEIVED EXCHANGE IGNORES THE RST FLAG. *)
    CheckEquals('US-1234', ContestIdentity(POTA).FormatADIFReceivedExchange(
-               POTAQso('US-1234', 'PA'), True), 'the park, never the RST');
+               POTAQso('US-1234', ''), True), 'the park, never the RST');
    CheckEquals('PA', ContestIdentity(POTA).FormatADIFReceivedExchange(
                POTAQso('', 'PA'), True), 'else the exchange, never the RST');
 
