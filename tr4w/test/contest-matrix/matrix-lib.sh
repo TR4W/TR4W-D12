@@ -63,8 +63,9 @@
 #   * --settings moves the writable data directory into the scratch directory,
 #     which holds no CTY.DAT, so the SHIPPED tr4w/target/cty.dat answers, not a
 #     copy a developer downloaded.  Same reasoning as the golden corpus.
-#   * The program runs from tr4w/target, so dom/ and cty.dat are the tracked
-#     ones.  COMMONMESSAGES.INI is NOT tracked and would change the recorded CW
+#   * The program runs from a copy of the tracked files of tr4w/target (one
+#     copy for each worker), so dom/ and cty.dat are the tracked ones.
+#     COMMONMESSAGES.INI is NOT tracked and would change the recorded CW
 #     memories, so its presence there refuses the run.
 #   * THE SECRET VAULT IS EMPTY: the program installs an in-memory vault for
 #     /MATRIX (uProgramMain), so no credential from the machine's own store
@@ -97,6 +98,11 @@ MATRIX_FACTORY_SRC="$MATRIX_REPO_ROOT/tr4w/src/contestFactory"
 MATRIX_EXE_SRC="$MATRIX_REPO_ROOT/$TR4W_APP_EXE_REL"
 MATRIX_EXE="matrix-run.exe"
 MATRIX_WORK="$MATRIX_REPO_ROOT/build-out/contest-matrix-work"
+
+# CONTESTS RUN AT ONCE: half the processors, 1 to 8. MATRIX_JOBS overrides.
+MATRIX_DEFAULT_JOBS=$(($(nproc 2>/dev/null || echo 2) / 2))
+[ "$MATRIX_DEFAULT_JOBS" -ge 1 ] || MATRIX_DEFAULT_JOBS=1
+[ "$MATRIX_DEFAULT_JOBS" -le 8 ] || MATRIX_DEFAULT_JOBS=8
 
 # tr4w_refuse_if_running -- a run writes tr4w.log in tr4w/target.
 . "$MATRIX_REPO_ROOT/tr4w/test/tr4w-not-running.sh"
@@ -193,7 +199,7 @@ matrix_write_cfg(){
 matrix_run_one(){
    local rec="$1" id="$2" label="$3"
    local call="$4" state="$5" section="$6" grid="$7"
-   local run="$MATRIX_WORK/run" rc
+   local run="$MATRIX_RUN" rc
 
    rm -rf "$run"
    mkdir -p "$run" || return 1
@@ -201,14 +207,7 @@ matrix_run_one(){
    cp "$MATRIX_SETTINGS" "$run/tr4w.json" || return 1
    cp "$MATRIX_TRMASTER" "$run/MATRIX-TRMASTER.DTA" || return 1
 
-   # AGAIN BEFORE EVERY LAUNCH, not only at the start: a full run takes
-   # minutes, and a TR4W started during it shares tr4w.log from then on
-   # (2026-10-25). Stopping is the caller's rc 3 path.
-   if ! tr4w_refuse_if_running "contest-matrix"; then
-      return 3
-   fi
-
-   ( cd "$MATRIX_TARGET" && MSYS_NO_PATHCONV=1 timeout 60 "./$MATRIX_EXE" \
+   ( cd "$MATRIX_BIN" && MSYS_NO_PATHCONV=1 timeout 60 "./$MATRIX_EXE" \
         "$(cygpath -w "$run/MATRIX.CFG")" /MATRIX "$(cygpath -w "$run/out.matrix")" \
         "$id" --unattended --settings "$(cygpath -w "$run/tr4w.json")" >/dev/null 2>&1 )
    rc=$?
@@ -253,40 +252,15 @@ matrix_check_units(){
    return $bad
 }
 
-# matrix_run <out-dir> [RECORD-NAME-OR-ID ...]
-# Writes one <record-name>.matrix per contest into <out-dir> (emptied first).
-# No names means every contest; a name is a record name (NC_QSO_PARTY) or the
-# id it comes from ("NC QSO PARTY").  Prints a progress dot per contest and a
-# count at the end.  Non-zero when the run could not be done at all.
-matrix_run(){
-   local out="$1"; shift
-   local list="$MATRIX_WORK/contests.tsv"
-   local n=0 rc name id unit p df host want s key hcall hsection hgrid
-
-   matrix_preflight || return 1
-   mkdir -p "$MATRIX_WORK" || return 1
-   rm -rf "$out"
-   mkdir -p "$out" || return 1
-
-   cp "$MATRIX_EXE_SRC" "$MATRIX_TARGET/$MATRIX_EXE" || return 1
-
-   rm -f "$list"
-   ( cd "$MATRIX_TARGET" && MSYS_NO_PATHCONV=1 timeout 60 "./$MATRIX_EXE" \
-        /MATRIXLIST "$(cygpath -w "$list")" --unattended >/dev/null 2>&1 )
-   rc=$?
-   if [ "$rc" -ne 0 ] || [ ! -s "$list" ]; then
-      echo "contest-matrix: /MATRIXLIST failed ($(matrix_exit_reason "$rc")) -- nothing to run" >&2
-      rm -f "$MATRIX_TARGET/$MATRIX_EXE"
-      return 1
-   fi
-
-   # The list is CRLF; the last field's CR is stripped in the loop below, and
-   # here, for the unit check, the whole file is read through tr.
-   tr -d '\r' < "$list" > "$list.lf"
-   if ! matrix_check_units "$list.lf"; then
-      rm -f "$MATRIX_TARGET/$MATRIX_EXE"
-      return 1
-   fi
+# matrix_worker <number> <workers> <out-dir> <list> [RECORD-NAME-OR-ID ...]
+# Every <workers>th wanted contest of <list>, one after the other, in this
+# worker's own copy of the program folder. Writes how many it captured, or
+# STOPPED, into its folder: it runs in a subshell, so a variable would be lost.
+matrix_worker(){
+   local me="$1" jobs="$2" out="$3" list="$4"; shift 4
+   local n=0 turn=0 rc=0 name id unit p df host want s key hcall hsection hgrid rec
+   MATRIX_BIN="$MATRIX_WORK/worker$me/target"
+   MATRIX_RUN="$MATRIX_WORK/worker$me/run"
 
    # '|', NOT A TAB: IFS whitespace collapses two adjacent separators, so an
    # empty field (Colorado's DF) would shift every field after it.  Every use
@@ -302,6 +276,9 @@ matrix_run(){
          done
          [ $want -eq 1 ] || continue
       fi
+
+      turn=$((turn+1))
+      [ $((turn % jobs)) -eq "$me" ] || continue
 
       rec="$out/$name.matrix"
       : > "$rec"
@@ -332,12 +309,83 @@ matrix_run(){
 
       n=$((n+1))
       printf '.'
-      [ $((n % 50)) -eq 0 ] && printf ' %d\n' "$n"
-   done < "$list.lf"
+   done < "$list"
+
+   if [ $rc -eq 3 ]; then
+      echo STOPPED > "$MATRIX_WORK/worker$me/captured"
+   else
+      echo "$n" > "$MATRIX_WORK/worker$me/captured"
+   fi
+}
+
+# matrix_make_worker <number> -- THE TRACKED FILES OF tr4w/target AND THE
+# PROGRAM, in a folder of the worker's own (34 MB). The single-instance lock is
+# named after the program's folder and tr4w.log is written there, so workers
+# share neither with each other nor with an operator's TR4W.
+matrix_make_worker(){
+   local dir="$MATRIX_WORK/worker$1"
+   rm -rf "$dir"
+   mkdir -p "$dir/target" || return 1
+   ( cd "$MATRIX_TARGET" && git ls-files -z | xargs -0 cp --parents -t "$dir/target" ) || return 1
+   cp "$MATRIX_EXE_SRC" "$dir/target/$MATRIX_EXE"
+}
+
+# matrix_run <out-dir> [RECORD-NAME-OR-ID ...]
+# Writes one <record-name>.matrix per contest into <out-dir> (emptied first).
+# No names means every contest; a name is a record name (NC_QSO_PARTY) or the
+# id it comes from ("NC QSO PARTY").  Prints a progress dot per contest and a
+# count at the end.  Non-zero when the run could not be done at all.
+matrix_run(){
+   local out="$1"; shift
+   local list="$MATRIX_WORK/contests.tsv"
+   local n=0 rc i captured jobs="${MATRIX_JOBS:-$MATRIX_DEFAULT_JOBS}"
+
+   # Never more workers than contests asked for.
+   if [ $# -gt 0 ] && [ $# -lt "$jobs" ]; then
+      jobs=$#
+   fi
+
+   matrix_preflight || return 1
+   mkdir -p "$MATRIX_WORK" || return 1
+   rm -rf "$out"
+   mkdir -p "$out" || return 1
+
+   for ((i = 0; i < jobs; i++)); do
+      matrix_make_worker "$i" || return 1
+   done
+
+   rm -f "$list"
+   ( cd "$MATRIX_WORK/worker0/target" && MSYS_NO_PATHCONV=1 timeout 60 "./$MATRIX_EXE" \
+        /MATRIXLIST "$(cygpath -w "$list")" --unattended >/dev/null 2>&1 )
+   rc=$?
+   if [ "$rc" -ne 0 ] || [ ! -s "$list" ]; then
+      echo "contest-matrix: /MATRIXLIST failed ($(matrix_exit_reason "$rc")) -- nothing to run" >&2
+      return 1
+   fi
+
+   # The list is CRLF; the last field's CR is stripped in the loop below, and
+   # here, for the unit check, the whole file is read through tr.
+   tr -d '\r' < "$list" > "$list.lf"
+   if ! matrix_check_units "$list.lf"; then
+      return 1
+   fi
+
+   for ((i = 0; i < jobs; i++)); do
+      matrix_worker "$i" "$jobs" "$out" "$list.lf" "$@" &
+   done
+   wait
    printf '\n'
 
-   rm -f "$MATRIX_TARGET/$MATRIX_EXE"
-   rm -rf "$MATRIX_WORK/run"
+   for ((i = 0; i < jobs; i++)); do
+      captured=$(cat "$MATRIX_WORK/worker$i/captured" 2>/dev/null)
+      case "$captured" in
+         STOPPED)      rc=3 ;;
+         ''|*[!0-9]*)  echo "contest-matrix: worker $i ended without a result" >&2
+                       return 1 ;;
+         *)            n=$((n+captured)) ;;
+      esac
+      rm -rf "$MATRIX_WORK/worker$i"
+   done
 
    if [ "${rc:-0}" -eq 3 ]; then
       echo "contest-matrix: STOPPED -- another TR4W is running (or holds this" >&2
