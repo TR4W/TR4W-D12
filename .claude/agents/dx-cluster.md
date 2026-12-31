@@ -303,6 +303,10 @@ You own how spots reach TR4W and how they are shown.
   `uClusterTokens.ComposeClusterCommand` is the one answer for caption and send,
   including the 250-byte cap: **any KNOWN token with a blank value** stays in braces,
   blocks the send and is named on the console; an unknown token is sent as typed.
+  **`{MY_STATE_DISTANCE:200}`** (issue 426, `uStateDistance`) lists the US states within that
+  many miles or km (`Log.DistanceMode`; anything but MILES is km) of the resolved grid,
+  nearest first, measured to each state's bounding box: a near miss can be listed, a state in
+  range is never left out. Alaska is two boxes because it crosses the date line.
 
 - **SPECIAL CALLS** (NY4I, 2026-12-20). A list of calls (`Settings.BandMap.SpecialCalls`, a
   streamed `TStrings`, one `CALL` or `CALL note` per line, empty by default) drawn on a

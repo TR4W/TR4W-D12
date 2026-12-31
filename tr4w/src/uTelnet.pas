@@ -194,6 +194,7 @@ uses
   uPrefsForm,          // ShowPreferencesAtPage / NAV_CLUSTER -- the Configure button
   SyncObjs,          // the queue lock, shared with the cluster reader thread
   uClusterTokens,    // the braced-token parser, a leaf so it can be tested
+  uStateDistance,    // {MY_STATE_DISTANCE:200}, the states near us (issue 426)
   uClusterHostList,  // the drop-down's content and selection, a leaf likewise
   uClusterCommandsFile, // where the commands file is, and its editable copy
   uUnattendedGuard,     // no question when nobody is there to answer
@@ -435,6 +436,11 @@ begin
    else if Token = 'MY_GRID' then
       begin
       Value := Settings.My.ResolvedGrid
+      end
+   else if IsStateDistanceToken(Token) then
+      begin
+      Value := StateDistanceTokenValue(Token, Settings.My.ResolvedGrid,
+                                       Settings.Log.DistanceMode = DistanceMiles)
       end
    else if Token = 'MY_ZONE' then
       begin

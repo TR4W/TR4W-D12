@@ -17,6 +17,8 @@
 ;   {MY_CTY}         station country: the cty.dat prefix, for example K, DL, G
 ;   {MY_CONT}        station continent: NA, SA, EU, AF, AS, OC or AN
 ;   {MY_STATE}       state, as set for this contest
+;   {MY_STATE_DISTANCE:200}  US states within 200 miles or km (DISTANCE MODE) of your grid, nearest
+;                    first, for example FL,GA; use your own number, and put the list in [ ]
 ;   {MY_SECTION}     section, as set for this contest
 ;   {MY_NAME}        name, as set for this contest
 ;   {MY_GRID}        grid, as set for this contest
@@ -56,6 +58,7 @@ SET/FILTER DXBANDMODE/PASS 15-SSB
 SET/FILTER DXBANDMODE/PASS 10-CW
 SET/FILTER DXBANDMODE/PASS 10-SSB
 set/dx/filter spottercty={MY_CTY} and spotterstate = {MY_STATE}
+set/dx/filter spottercty={MY_CTY} and spotterstate=[{MY_STATE_DISTANCE:200}]
 set/dx/filter call={MY_CALL} or (not skimmer and spottercont={MY_CONT}) or ((skimmer and unique>2) and  not skimbusted and (spotterstate=[FL,GA]))
 set/dx/filter call={MY_CALL} or (not skimmer and spottercont={MY_CONT}) or ((skimmer and unique>2) and skimvalid and (spotterstate=[FL,GA]))
 set/dx/filter call={MY_CALL} or (not skimmer and spottercont={MY_CONT}) or ((skimmer and not skimbusted) and skimvalid)

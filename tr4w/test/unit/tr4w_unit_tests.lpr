@@ -848,6 +848,7 @@ uses
    uKeychain         in '..\..\src\uKeychain.pas',
    uWindowSnap          in '..\..\src\uWindowSnap.pas',
    uClusterTokens       in '..\..\src\uClusterTokens.pas',
+   uStateDistance       in '..\..\src\uStateDistance.pas',
    uTestDXSpotParse     in 'uTestDXSpotParse.pas',
    uTestSpotAge         in 'uTestSpotAge.pas',
    uTestFunctionKeyBank in 'uTestFunctionKeyBank.pas',
@@ -1394,6 +1395,7 @@ uTestContestFileKind       in 'uTestContestFileKind.pas',
    uTestLegacyIniLocations in 'uTestLegacyIniLocations.pas',
    uLegacyIniLocations in '..\..\src\uLegacyIniLocations.pas',
    uTestClusterTokens   in 'uTestClusterTokens.pas',
+   uTestStateDistance   in 'uTestStateDistance.pas',
    uClusterHostList     in '..\..\src\uClusterHostList.pas',
    uTestClusterHostList in 'uTestClusterHostList.pas',
    uTestClusterHostForm in 'uTestClusterHostForm.pas',
@@ -1954,6 +1956,7 @@ begin
    RegisterSuite(TQTCCountsTests.Create('QTCCounts'));
    RegisterSuite(TScoringMyFactsTests.Create('ScoringMyFacts'));
    RegisterSuite(TClusterTokensTests.Create('ClusterTokens'));
+   RegisterSuite(TStateDistanceTests.Create('StateDistance'));
    RegisterSuite(TClusterHostListTests.Create('ClusterHostList'));
    RegisterSuite(TClusterHostFormTests.Create('ClusterHostForm'));
    RegisterSuite(TClusterCommandsFileTests.Create('ClusterCommandsFile'));

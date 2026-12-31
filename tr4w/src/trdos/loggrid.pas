@@ -38,6 +38,8 @@ uses
   SETTING. Nothing else in this unit declares a type, so the section went
   with it. *)
 
+(* The middle of the grid. Lon counts WEST of Greenwich as positive. *)
+function ConvertGridToLatLon(Grid: string; var Lat, Lon: REAL): boolean;
 function ConvertLatLonToGrid(Lat, Lon: REAL): GridString;
 (* GRID ARGUMENTS ARE string, NOT GridString, SINCE 2026-09-12.
 

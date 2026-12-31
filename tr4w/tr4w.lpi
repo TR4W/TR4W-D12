@@ -42,7 +42,7 @@
         <PackageName Value="LCL"/>
       </Item1>
     </RequiredPackages>
-    <Units Count="443">
+    <Units Count="444">
       <Unit0>
         <Filename Value="tr4w.lpr"/>
         <IsPartOfProject Value="True"/>
@@ -1955,6 +1955,10 @@
         <Filename Value="src/uTRMasterDownloadResult.pas"/>
         <IsPartOfProject Value="True"/>
       </Unit442>
+      <Unit443>
+        <Filename Value="src/uStateDistance.pas"/>
+        <IsPartOfProject Value="True"/>
+      </Unit443>
     </Units>
   </ProjectOptions>
   <CompilerOptions>
