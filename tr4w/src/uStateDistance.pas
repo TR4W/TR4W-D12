@@ -6,8 +6,8 @@
 
    MEASURED TO THE NEAREST POINT OF EACH STATE'S BOUNDING BOX, on a sphere. A box
    holds its whole state, so a state within the distance is never missed; one a
-   little beyond it is listed now and then. Against the Census outlines, 21
-   cases missed none and 5 named one state too many.
+   little beyond it is listed now and then. Against the Census outlines, 20
+   cases missed none and 6 named one state too many.
 
    THE BOXES are the Census Bureau's, from the list in issue 426 (gist
    a8dx/2340f9527af64f8ef8439366de981168): the 50 states, DC and the five
