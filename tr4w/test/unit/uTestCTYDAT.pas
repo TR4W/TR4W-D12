@@ -565,9 +565,10 @@ end;
   rule is asserted directly, in both modes, over the whole duplicate set. *)
 procedure TCTYDATTests.Test_Rule_DuplicatePrefixPicksTheSpecificEntity;
 const
-   (* Every callsign cty.dat files under both members of a pair. *)
-   VIENNA : array[0..7] of string =
-      ('4U0IARU', '4U0R', '4U1A', '4U1VIC', '4U2U', '4UNR', '4Y1A', 'C7A');
+   (* Every callsign cty.dat files under both members of a pair. 4U0IARU was
+     one until VER20261224, which no longer lists it at all. *)
+   VIENNA : array[0..6] of string =
+      ('4U0R', '4U1A', '4U1VIC', '4U2U', '4UNR', '4Y1A', 'C7A');
    SHETLAND : array[0..4] of string =
       ('GB1DAA', 'GB2ELH', 'GB3LER', 'GB3LER/B', 'GB4LER');
 var
