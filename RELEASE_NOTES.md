@@ -76,6 +76,7 @@ user-facing — no file paths or source-level jargon.
 - If some of TR4W's own files are missing, a message says which ones and where they belong, before
   the setup wizard opens. You can continue or exit.
 - The setup wizard says so when it cannot reach HamDB.org to look up your callsign.
+- The country file is the one of December 24, 2026.
 
 #### Radios, CW and voice
 
