@@ -16696,3 +16696,18 @@ msgstr "Fortsæt"
 #, fuzzy
 msgid "HamDB.org could not be reached, so nothing was looked up. Please fill in the details yourself."
 msgstr "HamDB.org kunne ikke nås, så intet blev slået op. Udfyld selv oplysningerne."
+
+#: uappstrings.sclustercommandsalsoinprogram
+#, fuzzy
+msgid "Also found in the program folder, but not used: %s"
+msgstr "Også fundet i programmappen, men bruges ikke: %s"
+
+#: uappstrings.sclustercommandsalsoinsettings
+#, fuzzy
+msgid "Also found in the settings folder, but not used: %s"
+msgstr "Også fundet i indstillingsmappen, men bruges ikke: %s"
+
+#: uappstrings.sclustercommandsfileinuse
+#, fuzzy
+msgid "Commands file in use: %s"
+msgstr "Kommandofil i brug: %s"

@@ -41,6 +41,7 @@ const
 
 type
    TClusterCommandsTier = (cctNone, cctContest, cctSettings, cctInstall);
+   TClusterCommandsPaths = array of string;
 
 (* The file the menu is built from: its full path and the tier it came from.
   '' (and cctNone) when there is no such file anywhere; the sample does not
@@ -48,6 +49,15 @@ type
 function ResolveClusterCommandsFile(const aContestDir, aSettingsDir,
                                     aInstallDir: string;
                                     out aTier: TClusterCommandsTier): string;
+
+(* THE OTHERS: every cluster_commands.txt in the three folders that is NOT the one
+  in use, so the operator who edited one of them can be told (NY4I, 2026-12-31).
+  The sample does not count. *)
+function UnusedClusterCommandsFiles(const aContestDir, aSettingsDir,
+                                    aInstallDir: string): TClusterCommandsPaths;
+
+(* Is aPath the commands file of the install folder? *)
+function IsInstallCommandsFile(const aPath, aInstallDir: string): boolean;
 
 (* The shipped sample's full path, or '' when there is none. *)
 function ClusterCommandsSamplePath(const aInstallDir: string): string;
@@ -144,6 +154,56 @@ begin
       aTier := cctInstall;
       Result := installPath;
       end;
+end;
+
+function UnusedClusterCommandsFiles(const aContestDir, aSettingsDir,
+                                    aInstallDir: string): TClusterCommandsPaths;
+var
+   tier: TClusterCommandsTier;
+   inUse: string;
+
+   procedure Consider(const aDir: string);
+   var
+      path: string;
+      i: integer;
+   begin
+      if aDir = '' then
+         begin
+         Exit;
+         end;
+      path := WithSeparator(aDir) + CLUSTER_COMMANDS_FILENAME;
+      if (not FileExists(path)) or SameFile(path, inUse) then
+         begin
+         Exit;
+         end;
+      (* Two of the folders may be one: named once. *)
+      for i := 0 to High(Result) do
+         begin
+         if SameFile(path, Result[i]) then
+            begin
+            Exit;
+            end;
+         end;
+      SetLength(Result, Length(Result) + 1);
+      Result[High(Result)] := path;
+   end;
+
+begin
+   Result := nil;
+   inUse := ResolveClusterCommandsFile(aContestDir, aSettingsDir, aInstallDir, tier);
+   if inUse = '' then
+      begin
+      Exit;
+      end;
+   Consider(aContestDir);
+   Consider(aSettingsDir);
+   Consider(aInstallDir);
+end;
+
+function IsInstallCommandsFile(const aPath, aInstallDir: string): boolean;
+begin
+   Result := (aInstallDir <> '') and
+             SameFile(aPath, WithSeparator(aInstallDir) + CLUSTER_COMMANDS_FILENAME);
 end;
 
 function ClusterCommandsSamplePath(const aInstallDir: string): string;

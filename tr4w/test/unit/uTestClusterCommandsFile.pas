@@ -39,6 +39,7 @@ type
       procedure TestTheSampleNeverOverwritesACopy;
       procedure TestAMissingSampleIsReported;
       procedure TestEditWithOnlyTheSampleCopiesIt;
+      procedure TestTheFilesNotUsedAreNamed;
    public
       procedure RunAllTests; override;
    end;
@@ -323,8 +324,39 @@ begin
    CheckEquals('HELP', ReadAllTextUTF8(FileIn('settings')), 'with its content');
 end;
 
+procedure TClusterCommandsFileTests.TestTheFilesNotUsedAreNamed;
+var
+   unused: TClusterCommandsPaths;
+begin
+   BeginTest('TestTheFilesNotUsedAreNamed');
+   NewTree;
+   PutSample('sample');
+   CheckEquals(0, Length(UnusedClusterCommandsFiles(Dir('contest'), Dir('settings'), Dir('shipped'))),
+               'no file: nothing to warn of, and a sample is none');
+
+   Put('settings', 'mine');
+   CheckEquals(0, Length(UnusedClusterCommandsFiles(Dir('contest'), Dir('settings'), Dir('shipped'))),
+               'one file is the one in use');
+
+   Put('shipped', 'edited by mistake');
+   unused := UnusedClusterCommandsFiles(Dir('shipped'), Dir('settings'), Dir('shipped'));
+   CheckEquals(1, Length(unused), 'the contest folder is the program folder: named once');
+   if Length(unused) = 1 then
+      begin
+      CheckEquals(FileIn('shipped'), unused[0], 'the one beside the program');
+      CheckTrue(IsInstallCommandsFile(unused[0], Dir('shipped')), 'and it is known as that one');
+      CheckFalse(IsInstallCommandsFile(FileIn('settings'), Dir('shipped')), 'the settings one is not');
+      end;
+
+   Put('contest', 'this contest');
+   unused := UnusedClusterCommandsFiles(Dir('contest'), Dir('settings'), Dir('shipped'));
+   CheckEquals(2, Length(unused), 'a contest file leaves two unused');
+   NewTree;
+end;
+
 procedure TClusterCommandsFileTests.RunAllTests;
 begin
+   TestTheFilesNotUsedAreNamed;
    TestNoFileAnywhere;
    TestShippedFileAlone;
    TestSettingsCopyBeatsShipped;

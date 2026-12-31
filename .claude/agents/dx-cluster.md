@@ -296,7 +296,9 @@ You own how spots reach TR4W and how they are shown.
   copies the sample to the settings folder. Edit makes the same copy (from a `DataDir`
   file if there is one, else the sample). Never over an existing file, never written to
   `DataDir` (inside the signed bundle on macOS, a read-only AppImage mount). The two action items sit OUTSIDE the 70-item cap
-  with Tags 900 and 901 and their own event (`TelnetFormOnMenuAction`).
+  with Tags 900 and 901 and their own event (`TelnetFormOnMenuAction`). Below them, only when a
+  second `cluster_commands.txt` exists: the one in use, then each one not used
+  (`UnusedClusterCommandsFiles`), as gray notices that do nothing.
   **A COMMAND ITEM'S CAPTION IS ONLY A VIEW** (2026-12-05): it is the line as it
   would go out now (`&` doubled). The file's line is `TClusterCommandMenuItem.Template`,
   and the click expands THAT again; never send a caption.

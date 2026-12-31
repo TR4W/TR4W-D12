@@ -3506,6 +3506,12 @@ resourcestring
      console: %s is a file name or the system's own words for the refusal. *)
    SClusterEditCommandsFile      = 'Edit commands file';
    SClusterShowCommandsFile      = 'Show commands file in folder';
+   (* The bottom of the same menu, only when there is a second commands file,
+     which TR4W does not read: the one in use, then the other. %s is the full
+     path. Notices only: nothing happens when one is picked. *)
+   SClusterCommandsFileInUse     = 'Commands file in use: %s';
+   SClusterCommandsAlsoInProgram = 'Also found in the program folder, but not used: %s';
+   SClusterCommandsAlsoInSettings = 'Also found in the settings folder, but not used: %s';
    SClusterUseSampleQuestion     = 'You have no cluster commands file yet. Use the sample one? A copy is made in your settings folder, which you can edit.';
    SClusterCommandsFileMissing   = 'No cluster commands file was found (%s).';
    SClusterCommandsFileNoCopy    = 'Could not make an editable copy of the cluster commands file: %s';

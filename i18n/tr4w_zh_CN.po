@@ -16245,3 +16245,18 @@ msgstr "继续"
 #, fuzzy
 msgid "HamDB.org could not be reached, so nothing was looked up. Please fill in the details yourself."
 msgstr "无法连接 HamDB.org，因此未进行查询。请自行填写详细信息。"
+
+#: uappstrings.sclustercommandsalsoinprogram
+#, fuzzy
+msgid "Also found in the program folder, but not used: %s"
+msgstr "在程序文件夹中也找到，但未使用：%s"
+
+#: uappstrings.sclustercommandsalsoinsettings
+#, fuzzy
+msgid "Also found in the settings folder, but not used: %s"
+msgstr "在设置文件夹中也找到，但未使用：%s"
+
+#: uappstrings.sclustercommandsfileinuse
+#, fuzzy
+msgid "Commands file in use: %s"
+msgstr "正在使用的命令文件：%s"

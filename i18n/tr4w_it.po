@@ -15291,3 +15291,18 @@ msgstr "Continua"
 #, fuzzy
 msgid "HamDB.org could not be reached, so nothing was looked up. Please fill in the details yourself."
 msgstr "Impossibile raggiungere HamDB.org, quindi non è stato cercato nulla. Inserire i dati manualmente."
+
+#: uappstrings.sclustercommandsalsoinprogram
+#, fuzzy
+msgid "Also found in the program folder, but not used: %s"
+msgstr "Trovato anche nella cartella del programma, ma non usato: %s"
+
+#: uappstrings.sclustercommandsalsoinsettings
+#, fuzzy
+msgid "Also found in the settings folder, but not used: %s"
+msgstr "Trovato anche nella cartella delle impostazioni, ma non usato: %s"
+
+#: uappstrings.sclustercommandsfileinuse
+#, fuzzy
+msgid "Commands file in use: %s"
+msgstr "File dei comandi in uso: %s"

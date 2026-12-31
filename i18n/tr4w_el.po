@@ -16711,3 +16711,18 @@ msgstr "Συνέχεια"
 #, fuzzy
 msgid "HamDB.org could not be reached, so nothing was looked up. Please fill in the details yourself."
 msgstr "Δεν ήταν δυνατή η σύνδεση με το HamDB.org, οπότε δεν έγινε αναζήτηση. Συμπληρώστε τα στοιχεία μόνοι σας."
+
+#: uappstrings.sclustercommandsalsoinprogram
+#, fuzzy
+msgid "Also found in the program folder, but not used: %s"
+msgstr "Βρέθηκε και στον φάκελο του προγράμματος, αλλά δεν χρησιμοποιείται: %s"
+
+#: uappstrings.sclustercommandsalsoinsettings
+#, fuzzy
+msgid "Also found in the settings folder, but not used: %s"
+msgstr "Βρέθηκε και στον φάκελο ρυθμίσεων, αλλά δεν χρησιμοποιείται: %s"
+
+#: uappstrings.sclustercommandsfileinuse
+#, fuzzy
+msgid "Commands file in use: %s"
+msgstr "Αρχείο εντολών σε χρήση: %s"

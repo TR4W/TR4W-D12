@@ -16984,3 +16984,18 @@ msgstr "Continuare"
 #, fuzzy
 msgid "HamDB.org could not be reached, so nothing was looked up. Please fill in the details yourself."
 msgstr "HamDB.org nu a putut fi contactat, așa că nu s-a căutat nimic. Completați singur datele."
+
+#: uappstrings.sclustercommandsalsoinprogram
+#, fuzzy
+msgid "Also found in the program folder, but not used: %s"
+msgstr "Găsit și în folderul programului, dar nefolosit: %s"
+
+#: uappstrings.sclustercommandsalsoinsettings
+#, fuzzy
+msgid "Also found in the settings folder, but not used: %s"
+msgstr "Găsit și în folderul de setări, dar nefolosit: %s"
+
+#: uappstrings.sclustercommandsfileinuse
+#, fuzzy
+msgid "Commands file in use: %s"
+msgstr "Fișierul de comenzi folosit: %s"

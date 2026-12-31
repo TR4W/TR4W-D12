@@ -17426,3 +17426,18 @@ msgstr "Doorgaan"
 #, fuzzy
 msgid "HamDB.org could not be reached, so nothing was looked up. Please fill in the details yourself."
 msgstr "HamDB.org was niet bereikbaar, dus er is niets opgezocht. Vul de gegevens zelf in."
+
+#: uappstrings.sclustercommandsalsoinprogram
+#, fuzzy
+msgid "Also found in the program folder, but not used: %s"
+msgstr "Ook gevonden in de programmamap, maar niet gebruikt: %s"
+
+#: uappstrings.sclustercommandsalsoinsettings
+#, fuzzy
+msgid "Also found in the settings folder, but not used: %s"
+msgstr "Ook gevonden in de instellingenmap, maar niet gebruikt: %s"
+
+#: uappstrings.sclustercommandsfileinuse
+#, fuzzy
+msgid "Commands file in use: %s"
+msgstr "Opdrachtenbestand in gebruik: %s"

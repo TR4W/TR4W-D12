@@ -16941,3 +16941,18 @@ msgstr "Pokračovat"
 #, fuzzy
 msgid "HamDB.org could not be reached, so nothing was looked up. Please fill in the details yourself."
 msgstr "Server HamDB.org není dostupný, takže nebylo nic vyhledáno. Vyplňte prosím údaje sami."
+
+#: uappstrings.sclustercommandsalsoinprogram
+#, fuzzy
+msgid "Also found in the program folder, but not used: %s"
+msgstr "Nalezen také ve složce programu, ale nepoužívá se: %s"
+
+#: uappstrings.sclustercommandsalsoinsettings
+#, fuzzy
+msgid "Also found in the settings folder, but not used: %s"
+msgstr "Nalezen také ve složce nastavení, ale nepoužívá se: %s"
+
+#: uappstrings.sclustercommandsfileinuse
+#, fuzzy
+msgid "Commands file in use: %s"
+msgstr "Používaný soubor příkazů: %s"

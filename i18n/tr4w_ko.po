@@ -17420,3 +17420,18 @@ msgstr "계속"
 #, fuzzy
 msgid "HamDB.org could not be reached, so nothing was looked up. Please fill in the details yourself."
 msgstr "HamDB.org에 연결할 수 없어 아무것도 조회하지 못했습니다. 정보를 직접 입력하세요."
+
+#: uappstrings.sclustercommandsalsoinprogram
+#, fuzzy
+msgid "Also found in the program folder, but not used: %s"
+msgstr "프로그램 폴더에도 있지만 사용되지 않음: %s"
+
+#: uappstrings.sclustercommandsalsoinsettings
+#, fuzzy
+msgid "Also found in the settings folder, but not used: %s"
+msgstr "설정 폴더에도 있지만 사용되지 않음: %s"
+
+#: uappstrings.sclustercommandsfileinuse
+#, fuzzy
+msgid "Commands file in use: %s"
+msgstr "사용 중인 명령 파일: %s"

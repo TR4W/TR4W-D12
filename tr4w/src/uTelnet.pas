@@ -829,6 +829,30 @@ begin
                                         uAppPaths.DataDir, aTier);
 end;
 
+(* The commands files beside the one in use, which the menu warns about. *)
+function UnusedCommandsFiles: TClusterCommandsPaths;
+begin
+   Result := UnusedClusterCommandsFiles(
+                                        ContestFileFolder(CharBufferText(TR4W_LOG_PATH_NAME),
+                                                          CLUSTER_COMMANDS_FILENAME),
+                                        uAppPaths.WritableSettingsDir,
+                                        uAppPaths.DataDir);
+end;
+
+(* A line at the foot of the Commands menu that only tells: gray, and nothing to
+  pick. '&' in a path would be an accelerator. *)
+procedure AddFileNotice(const aFormat, aPath: string);
+var
+   item: TMenuItem;
+begin
+   item := TelnetMenuAddItem(nil, UnicodeStringReplace(UnicodeFormat(aFormat, [aPath]),
+                                                       '&', '&&', [rfReplaceAll]));
+   if item <> nil then
+      begin
+      item.Enabled := False;
+      end;
+end;
+
 (* ONLY A SAMPLE IS SHIPPED (issue 404), so an operator with no commands file
   is asked, once a session, whether to use it.  Called from the Commands button
   BEFORE the menu is built and popped -- never from BuildClusterCommandsMenu,
@@ -895,6 +919,9 @@ procedure BuildClusterCommandsMenu;
 var
    path: string;
    tier: TClusterCommandsTier;
+   unused: TClusterCommandsPaths;
+   where: string;
+   i: integer;
 begin
    ItemsInTelnetPopupMenu := 0;
    TelLastMenuParent := nil;
@@ -929,6 +956,27 @@ begin
    TelnetMenuAddItem(nil, '-');
    TelnetMenuAddAction(SClusterEditCommandsFile, TELNET_MENU_EDIT_COMMANDS);
    TelnetMenuAddAction(SClusterShowCommandsFile, TELNET_MENU_SHOW_COMMANDS);
+
+   (* A SECOND FILE IS EASILY EDITED BY MISTAKE, and nothing came of the edit
+     (NY4I, 2026-12-31). The file in use, then the others, last in the menu. *)
+   unused := UnusedCommandsFiles;
+   if Length(unused) > 0 then
+      begin
+      TelnetMenuAddItem(nil, '-');
+      AddFileNotice(SClusterCommandsFileInUse, path);
+      end;
+   for i := 0 to High(unused) do
+      begin
+      if IsInstallCommandsFile(unused[i], uAppPaths.DataDir) then
+         begin
+         where := SClusterCommandsAlsoInProgram;
+         end
+      else
+         begin
+         where := SClusterCommandsAlsoInSettings;
+         end;
+      AddFileNotice(where, unused[i]);
+      end;
 end;
 
 (* EDIT / SHOW COMMANDS FILE.  Reached through TelnetFormOnMenuAction, never
