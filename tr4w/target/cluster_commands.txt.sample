@@ -37,7 +37,7 @@
 ; If a token listed above has no value (for example no state is set, or the call window is empty), it
 ; stays in braces in the menu, the command is NOT sent and the cluster window says so.
 ; A command longer than 250 characters after filling in is cut to 250, in the menu and when sent.
-; The lines below that name states, for example spotterstate=[FL,GA], are EXAMPLES: put your own states in.
+; To name the states yourself, write them in place of the token, for example spotterstate=[FL,GA].
 -
 DIRECTORY
 -
@@ -59,8 +59,8 @@ SET/FILTER DXBANDMODE/PASS 10-CW
 SET/FILTER DXBANDMODE/PASS 10-SSB
 set/dx/filter spottercty={MY_CTY} and spotterstate = {MY_STATE}
 set/dx/filter spottercty={MY_CTY} and spotterstate=[{MY_STATE_DISTANCE:200}]
-set/dx/filter call={MY_CALL} or (not skimmer and spottercont={MY_CONT}) or ((skimmer and unique>2) and  not skimbusted and (spotterstate=[FL,GA]))
-set/dx/filter call={MY_CALL} or (not skimmer and spottercont={MY_CONT}) or ((skimmer and unique>2) and skimvalid and (spotterstate=[FL,GA]))
+set/dx/filter call={MY_CALL} or (not skimmer and spottercont={MY_CONT}) or ((skimmer and unique>2) and  not skimbusted and (spotterstate=[{MY_STATE_DISTANCE:200}]))
+set/dx/filter call={MY_CALL} or (not skimmer and spottercont={MY_CONT}) or ((skimmer and unique>2) and skimvalid and (spotterstate=[{MY_STATE_DISTANCE:200}]))
 set/dx/filter call={MY_CALL} or (not skimmer and spottercont={MY_CONT}) or ((skimmer and not skimbusted) and skimvalid)
 -
 #DXSPIDER CLUSTER COMMANDS:
