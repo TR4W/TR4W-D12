@@ -42,6 +42,10 @@ begin
                '200 miles from the middle of EL87');
    CheckEquals('FL,GA,AL,SC', StateDistanceTokenValue('MY_STATE_DISTANCE:350', 'EL87', IN_MILES),
                '350 miles, nearest first');
+   CheckEquals('FL,GA', StateDistanceTokenValue('MY_STATE_DISTANCE:200', 'EL88pa', IN_MILES),
+               '200 miles from a six-character grid');
+   CheckEquals('FL', StateDistanceTokenValue('MY_STATE_DISTANCE:200', 'EL88pa', IN_KM),
+               'and 200 km');
 end;
 
 procedure TStateDistanceTests.TestTheUnit;
