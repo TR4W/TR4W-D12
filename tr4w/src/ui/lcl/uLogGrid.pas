@@ -59,6 +59,9 @@ type
       Text:    TLogRowText;
       Deleted: boolean;
       XQSO:    boolean;
+      (* A note: its text starts in the callsign column and runs on across the
+        empty cells after it (DrawNotes). *)
+      IsNote:  boolean;
       Valid:   boolean;
    end;
 
@@ -188,6 +191,8 @@ type
       procedure ShowNewestRow;
       procedure SetRecordCount(const aValue: Int64);
       procedure SetMatchText(const aValue: string);
+      procedure UseRowColors(const aRow: TLogGridRow; const aSelected: boolean);
+      procedure DrawNotes;
       procedure DrawMatchIn(const aRect: TRect; const aText: string;
                             aTextLeft: integer);
       function  GetSelectedRecord: Int64;
@@ -568,6 +573,7 @@ var
    drawn: integer;
 begin
    inherited Paint;
+   DrawNotes;
 
    drawn := CellRect(0, RowCount - 1).Bottom;
 
@@ -1129,6 +1135,84 @@ begin
    for i := 0 to High(FColumnOf) do
       begin
       ColWidths[i] := want[i];
+      end;
+end;
+
+procedure TLogGrid.UseRowColors(const aRow: TLogGridRow; const aSelected: boolean);
+var
+   back: longint;
+   fore: longint;
+begin
+   LogRowColors(aRow.Deleted, aRow.XQSO, aSelected,
+                longint(ColorToRGB(Color)), longint(ColorToRGB(Font.Color)),
+                longint(ColorToRGB(SelectedColor)), back, fore);
+   Canvas.Brush.Color := TColor(back);
+   Canvas.Font.Color  := DrawnTextOn(TColor(back), TColor(fore));
+end;
+
+(* A NOTE'S TEXT, across the callsign cell and the empty cells after it (issue
+  21): the callsign column alone shows about ten characters of eighty. After
+  the cells, because each cell is painted by itself and would cover it. *)
+procedure TLogGrid.DrawNotes;
+var
+   first: integer;
+   last:  integer;
+   r:     integer;
+   e:     PLogGridCacheEntry;
+   area:  TRect;
+   style: TTextStyle;
+begin
+   first := 0;
+   while (first <= High(FColumnOf)) and (FColumnOf[first] <> logColCallsign) do
+      begin
+      Inc(first);
+      end;
+   if first > High(FColumnOf) then
+      begin
+      Exit;
+      end;
+
+   style := Default(TTextStyle);
+   style.SingleLine  := True;
+   style.Layout      := tlCenter;
+   style.EndEllipsis := True;
+   style.Clipping    := True;
+
+   for r := TopRow to RowCount - 1 do
+      begin
+      area := CellRect(first, r);
+      if area.Top >= ClientHeight then
+         begin
+         Break;
+         end;
+      e := Fetch(r - FixedRows);
+      if (not e^.Row.Valid) or (not e^.Row.IsNote) then
+         begin
+         Continue;
+         end;
+
+      last := first;
+      while (last < High(FColumnOf)) and (e^.Row.Text[FColumnOf[last + 1]] = '') do
+         begin
+         Inc(last);
+         end;
+      (* Not the last pixel column, which is the vertical rule's. *)
+      area.Right := CellRect(last, r).Right - 1;
+
+      Canvas.Font.Assign(Font);
+      UseRowColors(e^.Row, r = Row);
+      Canvas.Brush.Style := bsSolid;
+      Canvas.FillRect(area);
+
+      Canvas.Brush.Style := bsClear;
+      Inc(area.Left, CellPad);
+      Dec(area.Right, CellPad);
+      if area.Bottom - area.Top > DefaultRowHeight then
+         begin
+         area.Bottom := area.Top + DefaultRowHeight;
+         end;
+      Canvas.TextRect(area, area.Left, area.Top, e^.Row.Text[logColCallsign], style);
+      Canvas.Brush.Style := bsSolid;
       end;
 end;
 
@@ -2144,6 +2228,11 @@ begin
          begin
          Continue;
          end;
+      if FCache[k].Row.IsNote and (c = logColCallsign) then
+         begin
+         (* It runs on across the cells after it, and is no callsign to fit. *)
+         Continue;
+         end;
       if isList then
          begin
          (* No wider than FListItems items; the rest wrap. *)
@@ -2496,6 +2585,7 @@ begin
       rows[i].Valid   := False;
       rows[i].Deleted := False;
       rows[i].XQSO    := False;
+      rows[i].IsNote  := False;
       FillChar(rows[i].Text, SizeOf(rows[i].Text), 0);
       end;
 
@@ -2704,8 +2794,6 @@ var
    style: TTextStyle;
    pad:   integer;
    cell:  TRect;
-   back:  longint;
-   fore:  longint;
    insetLeft:  integer;
    insetRight: integer;
    slack:      integer;
@@ -2792,6 +2880,11 @@ begin
       end;
 
    s := e^.Row.Text[c];
+   if e^.Row.IsNote and (c = logColCallsign) then
+      begin
+      (* DrawNotes' to draw. *)
+      s := '';
+      end;
 
    (* THE SELECTED ROW. clHighlight/clHighlightText rather than a colour from
      tr4wColorsArray, because that palette names COLOURS and has no role for a
@@ -2848,11 +2941,7 @@ begin
         THE DECISION IS LogRowColors (2026-11-22), pure and unit tested; every
         colour is resolved to RGB first, because the operator's may be a
         system colour. *)
-   LogRowColors(e^.Row.Deleted, e^.Row.XQSO, gdSelected in aState,
-                longint(ColorToRGB(Color)), longint(ColorToRGB(Font.Color)),
-                longint(ColorToRGB(SelectedColor)), back, fore);
-   Canvas.Brush.Color := TColor(back);
-   Canvas.Font.Color  := DrawnTextOn(TColor(back), TColor(fore));
+   UseRowColors(e^.Row, gdSelected in aState);
 
    Canvas.FillRect(aRect);
 

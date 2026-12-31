@@ -17,7 +17,7 @@ unit uTestLogNote;
 interface
 
 uses
-   uTR4WTestFramework;
+   uTR4WTestFramework, uLogGrid;
 
 type
    TLogNoteTests = class(TTestCase)
@@ -31,6 +31,11 @@ type
       procedure TestEmptyNote;
       procedure TestContextSurvivesTheText;
       procedure TestContextWithoutARadioOrOperator;
+      procedure TestTheLogRowShowsTheNote;
+      procedure TestTheGridDrawsTheNoteAcrossTheEmptyCells;
+      (* The grid's rows: record 0 is a note, record 1 is empty. *)
+      procedure FetchRows(Sender: TObject; const aFirstIndex: Int64;
+                          var aRows: array of TLogGridRow);
    public
       procedure RunAllTests; override;
    end;
@@ -38,7 +43,10 @@ type
 implementation
 
 uses
-   SysUtils, VC, uLogNote,
+   SysUtils, Types, Forms, Graphics,
+   VC, uLogNote,
+   MainUnit,            (* LogRowTextFor -- the log grid's row text *)
+   uTestShowOffScreen,  (* ShowOffScreen *)
    utils_text;   (* SetCharBufferBytes, CharBufferBytes -- the operator buffer *)
 
 (* THE ONLY ARITHMETIC ON ADDRESSES ANYWHERE NEAR THIS LAYOUT, AND IT IS IN A
@@ -184,6 +192,174 @@ begin
                'a zero frequency and an empty operator are left out');
 end;
 
+type
+   TLogColumns = array[LogColumnsType] of TLogColumnsInfo;
+
+(* The columns numbered as CreateMainWindow numbers them. Gives what was there. *)
+function NumberTheColumns: TLogColumns;
+var
+   c    : LogColumnsType;
+   next : integer;
+begin
+   next := 0;
+   for c := Low(LogColumnsType) to High(LogColumnsType) do
+      begin
+      Result[c] := ColumnsArray[c];
+      ColumnsArray[c].pos := 255;
+      if ColumnsArray[c].Enable then
+         begin
+         ColumnsArray[c].pos := next;
+         Inc(next);
+         end;
+      end;
+end;
+
+procedure RestoreTheColumns(const aSaved: TLogColumns);
+var
+   c : LogColumnsType;
+begin
+   for c := Low(LogColumnsType) to High(LogColumnsType) do
+      begin
+      ColumnsArray[c] := aSaved[c];
+      end;
+end;
+
+function NoteWithItsPlace: ContestExchange;
+begin
+   Result := Default(ContestExchange);
+   Result.ceRecordKind := rkNote;
+   Result.Band := Band20;
+   Result.Mode := CW;
+   Result.Frequency := 14025370;
+   SetCharBufferBytes(Result.ceOperator, 'NY4I');
+   SetNoteText(Result, 'this is a test note');
+end;
+
+(* THE BAND AND MODE REPLACED THE NOTE (issue 21, NY4I 2026-12-31): the row read
+  "20CW" in the callsign column and the note was nowhere. *)
+procedure TLogNoteTests.TestTheLogRowShowsTheNote;
+var
+   ce    : ContestExchange;
+   row   : TLogRowText;
+   saved : TLogColumns;
+begin
+   BeginTest('a note''s log row: the note under Callsign, the rest in its own column');
+   saved := NumberTheColumns;
+   try
+   ce := NoteWithItsPlace;
+   LogRowTextFor(ce, row);
+   CheckEquals('Note: this is a test note', row[logColCallsign], 'callsign column');
+   CheckEquals('20CW', StringReplace(row[logColBand], ' ', '', [rfReplaceAll]), 'band column');
+   CheckEquals('14025.37', row[logColFreq], 'frequency column');
+   CheckEquals('NY4I', row[logColOperator], 'operator column');
+
+   ce.ceQSO_Deleted := True;
+   LogRowTextFor(ce, row);
+   CheckEquals('Note: this is a test note', row[logColCallsign], 'a deleted note still reads');
+   CheckTrue(row[logColBand] <> '20CW', 'and its band column says that it is deleted');
+   finally
+      RestoreTheColumns(saved);
+   end;
+end;
+
+procedure TLogNoteTests.FetchRows(Sender: TObject; const aFirstIndex: Int64;
+                                  var aRows: array of TLogGridRow);
+var
+   i : integer;
+begin
+   for i := Low(aRows) to High(aRows) do
+      begin
+      aRows[i].Valid := aFirstIndex + i < 3;
+      if aFirstIndex + i = 0 then
+         begin
+         LogRowTextFor(NoteWithItsPlace, aRows[i].Text);
+         aRows[i].Text[logColCallsign] := StringOfChar('W', NOTE_MAX_LENGTH);
+         aRows[i].IsNote := True;
+         end;
+      end;
+end;
+
+procedure TLogNoteTests.TestTheGridDrawsTheNoteAcrossTheEmptyCells;
+var
+   form    : TForm;
+   grid    : TLogGrid;
+   picture : TBitmap;
+   call    : integer;
+   saved   : TLogColumns;
+   c       : LogColumnsType;
+
+   (* Has the cell anything drawn on its background? *)
+   function CellHasText(const aCol, aRow: integer): boolean;
+   var
+      area : TRect;
+      x, y : integer;
+      back : TColor;
+   begin
+      Result := False;
+      area := grid.CellRect(aCol, aRow);
+      (* The picture is the form's: the grid's border is in it. *)
+      area.Offset(grid.ClientOrigin.X - form.ClientOrigin.X,
+                  grid.ClientOrigin.Y - form.ClientOrigin.Y);
+      back := picture.Canvas.Pixels[area.Left + 1, area.Top + 1];
+      for y := area.Top + 1 to area.Bottom - 2 do
+         begin
+         for x := area.Left + 1 to area.Right - 3 do
+            begin
+            if picture.Canvas.Pixels[x, y] <> back then
+               begin
+               Result := True;
+               Exit;
+               end;
+            end;
+         end;
+   end;
+
+begin
+   BeginTest('the log grid draws a note on across the empty cells after the callsign');
+   if Application <> nil then
+      begin
+      Application.Initialize;
+      end;
+   saved := NumberTheColumns;
+   form := TForm.CreateNew(nil);
+   picture := nil;
+   try
+      form.ClientWidth  := 900;
+      form.ClientHeight := 200;
+      grid := TLogGrid.Create(form);
+      grid.Parent := form;
+      grid.SetBounds(0, 0, 900, 200);
+      grid.Sizing := lgsFitAndFill;
+      grid.DefaultRowHeight := 24;
+      grid.OnFetchRows := FetchRows;
+      grid.BuildColumns;
+      grid.RecordCount := 3;
+      (* Away from both rows that are looked at: a focus rectangle is ink too. *)
+      grid.Row := grid.FixedRows + 2;
+      ShowOffScreen(form);
+
+      call := 0;
+      for c := Low(LogColumnsType) to High(LogColumnsType) do
+         begin
+         if ColumnsArray[c].Enable and
+            (ColumnsArray[c].pos < ColumnsArray[logColCallsign].pos) then
+            begin
+            Inc(call);
+            end;
+         end;
+
+      picture := form.GetFormImage;
+      CheckTrue(CellHasText(call, grid.FixedRows), 'the callsign cell');
+      CheckTrue(CellHasText(call + 1, grid.FixedRows), 'and the empty cell after it');
+      CheckFalse(CellHasText(call + 1, grid.FixedRows + 1),
+                 'but not on the row below, which is no note');
+   finally
+      picture.Free;
+      form.Free;
+      RestoreTheColumns(saved);
+   end;
+end;
+
 procedure TLogNoteTests.RunAllTests;
 begin
    TestTheRegionFitsInTheRecord;
@@ -195,6 +371,8 @@ begin
    TestEmptyNote;
    TestContextSurvivesTheText;
    TestContextWithoutARadioOrOperator;
+   TestTheLogRowShowsTheNote;
+   TestTheGridDrawsTheNoteAcrossTheEmptyCells;
 end;
 
 end.

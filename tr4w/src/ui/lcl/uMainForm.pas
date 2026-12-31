@@ -4140,6 +4140,7 @@ begin
       LogRowTextFor(qsos[i], aRows[Low(aRows) + i].Text);
       aRows[Low(aRows) + i].Deleted := qsos[i].ceQSO_Deleted;
       aRows[Low(aRows) + i].XQSO    := StoredQSOIsXQSO(qsos[i]);
+      aRows[Low(aRows) + i].IsNote  := qsos[i].ceRecordKind = rkNote;
       aRows[Low(aRows) + i].Valid   := True;
       end;
 end;

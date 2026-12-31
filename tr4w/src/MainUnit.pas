@@ -10113,6 +10113,23 @@ begin
    aCollect^[ColumnAtPos(aColumn)] := string(aText);
 end;
 
+(* A QSO's and a note's alike. A frequency of 0 (no radio) and an empty operator
+  leave their cells blank. *)
+procedure EmitFrequencyAndOperator(const aRecord: ContestExchange;
+                                   aCollect: PLogRowText);
+begin
+   if aRecord.Frequency <> 0 then
+      begin
+      EmitCol(ColumnsArray[logColFreq].pos,
+              AnsiString(FreqToPChar(aRecord.Frequency)), aCollect);
+      end;
+
+   if aRecord.ceOperator[0] <> #0 then
+      begin
+      EmitCol(ColumnsArray[logColOperator].pos, aRecord.ceOperator, aCollect);
+      end;
+end;
+
 procedure BuildLogRow(RXData: ContestExchange; aCollect: PLogRowText);
 label
   SetItem, Domestic; //n4af
@@ -10127,8 +10144,7 @@ var
   elviText: AnsiString;
   Mults: Cardinal;
   MultString: array[0..7] of AnsiChar;
-  FreqAnsi: AnsiString;   // D12: persistent buffer for pszText (see freq column below)
-  RowTextAnsi: AnsiString;   // the same, for the rkNote and deleted-QSO captions
+  RowTextAnsi: AnsiString;   // the deleted-QSO caption
   yearKind: TReceivedYearKind;   // the zone column's: a received year, or none (issue 298)
 begin
 
@@ -10147,15 +10163,13 @@ begin
 
   if RXData.ceRecordKind = rkNote then
      begin
-     RowTextAnsi := LclText(RC_NOTE);   elviText := RowTextAnsi;
-     EmitCol(elviCol, elviText, aCollect);
-     elviCol := ColumnsArray[logColCallsign].pos; //(logColCallsign);
-     (* THE NOTE'S TEXT, through the one place that knows where it lives.
-       This read Prefix as a ShortString, on the reasoning that @Prefix pointed
-       at a length byte -- but for a note the byte at Prefix is the FIRST
-       CHARACTER, so the column lost it and read on past the field. *)
-     elviText := NoteText(RXData);
-     EmitCol(elviCol, elviText, aCollect);   // Issue #997: was asm call setitem
+     (* THE NOTE IN THE CALLSIGN COLUMN; the band, frequency and operator each
+       in their own (issue 21, NY4I 2026-12-31). elviCol stays on the band
+       column: it was moved to the callsign's, and the band and mode below
+       then replaced the note. The grid draws the text on across the empty
+       cells that follow (TLogGrid.DrawNotes). *)
+     EmitCol(ColumnsArray[logColCallsign].pos,
+             LclText(RC_NOTE) + ': ' + NoteText(RXData), aCollect);
      end;
 
   (* THE BLANK ROW IS GONE WITH THE SECOND FLAG.
@@ -10206,6 +10220,7 @@ begin
 
   if RXData.ceRecordKind = rkNote then
      begin
+     EmitFrequencyAndOperator(RXData, aCollect);
      Exit;
      end;
   if RXData.NumberSent <> -1 then
@@ -10533,24 +10548,7 @@ begin
      EmitCol(elviCol, elviText, aCollect);   // Issue #997: was asm call setitem
      end;
 
-  if RXData.Frequency <> 0 then
-     begin
-     elviCol := ColumnsArray[logColFreq].pos; //Ord(logColFreq);
-     // boundary: log ListView is still LV_ITEMA; hold the freq text in a
-     // function-scoped AnsiString so pszText stays valid through ListView_SetItem
-     // (FreqToPChar now returns a managed string temporary that dies at statement
-     // end).  W-flip tracked with the ListView A->W surface.
-     FreqAnsi := AnsiString(FreqToPChar {FreqToPCharWithoutHZ}(RXData.Frequency));
-     elviText := FreqAnsi;
-     EmitCol(elviCol, elviText, aCollect);   // Issue #997: was asm call setitem
-     end;
-
-  if RXData.ceOperator[0] <> #0 then
-     begin
-     elviCol := ColumnsArray[logColOperator].pos;
-     elviText := RXData.ceOperator;
-     EmitCol(elviCol, elviText, aCollect);   // Issue #997: was asm call setitem
-     end;
+  EmitFrequencyAndOperator(RXData, aCollect);
 
   (* THE X-QSO FLAG NO LONGER TRAVELS IN A ROW'S lParam.
 

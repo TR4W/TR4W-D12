@@ -279,6 +279,7 @@ begin
       LogRowTextFor(rec, aRows[i].Text);
       aRows[i].Deleted := rec.ceQSO_Deleted;
       aRows[i].XQSO    := StoredQSOIsXQSO(rec);
+      aRows[i].IsNote  := rec.ceRecordKind = rkNote;
       end;
 end;
 
