@@ -2578,7 +2578,10 @@ begin
   if Settings.Message.Enable and (not tAutoSendMode) then
      begin
      SetSpeed(DisplayedCodeSpeed);
-     SendCrypticMessage(CallWindowString);
+     if not SendCrypticMessage(CallWindowString) then
+        begin
+        Exit;   (* refused, and nothing went out: the entry stays as it was *)
+        end;
      end;
   tAutoSendMode := False;
   tCallWindowSetFocus;
