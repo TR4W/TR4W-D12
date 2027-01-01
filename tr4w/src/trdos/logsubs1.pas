@@ -785,6 +785,8 @@ begin
     and the CPU keyer drives the active radio's line). *)
   NoteKeyingMayHaveChanged;
   DisplayBandMode(ActiveBand, ActiveMode, False);
+  (* The other radio may be in another mode, and only CW sends by itself. *)
+  DisplayAutoSendCharacterCount;
   UpdateTotals2;
   // THE ACTIVE-RADIO TINT.  These were two InvalidateRects, which worked
   // because the panels were dialogs and repainting re-ran WM_CTLCOLORDLG.  The

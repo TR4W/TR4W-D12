@@ -3299,6 +3299,15 @@ begin
       end;
    Radio1.RadioName := TC_RADIO1;
    Radio2.RadioName := TC_RADIO2;
+   (* WHICH PARTS OF THE MAIN WINDOW ARE THIS RADIO'S: said with the radio, not
+     when the window is made. The profile is applied before the window, and an
+     empty slot is blanked then (ClearRadioPanel); with nothing said, the blank
+     went to element 0, which is the auto-send arrow, and the arrow was never
+     seen with a one-radio profile. *)
+   Radio1.FreqElement := mweRadioOneFreq;
+   Radio1.NameElement := mweRadioOne;
+   Radio2.FreqElement := mweRadioTwoFreq;
+   Radio2.NameElement := mweRadioTwo;
    Radio1.active := true;
    Radio2.active := false;
 

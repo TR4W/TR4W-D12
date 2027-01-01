@@ -5574,11 +5574,6 @@ begin
 
   DisplayInsertMode;
 
-  Radio1.FreqElement := mweRadioOneFreq;
-  Radio1.NameElement := mweRadioOne;
-  Radio2.FreqElement := mweRadioTwoFreq;
-  Radio2.NameElement := mweRadioTwo;
-
   CreateCallOrExchangeWin(EXCHANGEWINDOWID, efExchange);
 
   (* Created immediately above. The length is the contest's (issue 399): it
