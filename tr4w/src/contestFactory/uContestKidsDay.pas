@@ -135,12 +135,13 @@ end;
    January: the first Saturday on or after Jan 2 -- Jan 3 2026, Jan 2 2027,
    Jan 8 2028 (Jan 1 is a Saturday), Jan 6 2029, Jan 5 2030, Jan 4 2031 --
    which 'the Saturday before 01-09' is. June: the 3rd Saturday (Jun 20 2026
-   ... Jun 21 2031). CSV row KIDS DAY: verified. DATE ONLY: the calendar
-   gives no times, so each clause is a whole UTC day. *)
+   ... Jun 21 2031). CSV row KIDS DAY: verified. THE TIMES: "Kids Day
+   always runs from 1800 UTC through 2359 UTC" (https://www.arrl.org/kids-day,
+   read 2027-01-01). *)
 function TContestKidsDay.GetSchedule: string;
 begin
-   Result := 'the Saturday before 01-09; ' +
-             '3rd Saturday of June';
+   Result := 'the Saturday before 01-09 at 18:00 UTC for 6h; ' +
+             '3rd Saturday of June at 18:00 UTC for 6h';
 end;
 
 function TContestKidsDay.GetCabrilloName: string;

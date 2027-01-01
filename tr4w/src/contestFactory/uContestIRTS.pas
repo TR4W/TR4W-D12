@@ -233,10 +233,11 @@ end;
    row IRTS: status candidate; rules
    https://www.irts.ie/cgi/st.cgi?r_hfcrules.html; rules year 2026/2027.
    CANDIDATE: date from a calendar, not yet checked against the sponsor's
-   rules. *)
+   rules. January is New Year's Day, not its first Thursday: WA7BNM gives
+   2027-01-01, a Friday, and the harvested 2026-01-01 was a Thursday. *)
 function TContestIRTS.GetSchedule: string;
 begin
-   Result := '1st Thursday of January at 17:00 UTC for 1h; ' +
+   Result := '01-01 at 17:00 UTC for 1h; ' +
              '3rd Wednesday of March at 20:00 UTC for 1h; ' +
              '3rd Wednesday of October at 20:00 UTC for 1h';
 end;

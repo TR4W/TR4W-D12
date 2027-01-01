@@ -596,11 +596,11 @@ end;
 (* WHEN IT RUNS -- Q99 (docs/CONTEST_SCHEDULES.csv, applied 2026-11-16). CSV
    row PCC: status candidate; rules
    https://proradiocontestclub.com/PCC%20Rules.html; rules year 2026/2027.
-   CANDIDATE: date from a calendar, not yet checked against the sponsor's
-   rules. *)
+   The sponsor's 2026 rules (docs/ContestRules/PCCRules.txt): "December 5-6,
+   from 12:00 UTC Saturday to 11:59 UTC Sunday". *)
 function TContestPCC.GetSchedule: string;
 begin
-   Result := '1st Saturday of December at 16:00 UTC for 24h';
+   Result := '1st Saturday of December at 12:00 UTC for 24h';
 end;
 
 function TContestPCC.GetCabrilloName: string;

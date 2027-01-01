@@ -569,6 +569,14 @@ begin
    Add('OK-QSO-PARTY', At(2027, 3, 14, 1, 59), At(2027, 3, 14, 1, 59));
    Add('OK-QSO-PARTY', At(2027, 3, 14, 5, 0), At(2027, 3, 14, 14, 0));
    Add('OK-QSO-PARTY', At(2027, 3, 14, 22, 0), At(2028, 3, 11, 14, 0));
+   (* Found against NY4I's saved WA7BNM files, 2027-01-01. *)
+   Add('IRTS', At(2027, 1, 1, 0, 0), At(2027, 1, 1, 17, 0));
+   Add('IRTS', At(2027, 1, 1, 18, 0), At(2027, 3, 17, 20, 0));
+   Add('PCC', At(2026, 12, 1, 0, 0), At(2026, 12, 5, 12, 0));
+   Add('PCC', At(2026, 12, 6, 11, 59), At(2026, 12, 6, 11, 59));
+   Add('NCCC-SPRINT', At(2027, 1, 1, 3, 0), At(2027, 1, 8, 2, 30));
+   Add('KIDS DAY', At(2027, 1, 1, 0, 0), At(2027, 1, 2, 18, 0));
+   Add('KIDS DAY', At(2027, 1, 3, 0, 0), At(2027, 6, 19, 18, 0));
    Add('NEWEQP', At(2027, 1, 1, 0, 0), At(2027, 5, 1, 20, 0));
    Add('NEWEQP', At(2027, 5, 2, 6, 0), At(2027, 5, 2, 13, 0));
    (* The sponsor's 2026 rules v1.1: the third Saturday of October, October

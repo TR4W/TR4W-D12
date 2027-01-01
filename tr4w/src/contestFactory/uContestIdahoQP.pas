@@ -123,7 +123,7 @@ http://www.gnu.org/licenses/gpl-3.0.txt
     previous year", and "The bonus points will be given to stations in bonus
     county that makes 10 valid QSO's." The page's table is headed "2027
     Bonus" and lists twenty-five counties, 500 or 1000 each (none at 1500
-    this year); IdahoBonusCounties2026 below is that table, abbreviation for
+    this year); IdahoBonusCounties2027 below is that table, abbreviation for
     abbreviation -- every one checked against idaho_cty.dom.
 
     WHOSE COUNTY: AN IDAHO STATION'S OWN, which TR4W records ONCE, as MY
@@ -314,23 +314,23 @@ type
    end;
 
 const
-   (* THE 2026 CONTEST'S TABLE -- the sponsor's table headed "2027 Bonus",
-      https://www.idahoqsoparty.org/idaho_rovers.htm, read 2026-10-02: the
-      dormant counties and what each pays.
+   (* THE 2027 CONTEST'S TABLE -- the sponsor's table headed "2027 Bonus",
+      https://www.idahoqsoparty.org/idaho_rovers.htm, read 2026-10-02 and
+      again, unchanged, 2027-01-01: the dormant counties and what each pays.
 
-      WHY 2026 AND NOT 2027 (Q35): the Wayback capture of 2026-05-11 -- four
-      months BEFORE the 2026 contest -- shows this identical table under the
-      same heading (the captures of 2026-03-15 and 2026-04-12 show the page
-      with no table), so it is the list in force for the 2026 contest,
-      whatever the label says. IT IS REGISTERED FOR 2026 ONLY. Whether it
-      ALSO covers the 2027 contest is the SPONSOR'S question and is still
-      open; until they answer, a 2027 log reports that it has no table
-      rather than being paid a list nobody has confirmed for it.
+      THE CONTEST IS THE 2nd FULL WEEKEND OF MARCH (March 13-14, 2027). The
+      Wayback captures of 2026-03-15 and 2026-04-12 show the page with no
+      table and the one of 2026-05-11 shows this one, so it was published
+      after the March 2026 contest, for 2027.
+
+      IT IS ALSO WHAT A 2026 LOG IS PAID, AND THAT RESTS ON A MISTAKE: it was
+      registered for 2026 in October 2026 in the belief that the 2026 contest
+      was still to come. No 2026 list is known.
 
       A NEW YEAR IS A NEW TABLE BESIDE THIS ONE and one arm in
-      IdahoBonusCountyPoints -- never an edit to this one, which a 2026 log
+      IdahoBonusCountyPoints -- never an edit to this one, which a 2027 log
       reopened later must still be paid from. *)
-   IdahoBonusCounties2026: array[0..24] of TIdahoBonusCounty =
+   IdahoBonusCounties2027: array[0..24] of TIdahoBonusCounty =
       (
       (County: 'ADM'; Points:  500),
       (County: 'BEA'; Points:  500),
@@ -391,9 +391,10 @@ function IdahoBonusCountyPoints(aYear: integer; const aCounty: string;
 begin
    aPoints := 0;
    case aYear of
-      2026:
+      2026,      (* see the table *)
+      2027:
          begin
-         aPoints := PointsInTable(IdahoBonusCounties2026, aCounty);
+         aPoints := PointsInTable(IdahoBonusCounties2027, aCounty);
          Result := True;
          end;
       else

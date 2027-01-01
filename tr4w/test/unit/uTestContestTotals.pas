@@ -900,6 +900,12 @@ begin
       CheckEquals(1000, IdahoBonus(IdahoEntrant('BUT'), Totals(0), view), '2026, Butte: 1000');
       CheckEquals(500, IdahoBonus(IdahoEntrant('WAS'), Totals(0), view), '2026, Washington: 500');
       CheckEquals(0, IdahoBonus(IdahoEntrant('ADA'), Totals(0), view), '2026, Ada is not dormant');
+
+      view.Clear;
+      AddIdahoQSOs(view, 10, 2027);
+      CheckEquals(1000, IdahoBonus(IdahoEntrant('VAL'), Totals(0), view), '2027, Valley: 1000');
+      CheckEquals(500, IdahoBonus(IdahoEntrant('ADM'), Totals(0), view), '2027, Adams: 500');
+      CheckEquals(0, IdahoBonus(IdahoEntrant('ADA'), Totals(0), view), '2027, Ada is not dormant');
    finally
       view.Free;
    end;
@@ -1021,7 +1027,7 @@ procedure TContestTotalsTests.Test_IdahoHasATableForTheCurrentYear;
 begin
    BeginTest('Test_IdahoHasATableForTheCurrentYear');
 
-   CheckTrue(TContestIdahoQP.HasDormantCountyTable(2026), 'the 2026 table is registered');
+   CheckTrue(TContestIdahoQP.HasDormantCountyTable(2027), 'the 2027 table is registered');
    CheckFalse(TContestIdahoQP.HasDormantCountyTable(2025),
               'and it is not claimed for an earlier contest');
    CheckTrue(TContestIdahoQP.HasDormantCountyTable(CurrentYear),

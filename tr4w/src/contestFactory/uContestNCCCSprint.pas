@@ -155,19 +155,12 @@ end;
 
 (* WHEN IT RUNS -- Q99 (docs/CONTEST_SCHEDULES.csv, applied 2026-11-16). CSV
    row NCCC-SPRINT: status candidate; rules
-   https://www.ncccsprint.com/rules.html; rules year 2026. CANDIDATE: date
-   from a calendar, not yet checked against the sponsor's rules. *)
+   https://www.ncccsprint.com/rules.html, read 2027-01-01: "0230-0300 UTC
+   Fridays (Thursday evening NA time, DST ignored)". The page does not say
+   that it runs every week; WA7BNM listed every Friday from 2026-11-13. *)
 function TContestNCCCSprint.GetSchedule: string;
 begin
-   Result := '2026-01-16 at 02:30 UTC for 30m; ' +
-             '2026-01-23 at 02:30 UTC for 30m; ' +
-             '2026-01-30 at 02:30 UTC for 30m; ' +
-             '2026-02-06 at 02:30 UTC for 30m; ' +
-             '2026-08-14 at 02:30 UTC for 30m; ' +
-             '2026-08-21 at 02:30 UTC for 30m; ' +
-             '2026-08-28 at 02:30 UTC for 30m; ' +
-             '2026-09-04 at 02:30 UTC for 30m; ' +
-             '2026-09-11 at 02:30 UTC for 30m';
+   Result := 'every Friday at 02:30 UTC for 30m';
 end;
 
 function TContestNCCCSprint.GetCabrilloName: string;

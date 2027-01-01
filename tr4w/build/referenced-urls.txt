@@ -202,6 +202,7 @@ https://www.hamradio.hr/9a-dx-contest/ | doc | head | uContestCroatian | contest
 https://www.irts.ie/cgi/st.cgi?r_hfcrules.html | doc | head | uContestIRTS | contest schedule source (Q99)
 https://www.jarl.org/English/4_Library/A-4-3_Contests/aadx_eng.html | doc | head | uContestAllAsianCW | contest schedule source (Q99)
 https://www.jarl.org/Japanese/1_Tanoshimo/1-1_Contest/allja_rules.html | doc | head | uContestAllJA | contest schedule source (Q99)
+https://www.arrl.org/kids-day | doc | head | uContestKidsDay | contest schedule source (Q99)
 https://www.jidx.org/jidxrule-e.html | doc | head | uContestJIDXSSB | contest schedule source (Q99)
 https://www.k1usn.com/sst | doc | head | uContestSST | contest schedule source (Q99)
 https://www.kkn.net/stew/stew_rules.html | doc | head | uContestStewPerry | contest schedule source (Q99)

@@ -1039,8 +1039,8 @@ the target shape, the M-step migration order and the open questions.
   `start_time` until Q99, so today the QSO dates decide. Live, reload,
   rescore, matrix and `/EXPORT` all reach it through `LOGEDIT.TotalScore`,
   so they agree. Idaho is the first reader: one typed table per contest year
-  (`IdahoBonusCounties2026` -- registered for 2026 ONLY; whether it also
-  covers 2027 is the sponsor's open question) chosen in
+  (`IdahoBonusCounties2027`, the sponsor's "2027 Bonus" list; a 2026 log is
+  paid from it too, which rests on a mistake explained there) chosen in
   `IdahoBonusCountyPoints`; a year with no table pays no county bonus and
   logs ONE Error naming the year (once per year per session --
   `uTestLogCapture.TCaptureAppender` proves it). `Test_IdahoHasATableForTheCurrentYear`
