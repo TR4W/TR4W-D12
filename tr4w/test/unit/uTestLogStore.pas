@@ -2295,7 +2295,7 @@ begin
       CheckFalse(LogStoreIsReadOnly, 'it is no longer read-only');
       CheckEquals('My log is NOT being saved (disk full)|My log is being saved again|', GPeerLines,
                   'and told when it is over, with nothing in between');
-      LogStoreTellPeers := nil;
+      GPeerLines := '';
       CheckTrue(Pos('writable again', LogStoreTakeRecoveryNotice) > 0, 'the status line says so');
       CheckEquals('', LogStoreTakeRecoveryNotice, 'once');
       fresh.id := 'test-freed-after';
@@ -2311,6 +2311,8 @@ begin
       logged := logged + n;
       CheckTrue(LogStoreIsReadOnly, 'read-only again');
       CheckEquals(1, GNotices, 'and STILL one modal for this log');
+      CheckEquals('My log is NOT being saved (disk full)|', GPeerLines,
+                  'but the other stations are told of the second failure too (issue 340)');
       CheckTrue(Pos('read-only (disk full)', LogStoreNotSavedText) > 0,
                 'the status line says why: ' + LogStoreNotSavedText);
 
@@ -2326,6 +2328,9 @@ begin
       CheckTrue(LogStoreSaveWireRows(serverRows, serverKeys, n),
                 'space freed: the server''s QSOs are taken, with no contact logged first');
       CheckFalse(LogStoreIsReadOnly, 'and the log is writable again');
+      CheckEquals('My log is NOT being saved (disk full)|My log is being saved again|', GPeerLines,
+                  'and of the second recovery');
+      LogStoreTellPeers := nil;
 
       (* What a crash would leave: the store let go of without a commit. *)
       tSilentExport := True;
