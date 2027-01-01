@@ -149,7 +149,7 @@ uses
    uWindowTable,     (* tr4w_WindowsArray -- which form is the telnet window *)
    uSettingsModel,   (* Settings.Operating.StandardEditKeys *)
    uMainForm,        (* TR4WMainForm -- the one window the rule exempts *)
-   uRotatorForm,     (* the rotator window and its native preset editor *)
+   uRotatorForm,     (* the rotator window, and whether its presets are edited *)
    uDigitalForm,     (* the Digital window's send line keeps Enter *)
    VC,               (* tw_TELNETWINDOW_INDEX *)
    MainUnit, uAppLogger;         (* logger *)
@@ -294,8 +294,9 @@ begin
       end;
 
    (* Heading entry uses the keypad for digits. Enter and Ctrl+Enter must not
-      send their logging commands here. The native preset dialog is a separate
-      modal form; the input hook leaves both to it as well. *)
+      send their logging commands here. The presets window
+      (uRotatorPresetsForm) is a separate modal form; the input hook leaves both
+      to it as well. *)
    if (TR4WRotatorForm <> nil) and (owner <> nil) and
       ((owner = TR4WRotatorForm) or
        (TR4WRotatorForm.EditingPresets and (fsModal in owner.FormState))) and

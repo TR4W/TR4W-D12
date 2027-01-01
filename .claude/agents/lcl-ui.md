@@ -1852,3 +1852,15 @@ test, because `uOperatorList` counts an X-QSO. Keep a further statistic the same
   answer for `VK_RSHIFT`: both keys sent "RIT down" on a Mac.
 - **A `TButton` has a fixed height on macOS** (the rounded bezel), so in a window that scales its controls the
   caption outgrows it. The radio window's Spectrum button is a `TSpeedButton`, which is drawn at any size.
+
+## The rotator presets (issue 462, 2027-01-01; photographed in a test, NOT USED BY NY4I)
+
+- `uRotatorPresetsForm` edits a label and a value for each of eight slots. Its rows are one panel with
+  `ChildSizing` and the form is `AutoSize`, so a longer caption or a larger font needs no layout code.
+  Copy that for a small form of rows.
+- **A preset button never loses its value.** `uRotatorPreset.PresetTextToFit` (a leaf) shortens the
+  LABEL; the hint then has the whole text. The room is measured from the panel and from what this
+  desktop's buttons need beside their text, and asked again at every resize. An `&` in a caption
+  typed by the operator is doubled.
+- `TfrmRotator.EditingPresets` stays True while that window is open: `uEditingKeys` leaves Enter and
+  the number pad to it, and the call window does not fill the destination meanwhile.

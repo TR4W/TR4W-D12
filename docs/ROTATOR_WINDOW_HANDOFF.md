@@ -40,6 +40,9 @@ place. Enter in the destination field also leaves the pending QSO in place.
   `tr4w.json`. Existing files load with empty presets. A failed save restores
   the previous in-memory values. Prefix presets are resolved against the station
   grid when pressed, so station-grid changes apply to existing presets.
+- Labels (issue 462, 2027-01-01) are a second array, `settings.Rotator.PresetLabels`,
+  slot for slot. An older TR4W ignores it, and drops it when it saves its settings.
+  `uRotatorPresetsForm` edits both; `uRotatorPreset` says what a button shows.
 - The focused-control rule in `uEditingKeys` gives Enter, keypad digits and
   standard editing keys to the rotator controls where applicable.
   `uAppInputHooks` asks the same rule before sending a keypad CW memory.

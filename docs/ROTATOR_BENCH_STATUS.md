@@ -9,6 +9,8 @@ Open **Windows → Rotator** to enter an azimuth, callsign, or prefix. Short Pat
 and Long Path use the two bearings shown in the preview. Park commands 0°.
 **Edit presets** saves up to eight destinations for the station. A preset button
 sends its short-path heading using the current station grid for prefixes.
+A preset may have a label (issue 462): its button then shows `Australia (VK)`,
+and only the value turns the rotator.
 
 The native tool window resolves destinations through `uRotatorControl`, which
 uses the CTY.DAT call-area grid and the same `LogGrid.GetBeamHeading` calculation

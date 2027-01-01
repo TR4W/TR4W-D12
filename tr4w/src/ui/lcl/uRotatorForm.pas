@@ -70,8 +70,8 @@ type
       function UpdatePreview(out aHeading: integer): boolean;
       procedure TurnToHeading(aHeading: integer);
       procedure TurnPath(aLongPath: boolean);
-      procedure ValidatePresets(Sender: TObject; const aValues: array of AnsiString;
-                                var aCanClose: boolean);
+      function PresetTextWidth(const aText: string): integer;
+      function SavePresets(const aLabels, aValues: TStrings): boolean;
    public
       destructor Destroy; override;
       property EditingPresets: boolean read FEditingPresets;
@@ -87,26 +87,18 @@ implementation
 {$R *.lfm}
 
 uses
-   SysUtils, Dialogs, LCLType, VC, MainUnit, uAppLogger, LogWind, LogStuff,
+   SysUtils, Math, Dialogs, LCLType, VC, MainUnit, uAppLogger, LogWind, LogStuff,
    uAppStrings, uSettingsModel,
+   uRotatorPreset,        (* PresetSlot, PresetTextToFit *)
+   uRotatorPresetsForm,   (* EditRotatorPresets *)
    uTR4WConfigFile, utils_text;
 
 const
-   PRESET_COUNT = 8;
    PARK_HEADING = 0;
 
 function ActiveBandName: string;
 begin
    Result := BandStringsArrayWithOutSpaces[ActiveBand];
-end;
-
-function PresetDestination(aSlot: integer): AnsiString;
-begin
-   Result := '';
-   if (aSlot > 0) and (aSlot <= Settings.Rotator.Presets.Count) then
-      begin
-      Result := Settings.Rotator.Presets[aSlot - 1];
-      end;
 end;
 
 destructor TfrmRotator.Destroy;
@@ -315,24 +307,49 @@ begin
    btnStop.Enabled := RotatorCanStop(bandName, FRotatorName);
 end;
 
+(* In the font of the preset buttons, which all have one. *)
+function TfrmRotator.PresetTextWidth(const aText: string): integer;
+begin
+   Result := TextWidthInFont(btnPreset1.Font, LclText(aText));
+end;
+
+(* The label and the value of each preset, in the room a button has now: asked
+  again at every resize, because the font grows with the window. *)
 procedure TfrmRotator.RefreshPresetButtons;
+const
+   BUTTON_CHROME_96 = 26;   (* the least a button needs beside its text *)
 var
    button: TButton;
-   destination: AnsiString;
-   i: integer;
+   presetLabel, value, shown: string;
+   i, columns, room, chrome, ignored: integer;
 begin
+   (* What THIS desktop's buttons need beside their text, from one whose caption
+     never changes. Before the window exists there is no answer, only the floor. *)
+   ControlPreferredSize(btnEditPresets, chrome, ignored);
+   chrome := Max(Scale96ToForm(BUTTON_CHROME_96),
+                 chrome - TextWidthInFont(btnEditPresets.Font, btnEditPresets.Caption));
+   columns := pnlPresets.ChildSizing.ControlsPerLine;
+   room := (pnlPresets.ClientWidth -
+            (columns - 1) * pnlPresets.ChildSizing.HorizontalSpacing) div columns - chrome;
+
    for i := 0 to pnlPresets.ControlCount - 1 do
       begin
       button := TButton(pnlPresets.Controls[i]);
-      destination := PresetDestination(button.Tag);
-      button.Enabled := destination <> '';
+      presetLabel := PresetSlot(Settings.Rotator.PresetLabels, button.Tag);
+      value := PresetSlot(Settings.Rotator.Presets, button.Tag);
+      button.Enabled := value <> '';
       if button.Enabled then
          begin
-         button.Caption := destination;
+         shown := PresetTextToFit(presetLabel, value, room, PresetTextWidth);
+         (* An '&' in a label is the letter, not a key. *)
+         button.Caption := LclText(UnicodeStringReplace(shown, '&', '&&', [rfReplaceAll]));
+         button.Hint := LclText(PresetText(presetLabel, value));
+         button.ShowHint := shown <> PresetText(presetLabel, value);
          end
       else
          begin
          button.Caption := Format(SRotatorPreset, [button.Tag]);
+         button.ShowHint := False;
          end;
       end;
 end;
@@ -419,116 +436,79 @@ end;
 
 procedure TfrmRotator.PresetClick(Sender: TObject);
 begin
-   edtDestination.Text := PresetDestination(TButton(Sender).Tag);
+   edtDestination.Text := LclText(PresetSlot(Settings.Rotator.Presets, TButton(Sender).Tag));
    (* The box's own spelling, which is what the next pre-fill compares. *)
    RotatorPrefillPresetShown(FPrefill, UTF8Decode(edtDestination.Text));
    TurnPath(False);
 end;
 
-procedure TfrmRotator.ValidatePresets(Sender: TObject; const aValues: array of AnsiString;
-                                     var aCanClose: boolean);
+(* Both lists, or neither: what could not be saved is put back. *)
+function TfrmRotator.SavePresets(const aLabels, aValues: TStrings): boolean;
 var
-   i, heading: integer;
-   destination: string;
+   oldLabels, oldValues: TStringList;
 begin
-   aCanClose := False;
-   for i := Low(aValues) to High(aValues) do
-      begin
-      destination := Trim(UTF8Decode(aValues[i]));
-      if (destination <> '') and
-         (ResolveRotatorHeading(destination, Settings.My.ResolvedGrid, heading) = rdsInvalid) then
-         begin
-         MessageDlg(Format(SRotatorInvalidPreset, [i + 1]), mtWarning, [mbOK], 0);
-         Exit;
-         end;
+   Result := False;
+   oldLabels := TStringList.Create;
+   oldValues := TStringList.Create;
+   try
+      oldLabels.Assign(Settings.Rotator.PresetLabels);
+      oldValues.Assign(Settings.Rotator.Presets);
+      try
+         Settings.Rotator.PresetLabels.Assign(aLabels);
+         Settings.Rotator.Presets.Assign(aValues);
+         Result := SaveSettings(TR4WConfigFileName, Settings);
+      except
+         on E: Exception do
+            begin
+            if logger <> nil then
+               begin
+               logger.Error('[Rotator] could not save presets (%s)', [E.Message]);
+               end;
+            end;
       end;
-   aCanClose := True;
+      if not Result then
+         begin
+         Settings.Rotator.PresetLabels.Assign(oldLabels);
+         Settings.Rotator.Presets.Assign(oldValues);
+         end;
+   finally
+      oldValues.Free;
+      oldLabels.Free;
+   end;
 end;
 
 procedure TfrmRotator.EditPresetsClick(Sender: TObject);
 var
-   prompts, values: array[1..PRESET_COUNT] of AnsiString;
-   presets: TStrings;
-   oldPresets: TStringList;
-   i: integer;
-   accepted, changed, saved: boolean;
+   labels, values: TStringList;
+   changed: boolean;
 begin
-   for i := 1 to PRESET_COUNT do
-      begin
-      prompts[i] := Format(SRotatorPreset, [i]);
-      values[i] := PresetDestination(i);
-      end;
-
-   FEditingPresets := True;
+   labels := TStringList.Create;
+   values := TStringList.Create;
    try
-      accepted := InputQuery(SRotatorEditPresets, prompts, values, ValidatePresets);
-   finally
-      FEditingPresets := False;
-   end;
-   if not accepted then
-      begin
-      Exit;
-      end;
-
-   changed := False;
-   for i := 1 to PRESET_COUNT do
-      begin
-      values[i] := LclText(UpperCase(Trim(UTF8Decode(values[i]))));
-      if values[i] <> PresetDestination(i) then
-         begin
-         changed := True;
-         end;
-      end;
-   if not changed then
-      begin
-      Exit;
-      end;
-
-   presets := Settings.Rotator.Presets;
-   oldPresets := TStringList.Create;
-   try
-      oldPresets.Assign(presets);
-      saved := False;
+      labels.Assign(Settings.Rotator.PresetLabels);
+      values.Assign(Settings.Rotator.Presets);
+      FEditingPresets := True;
       try
-         try
-            presets.BeginUpdate;
-            try
-               presets.Clear;
-               for i := 1 to PRESET_COUNT do
-                  begin
-                  presets.Add(values[i]);
-                  end;
-            finally
-               presets.EndUpdate;
-            end;
-            saved := SaveSettings(TR4WConfigFileName, Settings);
-         except
-            on E: Exception do
-               begin
-               if logger <> nil then
-                  begin
-                  logger.Error('[Rotator] could not save presets (%s)', [E.Message]);
-                  end;
-               end;
-         end;
+         changed := EditRotatorPresets(labels, values);
       finally
-         if not saved then
-            begin
-            presets.Assign(oldPresets);
-            end;
+         FEditingPresets := False;
       end;
+      if not changed then
+         begin
+         Exit;
+         end;
+      if SavePresets(labels, values) then
+         begin
+         RefreshPresetButtons;
+         end
+      else
+         begin
+         MessageDlg(SRotatorPresetSaveFailed, mtError, [mbOK], 0);
+         end;
    finally
-      oldPresets.Free;
+      values.Free;
+      labels.Free;
    end;
-
-   if saved then
-      begin
-      RefreshPresetButtons;
-      end
-   else
-      begin
-      MessageDlg(SRotatorPresetSaveFailed, mtError, [mbOK], 0);
-      end;
 end;
 
 (* EVERYTHING SCALES WITH THE WINDOW, as the radio panels do.  The designed
@@ -540,6 +520,7 @@ begin
       Exit;      (* before the design was captured *)
       end;
    ApplyLayoutScale(Self, FDesign, FDesignW, FDesignH, 100);
+   RefreshPresetButtons;
 end;
 
 procedure CreateTR4WRotatorWindow;

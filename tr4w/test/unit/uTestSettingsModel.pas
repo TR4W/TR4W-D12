@@ -145,6 +145,9 @@ begin
       a.Rotator.Presets.Add('');
       a.Rotator.Presets.Add('K4');
       a.Rotator.Presets.Add('');
+      a.Rotator.PresetLabels.Add('East');
+      a.Rotator.PresetLabels.Add('');
+      a.Rotator.PresetLabels.Add(UTF8Encode(#$00D6 + 'sterreich'));
 
       obj := a.ToJSON;
       try
@@ -170,6 +173,14 @@ begin
          CheckEquals('K4', b.Rotator.Presets[2], 'call area preset');
          CheckEquals('', b.Rotator.Presets[3], 'trailing empty slot');
          end;
+      CheckEquals(3, b.Rotator.PresetLabels.Count, 'preset label count');
+      if b.Rotator.PresetLabels.Count = 3 then
+         begin
+         CheckEquals('East', b.Rotator.PresetLabels[0], 'preset label');
+         CheckEquals('', b.Rotator.PresetLabels[1], 'a preset without a label');
+         CheckEquals(#$00D6 + 'sterreich', UTF8Decode(b.Rotator.PresetLabels[2]),
+                     'a label outside ASCII');
+         end;
    finally
       b.Free;
       a.Free;
@@ -191,7 +202,7 @@ begin
       s.ExternalLogger.Port    := 52002;
 
       obj := TJSONObject(TJSONObject.ParseJSONValue(
-                '{"ExternalLogger":{"Port":52099},"Rotator":{"UdpPort":12001}}'));
+                '{"ExternalLogger":{"Port":52099},"Rotator":{"UdpPort":12001,"Presets":["VK"]}}'));
       CheckTrue(obj <> nil, 'the fixture must parse');
       try
          s.FromJSON(obj);
@@ -203,7 +214,8 @@ begin
       CheckEquals('10.0.0.7', s.ExternalLogger.Address,
                   'the key that was NOT there must not have been reset');
       CheckEquals(12001, s.Rotator.UdpPort, 'old rotator setting still loads');
-      CheckEquals(0, s.Rotator.Presets.Count, 'old file starts with no saved presets');
+      CheckEquals(1, s.Rotator.Presets.Count, 'a file from before the labels keeps its preset');
+      CheckEquals(0, s.Rotator.PresetLabels.Count, 'and has no label');
    finally
       s.Free;
    end;

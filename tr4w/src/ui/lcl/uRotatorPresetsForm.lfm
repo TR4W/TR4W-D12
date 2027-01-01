@@ -1,0 +1,302 @@
+object frmRotatorPresets: TfrmRotatorPresets
+  Left = 0
+  Height = 323
+  Top = 0
+  Width = 430
+  AutoSize = True
+  BorderIcons = [biSystemMenu]
+  BorderStyle = bsDialog
+  Caption = '(assigned at run time)'
+  ClientHeight = 323
+  ClientWidth = 430
+  Position = poMainFormCenter
+  OnCloseQuery = FormCloseQuery
+  OnCreate = FormCreate
+  LCLVersion = '4.8.0.0'
+  object pnlRows: TPanel
+    Left = 0
+    Height = 271
+    Top = 0
+    Width = 430
+    Align = alTop
+    AutoSize = True
+    BevelOuter = bvNone
+    ChildSizing.ControlsPerLine = 3
+    ChildSizing.HorizontalSpacing = 8
+    ChildSizing.Layout = cclLeftToRightThenTopToBottom
+    ChildSizing.LeftRightSpacing = 12
+    ChildSizing.TopBottomSpacing = 12
+    ChildSizing.VerticalSpacing = 6
+    ClientHeight = 271
+    ClientWidth = 430
+    TabOrder = 0
+    object lblNumberColumn: TLabel
+      Left = 12
+      Height = 15
+      Top = 12
+      Width = 60
+      BorderSpacing.CellAlignVertical = ccaCenter
+    end
+    object lblLabelColumn: TLabel
+      Left = 80
+      Height = 15
+      Top = 12
+      Width = 220
+      BorderSpacing.CellAlignVertical = ccaCenter
+      Caption = '(assigned at run time)'
+    end
+    object lblValueColumn: TLabel
+      Left = 308
+      Height = 15
+      Top = 12
+      Width = 110
+      BorderSpacing.CellAlignVertical = ccaCenter
+      Caption = '(assigned at run time)'
+    end
+    object lblPreset1: TLabel
+      Left = 12
+      Height = 15
+      Top = 37
+      Width = 60
+      BorderSpacing.CellAlignVertical = ccaCenter
+      Caption = '(assigned at run time)'
+      FocusControl = edtLabel1
+    end
+    object edtLabel1: TEdit
+      Left = 80
+      Height = 23
+      Top = 33
+      Width = 220
+      Constraints.MinWidth = 220
+      TabOrder = 0
+    end
+    object edtValue1: TEdit
+      Left = 308
+      Height = 23
+      Top = 33
+      Width = 110
+      Constraints.MinWidth = 110
+      TabOrder = 1
+    end
+    object lblPreset2: TLabel
+      Left = 12
+      Height = 15
+      Top = 66
+      Width = 60
+      BorderSpacing.CellAlignVertical = ccaCenter
+      Caption = '(assigned at run time)'
+      FocusControl = edtLabel2
+    end
+    object edtLabel2: TEdit
+      Left = 80
+      Height = 23
+      Top = 62
+      Width = 220
+      Constraints.MinWidth = 220
+      TabOrder = 2
+    end
+    object edtValue2: TEdit
+      Left = 308
+      Height = 23
+      Top = 62
+      Width = 110
+      Constraints.MinWidth = 110
+      TabOrder = 3
+    end
+    object lblPreset3: TLabel
+      Left = 12
+      Height = 15
+      Top = 95
+      Width = 60
+      BorderSpacing.CellAlignVertical = ccaCenter
+      Caption = '(assigned at run time)'
+      FocusControl = edtLabel3
+    end
+    object edtLabel3: TEdit
+      Left = 80
+      Height = 23
+      Top = 91
+      Width = 220
+      Constraints.MinWidth = 220
+      TabOrder = 4
+    end
+    object edtValue3: TEdit
+      Left = 308
+      Height = 23
+      Top = 91
+      Width = 110
+      Constraints.MinWidth = 110
+      TabOrder = 5
+    end
+    object lblPreset4: TLabel
+      Left = 12
+      Height = 15
+      Top = 124
+      Width = 60
+      BorderSpacing.CellAlignVertical = ccaCenter
+      Caption = '(assigned at run time)'
+      FocusControl = edtLabel4
+    end
+    object edtLabel4: TEdit
+      Left = 80
+      Height = 23
+      Top = 120
+      Width = 220
+      Constraints.MinWidth = 220
+      TabOrder = 6
+    end
+    object edtValue4: TEdit
+      Left = 308
+      Height = 23
+      Top = 120
+      Width = 110
+      Constraints.MinWidth = 110
+      TabOrder = 7
+    end
+    object lblPreset5: TLabel
+      Left = 12
+      Height = 15
+      Top = 153
+      Width = 60
+      BorderSpacing.CellAlignVertical = ccaCenter
+      Caption = '(assigned at run time)'
+      FocusControl = edtLabel5
+    end
+    object edtLabel5: TEdit
+      Left = 80
+      Height = 23
+      Top = 149
+      Width = 220
+      Constraints.MinWidth = 220
+      TabOrder = 8
+    end
+    object edtValue5: TEdit
+      Left = 308
+      Height = 23
+      Top = 149
+      Width = 110
+      Constraints.MinWidth = 110
+      TabOrder = 9
+    end
+    object lblPreset6: TLabel
+      Left = 12
+      Height = 15
+      Top = 182
+      Width = 60
+      BorderSpacing.CellAlignVertical = ccaCenter
+      Caption = '(assigned at run time)'
+      FocusControl = edtLabel6
+    end
+    object edtLabel6: TEdit
+      Left = 80
+      Height = 23
+      Top = 178
+      Width = 220
+      Constraints.MinWidth = 220
+      TabOrder = 10
+    end
+    object edtValue6: TEdit
+      Left = 308
+      Height = 23
+      Top = 178
+      Width = 110
+      Constraints.MinWidth = 110
+      TabOrder = 11
+    end
+    object lblPreset7: TLabel
+      Left = 12
+      Height = 15
+      Top = 211
+      Width = 60
+      BorderSpacing.CellAlignVertical = ccaCenter
+      Caption = '(assigned at run time)'
+      FocusControl = edtLabel7
+    end
+    object edtLabel7: TEdit
+      Left = 80
+      Height = 23
+      Top = 207
+      Width = 220
+      Constraints.MinWidth = 220
+      TabOrder = 12
+    end
+    object edtValue7: TEdit
+      Left = 308
+      Height = 23
+      Top = 207
+      Width = 110
+      Constraints.MinWidth = 110
+      TabOrder = 13
+    end
+    object lblPreset8: TLabel
+      Left = 12
+      Height = 15
+      Top = 240
+      Width = 60
+      BorderSpacing.CellAlignVertical = ccaCenter
+      Caption = '(assigned at run time)'
+      FocusControl = edtLabel8
+    end
+    object edtLabel8: TEdit
+      Left = 80
+      Height = 23
+      Top = 236
+      Width = 220
+      Constraints.MinWidth = 220
+      TabOrder = 14
+    end
+    object edtValue8: TEdit
+      Left = 308
+      Height = 23
+      Top = 236
+      Width = 110
+      Constraints.MinWidth = 110
+      TabOrder = 15
+    end
+  end
+  object pnlButtons: TPanel
+    Left = 0
+    Height = 52
+    Top = 271
+    Width = 430
+    Align = alTop
+    BevelOuter = bvNone
+    ClientHeight = 52
+    ClientWidth = 430
+    TabOrder = 1
+    object btnOK: TButton
+      AnchorSideRight.Control = btnCancel
+      AnchorSideRight.Side = asrTop
+      Left = 226
+      Height = 28
+      Top = 8
+      Width = 92
+      Anchors = [akTop, akRight]
+      AutoSize = True
+      BorderSpacing.Right = 8
+      Caption = '(assigned at run time)'
+      Constraints.MinHeight = 28
+      Constraints.MinWidth = 92
+      Default = True
+      TabOrder = 0
+      OnClick = btnOKClick
+    end
+    object btnCancel: TButton
+      AnchorSideRight.Control = pnlButtons
+      AnchorSideRight.Side = asrBottom
+      Left = 326
+      Height = 28
+      Top = 8
+      Width = 92
+      Anchors = [akTop, akRight]
+      AutoSize = True
+      BorderSpacing.Right = 12
+      Cancel = True
+      Caption = '(assigned at run time)'
+      Constraints.MinHeight = 28
+      Constraints.MinWidth = 92
+      ModalResult = 2
+      TabOrder = 1
+    end
+  end
+end

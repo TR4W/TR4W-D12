@@ -3380,6 +3380,7 @@ type
       FIpAddress: string;
       FUdpPort: TRotatorUdpPort;
       FPresets: TStrings;
+      FPresetLabels: TStrings;
    public
       constructor Create;
       destructor Destroy; override;
@@ -3418,6 +3419,10 @@ type
       property UdpPort: TRotatorUdpPort read FUdpPort write FUdpPort;
       // Preserve an empty entry for each skipped preset slot.
       property Presets: TStrings read FPresets;
+      (* What each preset is called, slot for slot beside Presets (issue 462).
+        Display only. Like Presets it is no command. Absent from an older file,
+        which leaves it empty. *)
+      property PresetLabels: TStrings read FPresetLabels;
    end;
 
    (*
@@ -6951,6 +6956,7 @@ constructor TRotatorSettings.Create;
 begin
    inherited Create;
    FPresets := TStringList.Create;
+   FPresetLabels := TStringList.Create;
    // The values logstuff's declarations carried.
    FIpAddress := '127.0.0.1';
    FUdpPort   := 12000;
@@ -6960,6 +6966,7 @@ end;
 
 destructor TRotatorSettings.Destroy;
 begin
+   FPresetLabels.Free;
    FPresets.Free;
    inherited Destroy;
 end;
