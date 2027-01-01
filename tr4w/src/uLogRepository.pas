@@ -486,7 +486,7 @@ type
         three statements per row, each one created, assigned, opened and freed.
         One statement per screenful instead. *)
       FSelectRange: TSQLQuery;
-      FSelectNewestQTH: TSQLQuery;   (* ReadNewestContactWithQTH *)
+      FSelectNewestQTH: TSQLQuery;   (* ReadNewestWithQTH *)
 
       (* HOW MANY ROWS THERE ARE, remembered.
 
@@ -1049,10 +1049,11 @@ type
       function ReadRange(aFirstIndex: Int64;
                          var aRows: array of ContestExchange): integer;
 
-      (* THE NEWEST CONTACT THAT GAVE A QTH, for a contest that passes it on
-        (RSGB RoLo). One statement, however far back it is, and when there is
-        none. What counts as a contact is uOperatorList.LogRecordIsContact. *)
-      function ReadNewestContactWithQTH(out aQso: ContestExchange): boolean;
+      (* THE NEWEST RECORD WITH A RECEIVED QTH THAT aTakes ACCEPTS, in one
+        statement. aTakes decides, on the record as it is read. The SQL only
+        spares the reading of rows that cannot pass, blank or deleted; it may
+        let one through that aTakes refuses, and never the reverse. *)
+      function ReadNewestWithQTH(aTakes: TQsoTest; out aQso: ContestExchange): boolean;
 
       (* The multi-op network's own key, which uNet.FindAndUpdateQSOInLog uses to
         find a QSO by scanning the whole log backwards.
@@ -2492,9 +2493,8 @@ begin
 
    FSelectNewestQTH := NewReadQuery;
    FSelectNewestQTH.SQL.Text := 'SELECT ' + QSO_COLUMNS + ' FROM qso ' +
-      'WHERE record_kind = ''QSO'' AND COALESCE(deleted, 0) = 0 ' +
-      'AND TRIM(COALESCE(rcvd_qth, '''')) <> '''' ' +
-      'AND band <> :noband AND mode <> :nomode ORDER BY id DESC LIMIT 1';
+      'WHERE TRIM(rcvd_qth, CHAR(9, 10, 11, 12, 13, 32)) <> '''' ' +
+      'AND COALESCE(deleted, 0) = 0 ORDER BY id DESC';
    FSelectNewestQTH.Prepare;
 
    FRowIdAtIndex := NewReadQuery;
@@ -4434,22 +4434,27 @@ begin
    end;
 end;
 
-function TLogRepository.ReadNewestContactWithQTH(out aQso: ContestExchange): boolean;
+function TLogRepository.ReadNewestWithQTH(aTakes: TQsoTest;
+                                          out aQso: ContestExchange): boolean;
 begin
+   Result := False;
    aQso.Clear;
    FSelectNewestQTH.Close;
-   FSelectNewestQTH.ParamByName('noband').AsString := BandToken(NoBand);
-   FSelectNewestQTH.ParamByName('nomode').AsString := ModeToken(NoMode);
    OpenQsoReader(FSelectNewestQTH);
    try
-      Result := not FSelectNewestQTH.EOF;
-      if Result then
+      while (not Result) and (not FSelectNewestQTH.EOF) do
          begin
          ReadRecord(FSelectNewestQTH, aQso);
+         Result := aTakes(aQso);
+         FSelectNewestQTH.Next;
          end;
    finally
       FSelectNewestQTH.Close;
    end;
+   if not Result then
+      begin
+      aQso.Clear;
+      end;
 end;
 
 function TLogRepository.RowIdAtIndex(aIndex: Int64): Int64;

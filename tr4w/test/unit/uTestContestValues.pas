@@ -663,6 +663,12 @@ begin
       LogOne('IO72AA', rkQSO, False, NoMode);
       CheckEquals('IO82LM', SessionQTHPassedOn(passesOn),
                   'a note, a deleted contact and one with no mode give none');
+      LogOne(#9, rkQSO);
+      CheckEquals('IO82LM', SessionQTHPassedOn(passesOn), 'nor does a tab');
+      LogOne(#13#10 + ' ' + #9, rkQSO);
+      CheckEquals('IO82LM', SessionQTHPassedOn(passesOn), 'nor any blank character');
+      LogOne(#9 + 'IO93AA ', rkQSO);
+      CheckEquals('IO93AA', SessionQTHPassedOn(passesOn), 'a locator between blanks does');
    finally
       Settings.My.Grid := oldGrid;
       log.Free;

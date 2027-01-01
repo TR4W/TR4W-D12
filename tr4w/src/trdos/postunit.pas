@@ -2667,14 +2667,26 @@ begin
    Result.QTHReceivedBefore := '';
 end;
 
-procedure NoteQTHReceived(const aQso: ContestExchange; var aLast: string);
-var
-   received: string;
+(* THE ONE RULE for what a record gives the next contact: '' is nothing. *)
+function QTHToPassOn(const aQso: ContestExchange): string;
 begin
-   received := Trim(string(aQso.QTHString));
-   if (received <> '') and LogRecordIsContact(aQso) then
+   Result := '';
+   if LogRecordIsContact(aQso) then
       begin
-      aLast := received;
+      Result := Trim(string(aQso.QTHString));
+      end;
+end;
+
+function GivesQTHToPassOn(const aQso: ContestExchange): boolean;
+begin
+   Result := QTHToPassOn(aQso) <> '';
+end;
+
+procedure NoteQTHReceived(const aQso: ContestExchange; var aLast: string);
+begin
+   if GivesQTHToPassOn(aQso) then
+      begin
+      aLast := QTHToPassOn(aQso);
       end;
 end;
 
@@ -2703,9 +2715,9 @@ var
    newest: ContestExchange;
 begin
    Result := '';
-   if LogSourceReadNewestContactWithQTH(newest) then
+   if LogSourceReadNewestWithQTH(GivesQTHToPassOn, newest) then
       begin
-      NoteQTHReceived(newest, Result);
+      Result := QTHToPassOn(newest);
       end;
 end;
 

@@ -2308,6 +2308,8 @@ type
 
 type
   ContestExchangePtr = ^ContestExchange;
+  (* A question about one logged record. *)
+  TQsoTest = function(const aQso: ContestExchange): boolean;
 
 
 (* TNetQSOInformation (the fixed 384-byte QSO packet: id, ContestExchange, a tick,

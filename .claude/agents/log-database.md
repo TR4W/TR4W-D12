@@ -433,6 +433,10 @@ nothing here uses: about 935 against 715 µs an Open. `ParseSQL := False`
 measures the same, but only as a side effect, so it was not chosen. A statement
 called per row is prepared once and kept, like `FRowIdAtIndex`. Do not create it
 per call. Numbers: `docs/SQLITE_LOG_SCHEMA_PLAN.md` §9c.
+- **"The newest record such that ..." is one statement, not a walk of `ReadRange`**
+  (issue 594). `ReadNewestWithQTH(aTakes)` takes the caller's own test on the record;
+  the SQL only leaves out rows that cannot pass. SQL `TRIM` strips spaces alone,
+  Pascal `Trim` tabs and line ends too, so never let SQL alone decide what is blank.
 
 **A WHOLE-LOG PASS READS ONCE AND WRITES ONCE (F1/F4, 2026-10-14).**
 `tUpdateLog` runs the rescore and the dupe- and mult-sheet clears. It reads
