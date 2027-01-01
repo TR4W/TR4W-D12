@@ -1795,8 +1795,18 @@ begin
 
    (* THE SECOND SLICE. *)
 
-   (* OnePhoneTwoCW. *)
-   CheckFixed(KVP, 'KVP', 2, 1, 1);
+   (* KVP: one phone, two CW, on 80 m alone (rules III and V, issue 378), so it
+      cannot be checked on the 160 m of CheckFixed. Rule IX: its example log. *)
+   CheckEquals(2, PointsFor(ContestIdentity(KVP), CW, Band80), 'KVP CW');
+   CheckEquals(1, PointsFor(ContestIdentity(KVP), Phone, Band80), 'KVP SSB');
+   CheckEquals(0, PointsFor(ContestIdentity(KVP), Digital, Band80), 'KVP digital is no contest QSO');
+   CheckEquals(0, PointsFor(ContestIdentity(KVP), CW, Band40), 'KVP on 40 m is no contest QSO');
+   CheckTrue(ContestIdentity(KVP).UsesBand(Band80), 'KVP is on 80 m');
+   CheckFalse(ContestIdentity(KVP).UsesBand(Band40), 'KVP is on no other band');
+   CheckTrue(ContestIdentity(KVP).UsesMode(CW, eCW), 'KVP has CW');
+   CheckTrue(ContestIdentity(KVP).UsesMode(Phone, eSSB), 'KVP has SSB');
+   CheckFalse(ContestIdentity(KVP).UsesMode(Digital, eRTTY), 'KVP has no digital');
+   CheckEquals('KV prvenstvo ZRS', ContestIdentity(KVP).CabrilloName, 'the name in the sponsor''s log');
 
    (* TwoPhoneThreeCW: if Mode = CW then 3 else 2 -- the only arm of this
       shape in either slice, so the only check that would notice 3 and 2

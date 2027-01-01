@@ -58,8 +58,8 @@ This summary is our own English reading of the Slovenian text. The Slovenian tex
 | Multiplier = distinct two-digit year, per mode | zone-kind sheet of 100 cells from 00, keyed on the received year (issue 298 stage 4), `cfMultByBand, cfMultByMode` | yes. By band is moot on one band. |
 | Exchange RS(T) + two-digit year | `ParseRSTLicenceYear`, `rykTwoDigitYear` | yes |
 | Own sent year counts as a worked multiplier (VI) | not implemented | **NO -- open** |
-| 80 m only, CW/SSB only | `UsesBand` / `UsesMode` are the base's (every band, every mode) | **NO -- open** |
-| Cabrillo `CONTEST:` | `KVP` | **differs from the rules' example `KV prvenstvo ZRS` -- open** |
+| 80 m only, CW/SSB only | `UsesBand` / `UsesMode` (issue 378, 2027-01-01) | yes |
+| Cabrillo `CONTEST:` | `KV prvenstvo ZRS`, as the rules' example (issue 378, 2027-01-01) | yes; not tried on the log robot |
 | Cabrillo category `SINGLE-OP 80M ...` | not checked here | open |
 
 ## Not verified

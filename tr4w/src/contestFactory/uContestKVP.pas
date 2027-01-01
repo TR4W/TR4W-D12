@@ -51,8 +51,9 @@ http://www.gnu.org/licenses/gpl-3.0.txt
   transcribed exactly. CHECKED 2026-11-22 (docs/ContestRules/KVP/rules.md,
   the ZRS rules): the year of first licence is right -- rule VI, each
   different two-digit number, per mode. Open from that reading, not built:
-  the year SENT counts as worked (rule VI), 80 m CW/SSB only (rule III), and
-  the rules' Cabrillo example says CONTEST: KV prvenstvo ZRS. Since M11 S5 the rule is this class's own --
+  the year SENT counts as worked (rule VI). Built 2027-01-01 (issue 378): 80 m
+  CW/SSB only (rule III), and CONTEST: KV prvenstvo ZRS, as the rules' example
+  log has it. Since M11 S5 the rule is this class's own --
   ZoneMultiplierCount (100) and NumbersZonesFromZero (True), which LOGDUPE
   and LOGEDIT read from the session's zone kind until then.
 
@@ -73,6 +74,8 @@ http://www.gnu.org/licenses/gpl-3.0.txt
   NOT A STATE QSO PARTY: P is 0 and it has no other family, so it
   sits on TContestBase directly and states its own points, calling
   FixedModePoints as a helper (TContestFixedPoints retired at M3).
+
+  (CABName: see GetCabrilloName -- the sponsor's own since issue 378.)
 
   BLANK CABName, FriendlyName AND ADIFName ALL MEAN "THE ENUM'S SPELLING";
   the getters below state the value each resolves to, never the empty
@@ -105,6 +108,9 @@ type
       (* EDIT QSO'S CONTEST SPECIFIC BOXES -- see TContestBase.ContestSpecificValues. *)
       function ContestSpecificValues: TContestSpecificValues; override;
       function DefaultCategoryMode: tCategoryMode; override;
+      (* RULE III (issue 378): "80 m only", CW and SSB. *)
+      function UsesBand(aBand: BandType): boolean; override;
+      function UsesMode(aMode: ModeType; aExtMode: ExtendedModeType): boolean; override;
    protected
       (* PROTECTED, MATCHING THE BASE -- callers use the properties,
          descendants override the getters. Every getter below states
@@ -184,6 +190,16 @@ begin
    aQso.QSOPoints := FixedModePoints(aQso.Mode, 2, 1, 1);
 end;
 
+function TContestKVP.UsesBand(aBand: BandType): boolean;
+begin
+   Result := aBand = Band80;
+end;
+
+function TContestKVP.UsesMode(aMode: ModeType; aExtMode: ExtendedModeType): boolean;
+begin
+   Result := ModeIsCWOrSSB(aMode, aExtMode);
+end;
+
 function TContestKVP.GetReceivedYearKind: TReceivedYearKind;
 begin
    Result := rykTwoDigitYear;
@@ -198,9 +214,9 @@ end;
 
 function TContestKVP.GetCabrilloName: string;
 begin
-   (* The row's CABName is blank; this is the enum's spelling it
-      resolves to. *)
-   Result := 'KVP';
+   (* THE SPONSOR'S EXAMPLE LOG (docs/ContestRules/KVP, rule IX). The row's
+      CABName was blank, so the enum's spelling was written until issue 378. *)
+   Result := 'KV prvenstvo ZRS';
 end;
 
 function TContestKVP.GetADIFContestId: string;
