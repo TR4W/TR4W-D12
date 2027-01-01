@@ -1579,6 +1579,7 @@ type
       // handler -- Edit and a double-click, slot 1 and slot 2 -- so it takes
       // what it operates on as an argument instead of asking who called it.
       procedure EditSelectedRadio;
+      procedure EditRadioInSlot(aSlot: integer);
       procedure EditSelectedKeyer;
       procedure SlotRadioChanged(const aThisCombo, aOtherCombo, aThisCWCombo: TSearchBox);
 
@@ -1870,6 +1871,9 @@ function ColorsRowLook(const aName, aFore, aBack: string; const aDark: boolean;
 // call-window command.
 procedure ShowPreferences;
 
+(* Is there anything in Preferences that Save would store? *)
+function PreferencesHasUnsavedWork: boolean;
+
 (* WHETHER PREFERENCES IS ON SCREEN.  The setup wizard asks before it opens:
   both edit the same libraries, each from its own copy, and the second to save
   would overwrite the first. *)
@@ -1935,6 +1939,11 @@ function ShowPreferencesAtPage(const aTag: NativeInt): boolean;
 // ('' selects nothing): the standalone External loggers window's Edit / add
 // button. The editor itself is the grid's -- double-click the row, or Add.
 function ShowPreferencesAtExternalLogger(const aLoggerId: string): boolean;
+
+(* Open Preferences at the Radios page, with the editor open on the radio that
+  is Radio aSlot (1 or 2) of the active profile. No radio there: the page
+  alone. *)
+function ShowPreferencesAtRadioSlot(aSlot: integer): boolean;
 
 (* THE ONE PLACEMENT TABLE (see TPrefsPlacements).  Built on first use and
   freed at finalization; Preferences and the tests read it on the main thread
@@ -2568,6 +2577,11 @@ begin
       end;
 end;
 
+function PreferencesHasUnsavedWork: boolean;
+begin
+   Result := (gPrefsForm <> nil) and gPrefsForm.HasUnsavedWork;
+end;
+
 function PreferencesIsShowing: boolean;
 begin
    Result := (gPrefsForm <> nil) and gPrefsForm.Visible;
@@ -2615,6 +2629,15 @@ begin
       Exit;
       end;
    Result := gPrefsForm.SelectPage(aTag);
+end;
+
+function ShowPreferencesAtRadioSlot(aSlot: integer): boolean;
+begin
+   Result := ShowPreferencesAtPage(NAV_RADIOS);
+   if Result then
+      begin
+      gPrefsForm.EditRadioInSlot(aSlot);
+      end;
 end;
 
 function ShowPreferencesAtExternalLogger(const aLoggerId: string): boolean;
@@ -8058,6 +8081,25 @@ begin
    FEditClone := radio.Clone;
 
    FEditor.EditRadio(FEditClone, EditorDone);
+end;
+
+procedure TPrefsForm.EditRadioInSlot(aSlot: integer);
+var
+   radio: TRadioDefinition;
+begin
+   if FStore.ActiveProfile = nil then
+      begin
+      Exit;
+      end;
+   radio := FStore.FindRadioById(FStore.ActiveProfile.RadioIdForSlot(aSlot));
+   if radio = nil then
+      begin
+      logger.Info('[Prefs] the active profile has no radio in slot %d', [aSlot]);
+      Exit;
+      end;
+   FSelectRadioName := radio.Name;
+   RefreshRadioList;
+   EditSelectedRadio;
 end;
 
 procedure TPrefsForm.lstRadiosDblClick(Sender: TObject);

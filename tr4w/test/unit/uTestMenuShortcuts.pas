@@ -144,15 +144,18 @@ begin
      83 ON 2026-12-22: Ctrl+O, the new Control -> Swap operator row (issue
      508), a menu-owned row.
 
+     13 ON 2027-01-01: Ctrl+Alt+1 and Ctrl+Alt+2, the settings of Radio 1 and
+     Radio 2 (issue 599). No menu item has them, so the hook answers.
+
      The numbers are pinned because a row changing sides is a decision about
      who answers a keystroke, and it must never happen as a side effect. *)
    CheckEquals(83, menuOwned, 'rows a menu item owns');
 {$IFDEF DARWIN}
    (* macOS 2026-12-03: the menu keeps the page keys for the four CW speed ids,
      and the four arrow rows are the hook's second bindings. *)
-   CheckEquals(15, hookInstalled, 'rows the input hook still installs');
+   CheckEquals(17, hookInstalled, 'rows the input hook still installs');
 {$ELSE}
-   CheckEquals(11, hookInstalled, 'rows the input hook still installs');
+   CheckEquals(13, hookInstalled, 'rows the input hook still installs');
 {$ENDIF}
 end;
 

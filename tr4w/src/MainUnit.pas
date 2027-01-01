@@ -6498,10 +6498,9 @@ begin
     menu_export_notes: MakeNotesList;
 
     // Settings -> 'CAT and CW Keying' opens the radio Preferences window, and
-    // that is now the only route. The LEGACY per-slot dialog that used to sit
-    // here -- two menu arms, the CATLEGACY call-window command and the
-    // Ctrl+Alt+1 / Ctrl+Alt+2 accelerators -- is DELETED (2026-08-29), along
-    // with uCAT.CATDlgProc and the dead uHardWare property sheet.
+    // Ctrl+Alt+1 / Ctrl+Alt+2 open its editor at the radio in that slot (issue
+    // 599). The LEGACY per-slot dialog that used to sit here is DELETED
+    // (2026-08-29), along with uCAT.CATDlgProc and the dead uHardWare sheet.
     //
     // Nothing was lost: the LCL editor writes a strict superset of its
     // settings, and the old one could not reach the CI-V address, startup
@@ -6510,6 +6509,8 @@ begin
     // also did not survive a restart once a profile was active -- the library
     // won and logged the override.
     menu_radio_preferences: ShowPreferences;
+    menu_cat_radio_one: ShowPreferencesAtRadioSlot(1);
+    menu_cat_radio_two: ShowPreferencesAtRadioSlot(2);
 
     (* The old per-slot WinKeyer settings dialog was deleted 2026-09-05. It
       had no launcher -- this line, commented out -- and Preferences had

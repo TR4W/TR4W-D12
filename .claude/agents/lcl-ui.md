@@ -1486,6 +1486,16 @@ The Alt-P list and the message editor say which set and mode they show
 (`uAltP.MessageWindowTitle`, pinned in `uTestAltPRows`). `uAltPForm` still knows nothing about
 messages: `uAltP.DisplaymessagesList` hands it the title through `AltPSetTitle`, on every fill.
 
+## Ctrl+Alt+digit is skipped for the right Alt key (issue 599, 2027-01-01)
+
+Windows reports AltGr as Ctrl plus the right Alt key, and AltGr+digit types a character on many
+European keyboards. `uAccelerators.AltGrTypesInstead` answers True for the Ctrl+Alt+digit rows while
+the right Alt key is down, and `uAppInputHooks.AcceleratorFor` then leaves the key alone. The two keys
+also work from Preferences itself, which otherwise keeps every key, unless it holds unsaved changes
+(`uAppInputHooks.RadioKeyInPreferences`). Ctrl-Alt-1
+and -2 open the editor on the active profile's radio (`uPrefsForm.ShowPreferencesAtRadioSlot`). GUI
+case: `radio-keys`.
+
 ## Help > How do I...? (issue 396 stage 4, 2026-12-02)
 
 `uHowDoIForm` (designed, MODAL so PgUp typed in it never reaches the main menu's shortcut) renders

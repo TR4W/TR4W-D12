@@ -75,6 +75,7 @@ uses
   uFunctionKeys,    { ShowFMessages -- the F-key labels }
   uMainForm,        { TR4WMainForm -- which form the accelerators belong to }
   uSettingHelpForm, (* ShowSettingHelp -- F1 in a settings window *)
+  uPrefsForm,       (* TPrefsForm -- the one settings window two keys act in *)
   VC,
   MainUnit, uAppLogger;
 
@@ -94,6 +95,7 @@ type
     FFaults: integer;
     FLastFault: Int64;
     function  AcceleratorFor(const aKey: word; const aShift: TShiftState): word;
+    function  RadioKeyInPreferences(const aKey: word; const aShift: TShiftState): word;
   public
     procedure KeyDownBefore(Sender: TObject; var Key: word; Shift: TShiftState);
     procedure AppException(Sender: TObject; E: Exception);
@@ -157,8 +159,37 @@ begin
         begin
         Continue;
         end;
+     if AltGrTypesInstead(ACCELERATORS[i], GetKeyState(VK_RMENU) < 0) then
+        begin
+        Continue;
+        end;
      Result := ACCELERATORS[i].acId;
      Exit;
+     end;
+end;
+
+(* THE ONE EXCEPTION TO "PREFERENCES OWNS THE KEYBOARD" (NY4I, 2027-01-01):
+  Ctrl-Alt-1 and Ctrl-Alt-2 open a radio's settings, which are in this very
+  window, so they act here too -- but not while it holds unsaved changes. The
+  command, or 0. *)
+function TTR4WInputHooks.RadioKeyInPreferences(const aKey: word;
+                                               const aShift: TShiftState): word;
+begin
+  Result := 0;
+  if not (Screen.ActiveCustomForm is TPrefsForm) then
+     begin
+     Exit;
+     end;
+  Result := AcceleratorFor(aKey, aShift);
+  if (Result <> menu_cat_radio_one) and (Result <> menu_cat_radio_two) then
+     begin
+     Result := 0;
+     Exit;
+     end;
+  if PreferencesHasUnsavedWork then
+     begin
+     logger.Info('[Input] Ctrl-Alt-1/2 not answered: Preferences has unsaved changes');
+     Result := 0;
      end;
 end;
 
@@ -216,6 +247,12 @@ begin
         begin
         Key := VK_UNKNOWN;
         Application.QueueAsyncCall(SettingHelpAsked, 0);
+        end;
+     id := RadioKeyInPreferences(Key, Shift);
+     if id <> 0 then
+        begin
+        Key := VK_UNKNOWN;
+        RunOnMainThread(DispatchCommandId, id);
         end;
      Exit;
      end;

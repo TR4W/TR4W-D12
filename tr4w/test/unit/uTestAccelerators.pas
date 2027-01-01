@@ -29,7 +29,7 @@ unit uTestAccelerators;
 interface
 
 uses
-   SysUtils, uTR4WTestFramework, uAccelerators;
+   SysUtils, VC, uTR4WTestFramework, uAccelerators;
 
 type
    TAcceleratorTests = class(TTestCase)
@@ -40,6 +40,7 @@ type
       procedure Test_EveryRowHasAKeyAndACommand;
       procedure Test_LookupFindsAndMisses;
       procedure Test_DisplayOnlyRowsAreNotInstalled;
+      procedure Test_RadioSlotKeysLeaveAltGrAlone;
    public
       procedure RunAllTests; override;
    end;
@@ -250,7 +251,9 @@ begin
    (* macOS adds four: Control+Up and Down,
      and Control+Option+Up and Down, as second bindings for CW speed (2026-12-03). *)
    (* 89 -> 90 on 2026-12-22: Ctrl+O, Control -> Swap operator (issue 508). *)
-   CheckEquals({$IFDEF DARWIN} 94 {$ELSE} 90 {$ENDIF}, installed,
+   (* 90 -> 92 on 2027-01-01: Ctrl+Alt+1 and Ctrl+Alt+2, the radio editor for
+     Radio 1 and Radio 2 (issue 599). *)
+   CheckEquals({$IFDEF DARWIN} 96 {$ELSE} 92 {$ENDIF}, installed,
                'installed bindings (the table read out of the binary)');
    CheckEquals(4, displayOnly, 'display-only rows');
 
@@ -262,6 +265,30 @@ begin
    CheckEquals('Alt+-', AcceleratorDisplayFor(10320), 'Alt+-, advertised and unbound');
 end;
 
+(* Issue 599: the 4.x keys, and the right Alt key that types instead. *)
+procedure TAcceleratorTests.Test_RadioSlotKeysLeaveAltGrAlone;
+var
+   i, digitRows: integer;
+begin
+   BeginTest('Test_RadioSlotKeysLeaveAltGrAlone');
+   CheckEquals('Ctrl+Alt+1', AcceleratorDisplayFor(menu_cat_radio_one), 'Radio 1');
+   CheckEquals('Ctrl+Alt+2', AcceleratorDisplayFor(menu_cat_radio_two), 'Radio 2');
+   digitRows := 0;
+   for i := Low(ACCELERATORS) to High(ACCELERATORS) do
+      begin
+      CheckFalse(AltGrTypesInstead(ACCELERATORS[i], False),
+                 ACCELERATORS[i].acDisplay + ': the left Alt key is a command');
+      if AltGrTypesInstead(ACCELERATORS[i], True) then
+         begin
+         Inc(digitRows);
+         CheckTrue((ACCELERATORS[i].acId = menu_cat_radio_one) or
+                   (ACCELERATORS[i].acId = menu_cat_radio_two),
+                   ACCELERATORS[i].acDisplay + ': only these two are typing');
+         end;
+      end;
+   CheckEquals(2, digitRows, 'both of them');
+end;
+
 procedure TAcceleratorTests.RunAllTests;
 begin
    Test_TableIsNotEmpty;
@@ -270,6 +297,7 @@ begin
    Test_EveryRowHasAKeyAndACommand;
    Test_LookupFindsAndMisses;
    Test_DisplayOnlyRowsAreNotInstalled;
+   Test_RadioSlotKeysLeaveAltGrAlone;
 end;
 
 end.

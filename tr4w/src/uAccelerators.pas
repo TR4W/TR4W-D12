@@ -100,12 +100,15 @@ type
 
 const
   (* macOS carries four more rows: the Control+arrow CW speed keys. *)
-  ACCELERATOR_LAST = {$IFDEF DARWIN}97{$ELSE}93{$ENDIF};
+  ACCELERATOR_LAST = {$IFDEF DARWIN}99{$ELSE}95{$ENDIF};
 
   ACCELERATORS: array[0..ACCELERATOR_LAST] of TAcceleratorRow = (
     (acId: 10002; acCtrl: false; acAlt: true ; acShift: false; acKey: $58; acDisplay: 'Alt+X'; acInstall: true),   // menu_exit
     (acId: 10003; acCtrl: true ; acAlt: true ; acShift: false; acKey: $42; acDisplay: 'Ctrl+Alt+B'; acInstall: true),   // menu_cabrillo
     (acId: 10100; acCtrl: true ; acAlt: false; acShift: false; acKey: $4A; acDisplay: 'Ctrl+J'; acInstall: true),   // menu_options
+    (* The settings of Radio 1 and of Radio 2, as in 4.x (issue 599). *)
+    (acId: 10103; acCtrl: true ; acAlt: true ; acShift: false; acKey: $31; acDisplay: 'Ctrl+Alt+1'; acInstall: true),   // menu_cat_radio_one
+    (acId: 10106; acCtrl: true ; acAlt: true ; acShift: false; acKey: $32; acDisplay: 'Ctrl+Alt+2'; acInstall: true),   // menu_cat_radio_two
     (acId: 10107; acCtrl: true ; acAlt: false; acShift: false; acKey: $57; acDisplay: 'Ctrl+W'; acInstall: true),   // menu_winkeyer2
     (acId: 10200; acCtrl: true ; acAlt: false; acShift: true ; acKey: $C0; acDisplay: 'Ctrl+Shift+`'; acInstall: true),   // menu_windows_bandmap
     (acId: 10201; acCtrl: true ; acAlt: false; acShift: true ; acKey: $31; acDisplay: 'Ctrl+Shift+1'; acInstall: true),   // menu_windows_dupesheet1
@@ -255,7 +258,19 @@ function AcceleratorDisplayFor(const aId: Word): string;
   "which key does this" is the question it answers. *)
 function AcceleratorDisplaysFor(const aId: Word; const aSeparator: string): string;
 
+(* IS THIS KEYSTROKE TYPING, NOT A COMMAND? AltGr, the right Alt key, arrives
+  as Ctrl+Alt on a European keyboard, and with a digit it types a character:
+  AltGr+2 is the at sign on a Spanish one. So a Ctrl+Alt+digit row is not
+  answered while the right Alt key is down. *)
+function AltGrTypesInstead(const aRow: TAcceleratorRow; aRightAltDown: boolean): boolean;
+
 implementation
+
+function AltGrTypesInstead(const aRow: TAcceleratorRow; aRightAltDown: boolean): boolean;
+begin
+   Result := aRightAltDown and aRow.acCtrl and aRow.acAlt and
+             (aRow.acKey >= VK_0) and (aRow.acKey <= VK_9);
+end;
 
 function AcceleratorDisplaysFor(const aId: Word; const aSeparator: string): string;
 var

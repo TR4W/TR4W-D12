@@ -2880,9 +2880,9 @@ const
   menu_colors                           = 10108;
   menu_appearance                       = 10109;
   menu_trlog                            = 10110;
-  // The radio Preferences window (Track F).  Replaces the per-slot CAT dialog
-  // on the Settings menu -- Preferences configures BOTH slots, so 'Radio 1' /
-  // 'Radio 2' entries no longer map onto it.
+  // The radio Preferences window (Track F). Preferences configures BOTH slots,
+  // so the menu has one entry; menu_cat_radio_one and _two are keystrokes only
+  // (Ctrl+Alt+1 and Ctrl+Alt+2, issue 599).
   menu_radio_preferences                = 10111;
 
   menu_windows_bandmap                  = 10200;
