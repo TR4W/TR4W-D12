@@ -103,7 +103,8 @@ function HiddenCaptionOf(const aInput: TWinControl): TInputCaption;
 
 (* aInput IS READ AS aName. An edit, a memo or a plain combo box; any other
   control, and one whose caption is a TInputCaption already, is left alone. NOT A
-  SPIN EDIT: the window of its arrows stands between it and any caption.
+  SPIN EDIT: the window of its arrows stands between it and any caption. Nor in
+  a parent that lays its children out as a grid: the caption would take a cell.
   Nothing is done off Windows. *)
 procedure NameInputByHiddenCaption(const aInput: TControl; const aName: TCaption);
 
@@ -195,6 +196,7 @@ var
 begin
 {$IFDEF WINDOWS}
    if (aInput.Parent = nil) or (aInput is TCustomFloatSpinEdit) or
+      (aInput.Parent.ChildSizing.Layout <> cclNone) or
       (not ((aInput is TCustomEdit) or (aInput is TCustomComboBox))) then
       begin
       Exit;

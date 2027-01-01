@@ -1378,6 +1378,9 @@ begin
    Result := FindControl(GetWindow(aControl.Handle, aDirection));
 end;
 
+type
+   TControlText = class(TWinControl);   (* its Text *)
+
 (* A control by name, for a failure message. *)
 function NameOfControl(const aControl: TWinControl): string;
 begin
@@ -1553,6 +1556,14 @@ var
             Continue;
             end;
          input := TWinControl(aRoot.Controls[k]);
+         if ((input is TCustomEdit) or (input is TCustomComboBox)) and
+            (Pos('gen_', input.Name) = 1) then
+            begin
+            CheckTrue(input.AccessibleName <> '',
+                      aWhen + ': ' + input.Name + ': a box made in code is named (ApplyAccessibleName)');
+            CheckEquals(0, Pos('gen_', string(TControlText(input).Text)),
+                        aWhen + ': ' + input.Name + ': its own name is not its text');
+            end;
          if ((input is TCustomEdit) or (input is TCustomComboBox)) and
             (not (input is TCustomFloatSpinEdit)) and
             input.Visible and   (* a hidden one: CheckACaptionFollowsItsInput *)

@@ -134,7 +134,7 @@ def inspect_hints(app, prefs, output, journal, validate=False):
    if validate:
       failures = []
       words = {"CW TONE": ("pitch", "speaker"), "SAY HI ENABLE": ("names", "SAY HI ENABLE"),
-         "BAND MAP DECAY TIME": ("minutes", "bandmap"), "ALWAYS CALL BLIND CQ": ("Sprint", " ..."),
+         "BAND MAP DECAY TIME": ("minutes", "bandmap"), "ALWAYS CALL BLIND CQ": ("Sprint", "Press F1 for more."),
          "MY GRID": ("Four- or six-character grid identifier",),
          "NO BORDER": ("sunken edge", "next time TR4W starts"),
          "SHOW GRIDLINES": ("grid lines", "at once")}

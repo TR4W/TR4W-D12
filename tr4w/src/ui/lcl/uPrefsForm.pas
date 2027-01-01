@@ -5834,9 +5834,12 @@ begin
       lbl.SetBounds(16, aY + 4, GENERATED_LABEL_W, 18);
 
       n := Length(FCabrilloBoxes);
+      (* EACH BOX IS NAMED BEFORE IT IS FILLED: naming a control puts the name in
+        a text that is still equal to the old one, both blank here. *)
       if CabrilloTagsArray[tag].ctrList then
          begin
          combo := TComboBox.Create(aParent);
+         combo.Name := AnsiString('gen_cabrillo' + IntToStr(Ord(tag)));
          combo.Parent := aParent;
          if CabrilloTagsArray[tag].ctrOpen then
             begin
@@ -5852,7 +5855,7 @@ begin
             combo.Items.Add(LclText(values[i]));
             end;
          combo.ItemIndex := combo.Items.IndexOf(LclText(stored));
-         if (combo.ItemIndex < 0) and CabrilloTagsArray[tag].ctrOpen then
+         if combo.ItemIndex < 0 then
             begin
             combo.Text := LclText(stored);
             end;
@@ -5864,6 +5867,7 @@ begin
       else
          begin
          edit := TEdit.Create(aParent);
+         edit.Name   := AnsiString('gen_cabrillo' + IntToStr(Ord(tag)));
          edit.Parent := aParent;
          edit.Text   := LclText(stored);
          edit.OnChange := MarkDirty;
@@ -5871,14 +5875,9 @@ begin
          SetLength(FCabrilloLoaded, n + 1);
          FCabrilloLoaded[n] := string(edit.Text);
          end;
-      box.Name := AnsiString('gen_cabrillo' + IntToStr(Ord(tag)));
-      if box is TEdit then
-         begin
-         (* Naming a control replaces a text equal to its old name. *)
-         TEdit(box).Text := LclText(stored);
-         end;
       box.SetBounds(GENERATED_CTRL_X, aY, GENERATED_CTRL_W, box.Height);
       lbl.FocusControl := box;
+      ApplyAccessibleName(box, lbl.Caption);
 
       SetLength(FCabrilloBoxes, n + 1);
       SetLength(FCabrilloTags, n + 1);
@@ -6369,10 +6368,10 @@ begin
          begin
          edt := TEdit.Create(aParent);
          edt.Parent   := aParent;
-         edt.Text     := s.AsText;   // straight from the setting, never bound
          edt.ReadOnly := True;
          edt.Enabled  := False;
          edt.SetBounds(CTRL_X, aY, CTRL_W, 24);
+         ApplyAccessibleName(edt, lbl.Caption);   (* Bind names the other rows *)
          ctl := edt;
          end
       else if (s.LegacyCommand <> '') and CFGCommandIsBoolean(s.LegacyCommand) then
@@ -6467,6 +6466,11 @@ begin
       if ctl is TCheckBox then
          begin
          TCheckBox(ctl).Caption := '';
+         end;
+      if ro then
+         begin
+         (* After the name too: a blank one showed the control's own name. *)
+         edt.Text := s.AsText;   // straight from the setting, never bound
          end;
 
       (* AFTER THE NAME: the button is named from its edit's. *)

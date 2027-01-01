@@ -126,6 +126,7 @@ What Save and a refusal do (written 2026-12-23, first run 2026-12-24; what is st
 | `rtty-ru`, `rtty-wrt` | 464 | The default RTTY messages through the simulated fldigi (`fake_fldigi.py`): CQ, running, search and pounce, and only letters RTTY has. |
 | `rtty-air` | 464 | THE REAL fldigi on sound files: what TR4W sends is recorded and decoded by `rttywav`, and its made signal is decoded by fldigi and read in TR4W's Digital window. Runs only when named; needs `C:\TR4W-Test\tools\Fldigi-4.2.13` and `rttywav.exe` on the guest. |
 | `pause` | 1 | Pause from a tool window lying over the main window: the main window is in front and the caret is in the field it left, call or exchange. |
+| `header-presets` | 327, 462 | A Cabrillo default typed in Preferences reaches a new log, and a later change of it does not; a rotator preset's label without a value is refused, and with one its button shows it. |
 | `contest-call` | 344 | Another callsign in New Contest than the station's: the contest's call is logged and exported, and the settings file keeps the station's. |
 | `multiop-two` | 542 | Two TR4Ws, each in its own program folder, on one server: contacts both ways, one away and back, and one with a full disk while the other logs on. Every wire column of both logs is compared. |
 

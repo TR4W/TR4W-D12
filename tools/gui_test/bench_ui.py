@@ -66,6 +66,9 @@ def run(root, run_name, phase):
    if phase == "bench-contest-call":
       from bench_contest_call import run as run_contest_call
       return run_contest_call(root, run_name, output, journal, phase)
+   if phase == "bench-header-presets":
+      from bench_header_presets import run as run_header_presets
+      return run_header_presets(root, run_name, output, journal, phase)
    if phase == "bench-pause":
       from bench_pause import run as run_pause
       return run_pause(root, run_name, output, journal, phase)
