@@ -47,6 +47,7 @@ type
       procedure Test_AlaskaIsListedAndOtherEntitiesAreNot;
       procedure Test_ASpellingDiffersOnlyInCase;
       procedure Test_EveryCountyAPartyCanWriteIsNotRefused;
+      procedure Test_TheUnitedStatesNamesAreFIPS;
    end;
 
 implementation
@@ -65,12 +66,64 @@ uses
    uTestRegisteredContests,     (* ContestsToWalk, ContestWho, HandleOf *)
    uContestRegistry;            (* TContestIdentityList *)
 
+(* THE FIPS 6-4 NAMES (NY4I, issue 342): the order the search needs, and the
+  sponsors' other spellings. *)
+procedure TADIFCountiesTests.Test_TheUnitedStatesNamesAreFIPS;
+var
+   i: integer;
+   found: string;
+
+   procedure Named(const aState, aName, aExpected: string);
+   var
+      written: string;
+   begin
+      CheckTrue(ADIFSecondarySubdivision(291, '', aState + ',' + aName, written),
+                aState + ',' + aName);
+      CheckEquals(aState + ',' + aExpected, written, aState + ',' + aName);
+   end;
+
+begin
+   BeginTest('Test_TheUnitedStatesNamesAreFIPS');
+   for i := Low(US_COUNTY_ROWS) to High(US_COUNTY_ROWS) do
+      begin
+      if (not USCountyFIPSName(US_COUNTY_ROWS[i].State, UpperCase(US_COUNTY_ROWS[i].Name), found)) or
+         (found <> US_COUNTY_ROWS[i].Name) then
+         begin
+         CheckEquals(US_COUNTY_ROWS[i].Name, found, US_COUNTY_ROWS[i].State);
+         end;
+      end;
+   CheckTrue(Length(US_COUNTY_ROWS) > 3100, 'the whole country');
+   Named('IL', 'DeWitt', 'De Witt');
+   Named('IL', 'JODAVIESS', 'Jo Daviess');
+   Named('IN', 'St Joseph', 'St. Joseph');
+   Named('IN', 'Saint Joseph', 'St. Joseph');
+   Named('MO', 'Ste.Genevieve', 'Ste. Genevieve');
+   Named('MO', 'Sainte Genevieve', 'Ste. Genevieve');
+   Named('MO', 'St.Louis County', 'St. Louis');
+   Named('MO', 'St.Louis City', 'St. Louis (city)');
+   Named('NE', 'Scottsbluff', 'Scotts Bluff');
+   Named('VA', 'Fairfax', 'Fairfax');
+   Named('VA', 'Fairfax City', 'Fairfax (city)');
+   Named('VA', 'Bristol', 'Bristol (city)');
+   Named('VA', 'James City', 'James City');
+   Named('LA', 'St John the Baptist', 'St. John the Baptist');
+   Named('FL', 'PINELLAS', 'Pinellas');
+   Named('MT', 'Lewis & Clark', 'Lewis and Clark');
+   Named('FL', 'Miami-Dade', 'Miami-Dade');
+   (* In no list: written as it came. *)
+   Named('FL', 'NO SUCH PLACE', 'No Such Place');
+   CheckFalse(USCountyFIPSName('FL', '', found), 'empty');
+   CheckFalse(USCountyFIPSName('ZZ', 'Lake', found), 'no such state');
+   CheckFalse(USCountyFIPSName('FL', 'Pinel', found), 'a prefix of one');
+end;
+
 procedure TADIFCountiesTests.RunAllTests;
 begin
    Test_TheTableIsInItsSearchOrder;
    Test_AlaskaIsListedAndOtherEntitiesAreNot;
    Test_ASpellingDiffersOnlyInCase;
    Test_EveryCountyAPartyCanWriteIsNotRefused;
+   Test_TheUnitedStatesNamesAreFIPS;
 end;
 
 procedure TADIFCountiesTests.Test_TheTableIsInItsSearchOrder;
@@ -139,6 +192,8 @@ var
    savedDomDir, key, county, state, written: string;
    i, p, dxcc, unlisted, listed, hawaii: integer;
    rec: ContestExchange;
+   comma: integer;
+   fips: string;
 begin
    BeginTest('Test_EveryCountyAPartyCanWriteIsNotRefused');
    parties := ContestsToWalk;
@@ -205,6 +260,14 @@ begin
                acvNotListed:
                   begin
                   Inc(unlisted);
+                  comma := Pos(',', written);
+                  if (not USCountyFIPSName(Copy(written, 1, comma - 1),
+                                           Copy(written, comma + 1, MaxInt), fips)) or
+                     (fips <> Copy(written, comma + 1, MaxInt)) then
+                     begin
+                     refused.Add(AnsiString(ContestWho(party) + ': ' + key +
+                                            ' not as FIPS names it: ' + written));
+                     end;
                   if dxcc = 110 then
                      begin
                      Inc(hawaii);

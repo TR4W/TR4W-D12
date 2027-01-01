@@ -1,4 +1,4 @@
-NVCAR = NVCAR, ^Carson
+NVCAR = NVCAR, ^Carson City
 NVELK = NVELK, ^Elko
 NVLAN = NVLAN, ^Lander
 NVMIN = NVMIN, ^Mineral
@@ -9,9 +9,9 @@ NVLIN = NVLIN, ^Lincoln
 NVNYE = NVNYE, ^Nye
 NWWAS = NWWAS, ^Washoe
 NVCLA = NVCLA, ^Clark
-NVEUR = NVEUR, ^Eurkea
+NVEUR = NVEUR, ^Eureka
 NVLYO = NVLYO, ^Lyon
 NVPER = NVPER, ^Pershing
-NVWHI = NVWHI, ^White
+NVWHI = NVWHI, ^White Pine
 NVDOU = NVDOU, ^Douglas
 NVHUM = NVHUM, ^Humboldt

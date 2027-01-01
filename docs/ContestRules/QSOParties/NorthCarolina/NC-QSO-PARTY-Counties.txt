@@ -4,8 +4,9 @@ Source: https://ncqsoparty.org/wp-content/uploads/2022/11/NCQP_Abbreviations_221
 Fetched: 2026-11-20
 
 The abbreviation is the capital letters of each name (DaViDson = DVD).
-The sponsor spells CHO "CHOwen", which is no North Carolina county; Chowan is
-presumably meant. Not confirmed, so nc_cty.dom leaves CHO unnamed.
+The sponsor spells CHO "CHOwen", which is no North Carolina county. It is
+Chowan by elimination: the other 99 names are 99 of the 100 FIPS counties
+(2027-01-01, issue 342).
 
 11/21/22
 

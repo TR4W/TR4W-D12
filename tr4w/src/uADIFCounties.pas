@@ -24,10 +24,15 @@ http://www.gnu.org/licenses/gpl-3.0.txt
   tools/adif-counties/README.md).
 
   ADIF LISTS ALASKA'S ONLY (DXCC 6). For the United States (291) and Hawaii
-  (110) the specification gives a count and points to outside lists, and
-  adifmt holds none; other entities with such a subdivision have none here
-  either. So "is this CNTY valid" has THREE answers, and acvNotListed is not
-  a yes.
+  (110) the specification gives a count and points to FIPS 6-4, and adifmt
+  holds none; other entities with such a subdivision have none here either.
+  So "is this CNTY valid" has THREE answers, and acvNotListed is not a yes.
+
+  FOR THE UNITED STATES AND HAWAII THE SPELLING IS FIPS 6-4's (NY4I: "The
+  FIPS list is what we put in the ADIF file"): uUSCountyTable.inc. That list
+  is from 1990 and is no judge of validity -- a name it does not hold is
+  written as it came. *)
+(*
 
   The table is constant data searched in place: nothing is built at start-up
   or on first use. *)
@@ -49,7 +54,14 @@ type
                          acvInvalid,     (* the entity has a list, and this is not in it *)
                          acvNotListed);  (* ADIF gives no list for the entity *)
 
+   (* A county as FIPS 6-4 names it: 'IL', 'De Witt'. *)
+   TUSCountyRow = record
+      State: string;
+      Name: string;
+   end;
+
 {$I uADIFCountyTable.inc}
+{$I uUSCountyTable.inc}
 
 (* Does the table hold a list for this DXCC entity? *)
 function ADIFCountiesAreListed(aDXCC: integer): boolean;
@@ -61,6 +73,11 @@ function ADIFCountyVerdict(aDXCC: integer; const aCnty: string): TADIFCountyVerd
 (* ADIF's spelling of a listed value; False, and '', where it is not listed. *)
 function ADIFCountySpelling(aDXCC: integer; const aCnty: string;
                             out aSpelled: string): boolean;
+
+(* The FIPS 6-4 name of a county of a state ('IL') of the United States or
+  Hawaii. Only the letters are compared, so 'St.Louis City' finds 'St. Louis
+  (city)'. False, and '', for a name the list does not hold. *)
+function USCountyFIPSName(const aState, aName: string; out aFIPSName: string): boolean;
 
 implementation
 
@@ -119,6 +136,90 @@ begin
       begin
       aSpelled := ADIF_COUNTY_ROWS[index].Code;
       end;
+end;
+
+(* The letters of a name, upper cased -- the generator's order; '&' is 'and'. *)
+function LettersOf(const aName: string): string;
+var
+   i: integer;
+begin
+   Result := '';
+   for i := 1 to Length(aName) do
+      begin
+      if CharInSet(aName[i], ['A'..'Z', 'a'..'z']) then
+         begin
+         Result := Result + UpCase(aName[i]);
+         end
+      else if aName[i] = '&' then
+         begin
+         Result := Result + 'AND';
+         end;
+      end;
+end;
+
+function FindUSCounty(const aState, aLetters: string; out aFIPSName: string): boolean;
+var
+   low_, high_, middle: integer;
+begin
+   low_ := 0;
+   high_ := Length(US_COUNTY_ROWS);
+   while low_ < high_ do
+      begin
+      middle := (low_ + high_) div 2;
+      if (US_COUNTY_ROWS[middle].State < aState)                 or
+         ((US_COUNTY_ROWS[middle].State = aState)                and
+          (LettersOf(US_COUNTY_ROWS[middle].Name) < aLetters))   then
+         begin
+         low_ := middle + 1;
+         end
+      else
+         begin
+         high_ := middle;
+         end;
+      end;
+   Result := (low_ <= High(US_COUNTY_ROWS))           and
+             (US_COUNTY_ROWS[low_].State = aState)    and
+             (LettersOf(US_COUNTY_ROWS[low_].Name) = aLetters);
+   aFIPSName := '';
+   if Result then
+      begin
+      aFIPSName := US_COUNTY_ROWS[low_].Name;
+      end;
+end;
+
+function USCountyFIPSName(const aState, aName: string; out aFIPSName: string): boolean;
+var
+   state, letters, short: string;
+begin
+   aFIPSName := '';
+   Result := False;
+   state := UpperCase(Trim(aState));
+   letters := LettersOf(aName);
+   if letters = '' then
+      begin
+      Exit;
+      end;
+   if Copy(letters, 1, 6) = 'SAINTE' then
+      begin
+      letters := 'STE' + Copy(letters, 7, MaxInt);
+      end
+   else if Copy(letters, 1, 5) = 'SAINT' then
+      begin
+      letters := 'ST' + Copy(letters, 6, MaxInt);
+      end;
+   (* The name itself FIRST: Fairfax is the county, and 'Fairfax City' the
+     city. A city with no county of its name (Bristol, Virginia) is found
+     without the word; 'St. Louis County' is the list's 'St. Louis'. *)
+   short := letters;
+   if (Length(letters) > 6) and
+      ((Copy(letters, Length(letters) - 5, 6) = 'COUNTY') or
+       (Copy(letters, Length(letters) - 5, 6) = 'PARISH')) then
+      begin
+      short := Copy(letters, 1, Length(letters) - 6);
+      end;
+   Result := FindUSCounty(state, letters, aFIPSName)          or
+             FindUSCounty(state, short, aFIPSName)            or
+             FindUSCounty(state, letters + 'CITY', aFIPSName);
 end;
 
 function ADIFCountyVerdict(aDXCC: integer; const aCnty: string): TADIFCountyVerdict;

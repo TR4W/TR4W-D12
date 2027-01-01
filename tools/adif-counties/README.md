@@ -29,8 +29,35 @@ Spanish subdivisions are outside lists too. adifmt says the same in
 accepts any county elsewhere.
 
 So a US or Hawaii county name cannot be checked against ADIF. `uADIFCounties`
-answers "not listed" for those, which is not "valid". A table for them needs
-another source, which is NY4I's decision.
+answers "not listed" for those, which is not "valid".
+
+## The United States and Hawaii: FIPS 6-4
+
+NY4I, 2027-01-01: "The FIPS list is what we put in the ADIF file." Where a
+contest sponsor spells a county another way, the ADIF export writes the FIPS name
+(`USCountyFIPSName`).
+
+```
+python -I -X utf8 tools/adif-counties/gen_us_county_table.py <fips 6-4 text>
+python tools/adif-counties/test_gen_us_county_table.py
+```
+
+The source is the text the ADIF specification links to,
+`adif.org.uk/resources/FIPS 6-4 states 20140128.txt`, a public-domain United
+States government publication. It writes `tr4w/src/uUSCountyTable.inc`: every
+state but Alaska, and the District of Columbia.
+
+Where the table differs from the printed text, each in a list in the generator:
+
+- Scanning faults (`Mclntosh`, `IsabelIa`) and a name printed over two lines.
+- Names shortened to fit a column: `E. Baton Rouge` is `East Baton Rouge`, and
+  `Lewis & Clark` is `Lewis and Clark`.
+- Added, because the text is from 1990: Miami-Dade (FL), Broomfield (CO) and
+  Oglala Lakota (SD). Dade and Shannon, their old names, stay.
+
+Independent cities keep the list's form: `Fairfax` is the county and
+`Fairfax (city)` the city. A name the table does not hold is written as it came;
+the table is not a judge of validity.
 
 ## One-time comparison with docs/ADIF_318_SPECIFICATION.md (2027-01-01)
 

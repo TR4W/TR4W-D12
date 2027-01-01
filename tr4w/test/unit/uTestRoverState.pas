@@ -839,10 +839,10 @@ end;
   no period there, Michigan's St. Clair has one; a Virginia independent city
   is '<name> City' where the list says so (Fairfax City, Richmond City) and
   plain where it does not (Bristol, Salem).
-  ONE KEY IS LEFT UNNAMED ON PURPOSE: North Carolina's CHO, which the
-  sponsor's table spells "CHOwen" -- no North Carolina county; Chowan is
-  presumably meant, which is the sponsor's to confirm, not this file's to
-  guess.
+  North Carolina's CHO was left unnamed until 2027-01-01, because the
+  sponsor's table spells it "CHOwen", no North Carolina county. It is Chowan
+  by elimination: the other 99 keys name 99 of the 100 FIPS counties, and
+  Chowan is the one that remains (issue 342).
   The 7QP's file is named too (the 7QP table, all eight states) but its class
   writes no CNTY, so the names are asked of the file itself. *)
 procedure TRoverStateTests.Test_TheOtherSixCountyFilesNameTheirCounties;
@@ -862,7 +862,7 @@ begin
        'PRESQ=MI,PRESQUE ISLE', 'KZOO=MI,KALAMAZOO'], []);
    CheckEveryCountyNamed(ContestId(ContestHandleOf(NCQSOPARTY)), 'nc_cty.dom', 'NC', 100,
       ['ALA=NC,ALAMANCE', 'DVD=NC,DAVIDSON', 'MCD=NC,MCDOWELL', 'NEW=NC,NEW HANOVER',
-       'PEQ=NC,PERQUIMANS', 'GRM=NC,GRAHAM'], ['CHO']);
+       'PEQ=NC,PERQUIMANS', 'GRM=NC,GRAHAM', 'CHO=NC,CHOWAN'], []);
    CheckEveryCountyNamed(ContestId(ContestHandleOf(VAQP)), 'va_cty.dom', 'VA', 133,
       ['ACC=VA,ACCOMACK', 'FFX=VA,FAIRFAX', 'FXX=VA,FAIRFAX CITY', 'RIC=VA,RICHMOND',
        'RIX=VA,RICHMOND CITY', 'BRX=VA,BRISTOL', 'KQN=VA,KING AND QUEEN',

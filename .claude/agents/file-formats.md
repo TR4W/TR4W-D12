@@ -524,6 +524,14 @@ always wrote (`StandardEDIHeader`, `StandardEDIQSORecord`). UKSMG Summer Es over
 
 ## CNTY and MY_CNTY have ONE spelling routine (2026-12-02)
 
+**For 291 and 110 the name written is the FIPS 6-4 one** (NY4I, 2027-01-01: "The FIPS list is
+what we put in the ADIF file"), whatever the sponsor calls the county: `uADIFCounties.
+USCountyFIPSName`, which ignores case, spaces, punctuation, Saint or St. and a closing County or
+Parish. Independent cities are `VA,Alexandria (city)`. A name not in the table keeps the casing
+rules below. `uTestADIFCounties` requires every county of every party's file to reach its FIPS
+name, so a typing error in a `*_cty.dom` fails there. Table and generator:
+`tools/adif-counties/README.md`.
+
 `uADIF.ADIFSecondarySubdivision(dxcc, state, county)`: for 291, 6, 110 the value is
 `ST,County`; another entity's is written as held; an unknown DXCC accepts only the comma
 form. `ADIFWithoutNoncompliantSubdivisions` applies it to every record (a bare county gets

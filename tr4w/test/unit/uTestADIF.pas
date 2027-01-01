@@ -2039,8 +2039,8 @@ begin
                      begin
                      Continue;
                      end;
-                  ADIFSecondarySubdivision(291, 'FL', UpperCase(name), value);
-                  CheckEquals('FL,' + StringReplace(name, '_', ' ', [rfReplaceAll]),
+                  ADIFSecondarySubdivision(0, '', 'XX,' + UpperCase(name), value);   (* no entity: XX is no state *)
+                  CheckEquals('XX,' + StringReplace(name, '_', ' ', [rfReplaceAll]),
                               value, string(search.Name));
                   Inc(names);
                   end;

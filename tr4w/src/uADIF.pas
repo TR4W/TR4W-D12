@@ -809,7 +809,7 @@ uses
    uStationFieldCheck,
    (* StateOfGrid -- the one grid-to-state table (issue 52). A leaf. *)
    uGridLookup,
-   (* ADIFCountySpelling -- ADIF's own county list (issue 342). A leaf. *)
+   (* ADIFCountySpelling, USCountyFIPSName -- the county lists (issue 342). A leaf. *)
    uADIFCounties,
    uSpotAge,      (* UTCNow. A leaf. *)
    (* TDictionary -- MergeLinkedADIFContacts' set id to written record. *)
@@ -2562,7 +2562,13 @@ begin
       end
    else
       begin
-      aValue := state + ',' + ADIFCountyNameCasing(name);
+      (* FIPS 6-4's name, where a sponsor spells the county another way
+        (NY4I, issue 342). One it does not hold is written as it came. *)
+      if not USCountyFIPSName(state, name, listed) then
+         begin
+         listed := ADIFCountyNameCasing(name);
+         end;
+      aValue := state + ',' + listed;
       end;
    Result := True;
 end;
