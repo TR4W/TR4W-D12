@@ -58,6 +58,7 @@ type
       procedure Test_ADeletedQTCRecordCountsNowhere;
       procedure Test_TheBaseCallOfAStation;
       procedure Test_OneOfTheTwoIsInEurope;
+      procedure Test_TheContestStatesTheQTCPartnerRule;
       procedure Test_WhichQSOsABookMayOffer;
       procedure Test_TheQuotaIsKeptByBaseCall;
       procedure Test_ASeriesAndItsMarksAreOneCommit;
@@ -73,7 +74,7 @@ uses
    Classes, SysUtils, StrUtils, sqldb, VC, utils_text, uSettingsModel,
    uCallSignRoutines, uContestBase, uContestRegistry, uContestFactory,
    uLogDatabase, uLogStore, uLogSource, LogStuff, LogWind, PostUnit, MainUnit,
-   uCabrilloFormat, uQTCSeries;
+   uCabrilloFormat, uQTCSeries, uTestRegisteredContests;
 
 var
    GSavedContest: TContestHandle;
@@ -294,6 +295,42 @@ begin
    CheckFalse(QTCCrossesTheEuropeanBorder(NorthAmerica, Asia), 'two stations outside Europe');
    CheckTrue(QTCCrossesTheEuropeanBorder(NorthAmerica, UnknownContinent), 'a station TR4W cannot place');
    CheckTrue(QTCCrossesTheEuropeanBorder(UnknownContinent, Europe), 'this station not placed');
+end;
+
+(* Issue 388: the contest states the rule. The radio's mode was asked, so a
+  radio left in Digital skipped it in the CW and SSB contests. *)
+procedure TWAEQTCTests.Test_TheContestStatesTheQTCPartnerRule;
+var
+   contests: TContestIdentityList;
+   i, stating: integer;
+   savedMode: ModeType;
+begin
+   BeginTest('Test_TheContestStatesTheQTCPartnerRule');
+   stating := 0;
+   contests := ContestsToWalk;
+   for i := 0 to High(contests) do
+      begin
+      if contests[i].OffersQTCs then
+         begin
+         Inc(stating);
+         end;
+      CheckEquals(Ord(contests[i].OffersQTCs), Ord(contests[i].QTCsOnlyWithEurope),
+                  ContestWho(contests[i]) + ': the rule is stated where there are QTCs, and only there');
+      end;
+   CheckEquals(2, stating, 'the WAE CW and SSB contests');
+
+   savedMode := ActiveMode;
+   try
+      ActiveMode := Digital;
+      CheckFalse(QTCPartnerAllowed(ContestIdentity(DARCWAEDCCW), NorthAmerica, Asia),
+                 'CW: refused with the radio in Digital');
+      CheckFalse(QTCPartnerAllowed(ContestIdentity(DARCWAEDCSSB), Europe, Europe),
+                 'SSB: refused with the radio in Digital');
+      CheckTrue(QTCPartnerAllowed(ContestIdentity(DARCWAEDCCW), NorthAmerica, Europe),
+                'and allowed across the border');
+   finally
+      ActiveMode := savedMode;
+   end;
 end;
 
 procedure TWAEQTCTests.Test_TheBaseCallOfAStation;
@@ -633,6 +670,7 @@ begin
    Test_ADeletedQTCRecordCountsNowhere;
    Test_TheBaseCallOfAStation;
    Test_OneOfTheTwoIsInEurope;
+   Test_TheContestStatesTheQTCPartnerRule;
    Test_WhichQSOsABookMayOffer;
    Test_TheQuotaIsKeptByBaseCall;
    Test_ASeriesAndItsMarksAreOneCommit;

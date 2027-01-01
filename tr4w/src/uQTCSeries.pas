@@ -46,7 +46,8 @@ unit uQTCSeries;
 interface
 
 uses
-   VC;
+   VC,
+   uContestBase;
 
 (* '<series>/<count>', e.g. '3/6'. *)
 function QTCSeriesText(aSeries, aCount: integer): string;
@@ -96,6 +97,10 @@ function ReceivedQTCRecord(const aSenderCall: string; aSeries, aCount: integer;
   not refused. RTTY has a rule of its own (section 12), not asked here. *)
 function QTCCrossesTheEuropeanBorder(aMine, aTheirs: ContinentType): boolean;
 
+(* The same, asked of the contest (TContestBase.QTCsOnlyWithEurope): the
+  radio's mode has no part in it. *)
+function QTCPartnerAllowed(aContest: TContestBase; aMine, aTheirs: ContinentType): boolean;
+
 implementation
 
 uses
@@ -114,6 +119,12 @@ begin
    Result := (aMine = UnknownContinent)   or
              (aTheirs = UnknownContinent) or
              ((aMine = Europe) <> (aTheirs = Europe));
+end;
+
+function QTCPartnerAllowed(aContest: TContestBase; aMine, aTheirs: ContinentType): boolean;
+begin
+   Result := (not aContest.QTCsOnlyWithEurope) or
+             QTCCrossesTheEuropeanBorder(aMine, aTheirs);
 end;
 
 function QTCRecordCounts(const aRec: ContestExchange): boolean;

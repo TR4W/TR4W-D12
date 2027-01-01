@@ -2270,6 +2270,7 @@ type
       function GetReportsRunningScore: boolean; virtual;
       function GetPermittedOperatingAids: TOperatingAids; virtual;
       function GetOffersQTCs: boolean; virtual;
+      function GetQTCsOnlyWithEurope: boolean; virtual;
       function GetOffersParkTools: boolean; virtual;
       function GetEditsWorkedState: boolean; virtual;
       function GetSubmitsLogToARRL: boolean; virtual;
@@ -4534,6 +4535,12 @@ type
       (* DOES THIS CONTEST EXCHANGE QTCs? The QTC functions menu is offered
          only then -- the two WAE runnings. The base does not. *)
       property OffersQTCs: boolean read GetOffersQTCs;
+
+      (* MUST ONE OF THE TWO QTC STATIONS BE IN EUROPE, AND THE OTHER NOT
+         (issue 388)? The WAE CW and SSB runnings say yes; its RTTY running,
+         which has no class yet, has a rule of its own. The base, which offers
+         no QTCs, does not. *)
+      property QTCsOnlyWithEurope: boolean read GetQTCsOnlyWithEurope;
 
       (* DOES THIS CONTEST OFFER THE PARK TOOLS? -- Download POTA Parks and
          Repeat POTA Parks (2nd Op) on the menus. MainUnit hides both rows
@@ -11045,6 +11052,11 @@ begin
 end;
 
 function TContestBase.GetOffersQTCs: boolean;
+begin
+   Result := False;
+end;
+
+function TContestBase.GetQTCsOnlyWithEurope: boolean;
 begin
    Result := False;
 end;

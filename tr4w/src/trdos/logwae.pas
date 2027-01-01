@@ -117,8 +117,9 @@ function NumberAvailableQTCsForThisCall(Call: CallString): integer;
 implementation
 uses
    uQTCR,
-   uQTCSeries,   (* QSOMayBeReportedInQTC, QTCCrossesTheEuropeanBorder *)
+   uQTCSeries,   (* QSOMayBeReportedInQTC, QTCPartnerAllowed *)
    uctydat,      (* ctyGetContinent *)
+   uContestRegistry,   (* ContestIdentity -- the QTC partner rule *)
    uAppStrings,
    (* Which store a log READ comes from -- step B4.  See uLogSource. *)
    uLogSource,
@@ -165,8 +166,8 @@ begin
 
   QTCCallsign := StandardCallFormat(QTCCallsign, False);
 
-  if (ActiveMode <> Digital) and
-     (not QTCCrossesTheEuropeanBorder(MyContinent, ctyGetContinent(string(QTCCallsign)))) then
+  if not QTCPartnerAllowed(ContestIdentity(Contest), MyContinent,
+                           ctyGetContinent(string(QTCCallsign))) then
      begin
      DoABeep(Warning);
      QuickDisplay(SysUtils.Format(AnsiString(LclText(SQTCSameSideOfEurope)), [string(QTCCallsign)]));

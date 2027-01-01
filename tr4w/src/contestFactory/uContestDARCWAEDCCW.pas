@@ -123,6 +123,8 @@ type
    protected
       (* THE QTC MENU -- see TContestBase.OffersQTCs (M9a). *)
       function GetOffersQTCs: boolean; override;
+      (* See TContestBase.QTCsOnlyWithEurope (issue 388). *)
+      function GetQTCsOnlyWithEurope: boolean; override;
    public
       (* THE CANONICAL RECEIVED EXCHANGE -- see
          TContestBase.CanonicalReceivedExchange (M9a). *)
@@ -351,6 +353,13 @@ end;
    for every contest but DARCWAEDCCW..DARCWAEDCSSB, moved here at M9a
    (2026-10-02). Each WAE running holds its own copy (design 1.4). *)
 function TContestDARCWAEDCCW.GetOffersQTCs: boolean;
+begin
+   Result := True;
+end;
+
+(* "A contest QSO can only be conducted between a European and a non-European
+   station", and a QTC reports such a QSO back to a European. *)
+function TContestDARCWAEDCCW.GetQTCsOnlyWithEurope: boolean;
 begin
    Result := True;
 end;
