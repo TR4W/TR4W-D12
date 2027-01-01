@@ -57,6 +57,7 @@ type
       procedure Test_TheSeriesIsTheQTCsTransferred;
       procedure Test_ADeletedQTCRecordCountsNowhere;
       procedure Test_TheBaseCallOfAStation;
+      procedure Test_OneOfTheTwoIsInEurope;
       procedure Test_WhichQSOsABookMayOffer;
       procedure Test_TheQuotaIsKeptByBaseCall;
       procedure Test_ASeriesAndItsMarksAreOneCommit;
@@ -283,6 +284,18 @@ begin
 end;
 
 (* uCallSignRoutines.RootCall, measured: what the one-station rule uses. *)
+(* Issue 388: in CW and SSB one station is in Europe, the other is not. *)
+procedure TWAEQTCTests.Test_OneOfTheTwoIsInEurope;
+begin
+   BeginTest('Test_OneOfTheTwoIsInEurope');
+   CheckTrue(QTCCrossesTheEuropeanBorder(NorthAmerica, Europe), 'sent to a European');
+   CheckTrue(QTCCrossesTheEuropeanBorder(Europe, Asia), 'received from a non-European');
+   CheckFalse(QTCCrossesTheEuropeanBorder(Europe, Europe), 'two Europeans');
+   CheckFalse(QTCCrossesTheEuropeanBorder(NorthAmerica, Asia), 'two stations outside Europe');
+   CheckTrue(QTCCrossesTheEuropeanBorder(NorthAmerica, UnknownContinent), 'a station TR4W cannot place');
+   CheckTrue(QTCCrossesTheEuropeanBorder(UnknownContinent, Europe), 'this station not placed');
+end;
+
 procedure TWAEQTCTests.Test_TheBaseCallOfAStation;
 begin
    BeginTest('Test_TheBaseCallOfAStation');
@@ -619,6 +632,7 @@ begin
    Test_TheSeriesIsTheQTCsTransferred;
    Test_ADeletedQTCRecordCountsNowhere;
    Test_TheBaseCallOfAStation;
+   Test_OneOfTheTwoIsInEurope;
    Test_WhichQSOsABookMayOffer;
    Test_TheQuotaIsKeptByBaseCall;
    Test_ASeriesAndItsMarksAreOneCommit;

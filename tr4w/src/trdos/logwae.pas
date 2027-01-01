@@ -117,7 +117,9 @@ function NumberAvailableQTCsForThisCall(Call: CallString): integer;
 implementation
 uses
    uQTCR,
-   uQTCSeries,   (* QSOMayBeReportedInQTC -- which QSOs a book may offer *)
+   uQTCSeries,   (* QSOMayBeReportedInQTC, QTCCrossesTheEuropeanBorder *)
+   uctydat,      (* ctyGetContinent *)
+   uAppStrings,
    (* Which store a log READ comes from -- step B4.  See uLogSource. *)
    uLogSource,
   MainUnit,
@@ -162,6 +164,14 @@ begin
      end;
 
   QTCCallsign := StandardCallFormat(QTCCallsign, False);
+
+  if (ActiveMode <> Digital) and
+     (not QTCCrossesTheEuropeanBorder(MyContinent, ctyGetContinent(string(QTCCallsign)))) then
+     begin
+     DoABeep(Warning);
+     QuickDisplay(SysUtils.Format(AnsiString(LclText(SQTCSameSideOfEurope)), [string(QTCCallsign)]));
+     Exit;
+     end;
 
   //  for Line := 1 to 5 do QTCBuffer[Line] := '';
 

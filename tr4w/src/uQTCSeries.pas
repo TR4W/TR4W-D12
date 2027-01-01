@@ -89,6 +89,13 @@ function ReceivedQTCRecord(const aSenderCall: string; aSeries, aCount: integer;
                            aQsoTime: integer; const aQsoCall: string;
                            aQsoNumber: integer): ContestExchange;
 
+(* MAY THESE TWO STATIONS EXCHANGE QTCS in CW or SSB (issue 388)? One of them
+  is in Europe and the other is not: "A contest QSO can only be conducted
+  between a European and a non-European station", and a QTC reports such a QSO
+  back to a European. A station whose continent TR4W does not know (/MM) is
+  not refused. RTTY has a rule of its own (section 12), not asked here. *)
+function QTCCrossesTheEuropeanBorder(aMine, aTheirs: ContinentType): boolean;
+
 implementation
 
 uses
@@ -100,6 +107,13 @@ uses
 function QTCSeriesText(aSeries, aCount: integer): string;
 begin
    Result := IntToStr(aSeries) + '/' + IntToStr(aCount);
+end;
+
+function QTCCrossesTheEuropeanBorder(aMine, aTheirs: ContinentType): boolean;
+begin
+   Result := (aMine = UnknownContinent)   or
+             (aTheirs = UnknownContinent) or
+             ((aMine = Europe) <> (aTheirs = Europe));
 end;
 
 function QTCRecordCounts(const aRec: ContestExchange): boolean;
