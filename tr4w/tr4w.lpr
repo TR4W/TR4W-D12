@@ -133,6 +133,7 @@ uses
   uARRLSections in 'src\uARRLSections.pas',
   uPOTAReference in 'src\uPOTAReference.pas',
   uGridShape in 'src\uGridShape.pas',
+  uEDIFile in 'src\uEDIFile.pas',
   uStationFieldCheck in 'src\uStationFieldCheck.pas',
   uDXCCEntities in 'src\uDXCCEntities.pas',
   uInputQuery in 'src\uInputQuery.pas',

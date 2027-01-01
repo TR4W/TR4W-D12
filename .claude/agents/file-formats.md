@@ -515,6 +515,13 @@ multipliers, CTY.DAT, band lookup and CRC32.
   are gone and `corpus_cleanup_on_exit` (corpus-lib.sh) removes `$WORK.*`, `$WORK-*` and `$EXE` on any
   exit. Pinned by `uTestLogDatabase.TestExportNames*`.
 
+## The EDI (REG1TEST) export asks the contest (issue 166, 2027-01-01)
+
+`PostUnit.ExportToEDIByBand` reads the log twice for each band: once into
+`uEDIFile.TEDIHeaderFacts`, once for the records. The contest class answers `EDIFileName`,
+`EDIHeader`, `EDIQSORecord` and `EDIListsInvalidContacts`; the base writes the short text TR4W
+always wrote (`StandardEDIHeader`, `StandardEDIQSORecord`). UKSMG Summer Es overrides all four.
+
 ## CNTY and MY_CNTY have ONE spelling routine (2026-12-02)
 
 `uADIF.ADIFSecondarySubdivision(dxcc, state, county)`: for 291, 6, 110 the value is

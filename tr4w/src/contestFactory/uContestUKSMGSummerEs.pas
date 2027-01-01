@@ -66,10 +66,16 @@ http://www.gnu.org/licenses/gpl-3.0.txt
     * The 2027 date is the third Saturday of June. The sponsor moved the date
       this year and states no rule for other years.
 
-  THE LOG FILE. Cabrillo is complete here. The sponsor prefers the EDI format,
-  and TR4W's EDI writer (PostUnit) asks the contest nothing, so its file lacks
-  the member numbers and the claimed totals this contest needs. See issue
-  166. *)
+  THE LOG FILE, either of two. Cabrillo: GetCabrilloSentExchange and
+  GetCabrilloReceivedExchange. EDI, which the sponsor prefers: EDIHeader and
+  EDIQSORecord, from edi-file-format.txt, and these readings of it:
+    * PExch is 'JO65FR 1520', as its notes say; its example has the number
+      alone. A non-member's number is 0 in both places.
+    * The bonus of each new square, country and member is this year's 500;
+      the page's example is of older rules. The committee's 1,000s have no
+      line of their own and are in CToSc.
+    * What TR4W does not know -- the equipment, the power in watts, the
+      antenna, the telephone number -- is left blank. *)
 unit uContestUKSMGSummerEs;
 
 {$I tr4w.inc}
@@ -80,6 +86,7 @@ uses
    (* tCategoryMode -- DefaultCategoryMode. FIRST, so VC's names win, as in
       uContestBase. *)
    uSettingsModel,
+   uEDIFile,            (* TEDIHeaderFacts *)
    VC, uContestBase;
 
 const
@@ -120,6 +127,12 @@ type
       function GetCabrilloReceivedExchange(const aMy: TMyStationExchange;
                                            const aQso: ContestExchange;
                                            const aCtx: TCabrilloQSOContext): string; override;
+      function EDIFileName(const aCall, aBandText: string): string; override;
+      function EDIHeader(aFacts: TEDIHeaderFacts;
+                         const aMy: TMyStationExchange): string; override;
+      function EDIQSORecord(const aQso: ContestExchange;
+                            aValid: boolean): string; override;
+      function EDIListsInvalidContacts: boolean; override;
       (* THE GRID IS NOT WRITTEN IN ADIF'S QTH: GRIDSQUARE holds it. *)
       function ADIFReceivedQTHFields(const aQso: ContestExchange): string; override;
       (* "two segments separated by at least one hour of off-time". *)
@@ -693,6 +706,142 @@ function TContestUKSMGSummerEs.GetCabrilloReceivedExchange(const aMy: TMyStation
 begin
    Result := UKSMGColumns(CabrilloReceivedRSTQSONumberGrid(aMy, aQso, aCtx),
                           ReceivedMemberNumberText(aQso));
+end;
+
+(* "Your EDI log file should be named and submitted as YOURCALL.edi." *)
+function TContestUKSMGSummerEs.EDIFileName(const aCall, aBandText: string): string;
+begin
+   Result := aCall + '.edi';
+end;
+
+(* "a membership number of 20 should be entered as 0020"; 0 for none. *)
+function EDIMemberNumber(const aMember: string): string;
+begin
+   Result := '0';
+   if aMember <> '' then
+      begin
+      Result := StringOfChar('0', 4 - Length(aMember)) + aMember;
+      end;
+end;
+
+function TContestUKSMGSummerEs.EDIHeader(aFacts: TEDIHeaderFacts;
+                                         const aMy: TMyStationExchange): string;
+var
+   text: string;
+
+   procedure Line(const aTag, aValue: string);
+   begin
+      text := text + aTag + '=' + Trim(aValue) + #13#10;
+   end;
+
+   (* The number of new ones, and what they add to the score. *)
+   procedure Claimed(const aCountTag, aBonusTag: string; aCount: integer);
+   begin
+      Line(aCountTag, UnicodeFormat('%d;%d;1', [aCount, MULTIPLIER_WEIGHT]));
+      Line(aBonusTag, IntToStr(aCount * MULTIPLIER_WEIGHT));
+   end;
+
+begin
+   text := '[REG1TEST;1]'#13#10;
+   Line('TName', 'UKSMG Summer Es Contest');
+   Line('TDate', aFacts.FirstDay + ';' + aFacts.LastDay);
+   Line('PCall', aFacts.Call);
+   Line('PWWLo', UpperCase(aFacts.Grid));
+   Line('PExch', UpperCase(aFacts.Grid) + ' ' + EDIMemberNumber(SentMembershipNumber(aMy)));
+   Line('PAdr1', aFacts.Street);
+   Line('PAdr2', aFacts.City);
+   Line('PSect', aFacts.Section);
+   Line('PBand', aFacts.BandText);
+   Line('PClub', aFacts.Club);
+   Line('RName', aFacts.Name);
+   Line('RCall', aFacts.Call);
+   Line('RAdr1', aFacts.Street);
+   Line('RAdr2', '');
+   Line('RPoCo', aFacts.PostalCode);
+   Line('RCity', aFacts.City);
+   Line('RCoun', aFacts.Country);
+   Line('RPhon', '');
+   Line('RHBBS', '');
+   Line('MOpe1', aFacts.Operators);
+   Line('MOpe2', '');
+   Line('STXEq', '');
+   Line('SPowe', '');
+   Line('SRXEq', '');
+   Line('SAnte', '');
+   Line('SAntH', '');
+   Line('CQSOs', IntToStr(aFacts.ValidQSOs) + ';1');
+   Line('CQSOP', IntToStr(aFacts.Points));
+   Claimed('CWWLs', 'CWWLB', aFacts.NewSquares);
+   Claimed('CExcs', 'CExcB', aFacts.NewExchanges);
+   Claimed('CDXCs', 'CDXCB', aFacts.NewCountries);
+   Line('CToSc', IntToStr(aFacts.ClaimedScore));
+   if aFacts.BestCall = '' then
+      begin
+      Line('CODXC', '');
+      end
+   else
+      begin
+      Line('CODXC', UnicodeFormat('%s;%s;%d', [aFacts.BestCall, aFacts.BestGrid,
+                                               aFacts.BestPoints]));
+      end;
+   text := text + '[Remarks]'#13#10;
+   if Trim(aFacts.Soapbox) <> '' then
+      begin
+      text := text + Trim(aFacts.Soapbox) + #13#10;
+      end;
+   Result := text + UnicodeFormat('[QSORecords;%d]'#13#10, [aFacts.Lines]);
+end;
+
+(* "Date;Time;Call;Mode code;Sent-RST;Sent QSO number;Received-RST;Received QSO
+   number;Received exchange;Received-WWL;QSO-Points;New-Exchange-(N);
+   New-WWL-(N);New-DXCC-(N);Duplicate-QSO-(D)". A contact that does not count
+   is "ERROR", its sent serial and 0 points. *)
+function TContestUKSMGSummerEs.EDIQSORecord(const aQso: ContestExchange;
+                                            aValid: boolean): string;
+var
+   modeCode, points: integer;
+begin
+   if not aValid then
+      begin
+      Result := EDIDateAndTime(aQso) + ';ERROR;;;' + EDISerialText(aQso.NumberSent) +
+                ';;;;;0;;;;'#13#10;
+      Exit;
+      end;
+   case aQso.Mode of
+      CW:      modeCode := 2;
+      Digital: modeCode := 7;
+      FM:      modeCode := 6;
+   else
+      modeCode := 1;
+   end;
+   if aQso.ExtMode = eAM then
+      begin
+      modeCode := 5;
+      end
+   else if aQso.ExtMode = eFM then
+      begin
+      modeCode := 6;
+      end;
+   points := aQso.QSOPoints;
+   if aQso.ceDupe then
+      begin
+      points := 0;
+      end;
+   Result := UnicodeFormat('%s;%s;%d;%d;%s;%d;%s;%s;%s;%d;%s;%s;%s;%s'#13#10,
+                           [EDIDateAndTime(aQso), string(aQso.Callsign), modeCode,
+                            aQso.RSTSent, EDISerialText(aQso.NumberSent),
+                            aQso.RSTReceived, EDISerialText(aQso.NumberReceived),
+                            EDIMemberNumber(ReceivedMemberNumberText(aQso)),
+                            UpperCase(string(aQso.QTHString)), points,
+                            EDIFlag(aQso.PrefixMult, 'N'), EDIFlag(aQso.DomesticMult, 'N'),
+                            EDIFlag(aQso.DXMult, 'N'), EDIFlag(aQso.ceDupe, 'D')]);
+end;
+
+(* "incomplete or otherwise invalid QSO's should be included to keep the Serial
+   Numbers sent in sequence". *)
+function TContestUKSMGSummerEs.EDIListsInvalidContacts: boolean;
+begin
+   Result := True;
 end;
 
 function TContestUKSMGSummerEs.GetMinimumOffTimeMinutes: integer;

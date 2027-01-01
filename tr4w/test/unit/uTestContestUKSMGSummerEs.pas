@@ -38,6 +38,8 @@ type
       procedure Test_ExportColumns;
       procedure Test_ADIFRoundTrip;
       procedure Test_MemberNumberAtNewContest;
+      procedure Test_TheEDIFile;
+      procedure Test_OtherContestsKeepTheirEDIFile;
    end;
 
 implementation
@@ -54,6 +56,7 @@ uses
    uContestFactory,
    uContestRegistry,
    uContestUKSMGSummerEs,
+   uEDIFile,
    uTestContestObjects,
    uTestExchangeParserStub,
    uTestQSOPartyEngine,
@@ -471,6 +474,150 @@ begin
    CheckEquals(9, number, 'is 9');
 end;
 
+function EDIContact(const aCall, aGrid: string; aMember: Word; aMinute, aSent,
+                    aReceived, aPoints: integer): ContestExchange;
+begin
+   Result := Worked(aCall, aGrid, aMember);
+   Result.Band := Band6;
+   Result.Mode := CW;
+   Result.ExtMode := eCW;
+   Result.tSysTime.qtYear := 27;
+   Result.tSysTime.qtMonth := 6;
+   Result.tSysTime.qtDay := 19;
+   Result.tSysTime.qtHour := 14;
+   Result.tSysTime.qtMinute := aMinute;
+   Result.RSTSent := 599;
+   Result.RSTReceived := 589;
+   Result.NumberSent := aSent;
+   Result.NumberReceived := aReceived;
+   Result.QSOPoints := aPoints;
+end;
+
+(* Against the sponsor's page, edi-file-format.txt. *)
+procedure TContestUKSMGSummerEsTests.Test_TheEDIFile;
+var
+   identity: TContestBase;
+   facts: TEDIHeaderFacts;
+   my: TMyStationExchange;
+   first, second, dupe: ContestExchange;
+   header: string;
+
+   procedure Holds(const aLine: string);
+   begin
+      CheckTrue(Pos(#13#10 + aLine + #13#10, header) > 0, aLine + ' in ' + header);
+   end;
+
+begin
+   BeginTest('Test_TheEDIFile');
+   identity := ContestIdentity(TheContest);
+   CheckEquals('W1AW.edi', identity.EDIFileName('W1AW', '6'), 'the file');
+   CheckTrue(identity.EDIListsInvalidContacts, 'the serials stay in sequence');
+
+   first := EDIContact('I7AAA', 'jn71qq', 20, 1, 1, 2, 1700);
+   first.PrefixMult := True;
+   first.DomesticMult := True;
+   first.DXMult := True;
+   second := EDIContact('I7BBB', 'JN71', $FFFF, 9, 12, 102, 1500);
+   second.Mode := Phone;
+   second.ExtMode := eSSB;
+   dupe := EDIContact('I7AAA', 'JN71QQ', 20, 15, 13, 7, 0);
+   dupe.ceDupe := True;
+   CheckEquals('270619;1401;I7AAA;2;599;001;589;002;0020;JN71QQ;1700;N;N;N;'#13#10,
+               identity.EDIQSORecord(first, True), 'three new multipliers');
+   CheckEquals('270619;1409;I7BBB;1;599;012;589;102;0;JN71;1500;;;;'#13#10,
+               identity.EDIQSORecord(second, True), 'a non-member is 0');
+   CheckEquals('270619;1415;I7AAA;2;599;013;589;007;0020;JN71QQ;0;;;;D'#13#10,
+               identity.EDIQSORecord(dupe, True), 'a dupe');
+   CheckEquals('270619;1409;ERROR;;;012;;;;;0;;;;'#13#10,
+               identity.EDIQSORecord(second, False), 'an invalid one');
+   second.ExtMode := eAM;
+   CheckTrue(Pos(';I7BBB;5;', identity.EDIQSORecord(second, True)) > 0, 'AM');
+   second.Mode := FM;
+   second.ExtMode := eFM;
+   CheckTrue(Pos(';I7BBB;6;', identity.EDIQSORecord(second, True)) > 0, 'FM');
+   second.Mode := Digital;
+   second.ExtMode := eRTTY;
+   CheckTrue(Pos(';I7BBB;7;', identity.EDIQSORecord(second, True)) > 0, 'RTTY');
+
+   my := Default(TMyStationExchange);
+   my.MyMemberNo := '1520';
+   facts := TEDIHeaderFacts.Create;
+   try
+      facts.Call := 'W1AW';
+      facts.Grid := 'FN31PR';
+      facts.BandText := '50 MHz';
+      facts.Name := 'HIRAM';
+      facts.Street := '225 Main St';
+      facts.City := 'Newington';
+      facts.Section := 'SINGLE-OP';
+      facts.Soapbox := 'Good opening';
+      facts.ClaimedScore := 5700;
+      facts.Add(first, True);
+      facts.Add(second, True);
+      facts.Add(dupe, False);
+      header := identity.EDIHeader(facts, my);
+      CheckEquals(1, Pos('[REG1TEST;1]'#13#10, header), 'the identifier is first');
+      Holds('TName=UKSMG Summer Es Contest');
+      Holds('TDate=20270619;20270619');
+      Holds('PCall=W1AW');
+      Holds('PWWLo=FN31PR');
+      Holds('PExch=FN31PR 1520');
+      Holds('PBand=50 MHz');
+      Holds('RName=HIRAM');
+      Holds('CQSOs=2;1');
+      Holds('CQSOP=3200');
+      Holds('CWWLs=1;500;1');
+      Holds('CWWLB=500');
+      Holds('CExcs=1;500;1');
+      Holds('CDXCs=1;500;1');
+      Holds('CToSc=5700');
+      Holds('CODXC=I7AAA;JN71QQ;1700');
+      Holds('[Remarks]'#13#10'Good opening');
+      Holds('[QSORecords;3]');
+      my.MyMemberNo := '';
+      header := identity.EDIHeader(facts, my);
+      Holds('PExch=FN31PR 0');
+   finally
+      facts.Free;
+   end;
+end;
+
+(* The text TR4W has always written, for a contest that states nothing. *)
+procedure TContestUKSMGSummerEsTests.Test_OtherContestsKeepTheirEDIFile;
+var
+   identity: TContestBase;
+   facts: TEDIHeaderFacts;
+   qso: ContestExchange;
+begin
+   BeginTest('Test_OtherContestsKeepTheirEDIFile');
+   identity := ContestIdentity(ContestHandleOf(ARRLVHFJUN));
+   CheckEquals('W1AW_6.EDI', identity.EDIFileName('W1AW', '6'), 'the file');
+   CheckFalse(identity.EDIListsInvalidContacts, 'contacts only');
+   qso := EDIContact('I7AAA', 'JN71', 20, 1, 1, -1, 3);
+   qso.DomesticMult := True;
+   qso.PrefixMult := True;
+   CheckEquals('270619;1401;I7AAA;2;599;001;589;-01;;JN71;3;;N;;'#13#10,
+               identity.EDIQSORecord(qso, True), 'the line');
+   facts := TEDIHeaderFacts.Create;
+   try
+      facts.SessionName := 'ARRL-VHF-JUN';
+      facts.Call := 'W1AW';
+      facts.Grid := 'FN31PR';
+      facts.BandText := '50 MHz';
+      facts.Name := 'HIRAM';
+      facts.AddressLine := '225 Main St Newington ';
+      facts.Section := 'SINGLE-OP';
+      facts.SessionQSOs := 7;
+      CheckEquals('[REG1TEST;1]'#13#10'TName=ARRL-VHF-JUN'#13#10'PCall=W1AW'#13#10 +
+                  'PWWLo=FN31PR'#13#10'PBand=50 MHz'#13#10'RName=HIRAM'#13#10 +
+                  'PAdr1=225 Main St Newington '#13#10'PSect=SINGLE-OP'#13#10 +
+                  '[QSORecords;7]'#13#10,
+                  identity.EDIHeader(facts, Default(TMyStationExchange)), 'the header');
+   finally
+      facts.Free;
+   end;
+end;
+
 procedure TContestUKSMGSummerEsTests.RunAllTests;
 begin
    Test_Identity;
@@ -485,6 +632,8 @@ begin
    Test_ExportColumns;
    Test_ADIFRoundTrip;
    Test_MemberNumberAtNewContest;
+   Test_TheEDIFile;
+   Test_OtherContestsKeepTheirEDIFile;
 end;
 
 end.

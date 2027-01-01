@@ -553,6 +553,7 @@ uses
   uScoreTotals,
   (* LogRecordIsContact -- what GoodLookingQSO asks; the operator list asks it too. *)
   uOperatorList,
+  uEDIFile,            (* TEDIHeaderFacts *)
   (* TMyStationExchange and TCabrilloQSOContext -- what the exporter hands a
      contest when it asks for its exchange columns. *)
   (* CabrilloExchangeErrorMarker -- what a Cabrillo column carries when the
@@ -2501,126 +2502,123 @@ procedure ExportToEDI;
      end;
   end;
 
-procedure ExportToEDIByBand( Band: BandType );
-  label
-    1;
+function CurrentMyStationExchange(aContest: TContestBase): TMyStationExchange; overload; forward;
+
+(* WHICH RECORDS OF THE OPEN LOG A FILE OF aBand HOLDS. aValid is False for one
+  the contest's sponsor wants listed and nobody claims: a deleted contact, or
+  an X-QSO. *)
+function BelongsInEDIFile( aContest: TContestBase; aBand: BandType;
+   const aQso: ContestExchange; out aValid: boolean ): boolean;
+  begin
+  aValid := LogRecordIsContact( aQso );
+  if aContest.EDIListsInvalidContacts then
+     begin
+     aValid := aValid and ( not StoredQSOIsXQSO( aQso ) );
+     Result := ( aQso.ceRecordKind = rkQSO ) and ( aQso.Band = aBand );
+     end
+  else
+     begin
+     Result := aValid and ( aQso.Band = aBand );
+     end;
+  end;
+
+(* The address, one blank after each part that holds something. *)
+function EDIAddressLine: string;
   var
     TempTag: CabrilloTags;
-    AddressLine: string;
+  begin
+  Result := '';
+  for TempTag := ctAddress to ctAddressCountry do
+     begin
+     if CabrilloTagText( TempTag ) <> '' then
+        begin
+        Result := Result + CabrilloTagText( TempTag ) + ' ';
+        end;
+     end;
+  end;
+
+procedure ExportToEDIByBand( Band: BandType );
+  var
+    facts: TEDIHeaderFacts;
+    identity: TContestBase;
+    valid: boolean;
     exportKept: boolean;
-  const
-    EDI_ModeCodes: array [ ModeType ] of integer  = ( 2, 7, 1, 0, 0, 6 );
-    EDI_NewArray: array [ boolean ] of string  = ( '', 'N' );
-    EDI_DupeArray: array [ boolean ] of string = ( '', 'D' );
   begin
   if QSOTotals[ Band, Both ] = 0 then
      begin
      Exit;
      end;
+  identity := ContestIdentity( Contest );
 
-  (* The folder is chosen after DeleteSlashes, which cleans the CALL's slash
-    out of the name and leaves the path of the log. *)
-  SetCharBuffer( tReportsFilename,
-     ( CharBufferText( TR4W_LOG_PATH_NAME )
-                 + Settings.My.Call + '_'
-                 + string( BandStringsArrayWithOutSpaces[ Band ] ) + '.EDI' ) );
+  facts := TEDIHeaderFacts.Create;
+  try
+     (* OPERATORS reads the log, so the header is asked before the log is
+       opened below. *)
+     facts.SessionName := EDIContestName( string( Settings.Contest.Name ), Contest );
+     facts.Call := string( Settings.My.Call );
+     facts.Grid := Settings.My.ResolvedGrid;
+     facts.BandText := string( EDIFBANDSTRINGSARRAY[ Band ] );
+     facts.Name := CabrilloTagText( ctName );
+     facts.AddressLine := EDIAddressLine;
+     facts.Street := CabrilloTagText( ctAddress );
+     facts.City := CabrilloTagText( ctAddressCity );
+     facts.PostalCode := CabrilloTagText( ctAddressPostalcode );
+     facts.Country := CabrilloTagText( ctAddressCountry );
+     facts.Club := CabrilloTagText( ctClub );
+     facts.Section := CabrilloTagText( ctCategoryOperator );
+     facts.Operators := CabrilloTagText( ctOperators );
+     facts.Soapbox := CabrilloTagText( ctSoapbox );
+     facts.SessionQSOs := QSOTotals[ Band, Both ];
+     facts.ClaimedScore := TotalScore;
 
-  DeleteSlashes( tReportsFilename );
-  SetCharBuffer( tReportsFilename,
-     LogOutputFilePath( wfExport, CharBufferText( tReportsFilename ) ) );
-  if not OpenExportFile then
-     begin
-     Exit;
-     end;
+     (* The folder is chosen after DeleteSlashes, which cleans the CALL's slash
+       out of the name and leaves the path of the log. *)
+     SetCharBuffer( tReportsFilename,
+        ( CharBufferText( TR4W_LOG_PATH_NAME )
+                    + identity.EDIFileName( facts.Call,
+                         string( BandStringsArrayWithOutSpaces[ Band ] ) ) ) );
 
-  if not LogSourceOpen then
-     begin
-     CloseExportFile( False );
-     Exit;
-     end;
-
-  (* THE FOUR ADDRESS TAGS, JOINED.  Was lstrcatA into wsprintfBuffer after a
-     ZeroMemory; a string says the same thing and cannot overrun the buffer,
-     which the concatenation of four unbounded header fields could.  Empty tags
-     are skipped, so only a value contributes its trailing space -- unchanged. *)
-  AddressLine := '';
-  for TempTag := ctAddress to ctAddressCountry do
-     begin
-     if CabrilloTagText( TempTag ) <> '' then
+     DeleteSlashes( tReportsFilename );
+     SetCharBuffer( tReportsFilename,
+        LogOutputFilePath( wfExport, CharBufferText( tReportsFilename ) ) );
+     if not OpenExportFile then
         begin
-        AddressLine := AddressLine + CabrilloTagText( TempTag ) + ' ';
+        Exit;
         end;
-     end;
 
-  // Issue #998: asm-push wsprintf -> SysUtils.Format. cdecl arg order is
-  // Settings.Contest.Name, Settings.My.Call, grid, BandString, Name, Address, Section, QSOcount.
-  sWriteFileFromString( tReportFileWrite,
-     sysutils.Format( '[REG1TEST;1]'#13#10 + 'TName=%s'#13#10 + 'PCall=%s'#13#10
-     + 'PWWLo=%s'#13#10 + 'PBand=%s'#13#10 + 'RName=%s'#13#10 + 'PAdr1=%s'#13#10
-     + 'PSect=%s'#13#10 + '[QSORecords;%u]'#13#10,
-     [ EDIContestName( string( Settings.Contest.Name ), Contest ),
-     string(Settings.My.Call), Settings.My.ResolvedGrid,
-     string( EDIFBANDSTRINGSARRAY[ Band ] ),
-     CabrilloTagText( ctName ),
-     AddressLine,
-     CabrilloTagText( ctCategoryOperator ), QSOTotals[ Band, Both ] ] ) );
-
-  LogSourceRewind;
-1:
-  if LogSourceNext( TempRXData ) then
-     begin
-     if GoodLookingQSO then
+     if not LogSourceOpen then
         begin
-        if TempRXData.Band <> Band then
+        CloseExportFile( False );
+        Exit;
+        end;
+
+     LogSourceRewind;
+     while LogSourceNext( TempRXData ) do
+        begin
+        if BelongsInEDIFile( identity, Band, TempRXData, valid ) then
            begin
-           goto 1;
+           facts.Add( TempRXData, valid and ( not TempRXData.ceDupe ) );
            end;
-        // Issue #998: asm-push wsprintf -> SysUtils.Format. cdecl arg order is
-        // date (Year/Month/Day), time (Hour/Minute), callsign, mode code,
-        // rst-sent, sent-qso#, rst-rcvd, rcvd-qso#, rcvd-WWL, qso-points,
-        // new-WWL, new-DXCC, dupe.  %02d -> %.2d (always non-negative here).
-        // The new/dupe flag arrays are nil when false -> string(nil) = '' (EDI
-        // blank field).
-        //
-        // The two QSO-number fields were C '%03d' = zero-pad to WIDTH 3 with the
-        // sign counted in the width (-1 -> "-01").  Delphi '%.3d' pads DIGITS
-        // (-1 -> "-001"), which differs for negatives (the "no serial" sentinel
-        // is -1).  We reproduce C semantics with '%.*d' and precision = 3 minus
-        // the sign character, supplied as an argument before each value.
-        sWriteFileFromString( tReportFileWrite,
-           sysutils.Format( '%.2d%.2d%.2d;' + { date }
-           '%.2d%.2d;' + { time }
-           '%s;' + { callsign }
-           '%d;' + { mode code }
-           '%d;' + { rst sent }
-           '%.*d;' + { sent qso number (C %03d) }
-           '%d;' + { rst received }
-           '%.*d;' + { received qso number (C %03d) }
-           ';' + { Received Exchange }
-           '%s;' + { Received WWL }
-           '%d;' + { QSO points }
-           ';' + { New-Exchange }
-           '%s;' + { New-WWL }
-           '%s;' + { New-DXCC }
-           '%s' + { Duplicate-QSO }
-           #13#10, [ TempRXData.tSysTime.qtYear, TempRXData.tSysTime.qtMonth,
-           TempRXData.tSysTime.qtDay, TempRXData.tSysTime.qtHour,
-           TempRXData.tSysTime.qtMinute,
-           string(TempRXData.Callsign),
-           EDI_ModeCodes[ TempRXData.Mode ], TempRXData.RSTSent,
-           3 - Ord( TempRXData.NumberSent < 0 ), TempRXData.NumberSent,
-           TempRXData.RSTReceived, 3 - Ord( TempRXData.NumberReceived < 0 ),
-           TempRXData.NumberReceived,
-           string(TempRXData.QTHString),
-           TempRXData.QSOPoints, string( EDI_NewArray[ TempRXData.DomesticMult ]
-           ), string( EDI_NewArray[ TempRXData.DXMult ] ),
-           string( EDI_DupeArray[ TempRXData.ceDupe ] ) ] ) );
-
         end;
-     goto 1;
-     end;
-  exportKept := CloseExportFile( True );
-  LogSourceClose;
+
+     sWriteFileFromString( tReportFileWrite,
+        AnsiString( identity.EDIHeader( facts,
+                       CurrentMyStationExchange( ActiveContest( Contest ) ) ) ) );
+
+     LogSourceRewind;
+     while LogSourceNext( TempRXData ) do
+        begin
+        if BelongsInEDIFile( identity, Band, TempRXData, valid ) then
+           begin
+           sWriteFileFromString( tReportFileWrite,
+              AnsiString( identity.EDIQSORecord( TempRXData, valid ) ) );
+           end;
+        end;
+     exportKept := CloseExportFile( True );
+     LogSourceClose;
+  finally
+     facts.Free;
+  end;
 
   if exportKept then
      begin

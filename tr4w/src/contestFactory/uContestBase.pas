@@ -84,7 +84,9 @@ uses
    uCallHistory,
    (* TExchangeShape -- DescribeReceivedExchangeShape's answer (issue 460). A
       pure leaf in src/domain. *)
-   uExchangeShape;
+   uExchangeShape,
+   (* TEDIHeaderFacts -- EDIHeader's facts (issue 166). A leaf. *)
+   uEDIFile;
 
 const
    (* THE SHAPE OF ONE QSO: LINE IN A CABRILLO FILE, for every contest that has
@@ -4210,6 +4212,19 @@ type
          slot holds something else overrides this and writes the right tag, or
          nothing. *)
       function ADIFReceivedQTHFields(const aQso: ContestExchange): string; virtual;
+
+      (* THE EDI (REG1TEST) FILE, one for each band -- issue 166. The base
+         writes the short header and the line TR4W has always written; a
+         contest whose sponsor publishes an EDI format overrides them.
+         aValid is False only where EDIListsInvalidContacts is True: a
+         deleted contact, or an X-QSO, listed to keep the serials in
+         sequence. *)
+      function EDIFileName(const aCall, aBandText: string): string; virtual;
+      function EDIHeader(aFacts: TEDIHeaderFacts;
+                         const aMy: TMyStationExchange): string; virtual;
+      function EDIQSORecord(const aQso: ContestExchange;
+                            aValid: boolean): string; virtual;
+      function EDIListsInvalidContacts: boolean; virtual;
 
       (* THE CONTEST INTERPRETS AN IMPORTED ADIF RECORD -- M5a, 2026-10-01.
 
@@ -10269,6 +10284,27 @@ begin
       QSO attribute, as in D7, not a field of the contest's exchange. *)
    Result := EmitADIFField('RST_SENT', IntToStr(aQso.RSTSent)) +
              EmitADIFField('RST_RCVD', IntToStr(aQso.RSTReceived));
+end;
+
+function TContestBase.EDIFileName(const aCall, aBandText: string): string;
+begin
+   Result := aCall + '_' + aBandText + '.EDI';
+end;
+
+function TContestBase.EDIHeader(aFacts: TEDIHeaderFacts;
+                                const aMy: TMyStationExchange): string;
+begin
+   Result := StandardEDIHeader(aFacts);
+end;
+
+function TContestBase.EDIQSORecord(const aQso: ContestExchange; aValid: boolean): string;
+begin
+   Result := StandardEDIQSORecord(aQso);
+end;
+
+function TContestBase.EDIListsInvalidContacts: boolean;
+begin
+   Result := False;
 end;
 
 function TContestBase.ADIFReceivedQTHFields(const aQso: ContestExchange): string;
