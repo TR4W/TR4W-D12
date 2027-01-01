@@ -17511,3 +17511,74 @@ msgstr "내 무선국의 값 사용"
 #, fuzzy
 msgid "CQ mode: Enter on a call with a ? sends only the call"
 msgstr "CQ 모드: ?가 있는 호출 부호에서 Enter를 누르면 호출 부호만 전송"
+
+#: uappstrings.sexchangeimpropercommonwealthword
+#, fuzzy
+msgid "Improper exchange: send a serial number, with HQ after it for a headquarters station, such as 801 HQ!!"
+msgstr "Exchange가 잘못되었습니다. 일련 번호를 보내십시오. HQ 국은 801 HQ처럼 뒤에 HQ를 붙입니다!!"
+
+#: uappstrings.sexchangeimproperuksmgword
+#, fuzzy
+msgid "Improper exchange: send a serial number, a grid square and the member number of a member, such as 52 JN71QQ 9999!!"
+msgstr "Exchange가 잘못되었습니다. 52 JN71QQ 9999처럼 일련 번호, 그리드 로케이터, 회원이면 회원 번호를 보내십시오!!"
+
+#: uappstrings.sexchangeimproperuksmgmember
+#, fuzzy
+msgid "%s is not a UKSMG member number (1 to 9999)!!"
+msgstr "%s은(는) UKSMG 회원 번호(1~9999)가 아닙니다!!"
+
+#: uappstrings.sprefscabrillostationdefaults
+#, fuzzy
+msgid "Station defaults for the Cabrillo header. A new contest copies them. To change them for one contest only, use Tools > Edit Cabrillo Summary."
+msgstr "Cabrillo 헤더의 무선국 기본값입니다. 새 콘테스트가 이 값을 복사합니다. 한 콘테스트에서만 바꾸려면 도구 > Edit Cabrillo Summary을(를) 사용하십시오."
+
+#: uappstrings.sclockisoffbox
+#, fuzzy
+msgid ""
+"The clock of this computer is %d seconds off, compared with %s.\n"
+"\n"
+"Set it in the date and time settings of the computer."
+msgstr ""
+"이 컴퓨터의 시계가 %d초 어긋나 있습니다(비교 서버: %s).\n"
+"\n"
+"컴퓨터의 날짜 및 시간 설정에서 맞추십시오."
+
+#: uappstrings.sclockisoffline
+#, fuzzy
+msgid "The computer's clock is %d seconds off: set it now"
+msgstr "컴퓨터 시계가 %d초 어긋나 있습니다. 지금 맞추십시오"
+
+#: uappstrings.speerlognotsaved
+#, fuzzy
+msgid "My log is NOT being saved"
+msgstr "내 로그가 저장되지 않음"
+
+#: uappstrings.speerlognotsavedwhy
+#, fuzzy
+msgid "My log is NOT being saved (%s)"
+msgstr "내 로그가 저장되지 않음 (%s)"
+
+#: uappstrings.speerlogsavedagain
+#, fuzzy
+msgid "My log is being saved again"
+msgstr "내 로그가 다시 저장됨"
+
+#: uappstrings.sqtcsamesideofeurope
+#, fuzzy
+msgid "No QTC with %s: one of the two stations must be in Europe and the other outside it"
+msgstr "%s와(과) QTC 불가: 두 국 중 하나는 유럽에, 다른 하나는 유럽 밖에 있어야 합니다"
+
+#: uappstrings.srotatorpresetstitle
+#, fuzzy
+msgid "Rotator presets"
+msgstr "로테이터 프리셋"
+
+#: uappstrings.srotatorpresetlabelcolumn
+#, fuzzy
+msgid "Label"
+msgstr "라벨"
+
+#: uappstrings.srotatorlabelneedsvalue
+#, fuzzy
+msgid "Preset %d has a label but no value. Enter a callsign, a prefix or an azimuth, or clear the label."
+msgstr "프리셋 %d에 라벨은 있지만 값이 없습니다. 호출부호, 프리픽스 또는 방위각을 입력하거나 라벨을 지우십시오."

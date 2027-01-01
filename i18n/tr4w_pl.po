@@ -20403,3 +20403,74 @@ msgstr "Użyj wartości mojej stacji"
 #, fuzzy
 msgid "CQ mode: Enter on a call with a ? sends only the call"
 msgstr "Tryb CQ: Enter na znaku z ? nadaje tylko znak"
+
+#: uappstrings.sexchangeimpropercommonwealthword
+#, fuzzy
+msgid "Improper exchange: send a serial number, with HQ after it for a headquarters station, such as 801 HQ!!"
+msgstr "Niewłaściwy Exchange: nadaj numer kolejny, a dla stacji HQ dodaj po nim HQ, na przykład 801 HQ!!"
+
+#: uappstrings.sexchangeimproperuksmgword
+#, fuzzy
+msgid "Improper exchange: send a serial number, a grid square and the member number of a member, such as 52 JN71QQ 9999!!"
+msgstr "Niewłaściwy Exchange: nadaj numer kolejny, lokator i, dla członka, numer członkowski, na przykład 52 JN71QQ 9999!!"
+
+#: uappstrings.sexchangeimproperuksmgmember
+#, fuzzy
+msgid "%s is not a UKSMG member number (1 to 9999)!!"
+msgstr "%s nie jest numerem członkowskim UKSMG (od 1 do 9999)!!"
+
+#: uappstrings.sprefscabrillostationdefaults
+#, fuzzy
+msgid "Station defaults for the Cabrillo header. A new contest copies them. To change them for one contest only, use Tools > Edit Cabrillo Summary."
+msgstr "Wartości domyślne stacji dla nagłówka Cabrillo. Nowe zawody je kopiują. Aby zmienić je tylko w jednych zawodach, użyj Narzędzia > Edit Cabrillo Summary."
+
+#: uappstrings.sclockisoffbox
+#, fuzzy
+msgid ""
+"The clock of this computer is %d seconds off, compared with %s.\n"
+"\n"
+"Set it in the date and time settings of the computer."
+msgstr ""
+"Zegar tego komputera różni się o %d s od serwera %s.\n"
+"\n"
+"Ustaw go w ustawieniach daty i godziny komputera."
+
+#: uappstrings.sclockisoffline
+#, fuzzy
+msgid "The computer's clock is %d seconds off: set it now"
+msgstr "Zegar komputera różni się o %d s: ustaw go teraz"
+
+#: uappstrings.speerlognotsaved
+#, fuzzy
+msgid "My log is NOT being saved"
+msgstr "Mój log NIE jest zapisywany"
+
+#: uappstrings.speerlognotsavedwhy
+#, fuzzy
+msgid "My log is NOT being saved (%s)"
+msgstr "Mój log NIE jest zapisywany (%s)"
+
+#: uappstrings.speerlogsavedagain
+#, fuzzy
+msgid "My log is being saved again"
+msgstr "Mój log jest znowu zapisywany"
+
+#: uappstrings.sqtcsamesideofeurope
+#, fuzzy
+msgid "No QTC with %s: one of the two stations must be in Europe and the other outside it"
+msgstr "Brak QTC z %s: jedna ze stacji musi być w Europie, a druga poza nią"
+
+#: uappstrings.srotatorpresetstitle
+#, fuzzy
+msgid "Rotator presets"
+msgstr "Ustawienia wstępne rotora"
+
+#: uappstrings.srotatorpresetlabelcolumn
+#, fuzzy
+msgid "Label"
+msgstr "Etykieta"
+
+#: uappstrings.srotatorlabelneedsvalue
+#, fuzzy
+msgid "Preset %d has a label but no value. Enter a callsign, a prefix or an azimuth, or clear the label."
+msgstr "Ustawienie %d ma etykietę, ale nie ma wartości. Wpisz znak, prefiks lub azymut albo usuń etykietę."

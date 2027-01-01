@@ -17075,3 +17075,74 @@ msgstr "Folosește valorile stației mele"
 #, fuzzy
 msgid "CQ mode: Enter on a call with a ? sends only the call"
 msgstr "Mod CQ: Enter pe un indicativ cu ? trimite doar indicativul"
+
+#: uappstrings.sexchangeimpropercommonwealthword
+#, fuzzy
+msgid "Improper exchange: send a serial number, with HQ after it for a headquarters station, such as 801 HQ!!"
+msgstr "Exchange greșit: trimiteți un număr de serie, urmat de HQ pentru o stație HQ, de exemplu 801 HQ!!"
+
+#: uappstrings.sexchangeimproperuksmgword
+#, fuzzy
+msgid "Improper exchange: send a serial number, a grid square and the member number of a member, such as 52 JN71QQ 9999!!"
+msgstr "Exchange greșit: trimiteți un număr de serie, un locator și, pentru un membru, numărul de membru, de exemplu 52 JN71QQ 9999!!"
+
+#: uappstrings.sexchangeimproperuksmgmember
+#, fuzzy
+msgid "%s is not a UKSMG member number (1 to 9999)!!"
+msgstr "%s nu este un număr de membru UKSMG (1 - 9999)!!"
+
+#: uappstrings.sprefscabrillostationdefaults
+#, fuzzy
+msgid "Station defaults for the Cabrillo header. A new contest copies them. To change them for one contest only, use Tools > Edit Cabrillo Summary."
+msgstr "Valorile stației pentru antetul Cabrillo. Un concurs nou le copiază. Pentru a le schimba într-un singur concurs, folosiți Instrumente > Edit Cabrillo Summary."
+
+#: uappstrings.sclockisoffbox
+#, fuzzy
+msgid ""
+"The clock of this computer is %d seconds off, compared with %s.\n"
+"\n"
+"Set it in the date and time settings of the computer."
+msgstr ""
+"Ceasul acestui calculator diferă cu %d secunde față de %s.\n"
+"\n"
+"Potriviți-l în setările de dată și oră ale calculatorului."
+
+#: uappstrings.sclockisoffline
+#, fuzzy
+msgid "The computer's clock is %d seconds off: set it now"
+msgstr "Ceasul calculatorului diferă cu %d secunde: potriviți-l"
+
+#: uappstrings.speerlognotsaved
+#, fuzzy
+msgid "My log is NOT being saved"
+msgstr "Logul meu NU se salvează"
+
+#: uappstrings.speerlognotsavedwhy
+#, fuzzy
+msgid "My log is NOT being saved (%s)"
+msgstr "Logul meu NU se salvează (%s)"
+
+#: uappstrings.speerlogsavedagain
+#, fuzzy
+msgid "My log is being saved again"
+msgstr "Logul meu se salvează din nou"
+
+#: uappstrings.sqtcsamesideofeurope
+#, fuzzy
+msgid "No QTC with %s: one of the two stations must be in Europe and the other outside it"
+msgstr "Fără QTC cu %s: una dintre cele două stații trebuie să fie în Europa, iar cealaltă în afara ei"
+
+#: uappstrings.srotatorpresetstitle
+#, fuzzy
+msgid "Rotator presets"
+msgstr "Presetări pentru rotor"
+
+#: uappstrings.srotatorpresetlabelcolumn
+#, fuzzy
+msgid "Label"
+msgstr "Etichetă"
+
+#: uappstrings.srotatorlabelneedsvalue
+#, fuzzy
+msgid "Preset %d has a label but no value. Enter a callsign, a prefix or an azimuth, or clear the label."
+msgstr "Presetarea %d are etichetă, dar nu are valoare. Introduceți un indicativ, un prefix sau un azimut, sau ștergeți eticheta."

@@ -16802,3 +16802,74 @@ msgstr "Käytä asemani arvoja"
 #, fuzzy
 msgid "CQ mode: Enter on a call with a ? sends only the call"
 msgstr "CQ-tila: Enter kutsulla, jossa on ?, lähettää vain kutsun"
+
+#: uappstrings.sexchangeimpropercommonwealthword
+#, fuzzy
+msgid "Improper exchange: send a serial number, with HQ after it for a headquarters station, such as 801 HQ!!"
+msgstr "Virheellinen Exchange: lähetä sarjanumero ja HQ-aseman kohdalla sen jälkeen HQ, esimerkiksi 801 HQ!!"
+
+#: uappstrings.sexchangeimproperuksmgword
+#, fuzzy
+msgid "Improper exchange: send a serial number, a grid square and the member number of a member, such as 52 JN71QQ 9999!!"
+msgstr "Virheellinen Exchange: lähetä sarjanumero, lokaattori ja jäsenen jäsennumero, esimerkiksi 52 JN71QQ 9999!!"
+
+#: uappstrings.sexchangeimproperuksmgmember
+#, fuzzy
+msgid "%s is not a UKSMG member number (1 to 9999)!!"
+msgstr "%s ei ole UKSMG:n jäsennumero (1–9999)!!"
+
+#: uappstrings.sprefscabrillostationdefaults
+#, fuzzy
+msgid "Station defaults for the Cabrillo header. A new contest copies them. To change them for one contest only, use Tools > Edit Cabrillo Summary."
+msgstr "Aseman oletusarvot Cabrillo-otsikkoon. Uusi kilpailu kopioi ne. Muuta niitä vain yhdessä kilpailussa: Työkalut > Edit Cabrillo Summary."
+
+#: uappstrings.sclockisoffbox
+#, fuzzy
+msgid ""
+"The clock of this computer is %d seconds off, compared with %s.\n"
+"\n"
+"Set it in the date and time settings of the computer."
+msgstr ""
+"Tämän tietokoneen kello on %d sekuntia väärässä palvelimeen %s verrattuna.\n"
+"\n"
+"Aseta se tietokoneen päivämäärän ja kellonajan asetuksissa."
+
+#: uappstrings.sclockisoffline
+#, fuzzy
+msgid "The computer's clock is %d seconds off: set it now"
+msgstr "Tietokoneen kello on %d sekuntia väärässä: aseta se nyt"
+
+#: uappstrings.speerlognotsaved
+#, fuzzy
+msgid "My log is NOT being saved"
+msgstr "Lokiani EI tallenneta"
+
+#: uappstrings.speerlognotsavedwhy
+#, fuzzy
+msgid "My log is NOT being saved (%s)"
+msgstr "Lokiani EI tallenneta (%s)"
+
+#: uappstrings.speerlogsavedagain
+#, fuzzy
+msgid "My log is being saved again"
+msgstr "Lokiani tallennetaan taas"
+
+#: uappstrings.sqtcsamesideofeurope
+#, fuzzy
+msgid "No QTC with %s: one of the two stations must be in Europe and the other outside it"
+msgstr "Ei QTC:tä aseman %s kanssa: toisen aseman on oltava Euroopassa ja toisen sen ulkopuolella"
+
+#: uappstrings.srotatorpresetstitle
+#, fuzzy
+msgid "Rotator presets"
+msgstr "Roottorin esiasetukset"
+
+#: uappstrings.srotatorpresetlabelcolumn
+#, fuzzy
+msgid "Label"
+msgstr "Nimi"
+
+#: uappstrings.srotatorlabelneedsvalue
+#, fuzzy
+msgid "Preset %d has a label but no value. Enter a callsign, a prefix or an azimuth, or clear the label."
+msgstr "Esiasetuksella %d on nimi mutta ei arvoa. Anna kutsumerkki, etuliite tai atsimuutti, tai tyhjennä nimi."

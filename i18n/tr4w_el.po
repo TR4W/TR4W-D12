@@ -16802,3 +16802,74 @@ msgstr "Χρήση των τιμών του σταθμού μου"
 #, fuzzy
 msgid "CQ mode: Enter on a call with a ? sends only the call"
 msgstr "Λειτουργία CQ: Enter σε διακριτικό με ? στέλνει μόνο το διακριτικό"
+
+#: uappstrings.sexchangeimpropercommonwealthword
+#, fuzzy
+msgid "Improper exchange: send a serial number, with HQ after it for a headquarters station, such as 801 HQ!!"
+msgstr "Λάθος Exchange: στείλτε αύξοντα αριθμό, με HQ μετά από αυτόν για σταθμό HQ, π.χ. 801 HQ!!"
+
+#: uappstrings.sexchangeimproperuksmgword
+#, fuzzy
+msgid "Improper exchange: send a serial number, a grid square and the member number of a member, such as 52 JN71QQ 9999!!"
+msgstr "Λάθος Exchange: στείλτε αύξοντα αριθμό, locator και, για μέλος, τον αριθμό μέλους, π.χ. 52 JN71QQ 9999!!"
+
+#: uappstrings.sexchangeimproperuksmgmember
+#, fuzzy
+msgid "%s is not a UKSMG member number (1 to 9999)!!"
+msgstr "Το %s δεν είναι αριθμός μέλους της UKSMG (1 έως 9999)!!"
+
+#: uappstrings.sprefscabrillostationdefaults
+#, fuzzy
+msgid "Station defaults for the Cabrillo header. A new contest copies them. To change them for one contest only, use Tools > Edit Cabrillo Summary."
+msgstr "Προεπιλογές του σταθμού για την κεφαλίδα Cabrillo. Ένας νέος διαγωνισμός τις αντιγράφει. Για αλλαγή σε έναν μόνο διαγωνισμό: Εργαλεία > Edit Cabrillo Summary."
+
+#: uappstrings.sclockisoffbox
+#, fuzzy
+msgid ""
+"The clock of this computer is %d seconds off, compared with %s.\n"
+"\n"
+"Set it in the date and time settings of the computer."
+msgstr ""
+"Το ρολόι αυτού του υπολογιστή διαφέρει κατά %d δευτερόλεπτα από το %s.\n"
+"\n"
+"Ρυθμίστε το στις ρυθμίσεις ημερομηνίας και ώρας του υπολογιστή."
+
+#: uappstrings.sclockisoffline
+#, fuzzy
+msgid "The computer's clock is %d seconds off: set it now"
+msgstr "Το ρολόι του υπολογιστή διαφέρει κατά %d δευτ.: ρυθμίστε το"
+
+#: uappstrings.speerlognotsaved
+#, fuzzy
+msgid "My log is NOT being saved"
+msgstr "Το ημερολόγιό μου ΔΕΝ αποθηκεύεται"
+
+#: uappstrings.speerlognotsavedwhy
+#, fuzzy
+msgid "My log is NOT being saved (%s)"
+msgstr "Το ημερολόγιό μου ΔΕΝ αποθηκεύεται (%s)"
+
+#: uappstrings.speerlogsavedagain
+#, fuzzy
+msgid "My log is being saved again"
+msgstr "Το ημερολόγιό μου αποθηκεύεται ξανά"
+
+#: uappstrings.sqtcsamesideofeurope
+#, fuzzy
+msgid "No QTC with %s: one of the two stations must be in Europe and the other outside it"
+msgstr "Όχι QTC με %s: ο ένας σταθμός πρέπει να είναι στην Ευρώπη και ο άλλος εκτός"
+
+#: uappstrings.srotatorpresetstitle
+#, fuzzy
+msgid "Rotator presets"
+msgstr "Προεπιλογές στροφέα"
+
+#: uappstrings.srotatorpresetlabelcolumn
+#, fuzzy
+msgid "Label"
+msgstr "Ετικέτα"
+
+#: uappstrings.srotatorlabelneedsvalue
+#, fuzzy
+msgid "Preset %d has a label but no value. Enter a callsign, a prefix or an azimuth, or clear the label."
+msgstr "Η προεπιλογή %d έχει ετικέτα αλλά όχι τιμή. Δώστε διακριτικό, πρόθεμα ή αζιμούθιο, ή σβήστε την ετικέτα."

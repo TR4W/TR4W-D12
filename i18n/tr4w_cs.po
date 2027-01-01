@@ -17032,3 +17032,74 @@ msgstr "Použít hodnoty mé stanice"
 #, fuzzy
 msgid "CQ mode: Enter on a call with a ? sends only the call"
 msgstr "Režim CQ: Enter na značce s ? odešle jen značku"
+
+#: uappstrings.sexchangeimpropercommonwealthword
+#, fuzzy
+msgid "Improper exchange: send a serial number, with HQ after it for a headquarters station, such as 801 HQ!!"
+msgstr "Nesprávný Exchange: pošlete pořadové číslo, u stanice ústředí s HQ za ním, například 801 HQ!!"
+
+#: uappstrings.sexchangeimproperuksmgword
+#, fuzzy
+msgid "Improper exchange: send a serial number, a grid square and the member number of a member, such as 52 JN71QQ 9999!!"
+msgstr "Nesprávný Exchange: pošlete pořadové číslo, lokátor a u člena členské číslo, například 52 JN71QQ 9999!!"
+
+#: uappstrings.sexchangeimproperuksmgmember
+#, fuzzy
+msgid "%s is not a UKSMG member number (1 to 9999)!!"
+msgstr "%s není členské číslo UKSMG (1 až 9999)!!"
+
+#: uappstrings.sprefscabrillostationdefaults
+#, fuzzy
+msgid "Station defaults for the Cabrillo header. A new contest copies them. To change them for one contest only, use Tools > Edit Cabrillo Summary."
+msgstr "Výchozí hodnoty stanice pro hlavičku Cabrillo. Nový závod si je zkopíruje. Pro změnu jen v jednom závodě použijte Nástroje > Edit Cabrillo Summary."
+
+#: uappstrings.sclockisoffbox
+#, fuzzy
+msgid ""
+"The clock of this computer is %d seconds off, compared with %s.\n"
+"\n"
+"Set it in the date and time settings of the computer."
+msgstr ""
+"Hodiny tohoto počítače se liší o %d s od serveru %s.\n"
+"\n"
+"Nastavte je v nastavení data a času počítače."
+
+#: uappstrings.sclockisoffline
+#, fuzzy
+msgid "The computer's clock is %d seconds off: set it now"
+msgstr "Hodiny počítače se liší o %d s: nastavte je"
+
+#: uappstrings.speerlognotsaved
+#, fuzzy
+msgid "My log is NOT being saved"
+msgstr "Můj deník se NEUKLÁDÁ"
+
+#: uappstrings.speerlognotsavedwhy
+#, fuzzy
+msgid "My log is NOT being saved (%s)"
+msgstr "Můj deník se NEUKLÁDÁ (%s)"
+
+#: uappstrings.speerlogsavedagain
+#, fuzzy
+msgid "My log is being saved again"
+msgstr "Můj deník se opět ukládá"
+
+#: uappstrings.sqtcsamesideofeurope
+#, fuzzy
+msgid "No QTC with %s: one of the two stations must be in Europe and the other outside it"
+msgstr "Žádné QTC s %s: jedna z obou stanic musí být v Evropě a druhá mimo ni"
+
+#: uappstrings.srotatorpresetstitle
+#, fuzzy
+msgid "Rotator presets"
+msgstr "Předvolby rotátoru"
+
+#: uappstrings.srotatorpresetlabelcolumn
+#, fuzzy
+msgid "Label"
+msgstr "Popisek"
+
+#: uappstrings.srotatorlabelneedsvalue
+#, fuzzy
+msgid "Preset %d has a label but no value. Enter a callsign, a prefix or an azimuth, or clear the label."
+msgstr "Předvolba %d má popisek, ale nemá hodnotu. Zadejte volací značku, prefix nebo azimut, nebo popisek smažte."

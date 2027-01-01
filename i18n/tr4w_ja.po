@@ -17562,3 +17562,74 @@ msgstr "自局の値を使用"
 #, fuzzy
 msgid "CQ mode: Enter on a call with a ? sends only the call"
 msgstr "CQ モード: ? を含むコールで Enter を押すとコールだけを送信"
+
+#: uappstrings.sexchangeimpropercommonwealthword
+#, fuzzy
+msgid "Improper exchange: send a serial number, with HQ after it for a headquarters station, such as 801 HQ!!"
+msgstr "Exchange が正しくありません。シリアル番号を送ってください。HQ 局は 801 HQ のように後ろに HQ を付けます!!"
+
+#: uappstrings.sexchangeimproperuksmgword
+#, fuzzy
+msgid "Improper exchange: send a serial number, a grid square and the member number of a member, such as 52 JN71QQ 9999!!"
+msgstr "Exchange が正しくありません。52 JN71QQ 9999 のように、シリアル番号、グリッドロケーター、会員の場合は会員番号を送ってください!!"
+
+#: uappstrings.sexchangeimproperuksmgmember
+#, fuzzy
+msgid "%s is not a UKSMG member number (1 to 9999)!!"
+msgstr "%s は UKSMG の会員番号 (1～9999) ではありません!!"
+
+#: uappstrings.sprefscabrillostationdefaults
+#, fuzzy
+msgid "Station defaults for the Cabrillo header. A new contest copies them. To change them for one contest only, use Tools > Edit Cabrillo Summary."
+msgstr "Cabrillo ヘッダーの局の既定値です。新しいコンテストはこれをコピーします。1 つのコンテストだけで変更するには ツール > Edit Cabrillo Summary を使います。"
+
+#: uappstrings.sclockisoffbox
+#, fuzzy
+msgid ""
+"The clock of this computer is %d seconds off, compared with %s.\n"
+"\n"
+"Set it in the date and time settings of the computer."
+msgstr ""
+"このコンピューターの時計は %d 秒ずれています (比較先: %s)。\n"
+"\n"
+"コンピューターの日付と時刻の設定で合わせてください。"
+
+#: uappstrings.sclockisoffline
+#, fuzzy
+msgid "The computer's clock is %d seconds off: set it now"
+msgstr "コンピューターの時計が %d 秒ずれています。合わせてください"
+
+#: uappstrings.speerlognotsaved
+#, fuzzy
+msgid "My log is NOT being saved"
+msgstr "ログが保存されていません"
+
+#: uappstrings.speerlognotsavedwhy
+#, fuzzy
+msgid "My log is NOT being saved (%s)"
+msgstr "ログが保存されていません (%s)"
+
+#: uappstrings.speerlogsavedagain
+#, fuzzy
+msgid "My log is being saved again"
+msgstr "ログは再び保存されています"
+
+#: uappstrings.sqtcsamesideofeurope
+#, fuzzy
+msgid "No QTC with %s: one of the two stations must be in Europe and the other outside it"
+msgstr "%s とは QTC できません。一方の局がヨーロッパ、他方がヨーロッパ以外である必要があります"
+
+#: uappstrings.srotatorpresetstitle
+#, fuzzy
+msgid "Rotator presets"
+msgstr "ローテーターのプリセット"
+
+#: uappstrings.srotatorpresetlabelcolumn
+#, fuzzy
+msgid "Label"
+msgstr "ラベル"
+
+#: uappstrings.srotatorlabelneedsvalue
+#, fuzzy
+msgid "Preset %d has a label but no value. Enter a callsign, a prefix or an azimuth, or clear the label."
+msgstr "プリセット %d にはラベルがありますが、値がありません。コールサイン、プリフィックス、方位角のいずれかを入力するか、ラベルを消してください。"

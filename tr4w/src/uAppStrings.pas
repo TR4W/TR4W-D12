@@ -1100,6 +1100,16 @@ resourcestring
      uContestMarconiClubQP.ParseReceivedExchange. *)
    SExchangeImproperMarconiMember = '%s is not a Marconi Club member number (MC1 to MC65534)!!';
 
+   (* THE RSGB COMMONWEALTH CONTEST'S RECEIVED WORD (issue 359): a serial, and
+     HQ after it from a headquarters station --
+     uContestRSGBCommonwealth.ParseReceivedExchange. *)
+   SExchangeImproperCommonwealthWord = 'Improper exchange: send a serial number, with HQ after it for a headquarters station, such as 801 HQ!!';
+
+   (* THE UKSMG SUMMER ES CONTEST (issue 166): RST, serial, grid and a
+     member's number -- uContestUKSMGSummerEs.ParseReceivedExchange. *)
+   SExchangeImproperUKSMGWord = 'Improper exchange: send a serial number, a grid square and the member number of a member, such as 52 JN71QQ 9999!!';
+   SExchangeImproperUKSMGMember = '%s is not a UKSMG member number (1 to 9999)!!';
+
    (* THE CWT'S RECEIVED EXCHANGE (the sponsor's rule; NY4I, 2026-12-16) --
      uContestCWOps.ParseReceivedExchange: a name and a member number, or a
      name and a state, province or DX prefix. A W/VE name alone is refused;
@@ -2038,6 +2048,9 @@ resourcestring
    (* CATEGORY-ASSISTED .. CATEGORY-TRANSMITTER: the Cabrillo header's
      CATEGORY lines.  NY4I's wording. *)
    SPrefsNavCabrilloHeadings = 'Cabrillo headings';
+   SPrefsCabrilloStationDefaults =
+      'Station defaults for the Cabrillo header. A new contest copies them. ' +
+      'To change them for one contest only, use Tools > Edit Cabrillo Summary.';
    (* Special contest modes and rules: minitour, R150S, RFOBL, sprint QSY,
      ten-minute rule, single-band score, multiple bands. *)
    SPrefsNavContestRules = 'Contest rules';
@@ -2230,6 +2243,23 @@ resourcestring
    SLogReadOnlyReasonWriteError = 'write error';
    SLogReadOnlyReasonLocked = 'locked';
    SLogReadOnlyReasonUnavailable = 'drive or folder not found';
+   (* THE COMPUTER'S CLOCK IS WRONG, found by asking a time server. The box is
+     shown at start-up: %d is seconds, %s the server's name. The line is shown
+     later, on the one-line status strip: keep it short. *)
+   SClockIsOffBox =
+      'The clock of this computer is %d seconds off, compared with %s.' + #10#10 +
+      'Set it in the date and time settings of the computer.';
+   SClockIsOffLine = 'The computer''s clock is %d seconds off: set it now';
+   (* ONE INTERCOM LINE to the other stations of a multi-operator network, which
+     show it after the sending station's letter: that station's log is not being
+     saved, or is saved again. AT MOST 80 BYTES each. %s is one of the
+     SLogReadOnlyReason strings. *)
+   SPeerLogNotSaved = 'My log is NOT being saved';
+   SPeerLogNotSavedWhy = 'My log is NOT being saved (%s)';
+   SPeerLogSavedAgain = 'My log is being saved again';
+   (* THE STATUS LINE when a QTC is asked for with a station on this station's
+     own side (WAE CW and SSB). %s is that station's callsign. *)
+   SQTCSameSideOfEurope = 'No QTC with %s: one of the two stations must be in Europe and the other outside it';
    (* THE STATUS LINE, every time a QSO or an edit is refused because the log
      is read-only -- no dialog. %s is the reason, an SLogReadOnlyReason
      string. *)
@@ -3224,6 +3254,12 @@ resourcestring
    SRotatorEditPresets   = 'Edit presets...';
    SRotatorInvalidPreset = 'Preset %d needs a known callsign or prefix, an azimuth from 0 to 360, or a blank value.';
    SRotatorPresetSaveFailed = 'Could not save the rotator presets.';
+   (* The window that edits the presets: its title and its two columns. The label
+     is shown on the button, the value turns the rotator: 'Australia (VK)'. *)
+   SRotatorPresetsTitle      = 'Rotator presets';
+   SRotatorPresetLabelColumn = 'Label';
+   (* %d is the preset's number, 1 to 8. *)
+   SRotatorLabelNeedsValue   = 'Preset %d has a label but no value. Enter a callsign, a prefix or an azimuth, or clear the label.';
    (* A BAND NO ANTENNA SERVES TURNS NOTHING (NY4I, 2026-12-07).  %s is the band
      as the band strip spells it without spaces ('40', '2').  The first is the
      main window's notice after a band-keyed turn; the second is the Rotator

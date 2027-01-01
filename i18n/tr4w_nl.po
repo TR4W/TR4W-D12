@@ -17517,3 +17517,74 @@ msgstr "Waarden van mijn station gebruiken"
 #, fuzzy
 msgid "CQ mode: Enter on a call with a ? sends only the call"
 msgstr "CQ-modus: Enter op een roepletter met ? verzendt alleen de roepletter"
+
+#: uappstrings.sexchangeimpropercommonwealthword
+#, fuzzy
+msgid "Improper exchange: send a serial number, with HQ after it for a headquarters station, such as 801 HQ!!"
+msgstr "Onjuiste Exchange: stuur een volgnummer, met HQ erachter voor een HQ-station, bijvoorbeeld 801 HQ!!"
+
+#: uappstrings.sexchangeimproperuksmgword
+#, fuzzy
+msgid "Improper exchange: send a serial number, a grid square and the member number of a member, such as 52 JN71QQ 9999!!"
+msgstr "Onjuiste Exchange: stuur een volgnummer, een locator en voor een lid het lidnummer, bijvoorbeeld 52 JN71QQ 9999!!"
+
+#: uappstrings.sexchangeimproperuksmgmember
+#, fuzzy
+msgid "%s is not a UKSMG member number (1 to 9999)!!"
+msgstr "%s is geen UKSMG-lidnummer (1 tot 9999)!!"
+
+#: uappstrings.sprefscabrillostationdefaults
+#, fuzzy
+msgid "Station defaults for the Cabrillo header. A new contest copies them. To change them for one contest only, use Tools > Edit Cabrillo Summary."
+msgstr "Standaardwaarden van het station voor de Cabrillo-kop. Een nieuwe contest neemt ze over. Wijzig ze voor één contest met Hulpmiddelen > Edit Cabrillo Summary."
+
+#: uappstrings.sclockisoffbox
+#, fuzzy
+msgid ""
+"The clock of this computer is %d seconds off, compared with %s.\n"
+"\n"
+"Set it in the date and time settings of the computer."
+msgstr ""
+"De klok van deze computer wijkt %d seconden af van %s.\n"
+"\n"
+"Zet hem gelijk in de datum- en tijdinstellingen van de computer."
+
+#: uappstrings.sclockisoffline
+#, fuzzy
+msgid "The computer's clock is %d seconds off: set it now"
+msgstr "De klok van de computer wijkt %d seconden af: zet hem gelijk"
+
+#: uappstrings.speerlognotsaved
+#, fuzzy
+msgid "My log is NOT being saved"
+msgstr "Mijn log wordt NIET opgeslagen"
+
+#: uappstrings.speerlognotsavedwhy
+#, fuzzy
+msgid "My log is NOT being saved (%s)"
+msgstr "Mijn log wordt NIET opgeslagen (%s)"
+
+#: uappstrings.speerlogsavedagain
+#, fuzzy
+msgid "My log is being saved again"
+msgstr "Mijn log wordt weer opgeslagen"
+
+#: uappstrings.sqtcsamesideofeurope
+#, fuzzy
+msgid "No QTC with %s: one of the two stations must be in Europe and the other outside it"
+msgstr "Geen QTC met %s: een van de twee stations moet in Europa zijn en het andere erbuiten"
+
+#: uappstrings.srotatorpresetstitle
+#, fuzzy
+msgid "Rotator presets"
+msgstr "Voorkeuzes van de rotor"
+
+#: uappstrings.srotatorpresetlabelcolumn
+#, fuzzy
+msgid "Label"
+msgstr "Label"
+
+#: uappstrings.srotatorlabelneedsvalue
+#, fuzzy
+msgid "Preset %d has a label but no value. Enter a callsign, a prefix or an azimuth, or clear the label."
+msgstr "Voorkeuze %d heeft een label maar geen waarde. Voer een roepletter, een prefix of een azimut in, of wis het label."
