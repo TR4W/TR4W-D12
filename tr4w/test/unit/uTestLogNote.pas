@@ -43,7 +43,7 @@ type
 implementation
 
 uses
-   SysUtils, Types, Forms, Graphics,
+   SysUtils, Types, Forms, Graphics, LCLType, LMessages,
    VC, uLogNote,
    MainUnit,            (* LogRowTextFor -- the log grid's row text *)
    uTestShowOffScreen,  (* ShowOffScreen *)
@@ -297,9 +297,6 @@ var
    begin
       Result := False;
       area := grid.CellRect(aCol, aRow);
-      (* The picture is the form's: the grid's border is in it. *)
-      area.Offset(grid.ClientOrigin.X - form.ClientOrigin.X,
-                  grid.ClientOrigin.Y - form.ClientOrigin.Y);
       back := picture.Canvas.Pixels[area.Left + 1, area.Top + 1];
       for y := area.Top + 1 to area.Bottom - 2 do
          begin
@@ -348,7 +345,12 @@ begin
             end;
          end;
 
-      picture := form.GetFormImage;
+      (* The grid paints into the picture itself. NOT GetFormImage: Windows leaves
+        out a window that is not shown, and the build machine runs this as a
+        service, which shows none. *)
+      picture := TBitmap.Create;
+      picture.SetSize(grid.ClientWidth, grid.ClientHeight);
+      grid.Perform(LM_PAINT, WPARAM(picture.Canvas.Handle), 0);
       CheckTrue(CellHasText(call, grid.FixedRows), 'the callsign cell');
       CheckTrue(CellHasText(call + 1, grid.FixedRows), 'and the empty cell after it');
       CheckFalse(CellHasText(call + 1, grid.FixedRows + 1),
