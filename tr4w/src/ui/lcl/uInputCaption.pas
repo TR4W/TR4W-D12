@@ -70,6 +70,11 @@ type
    protected
       class procedure WSRegisterClass; override;
 {$ENDIF}
+   private
+      (* A hidden caption is shown and hidden with its input. An input shown for
+        the first time gets its window then, on top of the others, so its
+        caption's must be made after it to be the one above. *)
+      procedure FollowInput(Sender: TObject);
    end;
 
 (* THE INPUT A CAPTION NAMES: the FocusControl of a TLabel or a TStaticText,
@@ -90,6 +95,18 @@ function CaptionFocusControl(const aCaption: TControl): TWinControl;
   TPrefsForm.HighlightSearchedRow follows. '' when there is none. *)
 function CaptionOfLabelFor(const aControl: TControl): TCaption;
 
+(* A CAPTION NOBODY SEES, IN THE WINDOW JUST ABOVE aInput (issue 278): for an
+  input whose visible caption is a TLabel, or that has none. It has no size and
+  no Tab stop, belongs to aInput and is freed with it; a second call answers the
+  same one. aInput must have its Parent. WINDOWS: elsewhere it names nothing. *)
+function HiddenCaptionOf(const aInput: TWinControl): TInputCaption;
+
+(* aInput IS READ AS aName. An edit, a memo or a plain combo box; any other
+  control, and one whose caption is a TInputCaption already, is left alone. NOT A
+  SPIN EDIT: the window of its arrows stands between it and any caption.
+  Nothing is done off Windows. *)
+procedure NameInputByHiddenCaption(const aInput: TControl; const aName: TCaption);
+
 (* A CAPTION AS A NAME: the text as it is drawn (uCaptionText.DisplayedText,
   so '&' markup is gone), with leading spaces and a trailing ':' or space
   dropped -- 'Log level:' becomes 'Log level'. The accessible names and the
@@ -105,6 +122,7 @@ uses
    WSLCLClasses,
    uInputCaptionWin32,
 {$ENDIF}
+   Spin,           (* TCustomFloatSpinEdit *)
    uCaptionText;   (* DisplayedText -- the caption as it is drawn *)
 
 {$IFDEF WINDOWS}
@@ -128,6 +146,11 @@ begin
 end;
 {$ENDIF}
 
+procedure TInputCaption.FollowInput(Sender: TObject);
+begin
+   Visible := TControl(Sender).Visible;
+end;
+
 function CaptionFocusControl(const aCaption: TControl): TWinControl;
 begin
    Result := nil;
@@ -139,6 +162,54 @@ begin
       begin
       Result := TStaticText(aCaption).FocusControl;
       end;
+end;
+
+function HiddenCaptionOf(const aInput: TWinControl): TInputCaption;
+var
+   i: integer;
+begin
+   for i := 0 to aInput.ComponentCount - 1 do
+      begin
+      if aInput.Components[i] is TInputCaption then
+         begin
+         Result := TInputCaption(aInput.Components[i]);
+         Exit;
+         end;
+      end;
+   Result := TInputCaption.Create(aInput);
+   Result.AutoSize := False;
+   Result.SetBounds(aInput.Left, aInput.Top, 0, 0);
+   Result.Parent := aInput.Parent;
+   (* The child after another is the window above it. *)
+   aInput.Parent.SetControlIndex(Result, aInput.Parent.GetControlIndex(aInput) + 1);
+   Result.Visible := aInput.Visible;
+   aInput.AddHandlerOnVisibleChanged(Result.FollowInput);
+end;
+
+procedure NameInputByHiddenCaption(const aInput: TControl; const aName: TCaption);
+{$IFDEF WINDOWS}
+var
+   i: integer;
+   sibling: TControl;
+{$ENDIF}
+begin
+{$IFDEF WINDOWS}
+   if (aInput.Parent = nil) or (aInput is TCustomFloatSpinEdit) or
+      (not ((aInput is TCustomEdit) or (aInput is TCustomComboBox))) then
+      begin
+      Exit;
+      end;
+   for i := 0 to aInput.Parent.ControlCount - 1 do
+      begin
+      sibling := aInput.Parent.Controls[i];
+      if (sibling is TInputCaption) and
+         (TInputCaption(sibling).FocusControl = aInput) then
+         begin
+         Exit;
+         end;
+      end;
+   HiddenCaptionOf(TWinControl(aInput)).Caption := aName;
+{$ENDIF}
 end;
 
 (* The caption as an accessible name. Byte-wise on the UTF-8 text, which is

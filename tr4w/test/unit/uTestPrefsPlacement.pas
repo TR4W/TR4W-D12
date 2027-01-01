@@ -77,6 +77,7 @@ uses
    SysUtils,
    Forms,
    StdCtrls,              (* TLabel -- the generated captions *)
+   Spin,                  (* TCustomFloatSpinEdit *)
    ComCtrls,              (* TTreeNode *)
    uLCLFormHelpers,       (* TNavNode -- the tree's tagged nodes; TextWidthInFont,
                              WrappedTextHeight -- the caption check *)
@@ -1291,7 +1292,20 @@ procedure TPrefsPlacementTests.CheckBoundControlsAreNamed(const aForm: TPrefsFor
 var
    lbl: TLabel;
    expected: string;
+   i: integer;
 begin
+   for i := 0 to aForm.ComponentCount - 1 do
+      begin
+      if ((aForm.Components[i] is TCustomEdit) and
+          (not (aForm.Components[i] is TCustomFloatSpinEdit))) or
+         (aForm.Components[i] is TCustomComboBox) then
+         begin
+         CheckTrue(TControl(aForm.Components[i]).AccessibleName <> '',
+                   aForm.Components[i].Name + ': a box is named: link its caption to it '
+                   + '(FocusControl in the .lfm)');
+         end;
+      end;
+
    CheckEquals('Send a greeting to stations worked before',
                string(aForm.chkSayHiEnable.AccessibleName),
                'a designed check box is named by its own caption');
@@ -1521,7 +1535,89 @@ var
 {$ENDIF}
    end;
 
+   (* EVERY OTHER PAGE: each edit and combo box that has a name has a caption
+     with that name in the window above it. Answers how many were judged. *)
+   function CheckNamedInputs(const aRoot: TWinControl; const aWhen: string): integer;
+{$IFDEF WINDOWS}
+   var
+      k: integer;
+      input, above: TWinControl;
+{$ENDIF}
+   begin
+      Result := 0;
+{$IFDEF WINDOWS}
+      for k := 0 to aRoot.ControlCount - 1 do
+         begin
+         if not (aRoot.Controls[k] is TWinControl) then
+            begin
+            Continue;
+            end;
+         input := TWinControl(aRoot.Controls[k]);
+         if ((input is TCustomEdit) or (input is TCustomComboBox)) and
+            (not (input is TCustomFloatSpinEdit)) and
+            input.Visible and   (* a hidden one: CheckACaptionFollowsItsInput *)
+            (input.AccessibleName <> '') then
+            begin
+            Inc(Result);
+            input.HandleNeeded;
+            above := ControlNextInZOrder(input, GW_HWNDPREV);
+            CheckTrue(above is TInputCaption,
+                      aWhen + ': ' + input.Name + ': a caption is the window above it (found '
+                      + NameOfControl(above) + ')');
+            if above is TInputCaption then
+               begin
+               CheckEquals(string(input.AccessibleName),
+                           string(AccessibleNameFromCaption(above.Caption)),
+                           aWhen + ': ' + input.Name + ': the caption above it says its name');
+               CheckFalse(above.TabStop, aWhen + ': ' + input.Name + ': its caption is no Tab stop');
+               end;
+            end;
+         Result := Result + CheckNamedInputs(input, aWhen);
+         end;
+{$ENDIF}
+   end;
+
+   (* A box shown only later (the rotator's TCP port) is named then too. *)
+   procedure CheckACaptionFollowsItsInput;
+{$IFDEF WINDOWS}
+   var
+      form: TForm;
+      first, second: TEdit;
+      above: TWinControl;
+{$ENDIF}
+   begin
+{$IFDEF WINDOWS}
+      form := TForm.CreateNew(nil);
+      try
+         first := TEdit.Create(form);
+         first.Parent := form;
+         first.Visible := False;
+         second := TEdit.Create(form);
+         second.Parent := form;
+         second.Top := 40;
+         NameInputByHiddenCaption(first, 'First');
+         NameInputByHiddenCaption(second, 'Second');
+         ShowOffScreen(form);
+         first.Visible := True;
+         Application.ProcessMessages;
+         above := ControlNextInZOrder(first, GW_HWNDPREV);
+         CheckTrue((above is TInputCaption) and (above.Caption = 'First'),
+                   'a box shown later has its caption above it (found ' + NameOfControl(above) + ')');
+         first.Visible := False;
+         first.Visible := True;
+         above := ControlNextInZOrder(first, GW_HWNDPREV);
+         CheckTrue((above is TInputCaption) and (above.Caption = 'First'), 'and when shown again');
+         above := ControlNextInZOrder(second, GW_HWNDPREV);
+         CheckTrue((above is TInputCaption) and (above.Caption = 'Second'), 'the other box kept its own');
+      finally
+         form.Free;
+      end;
+{$ENDIF}
+   end;
+
 begin
+   CheckACaptionFollowsItsInput;
+
    (* .lfm order, which is also reading order down each column. *)
    AddRow(aForm.lblMyCall,        aForm.edtMyCall,        'Callsign:');
    AddRow(aForm.lblMyName,        aForm.edtMyName,        'First name:');
@@ -1650,6 +1746,11 @@ begin
       end;
 
       CheckWindowsAbove('first show');
+{$IFDEF WINDOWS}
+      n := CheckNamedInputs(aForm.layContent, 'first show');
+      WriteLn('  [Prefs] inputs named for a screen reader: ', n);
+      CheckTrue(n > 100, 'the other pages were judged (' + IntToStr(n) + ')');
+{$ENDIF}
 
       (* THE REUSED WINDOW. Preferences is created once and hidden on close,
         so the operator meets this page after other pages and after a
@@ -1663,6 +1764,7 @@ begin
       ShowOffScreen(aForm);
       SelectNavPage(NAV_STATION, 'reopened');
       CheckWindowsAbove('after hide and show');
+      CheckNamedInputs(aForm.layContent, 'after hide and show');
    finally
       aForm.Hide;
    end;

@@ -1121,6 +1121,11 @@ written for it but never attached), so the profile advice note follows the box.
   (MainUnit, logsubs2, LogSend, `LOGEDIT.InitialExchangeEntry`, the matrix's `ProbeInitialExchange`) rely on it. So a
   placeholder (`TextHint`) in that field needs an explicit "exchange offered" state first. Win32 shows the hint while the
   field has focus; gtk2 hides it on focus. `uExchangeHint.pas` builds the wording from `ReceivedExchangeFields`.
+- **Every Preferences box is named by a caption window just above it** (2027-01-01). `ApplyAccessibleName` is the one
+  place: for an edit or a combo box whose caption is a painted `TLabel` it puts a `TInputCaption` of no size there
+  (`uInputCaption.NameInputByHiddenCaption`; `TSearchBox` uses the same `HiddenCaptionOf`). A new designed box needs only
+  its label's `FocusControl` in the .lfm, or `CheckBoundControlsAreNamed` fails. A spin edit cannot be named this way: the
+  window of its arrows stands between. The other windows of the program are not done.
 - **`AccessibleName`/`AccessibleDescription` reach nothing on win32**: `RegisterLazAccessibleObject` returns False
   (`win32wsfactory.pas`), gtk2 and cocoa are the same stub. Preferences sets them anyway (`uSettingsBinding`,
   label `FocusControl`). NY4I chose the windowed-caption route (issue 278): **UIA names an edit from the STATIC

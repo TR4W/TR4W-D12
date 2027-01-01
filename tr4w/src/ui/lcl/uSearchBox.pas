@@ -715,11 +715,7 @@ begin
    Spacing := 0;
    TextHint := SSearchListHint;
 {$IFDEF WINDOWS}
-   (* Made last, so it is above the edit: the last child is the top window. *)
-   FEditCaption := TInputCaption.Create(Self);
-   FEditCaption.AutoSize := False;
-   FEditCaption.SetBounds(0, 0, 0, 0);
-   FEditCaption.Parent := Self;
+   FEditCaption := HiddenCaptionOf(BaseEditor);
 {$ENDIF}
    FPopup := TSearchPopup.CreateFor(Self);
    FPopup.OnChoose := PopupChoose;

@@ -234,6 +234,7 @@ begin
       Exit;
       end;
    aControl.AccessibleName := name;
+   NameInputByHiddenCaption(aControl, name);
 end;
 
 { --------------------------------------------------------- TSettingBinding - }

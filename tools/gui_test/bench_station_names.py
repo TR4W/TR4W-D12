@@ -127,7 +127,7 @@ def positive_control(static_style=0x50000000, edit_style=0x50010000):
 
 
 def station_rows(prefs, left_anchor, right_anchor):
-   """The 19 inputs, paired with their captions by designed position.
+   """The inputs, paired with their captions by designed position.
 
    The inputs are the two columns the searched Callsign (left_anchor) and
    License year (right_anchor) boxes stand in, top to bottom: the top 10 and
@@ -154,7 +154,7 @@ def station_rows(prefs, left_anchor, right_anchor):
 
    # Only the left column shares its x with a non-station input (Main
    # Callsign); the right column's count stays exact.
-   fields = column(left_anchor, 10, top_only=True) + column(right_anchor, 9)
+   fields = column(left_anchor, 10, top_only=True) + column(right_anchor, len(CAPTIONS) - 10)
    captions = {}
    for control in controls:
       if control.window_text() in CAPTIONS:
@@ -215,12 +215,46 @@ def main_callsign(prefs, output, journal):
    return observation["focus"]["handle"]
 
 
+# One box on each of several pages: the command searched for, and words of the
+# caption beside it (issue 278, the pages whose captions are painted labels).
+OTHER_PAGES = (("BAND MAP DECAY TIME", "expiry"), ("CQ EXCHANGE", None), ("WSJT-X PORT", "port"),
+   ("TELNET CONSOLE LINES", "lines"), ("AUTO-CQ DELAY TIME", "delay"), ("CW SPEED INCREMENT", "speed"))
+
+
+def other_pages(prefs, output, journal):
+   """The name Windows gives every visible box of other pages, and of the one searched for."""
+   pages = []
+   for command, word in OTHER_PAGES:
+      try:
+         _, info = search_control(prefs, command, output, journal)
+      except (AssertionError, TimeoutError) as error:
+         pages.append({"command": command, "not_found": str(error)[:200]})
+         continue
+      handle = info["focus"]["handle"]
+      boxes = [control for control in prefs.descendants()
+         if control.class_name() in ("Edit", "ComboBox") and control.is_visible()]
+      pages.append({"command": command, "word": word, "class": win32gui.GetClassName(handle),
+         "name": uia_facts(handle)["name"],
+         "boxes": [{"handle": box.handle, "class": box.class_name(), "name": uia_facts(box.handle)["name"]}
+            for box in boxes]})
+   return pages
+
+
 def check(app, main, prefs, root, run_name, output, journal):
    failures = []
    main_call_handle = main_callsign(prefs, output, journal)
    search = min([c for c in prefs.descendants(class_name="Edit") if c.is_visible()],
       key=lambda c: (c.rectangle().left, c.rectangle().top))
    passes = [observe(prefs, "initial", output, journal, main_call_handle)]
+
+   others = other_pages(prefs, output, journal)
+   for page in others:
+      if page.get("class") in ("Edit", "ComboBox") and not page["name"]:
+         failures.append(page["command"] + ": the box found has no name")
+      elif page.get("class") in ("Edit", "ComboBox") and page["word"] and page["word"] not in page["name"].lower():
+         failures.append(page["command"] + ": the box found is named " + repr(page["name"]))
+   if sum(1 for page in others if page.get("class") in ("Edit", "ComboBox")) < 3:
+      failures.append("Too few boxes of other pages were judged: " + repr(others)[:600])
 
    # The same names after another page and back.
    search_control(prefs, "DE ENABLE", output, journal)
@@ -321,7 +355,7 @@ def check(app, main, prefs, root, run_name, output, journal):
       replays[label] = {"static_style": hex(static_style), "edit_style": hex(edit_style),
          "uia_name": replay["uia"]["name"], "msaa_name": replay.get("msaa_name")}
    result = {"method_positive_control": control, "style_replays": replays, "names": summary, "end_rows": [row for row in summary if row["caption"] in ENDS],
-      "main_callsign_names": main_names, "tab_stops": tab_stops, "tab_order": seen,
+      "main_callsign_names": main_names, "other_pages": others, "tab_stops": tab_stops, "tab_order": seen,
       "caption_clicks": clicks, "passes": passes, "failures": failures}
    (output / "station-names.json").write_text(json.dumps(result, indent=3, default=str), encoding="utf-8")
    journal.perform("cancel Preferences after the name checks", lambda: prefs.child_window(title="Cancel").click_input())

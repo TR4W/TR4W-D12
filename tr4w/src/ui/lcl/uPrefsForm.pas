@@ -937,6 +937,7 @@ type
       (* The labels designed in the system's gray: the hints under a setting. *)
       FHintLabels: array of TLabel;
       procedure FindHintLabels;
+      procedure NameDesignedInputs;
       procedure ApplyDrawnColors(Sender: TObject);
    private
       FLoggerLegacyStatus: string;
@@ -2726,6 +2727,25 @@ begin
       end;
 end;
 
+(* EVERY DESIGNED BOX IS NAMED FOR A SCREEN READER (issue 278), by the label
+  linked to it in the .lfm; the search box, which has none, by its own hint.
+  The rows made in code are named as they are bound. *)
+procedure TPrefsForm.NameDesignedInputs;
+var
+   i: integer;
+   input: TControl;
+begin
+   ApplyAccessibleName(edtSearch, edtSearch.TextHint);
+   for i := 0 to ComponentCount - 1 do
+      begin
+      if (Components[i] is TCustomEdit) or (Components[i] is TCustomComboBox) then
+         begin
+         input := TControl(Components[i]);
+         ApplyAccessibleName(input, CaptionOfLabelFor(input));
+         end;
+      end;
+end;
+
 (* The designed colors that are not the system's, and the hints: the rest follow
   by themselves. *)
 procedure TPrefsForm.ApplyDrawnColors(Sender: TObject);
@@ -2921,6 +2941,9 @@ begin
    // the cost of getting this wrong is a save prompt on an untouched window.
    HookDirtyMarkers(Self);
    LogPhase(FTiming, 'HookDirtyMarkers');
+
+   NameDesignedInputs;
+   LogPhase(FTiming, 'NameDesignedInputs');
 
    // THE TEST BUTTONS BESIDE THE ONLINE SCORING ADDRESSES (issue 251). AFTER the
    // dirty hooks: a tester chains the edit's OnChange, and HookDirtyMarker only

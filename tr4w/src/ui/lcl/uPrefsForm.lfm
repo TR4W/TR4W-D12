@@ -155,6 +155,7 @@ object PrefsForm: TPrefsForm
         Width = 180
         AutoSize = False
         Caption = 'Sidetone:'
+        FocusControl = edtCWTone
       end
       object edtCWTone: TEdit
         Left = 200
@@ -670,6 +671,7 @@ object PrefsForm: TPrefsForm
         Width = 120
         AutoSize = False
         Caption = 'Name:'
+        FocusControl = edtRotatorName
       end
       object edtRotatorName: TEdit
         Left = 140
@@ -723,6 +725,7 @@ object PrefsForm: TPrefsForm
         Width = 120
         AutoSize = False
         Caption = 'Baud rate:'
+        FocusControl = edtRotatorBaud
       end
       object edtRotatorBaud: TEdit
         Left = 140
@@ -750,6 +753,7 @@ object PrefsForm: TPrefsForm
         Width = 120
         AutoSize = False
         Caption = 'IP address:'
+        FocusControl = edtRotatorIP
       end
       object edtRotatorIP: TEdit
         Left = 140
@@ -776,6 +780,7 @@ object PrefsForm: TPrefsForm
         Width = 120
         AutoSize = False
         Caption = 'UDP port:'
+        FocusControl = edtRotatorUDP
       end
       object edtRotatorUDP: TEdit
         Left = 140
@@ -888,6 +893,7 @@ object PrefsForm: TPrefsForm
         Width = 120
         AutoSize = False
         Caption = 'Name:'
+        FocusControl = edtAntennaName
       end
       object edtAntennaName: TEdit
         Left = 140
@@ -905,6 +911,7 @@ object PrefsForm: TPrefsForm
         Width = 120
         AutoSize = False
         Caption = 'Bands:'
+        FocusControl = edtAntennaBands
       end
       object edtAntennaBands: TEdit
         Left = 140
@@ -932,6 +939,7 @@ object PrefsForm: TPrefsForm
         Width = 120
         AutoSize = False
         Caption = 'Offset:'
+        FocusControl = edtAntennaOffset
       end
       object edtAntennaOffset: TEdit
         Left = 140
@@ -959,6 +967,7 @@ object PrefsForm: TPrefsForm
         Width = 120
         AutoSize = False
         Caption = 'Beamwidth:'
+        FocusControl = edtAntennaBeamwidth
       end
       object edtAntennaBeamwidth: TEdit
         Left = 140
@@ -1330,6 +1339,7 @@ object PrefsForm: TPrefsForm
         Width = 120
         AutoSize = False
         Caption = 'Port:'
+        FocusControl = edtTCIPort
       end
       object edtTCIPort: TEdit
         Left = 140
@@ -1950,6 +1960,7 @@ object PrefsForm: TPrefsForm
         Width = 140
         AutoSize = False
         Caption = 'Broadcast port:'
+        FocusControl = edtWSJTXPort
       end
       object edtWSJTXPort: TEdit
         Left = 160
@@ -1966,6 +1977,7 @@ object PrefsForm: TPrefsForm
         Width = 140
         AutoSize = False
         Caption = 'Multicast group:'
+        FocusControl = edtWSJTXMulticast
       end
       object edtWSJTXMulticast: TEdit
         Left = 160
@@ -2079,6 +2091,7 @@ object PrefsForm: TPrefsForm
         Width = 140
         AutoSize = False
         Caption = 'Address:'
+        FocusControl = edtLoggerAddress
       end
       object edtLoggerAddress: TEdit
         Left = 160
@@ -2095,6 +2108,7 @@ object PrefsForm: TPrefsForm
         Width = 140
         AutoSize = False
         Caption = 'Port:'
+        FocusControl = edtLoggerPort
       end
       object edtLoggerPort: TEdit
         Left = 160
@@ -2350,6 +2364,7 @@ object PrefsForm: TPrefsForm
         Width = 240
         AutoSize = False
         Caption = 'Paddle speed'
+        FocusControl = edtPaddleSpeed
       end
       object edtPaddleSpeed: TEdit
         Left = 260
@@ -2375,6 +2390,7 @@ object PrefsForm: TPrefsForm
         Width = 240
         AutoSize = False
         Caption = 'Paddle sidetone'
+        FocusControl = edtPaddleTone
       end
       object edtPaddleTone: TEdit
         Left = 260
@@ -2400,6 +2416,7 @@ object PrefsForm: TPrefsForm
         Width = 240
         AutoSize = False
         Caption = 'Hold PTT after the last element'
+        FocusControl = edtPaddleHold
       end
       object edtPaddleHold: TEdit
         Left = 260
@@ -2451,6 +2468,7 @@ object PrefsForm: TPrefsForm
         Width = 240
         AutoSize = False
         Caption = 'Delay after PTT before sending'
+        FocusControl = edtPTTDelay
       end
       object edtPTTDelay: TEdit
         Left = 260
@@ -2699,6 +2717,7 @@ object PrefsForm: TPrefsForm
             Width = 200
             AutoSize = False
             Caption = 'DVK recording folder'
+            FocusControl = edtDVKPath
           end
           object edtDVKPath: TEdit
             Left = 220
@@ -2725,6 +2744,7 @@ object PrefsForm: TPrefsForm
             Width = 200
             AutoSize = False
             Caption = 'DVK recorder program'
+            FocusControl = edtDVKRecorder
           end
           object edtDVKRecorder: TEdit
             Left = 220
@@ -2845,6 +2865,7 @@ object PrefsForm: TPrefsForm
         Width = 140
         AutoSize = False
         Caption = 'Digital program:'
+        FocusControl = edtMMTTYEngine
       end
       object edtMMTTYEngine: TEdit
         Left = 160
@@ -2959,6 +2980,7 @@ object PrefsForm: TPrefsForm
         Width = 120
         AutoSize = False
         Caption = 'Name:'
+        FocusControl = edtClusterName
       end
       object edtClusterName: TEdit
         Left = 140
@@ -3018,6 +3040,7 @@ object PrefsForm: TPrefsForm
         Width = 120
         AutoSize = False
         Caption = 'Log in as:'
+        FocusControl = edtClusterLogin
       end
       object edtClusterLogin: TEdit
         Left = 140
@@ -3046,6 +3069,7 @@ object PrefsForm: TPrefsForm
         Width = 120
         AutoSize = False
         Caption = 'Password:'
+        FocusControl = edtClusterPassword
       end
       object edtClusterPassword: TEdit
         Left = 140
@@ -3065,6 +3089,7 @@ object PrefsForm: TPrefsForm
         Width = 120
         AutoSize = False
         Caption = 'After connecting:'
+        FocusControl = edtClusterCommand
       end
       object edtClusterCommand: TEdit
         Left = 140
@@ -3151,6 +3176,7 @@ object PrefsForm: TPrefsForm
         Width = 140
         AutoSize = False
         Caption = 'Spot expiry:'
+        FocusControl = edtBandMapDecay
       end
       object edtBandMapDecay: TEdit
         Left = 160
@@ -3177,6 +3203,7 @@ object PrefsForm: TPrefsForm
         Width = 140
         AutoSize = False
         Caption = 'Guard band:'
+        FocusControl = edtBandMapGuard
       end
       object edtBandMapGuard: TEdit
         Left = 160
@@ -3203,6 +3230,7 @@ object PrefsForm: TPrefsForm
         Width = 140
         AutoSize = False
         Caption = 'Display limit:'
+        FocusControl = edtBandMapLimit
       end
       object edtBandMapLimit: TEdit
         Left = 160
@@ -3405,6 +3433,7 @@ object PrefsForm: TPrefsForm
         Width = 180
         AutoSize = False
         Caption = 'Restrict to countries:'
+        FocusControl = edtSCPCountry
       end
       object edtSCPCountry: TEdit
         Left = 200
@@ -3495,6 +3524,7 @@ object PrefsForm: TPrefsForm
         Width = 140
         AutoSize = False
         Caption = 'Server:'
+        FocusControl = edtNetAddress
       end
       object edtNetAddress: TEdit
         Left = 160
@@ -3511,6 +3541,7 @@ object PrefsForm: TPrefsForm
         Width = 140
         AutoSize = False
         Caption = 'Port:'
+        FocusControl = edtNetPort
       end
       object edtNetPort: TEdit
         Left = 160
@@ -3527,6 +3558,7 @@ object PrefsForm: TPrefsForm
         Width = 140
         AutoSize = False
         Caption = 'Password:'
+        FocusControl = edtNetPassword
       end
       object edtNetPassword: TEdit
         Left = 160
@@ -3545,6 +3577,7 @@ object PrefsForm: TPrefsForm
         Width = 140
         AutoSize = False
         Caption = 'Tailcat address:'
+        FocusControl = edtNetTailcat
       end
       object edtNetTailcat: TEdit
         Left = 160
@@ -3594,6 +3627,7 @@ object PrefsForm: TPrefsForm
         Width = 140
         AutoSize = False
         Caption = 'This station:'
+        FocusControl = edtNetComputerID
       end
       object edtNetComputerID: TEdit
         AnchorSideTop.Control = lblNetTailcatHint
@@ -3920,6 +3954,7 @@ object PrefsForm: TPrefsForm
         Width = 180
         AutoSize = False
         Caption = 'Back up every:'
+        FocusControl = edtBackupEvery
       end
       object edtBackupEvery: TEdit
         Left = 200
@@ -3946,6 +3981,7 @@ object PrefsForm: TPrefsForm
         Width = 180
         AutoSize = False
         Caption = 'Copy to:'
+        FocusControl = edtBackupFile
       end
       object edtBackupFile: TEdit
         Left = 200
@@ -4019,6 +4055,7 @@ object PrefsForm: TPrefsForm
         Width = 140
         AutoSize = False
         Caption = 'Service URL:'
+        FocusControl = edtHamScoreURL
       end
       object edtHamScoreURL: TEdit
         Left = 160
@@ -4079,6 +4116,7 @@ object PrefsForm: TPrefsForm
         Width = 140
         AutoSize = False
         Caption = 'Username:'
+        FocusControl = edtHamScoreUser
       end
       object edtHamScoreUser: TEdit
         Left = 160
@@ -4095,6 +4133,7 @@ object PrefsForm: TPrefsForm
         Width = 140
         AutoSize = False
         Caption = 'Password:'
+        FocusControl = edtHamScorePass
       end
       object edtHamScorePass: TEdit
         Left = 160
@@ -4141,6 +4180,7 @@ object PrefsForm: TPrefsForm
         Width = 140
         AutoSize = False
         Caption = 'Posting URL:'
+        FocusControl = edtScorePostURL
       end
       object edtScorePostURL: TEdit
         Left = 160
@@ -4191,6 +4231,7 @@ object PrefsForm: TPrefsForm
         Width = 140
         AutoSize = False
         Caption = 'Reading URL:'
+        FocusControl = edtScoreReadURL
       end
       object edtScoreReadURL: TEdit
         Left = 160
@@ -4287,6 +4328,7 @@ object PrefsForm: TPrefsForm
         Width = 180
         AutoSize = False
         Caption = 'Stop above a rate of:'
+        FocusControl = edtSayHiCutoff
       end
       object edtSayHiCutoff: TEdit
         Left = 200
@@ -4339,6 +4381,7 @@ object PrefsForm: TPrefsForm
         Width = 180
         AutoSize = False
         Caption = 'Sent as:'
+        FocusControl = edtLeadingZeroChar
       end
       object edtLeadingZeroChar: TEdit
         Left = 200
@@ -4402,6 +4445,7 @@ object PrefsForm: TPrefsForm
         Width = 180
         AutoSize = False
         Caption = 'Weight:'
+        FocusControl = edtWeight
       end
       object edtWeight: TEdit
         Left = 200
@@ -4427,6 +4471,7 @@ object PrefsForm: TPrefsForm
         Width = 180
         AutoSize = False
         Caption = 'Character speed:'
+        FocusControl = edtFarnsworthSpeed
       end
       object edtFarnsworthSpeed: TEdit
         Left = 200
