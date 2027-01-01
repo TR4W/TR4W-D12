@@ -4005,6 +4005,7 @@ begin
   wkKeepConnected;
   UpdateTimeAndRateDisplays(True, True);
   RefreshContestTimeLeft;   (* the CONTEST TIME LEFT panel, issue 243 *)
+  ClockWatchTick;           (* is the computer's clock still right, issue 416 *)
   FollowMacAppearance;      (* the Mac turned dark or light, issue 408 *)
   HamScoreScoreTick;   { builds the score the HamScore uploader posts -- see uHamScore }
   SelfSpotTick;        (* the automatic self-spot, issue 188; a no-op unless CLUSTER AUTO SELF SPOT is on *)

@@ -56,6 +56,12 @@ procedure GetInt64AndSysTimeFromBuffer(BufPtr: Byte; var St: SYSTEMTIME);
 
 procedure CheckNTPAtStartup;
 
+(* THE CHECK DURING THE SESSION (issue 416), once a second from OneSecondTick,
+  on the main thread. uClockWatch says when one is due. A clock found off then
+  is said on the status line with a beep, never in a box: a box would take the
+  keyboard in the middle of a contact. It is said again at every check until
+  the clock is right. *)
+procedure ClockWatchTick;
 
 // the Synchronize PC Time dialog.
 //
@@ -67,7 +73,8 @@ procedure CheckNTPAtStartup;
 
 implementation
 uses
-  MainUnit, uAppLogger,
+  MainUnit, uAppLogger, uAppStrings, uClockWatch,
+  logwind,        (* QuickDisplayError *)
   uTelnet;
 
 var
@@ -75,6 +82,11 @@ var
   ST_Buffer                             : array[1..48] of Byte;
   Offset                                : int64;
   NTPStartupThreadID                    : TThreadID;
+  (* Set on the main thread before the check's thread starts, read by it. *)
+  GCheckAtStartup: boolean = True;
+  (* The last answer: written by the check's thread, read by the next tick. *)
+  GClockIsOff: boolean = False;
+  GClockWatch: TClockWatch = nil;
 const
   NTP_SERVER                            = 'pool.ntp.org';
 
@@ -221,13 +233,21 @@ end;
 type
    TClockWarning = class
       Text: string;
+      InABox: boolean;
       procedure Show(Data: PtrInt);
    end;
 
 procedure TClockWarning.Show(Data: PtrInt);
 begin
    try
-      MessageDlg(TC_TR4WTIMEWARNING, Text, mtWarning, [mbOK], 0);
+      if InABox then
+         begin
+         MessageDlg(TC_TR4WTIMEWARNING, Text, mtWarning, [mbOK], 0);
+         end
+      else
+         begin
+         QuickDisplayError(Text);
+         end;
    finally
       Free;   { queued once, shown once, gone }
    end;
@@ -243,10 +263,15 @@ begin
       end;
 
    w := TClockWarning.Create;
-   w.Text := Format('Warning: PC clock is %d seconds off from NTP server (%s).'
-                    + sLineBreak + sLineBreak
-                    + 'Please synchronize your Windows time.',
-                    [aSeconds, aServer]);
+   w.InABox := GCheckAtStartup;
+   if w.InABox then
+      begin
+      w.Text := UnicodeFormat(SClockIsOffBox, [aSeconds, aServer]);
+      end
+   else
+      begin
+      w.Text := UnicodeFormat(SClockIsOffLine, [aSeconds]);
+      end;
    Application.QueueAsyncCall(w.Show, 0);
 end;
 
@@ -285,10 +310,13 @@ begin
    Result := 0;   (* the thread exit code -- see TF.TTR4WThreadStart *)
    // Wait for the main window to finish initialising before touching the
    // network: a DNS failure can block for 10-15 s and must not delay startup.
-   Sleep(3000);
+   if GCheckAtStartup then
+      begin
+      Sleep(3000);
+      end;
 
    ntpServer := GetWindowsNTPServer;
-   logger.Info('[NTP] Startup time check against %s', [ntpServer]);
+   logger.Info('[NTP] Time check against %s', [ntpServer]);
 
    udp := TIdUDPClient.Create(nil);
    try
@@ -343,7 +371,8 @@ begin
    offset := Round((STToInt64(t2Time) - STToInt64(t1) +
                     STToInt64(t3Time) - STToInt64(t4)) / 2);
 
-   if Abs(offset) > 2000 then
+   GClockIsOff := Abs(offset) > 2000;
+   if GClockIsOff then
       begin
       logger.Warn('[NTP] Clock offset %d ms from %s - time sync needed',
                   [offset, ntpServer]);
@@ -363,6 +392,22 @@ begin
    tCreateThread(NTPStartupCheck, NTPStartupThreadID);
 end;
 
+procedure ClockWatchTick;
+begin
+   if GClockWatch = nil then
+      begin
+      GClockWatch := TClockWatch.Create;
+      end;
+   if GClockWatch.Due(Int64(GetTickCount64), LocalTimeToUniversal(Now), GClockIsOff) and
+      (not ThreadStarted(NTPStartupThreadID)) then
+      begin
+      GCheckAtStartup := False;
+      tCreateThread(NTPStartupCheck, NTPStartupThreadID);
+      end;
+end;
+
+finalization
+   FreeAndNil(GClockWatch);
 
 end.
 
