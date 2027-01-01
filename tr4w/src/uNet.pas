@@ -4426,6 +4426,7 @@ initialization
   GNetLock    := SyncObjs.TCriticalSection.Create;
   GStationStateLock := SyncObjs.TCriticalSection.Create;
   NetTunnelLog := TunnelLogLine;
+  LogStoreTellPeers := SendIntercomToNet;
   GNetDrainer := TNetDrainer.Create;
   GPeers      := TNetPeers.Create;
   GSendRefusals := TNetSendRefusals.Create;

@@ -239,6 +239,15 @@ begin
    GLastNotice := string(aText);
 end;
 
+var
+   (* What the other stations were told, each line ended with a bar. *)
+   GPeerLines: string = '';
+
+procedure KeepPeerLine(const aText: string);
+begin
+   GPeerLines := GPeerLines + aText + '|';
+end;
+
 procedure TLogStoreTests.PrepareMigration(const aSet: string);
 var
    source, target: TFileStream;
@@ -2261,8 +2270,11 @@ begin
       fresh := last;
       fresh.Callsign := NEW_CALL;
 
+      GPeerLines := '';
+      LogStoreTellPeers := KeepPeerLine;
       LogStoreFillTheDiskForTests;
       logged := AppendUntilRefused('freed-a-');
+      CheckEquals('My log is NOT being saved (disk full)|', GPeerLines, 'the other stations are told once, and why');
       CheckTrue(logged >= 0, 'the disk fills and a QSO is refused');
       CheckTrue(LogStoreIsReadOnly, 'the log is read-only');
       CheckEquals(1, GNotices, 'one modal');
@@ -2281,6 +2293,9 @@ begin
       LogStoreFreeTheDiskForTests;
       CheckTrue(LogStoreTryRecoverWrites, 'space freed: the next save finds the log writable');
       CheckFalse(LogStoreIsReadOnly, 'it is no longer read-only');
+      CheckEquals('My log is NOT being saved (disk full)|My log is being saved again|', GPeerLines,
+                  'and told when it is over, with nothing in between');
+      LogStoreTellPeers := nil;
       CheckTrue(Pos('writable again', LogStoreTakeRecoveryNotice) > 0, 'the status line says so');
       CheckEquals('', LogStoreTakeRecoveryNotice, 'once');
       fresh.id := 'test-freed-after';

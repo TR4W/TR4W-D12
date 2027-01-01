@@ -837,6 +837,10 @@ resend at the start of the download had got it to the server first.
   shows it too. Sent on the TRANSITIONS only (first failure of a run, first success
   after), by `NoteServerLogFailure` / `NoteServerLogWritten`; the window shows the count.
   Texts and the clip of the OS reason live in `uServerLogHealth` (a leaf, tested).
+- **A station whose own log is not saved tells the others the same way** (issue 340):
+  `uLogStore.LogStoreTellPeers` (set by `uNet` to `SendIntercomToNet`), once when the log goes
+  read-only and once when it is saved again. Str80 is BYTES: `PeerNotSavingText` drops the
+  reason when the translated line would not fit.
 - **The window:** `uServerForm.SetServerLogProblem` (red label + `LOG NOT SAVING` title
   suffix; one title builder, because `SetClientCount` also writes the title). Issue 312:
   `ShowServerProblems` also reads `appender.WriteFailures` (Log4D counts instead of

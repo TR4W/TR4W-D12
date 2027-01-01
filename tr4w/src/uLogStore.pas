@@ -641,6 +641,11 @@ var
    LogStoreFailureNotice: TLogStoreFailureNotice = nil;
 
 procedure LogStoreForgetFailureForTests;
+   (* THE OTHER STATIONS ARE TOLD (issue 340): one line when this station's log
+     stops being saved, one when it is saved again. uNet puts its intercom
+     here; nil, or no network, tells nobody. Main thread only. *)
+   LogStoreTellPeers: procedure(const aText: string) = nil;
+
 
 (* A FULL DISK, FOR A TEST (2026-11-18): the store's own connection may not
   grow the log by a single page from now on (PRAGMA max_page_count, which is
@@ -1984,6 +1989,25 @@ begin
       begin
       Exit;
       end;
+procedure TellPeers(const aText: string);
+begin
+   if Assigned(LogStoreTellPeers) and (not tSilentExport) then
+      begin
+      LogStoreTellPeers(aText);
+      end;
+end;
+
+(* The reason is left out when the line would not fit one intercom message:
+  that length is in bytes, and a translation can need twice the English. *)
+function PeerNotSavingText(const aReason: string): string;
+begin
+   Result := UnicodeFormat(SPeerLogNotSavedWhy, [aReason]);
+   if Length(UTF8Encode(Result)) > High(Str80) then
+      begin
+      Result := SPeerLogNotSaved;
+      end;
+end;
+
    GReadOnly := True;
    GReadOnlyRefusalShown := True;
    if aFailure = lwfDiskFull then
@@ -2017,6 +2041,8 @@ begin
       GWriteFailureNoticeShown := True;
       (* UnicodeFormat, so the file's name is not pushed through a code
         page on its way into the notice. *)
+   (* Before the notice, which waits for the operator. *)
+   TellPeers(PeerNotSavingText(ReadOnlyReasonText));
       ShowFailureNotice(LclText(UnicodeFormat(SLogNotSavedReadOnly,
          [ReadOnlyReasonText, remedy, GDatabase.FileName])));
       end;
@@ -2142,6 +2168,7 @@ begin
          "A headless mode has no operator, so nothing may open a dialog and
          nothing may wait for an answer."  This one did, and it is reachable --
          /EXPORT, /RESCORE, /IMPORT and /IMPORTLOG all open the log, and any of
+      TellPeers(SPeerLogNotSaved);
          them can meet a damaged or unwritable one.  A modal there does not
          report the failure, it HANGS the run until something kills it, and a
          batch job that hangs is harder to diagnose than one that fails.
@@ -2308,6 +2335,7 @@ begin
    if GRecoveryNoticePending then
       begin
       GRecoveryNoticePending := False;
+   TellPeers(SPeerLogSavedAgain);
       Result := SLogWritableAgain;
       end;
 end;
