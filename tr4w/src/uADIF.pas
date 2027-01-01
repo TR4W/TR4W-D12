@@ -809,6 +809,8 @@ uses
    uStationFieldCheck,
    (* StateOfGrid -- the one grid-to-state table (issue 52). A leaf. *)
    uGridLookup,
+   (* ADIFCountySpelling -- ADIF's own county list (issue 342). A leaf. *)
+   uADIFCounties,
    uSpotAge,      (* UTCNow. A leaf. *)
    (* TDictionary -- MergeLinkedADIFContacts' set id to written record. *)
    Generics.Collections;
@@ -2505,27 +2507,9 @@ end;
 
 function ADIFSecondarySubdivision(aDXCC: integer; const aState, aCounty: string;
                                   out aValue: string): boolean;
-const
-   (* ADIF 3.1.8, Secondary_Administrative_Subdivision, DXCC 6 -- every entry,
-      the deleted ones included. *)
-   ADIF_ALASKA_SUBDIVISIONS =
-      ';Aleutians East;Aleutians Islands;Aleutians West;Anchorage;Angoon;Barrow' +
-      ';Bethel;Bristol Bay;Cordova-McCarthy;Denali;Dillingham;Fairbanks' +
-      ';Fairbanks North Star;First Judicial District;Fourth Judicial District' +
-      ';Haines;Juneau;Hoonah-Angoon;Kenai Peninsula;Kenai-Cook Inlet;Ketchikan' +
-      ';Ketchikan Gateway;Kobuk;Kodiak Island;Kuskokwim;Kusilvak' +
-      ';Lake and Peninsula;Lynn Canal-Icy Straits;Matanuska-Susitna;Nome' +
-      ';North Slope;Northwest Arctic;Outer Ketchikan;Palmer-Wasilla-Talkeetna' +
-      ';Petersburg;Pribilof Islands;Prince of Wales;Prince of Wales-Hyder' +
-      ';Prince of Wales-Outer Ketchikan;Saint Matthew Island' +
-      ';Second Judicial District;Seward;Sitka;Skagway-Hoonah-Angoon;Skagway' +
-      ';Skagway-Yakuta;Skagway-Yakutat-Angoon;Southeast Fairbanks' +
-      ';Third Judicial District;Upper Yukon;Valdez-Chitina-Whittier' +
-      ';Valdez-Cordova;Wade Hampton;Wales-Hyder;Wrangell;Wrangell-Petersburg' +
-      ';Yakutat;Yukon-Koyukuk;';
 var
-   county, state, name: string;
-   comma, found: integer;
+   county, state, name, listed: string;
+   comma: integer;
 begin
    Result := False;
    aValue := '';
@@ -2568,19 +2552,18 @@ begin
       end;
    if aDXCC = 6 then
       begin
-      (* ADIF lists Alaska's, so its spelling is the one written. *)
-      found := Pos(';' + UpperCase(name) + ';', UpperCase(ADIF_ALASKA_SUBDIVISIONS));
-      if found = 0 then
+      (* ADIF lists Alaska's (uADIFCounties, deleted ones included), so its
+        spelling is the one written. *)
+      if not ADIFCountySpelling(aDXCC, state + ',' + name, listed) then
          begin
          Exit;
          end;
-      name := Copy(ADIF_ALASKA_SUBDIVISIONS, found + 1, Length(name));
+      aValue := listed;
       end
    else
       begin
-      name := ADIFCountyNameCasing(name);
+      aValue := state + ',' + ADIFCountyNameCasing(name);
       end;
-   aValue := state + ',' + name;
    Result := True;
 end;
 

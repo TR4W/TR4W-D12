@@ -425,15 +425,9 @@ multipliers, CTY.DAT, band lookup and CRC32.
   (`MapModeForRTC`, dead since RTC 3.0) is deleted. The summary sheet asks
   `SummarySheet` and the hour report `ReportsRunningScore`. The corpus sees the
   header for its Winter Field Day and General QSO sets; nothing else does.
-- **A BLANK CATEGORY-* STILL WRITES ITS LINE, BARE (2026-10-29, NY4I).**
-  `uCbrSum.CabrilloHeaderTagLine` is the one rule: `TAG: value`, or
-  `CATEGORY-OVERLAY:` (no trailing space) for any of the nine category tags
-  with no value; every other blank tag is still left out. So a station that
-  never stored `_CATEGORY-TIME` now gets a bare `CATEGORY-TIME:` line. Every
-  category list ends in a blank "no category" item (`CategoryValuesFor`), and
-  the summary window saves a chosen blank (it used to keep the old value). The
-  corpus is unaffected: `golden_diff.py` drops the header except CLAIMED-SCORE,
-  and every `rescored.cbr` already has all nine lines with values.
+- **A BLANK HEADER TAG IS LEFT OUT, categories included** (NY4I, 2026-12-11;
+  `uCbrSum.CabrilloHeaderTagLine`). OPERATORS alone is always written. Every
+  category list ends in a blank "no category" item (`CategoryValuesFor`).
 - **THE OPERATOR LIST IS ONE ROUTINE, `uOperatorList` (2026-10-25, NY4I, CQ WW SSB
   multi-op).** `OperatorListFromLog` (most contacts first; ties alphabetical, a TOTAL
   order; no TStringList sort, whose quicksort pivot is random) is what
@@ -457,6 +451,19 @@ multipliers, CTY.DAT, band lookup and CRC32.
   OPERATORS line had already been restored by issue 326. `uRadioConfigStore` still
   maps `ERMAKREPORT` <-> `ermakHeader` so old settings files round-trip; nothing
   reads it. Pinned by `uTestOperatorList.Test_Header_StoreHasNoErmakSection`.
+- **A CONTEST HOLDS ITS OWN HEADER VALUES (issue 327).** The tags with
+  `ctrSave` (TIME, TRANSMITTER, CERTIFICATE, CLUB, LOCATION, NAME, the address
+  lines, EMAIL, SOAPBOX) have a station default in `settings/tr4w.json`
+  (`cabrilloHeader`) and a contest copy in the log: `config` rows with source
+  `cabrillo`, command `CABRILLO` + tag, which `LoadContestConfig` never replays.
+  `uCabrilloHeader.HeaderValueInForce` is the one order: the contest's row, a
+  BLANK one included, else the station. `uLogStore` loads the rows on open and
+  copies the non-blank station values into a NEW log only (never a migrated or
+  existing one, never under `/EXPORT`). The summary window writes the contest
+  only; Preferences > Contest > Cabrillo headings writes the station. Never put
+  a value into a header list with `TStrings.Values[]:=`: a blank is deleted.
+  Pinned by `uTestCabrilloActivation`. CATEGORY-STATION and OVERLAY are
+  contest-scoped settings, not these rows.
 - **THE STATE SENT IS NOT MY STATE (M9a, design 7.11).** The Cabrillo sent
   column and the ADIF `STX_STRING` read `FCONTEST.SentMyState` -- MY STATE,
   unless the contest's set-up states what it sends instead (Canada Day/Winter
@@ -527,6 +534,16 @@ station's `CNTY` has no destination on import (logged only), so it never reaches
 A place found in SRX_STRING does, in a state party (`TContestBase.ApplyADIFImport`, issue 562):
 typed entry stores it there, and the export's STATE and CNTY are looked up from it.
 A new county writer needs no code of its own.
+
+## ADIF's county list is Alaska only (issue 342, 2027-01-01)
+
+`uADIFCounties` (a leaf) holds ADIF 3.1.8's Secondary_Administrative_Subdivision
+enumeration, generated into `uADIFCountyTable.inc` by
+`tools/adif-counties/gen_adif_county_table.py` from adifmt (provenance and the
+comparison with the spec: that folder's README). **58 rows, DXCC 6 only**: ADIF and
+adifmt enumerate no US or Hawaii county, so those answer `acvNotListed`, which is
+not "valid". `ADIFSecondarySubdivision` reads Alaska's names from it (the typed
+list is gone). `uTestADIFCounties` walks every county a party can write.
 
 ## A rover's QSO in the exports (issues 133/87, 2026-11-19)
 
