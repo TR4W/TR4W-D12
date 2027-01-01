@@ -221,6 +221,10 @@ function LogSourceReadAtIndex(aIndex: Int64;
 function LogSourceReadRange(aFirstIndex: Int64;
                             var aRows: array of ContestExchange): integer;
 
+(* The newest contact that gave a QTH -- TLogRepository.ReadNewestContactWithQTH.
+  False when there is none, or no store open. *)
+function LogSourceReadNewestContactWithQTH(out aQso: ContestExchange): boolean;
+
 implementation
 
 uses
@@ -545,6 +549,12 @@ begin
       begin
       Result := Repo.ReadRange(aFirstIndex, aRows);
       end;
+end;
+
+function LogSourceReadNewestContactWithQTH(out aQso: ContestExchange): boolean;
+begin
+   aQso.Clear;
+   Result := (Repo <> nil) and Repo.ReadNewestContactWithQTH(aQso);
 end;
 
 end.

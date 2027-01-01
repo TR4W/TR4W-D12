@@ -622,8 +622,10 @@ procedure TContestValuesTests.Test_TheLocatorPassedOnIsTheNewest;
 var
    log: TScratchLog;
    passesOn: boolean;
+   oldGrid: string;
 
-   procedure LogOne(const aLocator: string; aKind: LogRecordKind);
+   procedure LogOne(const aLocator: string; aKind: LogRecordKind;
+                    aDeleted: boolean = False; aMode: ModeType = CW);
    var
       qso: ContestExchange;
    begin
@@ -631,7 +633,8 @@ var
       qso.ceRecordKind := aKind;
       qso.Callsign := 'G3AAA';
       qso.Band := Band80;
-      qso.Mode := CW;
+      qso.Mode := aMode;
+      qso.ceQSO_Deleted := aDeleted;
       qso.QTHString := ShortString(aLocator);
       qso.ceContest := Contest;
       qso.tSysTime.qtYear := 26;
@@ -640,33 +643,28 @@ var
       CheckTrue(LogStoreAppendQSO(qso), 'logged');
    end;
 
-   procedure LogWithoutLocator(aHowMany: integer);
-   var
-      i: integer;
-   begin
-      for i := 1 to aHowMany do
-         begin
-         LogOne('', rkQSO);
-         end;
-   end;
-
 begin
    BeginTest('RoLo: the locator passed on is the newest received');
    log := TScratchLog.Create(RSGB_ROPOCO_CW);
+   oldGrid := Settings.My.Grid;
    try
-      LogOne('IO92AL', rkQSO);
-      CheckEquals('IO92AL', SessionQTHPassedOn(passesOn), 'the only contact');
+      Settings.My.Grid := '';
+      LogOne('', rkQSO);
+      CheckEquals('', SessionQTHPassedOn(passesOn), 'nothing received yet: our own, not set');
       CheckTrue(passesOn, 'a RoLo passes it on');
-      LogWithoutLocator(49);
-      CheckEquals('IO92AL', SessionQTHPassedOn(passesOn), 'the oldest of a full block');
-      LogWithoutLocator(1);
-      CheckEquals('IO92AL', SessionQTHPassedOn(passesOn), 'alone in the block before');
-      LogWithoutLocator(60);
-      CheckEquals('IO92AL', SessionQTHPassedOn(passesOn), 'two blocks back');
+      LogOne('IO92AL', rkQSO);
+      LogOne('', rkQSO);
+      LogOne('  ', rkQSO);
+      CheckEquals('IO92AL', SessionQTHPassedOn(passesOn), 'past contacts that gave none');
       LogOne('IO82LM', rkQSO);
+      CheckEquals('IO82LM', SessionQTHPassedOn(passesOn), 'the newest');
       LogOne('IO70AA', rkNote);
-      CheckEquals('IO82LM', SessionQTHPassedOn(passesOn), 'the newest, and a note gives none');
+      LogOne('IO71AA', rkQSO, True);
+      LogOne('IO72AA', rkQSO, False, NoMode);
+      CheckEquals('IO82LM', SessionQTHPassedOn(passesOn),
+                  'a note, a deleted contact and one with no mode give none');
    finally
+      Settings.My.Grid := oldGrid;
       log.Free;
    end;
 end;

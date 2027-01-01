@@ -486,6 +486,7 @@ type
         three statements per row, each one created, assigned, opened and freed.
         One statement per screenful instead. *)
       FSelectRange: TSQLQuery;
+      FSelectNewestQTH: TSQLQuery;   (* ReadNewestContactWithQTH *)
 
       (* HOW MANY ROWS THERE ARE, remembered.
 
@@ -1047,6 +1048,11 @@ type
         each time. *)
       function ReadRange(aFirstIndex: Int64;
                          var aRows: array of ContestExchange): integer;
+
+      (* THE NEWEST CONTACT THAT GAVE A QTH, for a contest that passes it on
+        (RSGB RoLo). One statement, however far back it is, and when there is
+        none. What counts as a contact is uOperatorList.LogRecordIsContact. *)
+      function ReadNewestContactWithQTH(out aQso: ContestExchange): boolean;
 
       (* The multi-op network's own key, which uNet.FindAndUpdateQSOInLog uses to
         find a QSO by scanning the whole log backwards.
@@ -2369,6 +2375,7 @@ begin
    FreeAndNil(FSelect);
    FreeAndNil(FSelectById);
    FreeAndNil(FSelectRange);
+   FreeAndNil(FSelectNewestQTH);
    FreeAndNil(FRowIdAtIndex);
    FreeAndNil(FSelectWire);
    FreeAndNil(FUpdate);
@@ -2482,6 +2489,13 @@ begin
    FSelectRange.SQL.Text := 'SELECT ' + QSO_COLUMNS +
                             ' FROM qso ORDER BY id LIMIT :n OFFSET :m';
    FSelectRange.Prepare;
+
+   FSelectNewestQTH := NewReadQuery;
+   FSelectNewestQTH.SQL.Text := 'SELECT ' + QSO_COLUMNS + ' FROM qso ' +
+      'WHERE record_kind = ''QSO'' AND COALESCE(deleted, 0) = 0 ' +
+      'AND TRIM(COALESCE(rcvd_qth, '''')) <> '''' ' +
+      'AND band <> :noband AND mode <> :nomode ORDER BY id DESC LIMIT 1';
+   FSelectNewestQTH.Prepare;
 
    FRowIdAtIndex := NewReadQuery;
    FRowIdAtIndex.SQL.Text := 'SELECT id FROM qso ORDER BY id LIMIT 1 OFFSET :n';
@@ -4417,6 +4431,24 @@ begin
          end;
    finally
       FSelectRange.Close;
+   end;
+end;
+
+function TLogRepository.ReadNewestContactWithQTH(out aQso: ContestExchange): boolean;
+begin
+   aQso.Clear;
+   FSelectNewestQTH.Close;
+   FSelectNewestQTH.ParamByName('noband').AsString := BandToken(NoBand);
+   FSelectNewestQTH.ParamByName('nomode').AsString := ModeToken(NoMode);
+   OpenQsoReader(FSelectNewestQTH);
+   try
+      Result := not FSelectNewestQTH.EOF;
+      if Result then
+         begin
+         ReadRecord(FSelectNewestQTH, aQso);
+         end;
+   finally
+      FSelectNewestQTH.Close;
    end;
 end;
 
