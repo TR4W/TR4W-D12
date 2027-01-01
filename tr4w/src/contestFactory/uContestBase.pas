@@ -4775,9 +4775,9 @@ type
          for nothing -- issue 270 (NY4I, 2026-11-19: a stale operator-supplied
          file must not be silent; "inform the user we found a file but it
          appears to be for last year's contest"). Asked ONCE, by
-         LOGDUPE.SheetInitAndLoad after the log's side files are read, of
-         the active contest (it holds the station); the engine shows the
-         answer as a notice and logs it. aCurrentYear is the calendar year
+         uProgramMain.ShowContestOpenNotice as the log opens, of the active
+         contest (it holds the station); the answer is shown in a message
+         box and logged. aCurrentYear is the calendar year
          now, from the engine: a class reads no clock, and this answer is
          display only -- no rule is decided by it. THE BASE SAYS NOTHING. *)
       function ContestOpenNotice(aCurrentYear: integer): string; virtual;

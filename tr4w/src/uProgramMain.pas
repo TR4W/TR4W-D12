@@ -104,6 +104,7 @@ uses
   uHPTimer,  (* HPTimebaseDescription -- the CW clock, named in the log *)
 {$ENDIF}
   SysUtils,
+  DateUtils,   // YearOf -- ShowContestOpenNotice's display-only year
   Classes,   // TStringList -- the readiness gaps, see ReportContestReadiness
   { /IMPORTLOG. The unit pulls in the log database and the mapper, which is
     why the switch runs before any of them are otherwise needed. }
@@ -1574,6 +1575,25 @@ begin
          end;
       end;
    Result := bandFound and modeFound;
+end;
+
+(* WHAT THE CONTEST HAS TO SAY AS ITS LOG OPENS (TContestBase.ContestOpenNotice,
+   issue 270), in a message box: the quick-display row showed half of it and
+   cleared it. The year is the clock's, for display only. *)
+procedure ShowContestOpenNotice(aContest: TContestBase);
+var
+   notice: string;
+begin
+   notice := ContestOpenNoticeOf(aContest, YearOf(Now));
+   if notice = '' then
+      begin
+      Exit;
+      end;
+   logger.Warn('[Contest] %s', [notice]);
+   if not tSilentExport then
+      begin
+      showwarning(notice);
+      end;
 end;
 
 procedure RunTR4W;
@@ -3518,6 +3538,8 @@ begin
         begin
         showwarning(FormatReadinessMessage(readinessGaps));
         end;
+
+     ShowContestOpenNotice(readinessContest);
   finally
      readinessGaps.Free;
   end;
