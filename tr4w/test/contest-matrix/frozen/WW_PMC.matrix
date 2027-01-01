@@ -115,7 +115,7 @@ imp n1mm.foc.after | parsed=TRUE contest=FOCMARATHON call=W1AW band=Band20 mode=
 imp n1mm.no-contest-id | parsed=TRUE call=W1AW band=Band20 mode=CW/eCW time=260115 121800 rst.sent=599 rst.rcvd=599 operator=K0AAA cty=K/5/NorthAmerica/W1
 imp foc | parsed=TRUE call=W1AW band=Band20 mode=CW/eCW time=260115 121800 rst.sent=599 rst.rcvd=599 exch=1234 power=100 operator=K0AAA cty=K/5/NorthAmerica/W1
 imp zone.cqz | parsed=TRUE call=W1AW band=Band20 mode=CW/eCW time=260115 121800 rst.sent=599 rst.rcvd=599 zone=5 exch=5 operator=K0AAA cty=K/5/NorthAmerica/W1
-imp zone.cqz+ituz | parsed=TRUE call=W1AW band=Band20 mode=CW/eCW time=260115 121800 rst.sent=599 rst.rcvd=599 zone=28 exch=28 operator=K0AAA cty=K/5/NorthAmerica/W1
+imp zone.cqz+ituz | parsed=TRUE call=W1AW band=Band20 mode=CW/eCW time=260115 121800 rst.sent=599 rst.rcvd=599 zone=5 exch=28 operator=K0AAA cty=K/5/NorthAmerica/W1
 imp society | parsed=TRUE call=W1AW band=Band20 mode=CW/eCW time=260115 121800 rst.sent=599 rst.rcvd=599 exch=59 DARC operator=K0AAA cty=K/5/NorthAmerica/W1
 imp n1mm.hq | parsed=TRUE call=W1AW band=Band20 mode=CW/eCW time=260115 121800 rst.sent=599 rst.rcvd=599 exch=59 RSGB operator=K0AAA cty=K/5/NorthAmerica/W1
 imp fields | parsed=TRUE call=W1AW band=Band20 mode=CW/eCW time=260115 121800 rst.sent=599 rst.rcvd=599 nr.sent=12 nr.rcvd=45 tenten=1234 qth=XYZ domqth=XYZ exch=45 XYZ check=99 prec=A name=JOE power=100 operator=K0AAA cty=K/5/NorthAmerica/W1
@@ -429,7 +429,7 @@ imp n1mm.foc.after | parsed=TRUE contest=FOCMARATHON call=W1AW band=Band20 mode=
 imp n1mm.no-contest-id | parsed=TRUE call=W1AW band=Band20 mode=CW/eCW time=260115 121800 rst.sent=599 rst.rcvd=599 operator=VE3AAA cty=K/5/NorthAmerica/W1
 imp foc | parsed=TRUE call=W1AW band=Band20 mode=CW/eCW time=260115 121800 rst.sent=599 rst.rcvd=599 exch=1234 power=100 operator=VE3AAA cty=K/5/NorthAmerica/W1
 imp zone.cqz | parsed=TRUE call=W1AW band=Band20 mode=CW/eCW time=260115 121800 rst.sent=599 rst.rcvd=599 zone=5 exch=5 operator=VE3AAA cty=K/5/NorthAmerica/W1
-imp zone.cqz+ituz | parsed=TRUE call=W1AW band=Band20 mode=CW/eCW time=260115 121800 rst.sent=599 rst.rcvd=599 zone=28 exch=28 operator=VE3AAA cty=K/5/NorthAmerica/W1
+imp zone.cqz+ituz | parsed=TRUE call=W1AW band=Band20 mode=CW/eCW time=260115 121800 rst.sent=599 rst.rcvd=599 zone=5 exch=28 operator=VE3AAA cty=K/5/NorthAmerica/W1
 imp society | parsed=TRUE call=W1AW band=Band20 mode=CW/eCW time=260115 121800 rst.sent=599 rst.rcvd=599 exch=59 DARC operator=VE3AAA cty=K/5/NorthAmerica/W1
 imp n1mm.hq | parsed=TRUE call=W1AW band=Band20 mode=CW/eCW time=260115 121800 rst.sent=599 rst.rcvd=599 exch=59 RSGB operator=VE3AAA cty=K/5/NorthAmerica/W1
 imp fields | parsed=TRUE call=W1AW band=Band20 mode=CW/eCW time=260115 121800 rst.sent=599 rst.rcvd=599 nr.sent=12 nr.rcvd=45 tenten=1234 qth=XYZ domqth=XYZ exch=45 XYZ check=99 prec=A name=JOE power=100 operator=VE3AAA cty=K/5/NorthAmerica/W1
@@ -741,7 +741,7 @@ imp n1mm.foc.after | parsed=TRUE contest=FOCMARATHON call=W1AW band=Band20 mode=
 imp n1mm.no-contest-id | parsed=TRUE call=W1AW band=Band20 mode=CW/eCW time=260115 121800 rst.sent=599 rst.rcvd=599 operator=DL1AAA cty=K/5/NorthAmerica/W1
 imp foc | parsed=TRUE call=W1AW band=Band20 mode=CW/eCW time=260115 121800 rst.sent=599 rst.rcvd=599 exch=1234 power=100 operator=DL1AAA cty=K/5/NorthAmerica/W1
 imp zone.cqz | parsed=TRUE call=W1AW band=Band20 mode=CW/eCW time=260115 121800 rst.sent=599 rst.rcvd=599 zone=5 exch=5 operator=DL1AAA cty=K/5/NorthAmerica/W1
-imp zone.cqz+ituz | parsed=TRUE call=W1AW band=Band20 mode=CW/eCW time=260115 121800 rst.sent=599 rst.rcvd=599 zone=28 exch=28 operator=DL1AAA cty=K/5/NorthAmerica/W1
+imp zone.cqz+ituz | parsed=TRUE call=W1AW band=Band20 mode=CW/eCW time=260115 121800 rst.sent=599 rst.rcvd=599 zone=5 exch=28 operator=DL1AAA cty=K/5/NorthAmerica/W1
 imp society | parsed=TRUE call=W1AW band=Band20 mode=CW/eCW time=260115 121800 rst.sent=599 rst.rcvd=599 exch=59 DARC operator=DL1AAA cty=K/5/NorthAmerica/W1
 imp n1mm.hq | parsed=TRUE call=W1AW band=Band20 mode=CW/eCW time=260115 121800 rst.sent=599 rst.rcvd=599 exch=59 RSGB operator=DL1AAA cty=K/5/NorthAmerica/W1
 imp fields | parsed=TRUE call=W1AW band=Band20 mode=CW/eCW time=260115 121800 rst.sent=599 rst.rcvd=599 nr.sent=12 nr.rcvd=45 tenten=1234 qth=XYZ domqth=XYZ exch=45 XYZ check=99 prec=A name=JOE power=100 operator=DL1AAA cty=K/5/NorthAmerica/W1

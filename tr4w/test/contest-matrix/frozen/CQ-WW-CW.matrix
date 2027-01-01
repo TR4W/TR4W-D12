@@ -68,30 +68,30 @@ qso 12 PY2ABC Band6 Phone/eUSB full | pts=0 inhibit=FALSE mult.dom/dx/pfx/zone=F
 qso 13 VK2ABC Band20 CW/eCW full | pts=3 inhibit=FALSE mult.dom/dx/pfx/zone=FALSE/TRUE/FALSE/TRUE cty=VK qthzone=30 cont=Oceania qthpfx=VK2 pfx= dxqth=VK dommultqth= domqth= zone=30
 qso 14 ZS6ABC Band10 Phone/eUSB full | pts=0 inhibit=FALSE mult.dom/dx/pfx/zone=FALSE/FALSE/FALSE/FALSE cty=ZS qthzone=38 cont=Africa qthpfx=ZS6 pfx= dxqth=ZS dommultqth= domqth= zone=38
 qso 15 KH6ABC Band20 Phone/eUSB full | pts=0 inhibit=FALSE mult.dom/dx/pfx/zone=FALSE/FALSE/FALSE/FALSE cty=KH6 qthzone=31 cont=Oceania qthpfx=KH6 pfx= dxqth=KH6 dommultqth= domqth= zone=31
-qso 16 W1AW Band80 CW/eCW sparse | pts=0 inhibit=FALSE mult.dom/dx/pfx/zone=FALSE/TRUE/FALSE/TRUE cty=K qthzone=5 cont=NorthAmerica qthpfx=W1 pfx= dxqth=K dommultqth= domqth= zone=0
+qso 16 W1AW Band80 CW/eCW sparse | pts=0 inhibit=FALSE mult.dom/dx/pfx/zone=FALSE/TRUE/FALSE/FALSE cty=K qthzone=5 cont=NorthAmerica qthpfx=W1 pfx= dxqth=K dommultqth= domqth= zone=0
 qso 17 G3ABC Band20 Phone/eUSB sparse | pts=0 inhibit=FALSE mult.dom/dx/pfx/zone=FALSE/FALSE/FALSE/FALSE cty=G qthzone=14 cont=Europe qthpfx=G3 pfx= dxqth=G dommultqth= domqth= zone=0
 == import
-imp export.01 | parsed=TRUE call=W1AW band=Band20 mode=CW/eCW freq=14025000 time=260115 120100 rst.sent=599 rst.rcvd=599 nr.sent=1 zone=0 operator=K0AAA id=00000000000000000000000000000001 cty=K/5/NorthAmerica/W1
-imp export.02 | parsed=TRUE call=W1AW band=Band20 mode=Phone/eUSB freq=14250000 time=260115 120200 rst.sent=59 rst.rcvd=59 nr.sent=2 zone=0 operator=K0AAA id=00000000000000000000000000000002 xqso=TRUE cty=K/5/NorthAmerica/W1
-imp export.03 | parsed=TRUE call=W1AW band=Band2 mode=Phone/eFM freq=146520000 time=260115 120300 rst.sent=599 rst.rcvd=599 nr.sent=3 zone=0 operator=K0AAA id=00000000000000000000000000000003 xqso=TRUE cty=K/5/NorthAmerica/W1
-imp export.04 | parsed=TRUE call=W1AW band=Band40 mode=Digital/eRTTY freq=7080000 time=260115 120400 rst.sent=599 rst.rcvd=599 nr.sent=4 zone=0 operator=K0AAA id=00000000000000000000000000000004 xqso=TRUE cty=K/5/NorthAmerica/W1
-imp export.05 | parsed=TRUE call=W1AW band=Band20 mode=Digital/eFT8 freq=14074000 time=260115 120500 rst.sent=599 rst.rcvd=599 nr.sent=5 zone=0 operator=K0AAA id=00000000000000000000000000000005 xqso=TRUE cty=K/5/NorthAmerica/W1
-imp export.06 | parsed=TRUE call=K4ABC band=Band160 mode=CW/eCW freq=1830000 time=260115 120600 rst.sent=599 rst.rcvd=599 nr.sent=6 zone=0 operator=K0AAA id=00000000000000000000000000000006 cty=K/5/NorthAmerica/K4
-imp export.07 | parsed=TRUE call=VE3ABC band=Band15 mode=Phone/eUSB freq=21300000 time=260115 120700 rst.sent=59 rst.rcvd=59 nr.sent=7 zone=0 operator=K0AAA id=00000000000000000000000000000007 xqso=TRUE cty=VE/5/NorthAmerica/VE3
-imp export.08 | parsed=TRUE call=XE1ABC band=Band10 mode=CW/eCW freq=28025000 time=260115 120800 rst.sent=599 rst.rcvd=599 nr.sent=8 zone=0 operator=K0AAA id=00000000000000000000000000000008 cty=XE/6/NorthAmerica/XE1
-imp export.09 | parsed=TRUE call=G3ABC band=Band30 mode=CW/eCW freq=10110000 time=260115 120900 rst.sent=599 rst.rcvd=599 nr.sent=9 zone=0 operator=K0AAA id=00000000000000000000000000000009 xqso=TRUE cty=G/14/Europe/G3
-imp export.10 | parsed=TRUE call=DL1ABC band=Band40 mode=Phone/eLSB freq=7150000 time=260115 121000 rst.sent=59 rst.rcvd=59 nr.sent=10 zone=0 operator=K0AAA id=00000000000000000000000000000010 xqso=TRUE cty=DL/14/Europe/DL1
-imp export.11 | parsed=TRUE call=JA1ABC band=Band15 mode=CW/eCW freq=21025000 time=260115 121100 rst.sent=599 rst.rcvd=599 nr.sent=11 zone=0 operator=K0AAA id=00000000000000000000000000000011 cty=JA/25/Asia/JA1
-imp export.12 | parsed=TRUE call=PY2ABC band=Band6 mode=Phone/eUSB freq=50150000 time=260115 121200 rst.sent=59 rst.rcvd=59 nr.sent=12 zone=0 operator=K0AAA id=00000000000000000000000000000012 xqso=TRUE cty=PY/11/SouthAmerica/PY2
-imp export.13 | parsed=TRUE call=VK2ABC band=Band20 mode=CW/eCW freq=14025000 time=260115 121300 rst.sent=599 rst.rcvd=599 nr.sent=13 zone=0 operator=K0AAA id=00000000000000000000000000000013 cty=VK/30/Oceania/VK2
-imp export.14 | parsed=TRUE call=ZS6ABC band=Band10 mode=Phone/eUSB freq=28400000 time=260115 121400 rst.sent=59 rst.rcvd=59 nr.sent=14 zone=0 operator=K0AAA id=00000000000000000000000000000014 xqso=TRUE cty=ZS/38/Africa/ZS6
-imp export.15 | parsed=TRUE call=KH6ABC band=Band20 mode=Phone/eUSB freq=14250000 time=260115 121500 rst.sent=59 rst.rcvd=59 nr.sent=15 zone=0 operator=K0AAA id=00000000000000000000000000000015 xqso=TRUE cty=KH6/31/Oceania/KH6
+imp export.01 | parsed=TRUE call=W1AW band=Band20 mode=CW/eCW freq=14025000 time=260115 120100 rst.sent=599 rst.rcvd=599 nr.sent=1 zone=5 operator=K0AAA id=00000000000000000000000000000001 cty=K/5/NorthAmerica/W1
+imp export.02 | parsed=TRUE call=W1AW band=Band20 mode=Phone/eUSB freq=14250000 time=260115 120200 rst.sent=59 rst.rcvd=59 nr.sent=2 zone=5 operator=K0AAA id=00000000000000000000000000000002 xqso=TRUE cty=K/5/NorthAmerica/W1
+imp export.03 | parsed=TRUE call=W1AW band=Band2 mode=Phone/eFM freq=146520000 time=260115 120300 rst.sent=599 rst.rcvd=599 nr.sent=3 zone=5 operator=K0AAA id=00000000000000000000000000000003 xqso=TRUE cty=K/5/NorthAmerica/W1
+imp export.04 | parsed=TRUE call=W1AW band=Band40 mode=Digital/eRTTY freq=7080000 time=260115 120400 rst.sent=599 rst.rcvd=599 nr.sent=4 zone=5 operator=K0AAA id=00000000000000000000000000000004 xqso=TRUE cty=K/5/NorthAmerica/W1
+imp export.05 | parsed=TRUE call=W1AW band=Band20 mode=Digital/eFT8 freq=14074000 time=260115 120500 rst.sent=599 rst.rcvd=599 nr.sent=5 zone=5 operator=K0AAA id=00000000000000000000000000000005 xqso=TRUE cty=K/5/NorthAmerica/W1
+imp export.06 | parsed=TRUE call=K4ABC band=Band160 mode=CW/eCW freq=1830000 time=260115 120600 rst.sent=599 rst.rcvd=599 nr.sent=6 zone=5 operator=K0AAA id=00000000000000000000000000000006 cty=K/5/NorthAmerica/K4
+imp export.07 | parsed=TRUE call=VE3ABC band=Band15 mode=Phone/eUSB freq=21300000 time=260115 120700 rst.sent=59 rst.rcvd=59 nr.sent=7 zone=4 operator=K0AAA id=00000000000000000000000000000007 xqso=TRUE cty=VE/5/NorthAmerica/VE3
+imp export.08 | parsed=TRUE call=XE1ABC band=Band10 mode=CW/eCW freq=28025000 time=260115 120800 rst.sent=599 rst.rcvd=599 nr.sent=8 zone=6 operator=K0AAA id=00000000000000000000000000000008 cty=XE/6/NorthAmerica/XE1
+imp export.09 | parsed=TRUE call=G3ABC band=Band30 mode=CW/eCW freq=10110000 time=260115 120900 rst.sent=599 rst.rcvd=599 nr.sent=9 zone=14 operator=K0AAA id=00000000000000000000000000000009 xqso=TRUE cty=G/14/Europe/G3
+imp export.10 | parsed=TRUE call=DL1ABC band=Band40 mode=Phone/eLSB freq=7150000 time=260115 121000 rst.sent=59 rst.rcvd=59 nr.sent=10 zone=14 operator=K0AAA id=00000000000000000000000000000010 xqso=TRUE cty=DL/14/Europe/DL1
+imp export.11 | parsed=TRUE call=JA1ABC band=Band15 mode=CW/eCW freq=21025000 time=260115 121100 rst.sent=599 rst.rcvd=599 nr.sent=11 zone=25 operator=K0AAA id=00000000000000000000000000000011 cty=JA/25/Asia/JA1
+imp export.12 | parsed=TRUE call=PY2ABC band=Band6 mode=Phone/eUSB freq=50150000 time=260115 121200 rst.sent=59 rst.rcvd=59 nr.sent=12 zone=11 operator=K0AAA id=00000000000000000000000000000012 xqso=TRUE cty=PY/11/SouthAmerica/PY2
+imp export.13 | parsed=TRUE call=VK2ABC band=Band20 mode=CW/eCW freq=14025000 time=260115 121300 rst.sent=599 rst.rcvd=599 nr.sent=13 zone=30 operator=K0AAA id=00000000000000000000000000000013 cty=VK/30/Oceania/VK2
+imp export.14 | parsed=TRUE call=ZS6ABC band=Band10 mode=Phone/eUSB freq=28400000 time=260115 121400 rst.sent=59 rst.rcvd=59 nr.sent=14 zone=38 operator=K0AAA id=00000000000000000000000000000014 xqso=TRUE cty=ZS/38/Africa/ZS6
+imp export.15 | parsed=TRUE call=KH6ABC band=Band20 mode=Phone/eUSB freq=14250000 time=260115 121500 rst.sent=59 rst.rcvd=59 nr.sent=15 zone=31 operator=K0AAA id=00000000000000000000000000000015 xqso=TRUE cty=KH6/31/Oceania/KH6
 imp export.16 | parsed=TRUE call=W1AW band=Band80 mode=CW/eCW freq=3530000 time=260115 121600 rst.sent=599 rst.rcvd=599 nr.sent=16 zone=0 operator=K0AAA id=00000000000000000000000000000016 cty=K/5/NorthAmerica/W1
 imp export.17 | parsed=TRUE call=G3ABC band=Band20 mode=Phone/eUSB freq=14250000 time=260115 121700 rst.sent=59 rst.rcvd=59 nr.sent=17 zone=0 operator=K0AAA id=00000000000000000000000000000017 xqso=TRUE cty=G/14/Europe/G3
 imp srx.rst+alpha | parsed=TRUE call=W1AW band=Band20 mode=CW/eCW time=260115 121800 rst.sent=599 rst.rcvd=599 zone=0 exch=CT operator=K0AAA cty=K/5/NorthAmerica/W1
 imp srx.alpha | parsed=TRUE call=W1AW band=Band20 mode=CW/eCW time=260115 121800 rst.sent=599 rst.rcvd=599 zone=0 exch=CT operator=K0AAA cty=K/5/NorthAmerica/W1
 imp srx.rst+number | parsed=TRUE call=W1AW band=Band20 mode=CW/eCW time=260115 121800 rst.sent=599 rst.rcvd=599 zone=8 exch=8 operator=K0AAA cty=K/5/NorthAmerica/W1
-imp srx.number.phone | parsed=TRUE call=W1AW band=Band20 mode=Phone/eUSB freq=14250000 time=260115 121800 rst.sent=59 rst.rcvd=59 nr.rcvd=123 zone=123 exch=123 operator=K0AAA cty=K/5/NorthAmerica/W1
+imp srx.number.phone | parsed=TRUE call=W1AW band=Band20 mode=Phone/eUSB freq=14250000 time=260115 121800 rst.sent=59 rst.rcvd=59 nr.rcvd=123 zone=0 exch=123 operator=K0AAA cty=K/5/NorthAmerica/W1
 imp srx.none | parsed=TRUE call=W1AW band=Band20 mode=CW/eCW time=260115 121800 rst.sent=599 rst.rcvd=599 zone=0 qth=CT operator=K0AAA cty=K/5/NorthAmerica/W1
 imp section.arrl_sect | parsed=TRUE call=W1AW band=Band20 mode=CW/eCW time=260115 121800 rst.sent=599 rst.rcvd=599 zone=0 qth=CT exch=2A CT class=2A operator=K0AAA cty=K/5/NorthAmerica/W1
 imp section.qth-only | parsed=TRUE call=W1AW band=Band20 mode=CW/eCW time=260115 121800 rst.sent=599 rst.rcvd=599 zone=0 qth=EWA exch=1H EWA class=1H operator=K0AAA cty=K/5/NorthAmerica/W1
@@ -110,7 +110,7 @@ imp n1mm.fd.after | parsed=TRUE contest=ARRLFIELDDAY call=W1AW band=Band20 mode=
 imp n1mm.foc.before | parsed=TRUE contest=FOCMARATHON call=W1AW band=Band20 mode=CW/eCW time=260115 121800 rst.sent=599 rst.rcvd=599 tenten=100 operator=K0AAA cty=K/5/NorthAmerica/W1
 imp n1mm.foc.after | parsed=TRUE contest=FOCMARATHON call=W1AW band=Band20 mode=CW/eCW time=260115 121800 rst.sent=599 rst.rcvd=599 tenten=100 operator=K0AAA cty=K/5/NorthAmerica/W1
 imp n1mm.no-contest-id | parsed=TRUE call=W1AW band=Band20 mode=CW/eCW time=260115 121800 rst.sent=599 rst.rcvd=599 zone=0 operator=K0AAA cty=K/5/NorthAmerica/W1
-imp foc | parsed=TRUE call=W1AW band=Band20 mode=CW/eCW time=260115 121800 rst.sent=599 rst.rcvd=599 zone=210 exch=1234 power=100 operator=K0AAA cty=K/5/NorthAmerica/W1
+imp foc | parsed=TRUE call=W1AW band=Band20 mode=CW/eCW time=260115 121800 rst.sent=599 rst.rcvd=599 zone=0 exch=1234 power=100 operator=K0AAA cty=K/5/NorthAmerica/W1
 imp zone.cqz | parsed=TRUE call=W1AW band=Band20 mode=CW/eCW time=260115 121800 rst.sent=599 rst.rcvd=599 zone=5 exch=5 operator=K0AAA cty=K/5/NorthAmerica/W1
 imp zone.cqz+ituz | parsed=TRUE call=W1AW band=Band20 mode=CW/eCW time=260115 121800 rst.sent=599 rst.rcvd=599 zone=28 exch=28 operator=K0AAA cty=K/5/NorthAmerica/W1
 imp society | parsed=TRUE call=W1AW band=Band20 mode=CW/eCW time=260115 121800 rst.sent=599 rst.rcvd=599 zone=0 exch=59 DARC operator=K0AAA cty=K/5/NorthAmerica/W1
@@ -119,7 +119,7 @@ imp fields | parsed=TRUE call=W1AW band=Band20 mode=CW/eCW time=260115 121800 rs
 imp name+age | parsed=TRUE call=W1AW band=Band20 mode=CW/eCW time=260115 121800 rst.sent=599 rst.rcvd=599 zone=0 qth=45 exch=JOE 45 name=JOE operator=K0AAA cty=K/5/NorthAmerica/W1
 imp name+state | parsed=TRUE call=W1AW band=Band20 mode=CW/eCW time=260115 121800 rst.sent=599 rst.rcvd=599 zone=0 exch=JOE PA name=JOE operator=K0AAA cty=K/5/NorthAmerica/W1
 imp rtty.us | parsed=TRUE call=K4ABC band=Band40 mode=Digital/eRTTY time=260115 121800 rst.sent=599 rst.rcvd=599 zone=0 exch=FL operator=K0AAA cty=K/5/NorthAmerica/K4
-imp rtty.dx | parsed=TRUE call=DL1ABC band=Band40 mode=Digital/eRTTY time=260115 121800 rst.sent=599 rst.rcvd=599 nr.rcvd=45 zone=45 exch=45 operator=K0AAA cty=DL/14/Europe/DL1
+imp rtty.dx | parsed=TRUE call=DL1ABC band=Band40 mode=Digital/eRTTY time=260115 121800 rst.sent=599 rst.rcvd=599 nr.rcvd=45 zone=0 exch=45 operator=K0AAA cty=DL/14/Europe/DL1
 imp no-contest-id | parsed=TRUE call=W1AW band=Band20 mode=CW/eCW time=260115 121800 rst.sent=599 rst.rcvd=599 zone=0 exch=CT operator=K0AAA cty=K/5/NorthAmerica/W1
 imp operator | parsed=TRUE call=W1AW band=Band20 mode=CW/eCW time=260115 121800 rst.sent=599 rst.rcvd=599 zone=0 exch=CT operator=K0XYZ cty=K/5/NorthAmerica/W1
 imp xqso+id | parsed=TRUE call=W1AW band=Band20 mode=CW/eCW time=260115 121800 rst.sent=599 rst.rcvd=599 zone=0 operator=K0AAA id=0123456789ABCDEF0123456789ABCDEF xqso=TRUE cty=K/5/NorthAmerica/W1
@@ -241,18 +241,18 @@ totals.qsos AllBands CW = 6
 totals.qsos AllBands Both = 6
 totals.mults Band160 CW = dom=0 dx=1 zone=1 pfx=0
 totals.mults Band160 Both = dom=0 dx=1 zone=1 pfx=0
-totals.mults Band80 CW = dom=0 dx=1 zone=1 pfx=0
-totals.mults Band80 Both = dom=0 dx=1 zone=1 pfx=0
+totals.mults Band80 CW = dom=0 dx=1 zone=0 pfx=0
+totals.mults Band80 Both = dom=0 dx=1 zone=0 pfx=0
 totals.mults Band20 CW = dom=0 dx=2 zone=2 pfx=0
 totals.mults Band20 Both = dom=0 dx=2 zone=2 pfx=0
 totals.mults Band15 CW = dom=0 dx=1 zone=1 pfx=0
 totals.mults Band15 Both = dom=0 dx=1 zone=1 pfx=0
 totals.mults Band10 CW = dom=0 dx=1 zone=1 pfx=0
 totals.mults Band10 Both = dom=0 dx=1 zone=1 pfx=0
-totals.mults AllBands CW = dom=0 dx=6 zone=6 pfx=0
-totals.mults AllBands Both = dom=0 dx=6 zone=6 pfx=0
-totals.totalscore = 96
-totals.cabrillo = CLAIMED-SCORE: 96
+totals.mults AllBands CW = dom=0 dx=6 zone=5 pfx=0
+totals.mults AllBands Both = dom=0 dx=6 zone=5 pfx=0
+totals.totalscore = 88
+totals.cabrillo = CLAIMED-SCORE: 88
 == initialexchange
 initialexchange.trmaster.program = FALSE
 initialexchange.trmaster.indexopen = FALSE
@@ -360,30 +360,30 @@ qso 12 PY2ABC Band6 Phone/eUSB full | pts=0 inhibit=FALSE mult.dom/dx/pfx/zone=F
 qso 13 VK2ABC Band20 CW/eCW full | pts=3 inhibit=FALSE mult.dom/dx/pfx/zone=FALSE/TRUE/FALSE/TRUE cty=VK qthzone=30 cont=Oceania qthpfx=VK2 pfx= dxqth=VK dommultqth= domqth= zone=30
 qso 14 ZS6ABC Band10 Phone/eUSB full | pts=0 inhibit=FALSE mult.dom/dx/pfx/zone=FALSE/FALSE/FALSE/FALSE cty=ZS qthzone=38 cont=Africa qthpfx=ZS6 pfx= dxqth=ZS dommultqth= domqth= zone=38
 qso 15 KH6ABC Band20 Phone/eUSB full | pts=0 inhibit=FALSE mult.dom/dx/pfx/zone=FALSE/FALSE/FALSE/FALSE cty=KH6 qthzone=31 cont=Oceania qthpfx=KH6 pfx= dxqth=KH6 dommultqth= domqth= zone=31
-qso 16 W1AW Band80 CW/eCW sparse | pts=2 inhibit=FALSE mult.dom/dx/pfx/zone=FALSE/TRUE/FALSE/TRUE cty=K qthzone=5 cont=NorthAmerica qthpfx=W1 pfx= dxqth=K dommultqth= domqth= zone=0
+qso 16 W1AW Band80 CW/eCW sparse | pts=2 inhibit=FALSE mult.dom/dx/pfx/zone=FALSE/TRUE/FALSE/FALSE cty=K qthzone=5 cont=NorthAmerica qthpfx=W1 pfx= dxqth=K dommultqth= domqth= zone=0
 qso 17 G3ABC Band20 Phone/eUSB sparse | pts=0 inhibit=FALSE mult.dom/dx/pfx/zone=FALSE/FALSE/FALSE/FALSE cty=G qthzone=14 cont=Europe qthpfx=G3 pfx= dxqth=G dommultqth= domqth= zone=0
 == import
-imp export.01 | parsed=TRUE call=W1AW band=Band20 mode=CW/eCW freq=14025000 time=260115 120100 rst.sent=599 rst.rcvd=599 nr.sent=1 zone=0 operator=VE3AAA id=00000000000000000000000000000001 cty=K/5/NorthAmerica/W1
-imp export.02 | parsed=TRUE call=W1AW band=Band20 mode=Phone/eUSB freq=14250000 time=260115 120200 rst.sent=59 rst.rcvd=59 nr.sent=2 zone=0 operator=VE3AAA id=00000000000000000000000000000002 xqso=TRUE cty=K/5/NorthAmerica/W1
-imp export.03 | parsed=TRUE call=W1AW band=Band2 mode=Phone/eFM freq=146520000 time=260115 120300 rst.sent=599 rst.rcvd=599 nr.sent=3 zone=0 operator=VE3AAA id=00000000000000000000000000000003 xqso=TRUE cty=K/5/NorthAmerica/W1
-imp export.04 | parsed=TRUE call=W1AW band=Band40 mode=Digital/eRTTY freq=7080000 time=260115 120400 rst.sent=599 rst.rcvd=599 nr.sent=4 zone=0 operator=VE3AAA id=00000000000000000000000000000004 xqso=TRUE cty=K/5/NorthAmerica/W1
-imp export.05 | parsed=TRUE call=W1AW band=Band20 mode=Digital/eFT8 freq=14074000 time=260115 120500 rst.sent=599 rst.rcvd=599 nr.sent=5 zone=0 operator=VE3AAA id=00000000000000000000000000000005 xqso=TRUE cty=K/5/NorthAmerica/W1
-imp export.06 | parsed=TRUE call=K4ABC band=Band160 mode=CW/eCW freq=1830000 time=260115 120600 rst.sent=599 rst.rcvd=599 nr.sent=6 zone=0 operator=VE3AAA id=00000000000000000000000000000006 cty=K/5/NorthAmerica/K4
-imp export.07 | parsed=TRUE call=VE3ABC band=Band15 mode=Phone/eUSB freq=21300000 time=260115 120700 rst.sent=59 rst.rcvd=59 nr.sent=7 zone=0 operator=VE3AAA id=00000000000000000000000000000007 xqso=TRUE cty=VE/5/NorthAmerica/VE3
-imp export.08 | parsed=TRUE call=XE1ABC band=Band10 mode=CW/eCW freq=28025000 time=260115 120800 rst.sent=599 rst.rcvd=599 nr.sent=8 zone=0 operator=VE3AAA id=00000000000000000000000000000008 cty=XE/6/NorthAmerica/XE1
-imp export.09 | parsed=TRUE call=G3ABC band=Band30 mode=CW/eCW freq=10110000 time=260115 120900 rst.sent=599 rst.rcvd=599 nr.sent=9 zone=0 operator=VE3AAA id=00000000000000000000000000000009 xqso=TRUE cty=G/14/Europe/G3
-imp export.10 | parsed=TRUE call=DL1ABC band=Band40 mode=Phone/eLSB freq=7150000 time=260115 121000 rst.sent=59 rst.rcvd=59 nr.sent=10 zone=0 operator=VE3AAA id=00000000000000000000000000000010 xqso=TRUE cty=DL/14/Europe/DL1
-imp export.11 | parsed=TRUE call=JA1ABC band=Band15 mode=CW/eCW freq=21025000 time=260115 121100 rst.sent=599 rst.rcvd=599 nr.sent=11 zone=0 operator=VE3AAA id=00000000000000000000000000000011 cty=JA/25/Asia/JA1
-imp export.12 | parsed=TRUE call=PY2ABC band=Band6 mode=Phone/eUSB freq=50150000 time=260115 121200 rst.sent=59 rst.rcvd=59 nr.sent=12 zone=0 operator=VE3AAA id=00000000000000000000000000000012 xqso=TRUE cty=PY/11/SouthAmerica/PY2
-imp export.13 | parsed=TRUE call=VK2ABC band=Band20 mode=CW/eCW freq=14025000 time=260115 121300 rst.sent=599 rst.rcvd=599 nr.sent=13 zone=0 operator=VE3AAA id=00000000000000000000000000000013 cty=VK/30/Oceania/VK2
-imp export.14 | parsed=TRUE call=ZS6ABC band=Band10 mode=Phone/eUSB freq=28400000 time=260115 121400 rst.sent=59 rst.rcvd=59 nr.sent=14 zone=0 operator=VE3AAA id=00000000000000000000000000000014 xqso=TRUE cty=ZS/38/Africa/ZS6
-imp export.15 | parsed=TRUE call=KH6ABC band=Band20 mode=Phone/eUSB freq=14250000 time=260115 121500 rst.sent=59 rst.rcvd=59 nr.sent=15 zone=0 operator=VE3AAA id=00000000000000000000000000000015 xqso=TRUE cty=KH6/31/Oceania/KH6
+imp export.01 | parsed=TRUE call=W1AW band=Band20 mode=CW/eCW freq=14025000 time=260115 120100 rst.sent=599 rst.rcvd=599 nr.sent=1 zone=5 operator=VE3AAA id=00000000000000000000000000000001 cty=K/5/NorthAmerica/W1
+imp export.02 | parsed=TRUE call=W1AW band=Band20 mode=Phone/eUSB freq=14250000 time=260115 120200 rst.sent=59 rst.rcvd=59 nr.sent=2 zone=5 operator=VE3AAA id=00000000000000000000000000000002 xqso=TRUE cty=K/5/NorthAmerica/W1
+imp export.03 | parsed=TRUE call=W1AW band=Band2 mode=Phone/eFM freq=146520000 time=260115 120300 rst.sent=599 rst.rcvd=599 nr.sent=3 zone=5 operator=VE3AAA id=00000000000000000000000000000003 xqso=TRUE cty=K/5/NorthAmerica/W1
+imp export.04 | parsed=TRUE call=W1AW band=Band40 mode=Digital/eRTTY freq=7080000 time=260115 120400 rst.sent=599 rst.rcvd=599 nr.sent=4 zone=5 operator=VE3AAA id=00000000000000000000000000000004 xqso=TRUE cty=K/5/NorthAmerica/W1
+imp export.05 | parsed=TRUE call=W1AW band=Band20 mode=Digital/eFT8 freq=14074000 time=260115 120500 rst.sent=599 rst.rcvd=599 nr.sent=5 zone=5 operator=VE3AAA id=00000000000000000000000000000005 xqso=TRUE cty=K/5/NorthAmerica/W1
+imp export.06 | parsed=TRUE call=K4ABC band=Band160 mode=CW/eCW freq=1830000 time=260115 120600 rst.sent=599 rst.rcvd=599 nr.sent=6 zone=5 operator=VE3AAA id=00000000000000000000000000000006 cty=K/5/NorthAmerica/K4
+imp export.07 | parsed=TRUE call=VE3ABC band=Band15 mode=Phone/eUSB freq=21300000 time=260115 120700 rst.sent=59 rst.rcvd=59 nr.sent=7 zone=4 operator=VE3AAA id=00000000000000000000000000000007 xqso=TRUE cty=VE/5/NorthAmerica/VE3
+imp export.08 | parsed=TRUE call=XE1ABC band=Band10 mode=CW/eCW freq=28025000 time=260115 120800 rst.sent=599 rst.rcvd=599 nr.sent=8 zone=6 operator=VE3AAA id=00000000000000000000000000000008 cty=XE/6/NorthAmerica/XE1
+imp export.09 | parsed=TRUE call=G3ABC band=Band30 mode=CW/eCW freq=10110000 time=260115 120900 rst.sent=599 rst.rcvd=599 nr.sent=9 zone=14 operator=VE3AAA id=00000000000000000000000000000009 xqso=TRUE cty=G/14/Europe/G3
+imp export.10 | parsed=TRUE call=DL1ABC band=Band40 mode=Phone/eLSB freq=7150000 time=260115 121000 rst.sent=59 rst.rcvd=59 nr.sent=10 zone=14 operator=VE3AAA id=00000000000000000000000000000010 xqso=TRUE cty=DL/14/Europe/DL1
+imp export.11 | parsed=TRUE call=JA1ABC band=Band15 mode=CW/eCW freq=21025000 time=260115 121100 rst.sent=599 rst.rcvd=599 nr.sent=11 zone=25 operator=VE3AAA id=00000000000000000000000000000011 cty=JA/25/Asia/JA1
+imp export.12 | parsed=TRUE call=PY2ABC band=Band6 mode=Phone/eUSB freq=50150000 time=260115 121200 rst.sent=59 rst.rcvd=59 nr.sent=12 zone=11 operator=VE3AAA id=00000000000000000000000000000012 xqso=TRUE cty=PY/11/SouthAmerica/PY2
+imp export.13 | parsed=TRUE call=VK2ABC band=Band20 mode=CW/eCW freq=14025000 time=260115 121300 rst.sent=599 rst.rcvd=599 nr.sent=13 zone=30 operator=VE3AAA id=00000000000000000000000000000013 cty=VK/30/Oceania/VK2
+imp export.14 | parsed=TRUE call=ZS6ABC band=Band10 mode=Phone/eUSB freq=28400000 time=260115 121400 rst.sent=59 rst.rcvd=59 nr.sent=14 zone=38 operator=VE3AAA id=00000000000000000000000000000014 xqso=TRUE cty=ZS/38/Africa/ZS6
+imp export.15 | parsed=TRUE call=KH6ABC band=Band20 mode=Phone/eUSB freq=14250000 time=260115 121500 rst.sent=59 rst.rcvd=59 nr.sent=15 zone=31 operator=VE3AAA id=00000000000000000000000000000015 xqso=TRUE cty=KH6/31/Oceania/KH6
 imp export.16 | parsed=TRUE call=W1AW band=Band80 mode=CW/eCW freq=3530000 time=260115 121600 rst.sent=599 rst.rcvd=599 nr.sent=16 zone=0 operator=VE3AAA id=00000000000000000000000000000016 cty=K/5/NorthAmerica/W1
 imp export.17 | parsed=TRUE call=G3ABC band=Band20 mode=Phone/eUSB freq=14250000 time=260115 121700 rst.sent=59 rst.rcvd=59 nr.sent=17 zone=0 operator=VE3AAA id=00000000000000000000000000000017 xqso=TRUE cty=G/14/Europe/G3
 imp srx.rst+alpha | parsed=TRUE call=W1AW band=Band20 mode=CW/eCW time=260115 121800 rst.sent=599 rst.rcvd=599 zone=0 exch=CT operator=VE3AAA cty=K/5/NorthAmerica/W1
 imp srx.alpha | parsed=TRUE call=W1AW band=Band20 mode=CW/eCW time=260115 121800 rst.sent=599 rst.rcvd=599 zone=0 exch=CT operator=VE3AAA cty=K/5/NorthAmerica/W1
 imp srx.rst+number | parsed=TRUE call=W1AW band=Band20 mode=CW/eCW time=260115 121800 rst.sent=599 rst.rcvd=599 zone=8 exch=8 operator=VE3AAA cty=K/5/NorthAmerica/W1
-imp srx.number.phone | parsed=TRUE call=W1AW band=Band20 mode=Phone/eUSB freq=14250000 time=260115 121800 rst.sent=59 rst.rcvd=59 nr.rcvd=123 zone=123 exch=123 operator=VE3AAA cty=K/5/NorthAmerica/W1
+imp srx.number.phone | parsed=TRUE call=W1AW band=Band20 mode=Phone/eUSB freq=14250000 time=260115 121800 rst.sent=59 rst.rcvd=59 nr.rcvd=123 zone=0 exch=123 operator=VE3AAA cty=K/5/NorthAmerica/W1
 imp srx.none | parsed=TRUE call=W1AW band=Band20 mode=CW/eCW time=260115 121800 rst.sent=599 rst.rcvd=599 zone=0 qth=CT operator=VE3AAA cty=K/5/NorthAmerica/W1
 imp section.arrl_sect | parsed=TRUE call=W1AW band=Band20 mode=CW/eCW time=260115 121800 rst.sent=599 rst.rcvd=599 zone=0 qth=CT exch=2A CT class=2A operator=VE3AAA cty=K/5/NorthAmerica/W1
 imp section.qth-only | parsed=TRUE call=W1AW band=Band20 mode=CW/eCW time=260115 121800 rst.sent=599 rst.rcvd=599 zone=0 qth=EWA exch=1H EWA class=1H operator=VE3AAA cty=K/5/NorthAmerica/W1
@@ -402,7 +402,7 @@ imp n1mm.fd.after | parsed=TRUE contest=ARRLFIELDDAY call=W1AW band=Band20 mode=
 imp n1mm.foc.before | parsed=TRUE contest=FOCMARATHON call=W1AW band=Band20 mode=CW/eCW time=260115 121800 rst.sent=599 rst.rcvd=599 tenten=100 operator=VE3AAA cty=K/5/NorthAmerica/W1
 imp n1mm.foc.after | parsed=TRUE contest=FOCMARATHON call=W1AW band=Band20 mode=CW/eCW time=260115 121800 rst.sent=599 rst.rcvd=599 tenten=100 operator=VE3AAA cty=K/5/NorthAmerica/W1
 imp n1mm.no-contest-id | parsed=TRUE call=W1AW band=Band20 mode=CW/eCW time=260115 121800 rst.sent=599 rst.rcvd=599 zone=0 operator=VE3AAA cty=K/5/NorthAmerica/W1
-imp foc | parsed=TRUE call=W1AW band=Band20 mode=CW/eCW time=260115 121800 rst.sent=599 rst.rcvd=599 zone=210 exch=1234 power=100 operator=VE3AAA cty=K/5/NorthAmerica/W1
+imp foc | parsed=TRUE call=W1AW band=Band20 mode=CW/eCW time=260115 121800 rst.sent=599 rst.rcvd=599 zone=0 exch=1234 power=100 operator=VE3AAA cty=K/5/NorthAmerica/W1
 imp zone.cqz | parsed=TRUE call=W1AW band=Band20 mode=CW/eCW time=260115 121800 rst.sent=599 rst.rcvd=599 zone=5 exch=5 operator=VE3AAA cty=K/5/NorthAmerica/W1
 imp zone.cqz+ituz | parsed=TRUE call=W1AW band=Band20 mode=CW/eCW time=260115 121800 rst.sent=599 rst.rcvd=599 zone=28 exch=28 operator=VE3AAA cty=K/5/NorthAmerica/W1
 imp society | parsed=TRUE call=W1AW band=Band20 mode=CW/eCW time=260115 121800 rst.sent=599 rst.rcvd=599 zone=0 exch=59 DARC operator=VE3AAA cty=K/5/NorthAmerica/W1
@@ -411,7 +411,7 @@ imp fields | parsed=TRUE call=W1AW band=Band20 mode=CW/eCW time=260115 121800 rs
 imp name+age | parsed=TRUE call=W1AW band=Band20 mode=CW/eCW time=260115 121800 rst.sent=599 rst.rcvd=599 zone=0 qth=45 exch=JOE 45 name=JOE operator=VE3AAA cty=K/5/NorthAmerica/W1
 imp name+state | parsed=TRUE call=W1AW band=Band20 mode=CW/eCW time=260115 121800 rst.sent=599 rst.rcvd=599 zone=0 exch=JOE PA name=JOE operator=VE3AAA cty=K/5/NorthAmerica/W1
 imp rtty.us | parsed=TRUE call=K4ABC band=Band40 mode=Digital/eRTTY time=260115 121800 rst.sent=599 rst.rcvd=599 zone=0 exch=FL operator=VE3AAA cty=K/5/NorthAmerica/K4
-imp rtty.dx | parsed=TRUE call=DL1ABC band=Band40 mode=Digital/eRTTY time=260115 121800 rst.sent=599 rst.rcvd=599 nr.rcvd=45 zone=45 exch=45 operator=VE3AAA cty=DL/14/Europe/DL1
+imp rtty.dx | parsed=TRUE call=DL1ABC band=Band40 mode=Digital/eRTTY time=260115 121800 rst.sent=599 rst.rcvd=599 nr.rcvd=45 zone=0 exch=45 operator=VE3AAA cty=DL/14/Europe/DL1
 imp no-contest-id | parsed=TRUE call=W1AW band=Band20 mode=CW/eCW time=260115 121800 rst.sent=599 rst.rcvd=599 zone=0 exch=CT operator=VE3AAA cty=K/5/NorthAmerica/W1
 imp operator | parsed=TRUE call=W1AW band=Band20 mode=CW/eCW time=260115 121800 rst.sent=599 rst.rcvd=599 zone=0 exch=CT operator=K0XYZ cty=K/5/NorthAmerica/W1
 imp xqso+id | parsed=TRUE call=W1AW band=Band20 mode=CW/eCW time=260115 121800 rst.sent=599 rst.rcvd=599 zone=0 operator=VE3AAA id=0123456789ABCDEF0123456789ABCDEF xqso=TRUE cty=K/5/NorthAmerica/W1
@@ -533,18 +533,18 @@ totals.qsos AllBands CW = 6
 totals.qsos AllBands Both = 6
 totals.mults Band160 CW = dom=0 dx=1 zone=1 pfx=0
 totals.mults Band160 Both = dom=0 dx=1 zone=1 pfx=0
-totals.mults Band80 CW = dom=0 dx=1 zone=1 pfx=0
-totals.mults Band80 Both = dom=0 dx=1 zone=1 pfx=0
+totals.mults Band80 CW = dom=0 dx=1 zone=0 pfx=0
+totals.mults Band80 Both = dom=0 dx=1 zone=0 pfx=0
 totals.mults Band20 CW = dom=0 dx=2 zone=2 pfx=0
 totals.mults Band20 Both = dom=0 dx=2 zone=2 pfx=0
 totals.mults Band15 CW = dom=0 dx=1 zone=1 pfx=0
 totals.mults Band15 Both = dom=0 dx=1 zone=1 pfx=0
 totals.mults Band10 CW = dom=0 dx=1 zone=1 pfx=0
 totals.mults Band10 Both = dom=0 dx=1 zone=1 pfx=0
-totals.mults AllBands CW = dom=0 dx=6 zone=6 pfx=0
-totals.mults AllBands Both = dom=0 dx=6 zone=6 pfx=0
-totals.totalscore = 168
-totals.cabrillo = CLAIMED-SCORE: 168
+totals.mults AllBands CW = dom=0 dx=6 zone=5 pfx=0
+totals.mults AllBands Both = dom=0 dx=6 zone=5 pfx=0
+totals.totalscore = 154
+totals.cabrillo = CLAIMED-SCORE: 154
 == initialexchange
 initialexchange.trmaster.program = FALSE
 initialexchange.trmaster.indexopen = FALSE
@@ -650,30 +650,30 @@ qso 12 PY2ABC Band6 Phone/eUSB full | pts=0 inhibit=FALSE mult.dom/dx/pfx/zone=F
 qso 13 VK2ABC Band20 CW/eCW full | pts=3 inhibit=FALSE mult.dom/dx/pfx/zone=FALSE/TRUE/FALSE/TRUE cty=VK qthzone=30 cont=Oceania qthpfx=VK2 pfx= dxqth=VK dommultqth= domqth= zone=30
 qso 14 ZS6ABC Band10 Phone/eUSB full | pts=0 inhibit=FALSE mult.dom/dx/pfx/zone=FALSE/FALSE/FALSE/FALSE cty=ZS qthzone=38 cont=Africa qthpfx=ZS6 pfx= dxqth=ZS dommultqth= domqth= zone=38
 qso 15 KH6ABC Band20 Phone/eUSB full | pts=0 inhibit=FALSE mult.dom/dx/pfx/zone=FALSE/FALSE/FALSE/FALSE cty=KH6 qthzone=31 cont=Oceania qthpfx=KH6 pfx= dxqth=KH6 dommultqth= domqth= zone=31
-qso 16 W1AW Band80 CW/eCW sparse | pts=3 inhibit=FALSE mult.dom/dx/pfx/zone=FALSE/TRUE/FALSE/TRUE cty=K qthzone=5 cont=NorthAmerica qthpfx=W1 pfx= dxqth=K dommultqth= domqth= zone=0
+qso 16 W1AW Band80 CW/eCW sparse | pts=3 inhibit=FALSE mult.dom/dx/pfx/zone=FALSE/TRUE/FALSE/FALSE cty=K qthzone=5 cont=NorthAmerica qthpfx=W1 pfx= dxqth=K dommultqth= domqth= zone=0
 qso 17 G3ABC Band20 Phone/eUSB sparse | pts=0 inhibit=FALSE mult.dom/dx/pfx/zone=FALSE/FALSE/FALSE/FALSE cty=G qthzone=14 cont=Europe qthpfx=G3 pfx= dxqth=G dommultqth= domqth= zone=0
 == import
-imp export.01 | parsed=TRUE call=W1AW band=Band20 mode=CW/eCW freq=14025000 time=260115 120100 rst.sent=599 rst.rcvd=599 nr.sent=1 zone=0 operator=DL1AAA id=00000000000000000000000000000001 cty=K/5/NorthAmerica/W1
-imp export.02 | parsed=TRUE call=W1AW band=Band20 mode=Phone/eUSB freq=14250000 time=260115 120200 rst.sent=59 rst.rcvd=59 nr.sent=2 zone=0 operator=DL1AAA id=00000000000000000000000000000002 xqso=TRUE cty=K/5/NorthAmerica/W1
-imp export.03 | parsed=TRUE call=W1AW band=Band2 mode=Phone/eFM freq=146520000 time=260115 120300 rst.sent=599 rst.rcvd=599 nr.sent=3 zone=0 operator=DL1AAA id=00000000000000000000000000000003 xqso=TRUE cty=K/5/NorthAmerica/W1
-imp export.04 | parsed=TRUE call=W1AW band=Band40 mode=Digital/eRTTY freq=7080000 time=260115 120400 rst.sent=599 rst.rcvd=599 nr.sent=4 zone=0 operator=DL1AAA id=00000000000000000000000000000004 xqso=TRUE cty=K/5/NorthAmerica/W1
-imp export.05 | parsed=TRUE call=W1AW band=Band20 mode=Digital/eFT8 freq=14074000 time=260115 120500 rst.sent=599 rst.rcvd=599 nr.sent=5 zone=0 operator=DL1AAA id=00000000000000000000000000000005 xqso=TRUE cty=K/5/NorthAmerica/W1
-imp export.06 | parsed=TRUE call=K4ABC band=Band160 mode=CW/eCW freq=1830000 time=260115 120600 rst.sent=599 rst.rcvd=599 nr.sent=6 zone=0 operator=DL1AAA id=00000000000000000000000000000006 cty=K/5/NorthAmerica/K4
-imp export.07 | parsed=TRUE call=VE3ABC band=Band15 mode=Phone/eUSB freq=21300000 time=260115 120700 rst.sent=59 rst.rcvd=59 nr.sent=7 zone=0 operator=DL1AAA id=00000000000000000000000000000007 xqso=TRUE cty=VE/5/NorthAmerica/VE3
-imp export.08 | parsed=TRUE call=XE1ABC band=Band10 mode=CW/eCW freq=28025000 time=260115 120800 rst.sent=599 rst.rcvd=599 nr.sent=8 zone=0 operator=DL1AAA id=00000000000000000000000000000008 cty=XE/6/NorthAmerica/XE1
-imp export.09 | parsed=TRUE call=G3ABC band=Band30 mode=CW/eCW freq=10110000 time=260115 120900 rst.sent=599 rst.rcvd=599 nr.sent=9 zone=0 operator=DL1AAA id=00000000000000000000000000000009 xqso=TRUE cty=G/14/Europe/G3
-imp export.10 | parsed=TRUE call=DL1ABC band=Band40 mode=Phone/eLSB freq=7150000 time=260115 121000 rst.sent=59 rst.rcvd=59 nr.sent=10 zone=0 operator=DL1AAA id=00000000000000000000000000000010 xqso=TRUE cty=DL/14/Europe/DL1
-imp export.11 | parsed=TRUE call=JA1ABC band=Band15 mode=CW/eCW freq=21025000 time=260115 121100 rst.sent=599 rst.rcvd=599 nr.sent=11 zone=0 operator=DL1AAA id=00000000000000000000000000000011 cty=JA/25/Asia/JA1
-imp export.12 | parsed=TRUE call=PY2ABC band=Band6 mode=Phone/eUSB freq=50150000 time=260115 121200 rst.sent=59 rst.rcvd=59 nr.sent=12 zone=0 operator=DL1AAA id=00000000000000000000000000000012 xqso=TRUE cty=PY/11/SouthAmerica/PY2
-imp export.13 | parsed=TRUE call=VK2ABC band=Band20 mode=CW/eCW freq=14025000 time=260115 121300 rst.sent=599 rst.rcvd=599 nr.sent=13 zone=0 operator=DL1AAA id=00000000000000000000000000000013 cty=VK/30/Oceania/VK2
-imp export.14 | parsed=TRUE call=ZS6ABC band=Band10 mode=Phone/eUSB freq=28400000 time=260115 121400 rst.sent=59 rst.rcvd=59 nr.sent=14 zone=0 operator=DL1AAA id=00000000000000000000000000000014 xqso=TRUE cty=ZS/38/Africa/ZS6
-imp export.15 | parsed=TRUE call=KH6ABC band=Band20 mode=Phone/eUSB freq=14250000 time=260115 121500 rst.sent=59 rst.rcvd=59 nr.sent=15 zone=0 operator=DL1AAA id=00000000000000000000000000000015 xqso=TRUE cty=KH6/31/Oceania/KH6
+imp export.01 | parsed=TRUE call=W1AW band=Band20 mode=CW/eCW freq=14025000 time=260115 120100 rst.sent=599 rst.rcvd=599 nr.sent=1 zone=5 operator=DL1AAA id=00000000000000000000000000000001 cty=K/5/NorthAmerica/W1
+imp export.02 | parsed=TRUE call=W1AW band=Band20 mode=Phone/eUSB freq=14250000 time=260115 120200 rst.sent=59 rst.rcvd=59 nr.sent=2 zone=5 operator=DL1AAA id=00000000000000000000000000000002 xqso=TRUE cty=K/5/NorthAmerica/W1
+imp export.03 | parsed=TRUE call=W1AW band=Band2 mode=Phone/eFM freq=146520000 time=260115 120300 rst.sent=599 rst.rcvd=599 nr.sent=3 zone=5 operator=DL1AAA id=00000000000000000000000000000003 xqso=TRUE cty=K/5/NorthAmerica/W1
+imp export.04 | parsed=TRUE call=W1AW band=Band40 mode=Digital/eRTTY freq=7080000 time=260115 120400 rst.sent=599 rst.rcvd=599 nr.sent=4 zone=5 operator=DL1AAA id=00000000000000000000000000000004 xqso=TRUE cty=K/5/NorthAmerica/W1
+imp export.05 | parsed=TRUE call=W1AW band=Band20 mode=Digital/eFT8 freq=14074000 time=260115 120500 rst.sent=599 rst.rcvd=599 nr.sent=5 zone=5 operator=DL1AAA id=00000000000000000000000000000005 xqso=TRUE cty=K/5/NorthAmerica/W1
+imp export.06 | parsed=TRUE call=K4ABC band=Band160 mode=CW/eCW freq=1830000 time=260115 120600 rst.sent=599 rst.rcvd=599 nr.sent=6 zone=5 operator=DL1AAA id=00000000000000000000000000000006 cty=K/5/NorthAmerica/K4
+imp export.07 | parsed=TRUE call=VE3ABC band=Band15 mode=Phone/eUSB freq=21300000 time=260115 120700 rst.sent=59 rst.rcvd=59 nr.sent=7 zone=4 operator=DL1AAA id=00000000000000000000000000000007 xqso=TRUE cty=VE/5/NorthAmerica/VE3
+imp export.08 | parsed=TRUE call=XE1ABC band=Band10 mode=CW/eCW freq=28025000 time=260115 120800 rst.sent=599 rst.rcvd=599 nr.sent=8 zone=6 operator=DL1AAA id=00000000000000000000000000000008 cty=XE/6/NorthAmerica/XE1
+imp export.09 | parsed=TRUE call=G3ABC band=Band30 mode=CW/eCW freq=10110000 time=260115 120900 rst.sent=599 rst.rcvd=599 nr.sent=9 zone=14 operator=DL1AAA id=00000000000000000000000000000009 xqso=TRUE cty=G/14/Europe/G3
+imp export.10 | parsed=TRUE call=DL1ABC band=Band40 mode=Phone/eLSB freq=7150000 time=260115 121000 rst.sent=59 rst.rcvd=59 nr.sent=10 zone=14 operator=DL1AAA id=00000000000000000000000000000010 xqso=TRUE cty=DL/14/Europe/DL1
+imp export.11 | parsed=TRUE call=JA1ABC band=Band15 mode=CW/eCW freq=21025000 time=260115 121100 rst.sent=599 rst.rcvd=599 nr.sent=11 zone=25 operator=DL1AAA id=00000000000000000000000000000011 cty=JA/25/Asia/JA1
+imp export.12 | parsed=TRUE call=PY2ABC band=Band6 mode=Phone/eUSB freq=50150000 time=260115 121200 rst.sent=59 rst.rcvd=59 nr.sent=12 zone=11 operator=DL1AAA id=00000000000000000000000000000012 xqso=TRUE cty=PY/11/SouthAmerica/PY2
+imp export.13 | parsed=TRUE call=VK2ABC band=Band20 mode=CW/eCW freq=14025000 time=260115 121300 rst.sent=599 rst.rcvd=599 nr.sent=13 zone=30 operator=DL1AAA id=00000000000000000000000000000013 cty=VK/30/Oceania/VK2
+imp export.14 | parsed=TRUE call=ZS6ABC band=Band10 mode=Phone/eUSB freq=28400000 time=260115 121400 rst.sent=59 rst.rcvd=59 nr.sent=14 zone=38 operator=DL1AAA id=00000000000000000000000000000014 xqso=TRUE cty=ZS/38/Africa/ZS6
+imp export.15 | parsed=TRUE call=KH6ABC band=Band20 mode=Phone/eUSB freq=14250000 time=260115 121500 rst.sent=59 rst.rcvd=59 nr.sent=15 zone=31 operator=DL1AAA id=00000000000000000000000000000015 xqso=TRUE cty=KH6/31/Oceania/KH6
 imp export.16 | parsed=TRUE call=W1AW band=Band80 mode=CW/eCW freq=3530000 time=260115 121600 rst.sent=599 rst.rcvd=599 nr.sent=16 zone=0 operator=DL1AAA id=00000000000000000000000000000016 cty=K/5/NorthAmerica/W1
 imp export.17 | parsed=TRUE call=G3ABC band=Band20 mode=Phone/eUSB freq=14250000 time=260115 121700 rst.sent=59 rst.rcvd=59 nr.sent=17 zone=0 operator=DL1AAA id=00000000000000000000000000000017 xqso=TRUE cty=G/14/Europe/G3
 imp srx.rst+alpha | parsed=TRUE call=W1AW band=Band20 mode=CW/eCW time=260115 121800 rst.sent=599 rst.rcvd=599 zone=0 exch=CT operator=DL1AAA cty=K/5/NorthAmerica/W1
 imp srx.alpha | parsed=TRUE call=W1AW band=Band20 mode=CW/eCW time=260115 121800 rst.sent=599 rst.rcvd=599 zone=0 exch=CT operator=DL1AAA cty=K/5/NorthAmerica/W1
 imp srx.rst+number | parsed=TRUE call=W1AW band=Band20 mode=CW/eCW time=260115 121800 rst.sent=599 rst.rcvd=599 zone=8 exch=8 operator=DL1AAA cty=K/5/NorthAmerica/W1
-imp srx.number.phone | parsed=TRUE call=W1AW band=Band20 mode=Phone/eUSB freq=14250000 time=260115 121800 rst.sent=59 rst.rcvd=59 nr.rcvd=123 zone=123 exch=123 operator=DL1AAA cty=K/5/NorthAmerica/W1
+imp srx.number.phone | parsed=TRUE call=W1AW band=Band20 mode=Phone/eUSB freq=14250000 time=260115 121800 rst.sent=59 rst.rcvd=59 nr.rcvd=123 zone=0 exch=123 operator=DL1AAA cty=K/5/NorthAmerica/W1
 imp srx.none | parsed=TRUE call=W1AW band=Band20 mode=CW/eCW time=260115 121800 rst.sent=599 rst.rcvd=599 zone=0 qth=CT operator=DL1AAA cty=K/5/NorthAmerica/W1
 imp section.arrl_sect | parsed=TRUE call=W1AW band=Band20 mode=CW/eCW time=260115 121800 rst.sent=599 rst.rcvd=599 zone=0 qth=CT exch=2A CT class=2A operator=DL1AAA cty=K/5/NorthAmerica/W1
 imp section.qth-only | parsed=TRUE call=W1AW band=Band20 mode=CW/eCW time=260115 121800 rst.sent=599 rst.rcvd=599 zone=0 qth=EWA exch=1H EWA class=1H operator=DL1AAA cty=K/5/NorthAmerica/W1
@@ -692,7 +692,7 @@ imp n1mm.fd.after | parsed=TRUE contest=ARRLFIELDDAY call=W1AW band=Band20 mode=
 imp n1mm.foc.before | parsed=TRUE contest=FOCMARATHON call=W1AW band=Band20 mode=CW/eCW time=260115 121800 rst.sent=599 rst.rcvd=599 tenten=100 operator=DL1AAA cty=K/5/NorthAmerica/W1
 imp n1mm.foc.after | parsed=TRUE contest=FOCMARATHON call=W1AW band=Band20 mode=CW/eCW time=260115 121800 rst.sent=599 rst.rcvd=599 tenten=100 operator=DL1AAA cty=K/5/NorthAmerica/W1
 imp n1mm.no-contest-id | parsed=TRUE call=W1AW band=Band20 mode=CW/eCW time=260115 121800 rst.sent=599 rst.rcvd=599 zone=0 operator=DL1AAA cty=K/5/NorthAmerica/W1
-imp foc | parsed=TRUE call=W1AW band=Band20 mode=CW/eCW time=260115 121800 rst.sent=599 rst.rcvd=599 zone=210 exch=1234 power=100 operator=DL1AAA cty=K/5/NorthAmerica/W1
+imp foc | parsed=TRUE call=W1AW band=Band20 mode=CW/eCW time=260115 121800 rst.sent=599 rst.rcvd=599 zone=0 exch=1234 power=100 operator=DL1AAA cty=K/5/NorthAmerica/W1
 imp zone.cqz | parsed=TRUE call=W1AW band=Band20 mode=CW/eCW time=260115 121800 rst.sent=599 rst.rcvd=599 zone=5 exch=5 operator=DL1AAA cty=K/5/NorthAmerica/W1
 imp zone.cqz+ituz | parsed=TRUE call=W1AW band=Band20 mode=CW/eCW time=260115 121800 rst.sent=599 rst.rcvd=599 zone=28 exch=28 operator=DL1AAA cty=K/5/NorthAmerica/W1
 imp society | parsed=TRUE call=W1AW band=Band20 mode=CW/eCW time=260115 121800 rst.sent=599 rst.rcvd=599 zone=0 exch=59 DARC operator=DL1AAA cty=K/5/NorthAmerica/W1
@@ -701,7 +701,7 @@ imp fields | parsed=TRUE call=W1AW band=Band20 mode=CW/eCW time=260115 121800 rs
 imp name+age | parsed=TRUE call=W1AW band=Band20 mode=CW/eCW time=260115 121800 rst.sent=599 rst.rcvd=599 zone=0 qth=45 exch=JOE 45 name=JOE operator=DL1AAA cty=K/5/NorthAmerica/W1
 imp name+state | parsed=TRUE call=W1AW band=Band20 mode=CW/eCW time=260115 121800 rst.sent=599 rst.rcvd=599 zone=0 exch=JOE PA name=JOE operator=DL1AAA cty=K/5/NorthAmerica/W1
 imp rtty.us | parsed=TRUE call=K4ABC band=Band40 mode=Digital/eRTTY time=260115 121800 rst.sent=599 rst.rcvd=599 zone=0 exch=FL operator=DL1AAA cty=K/5/NorthAmerica/K4
-imp rtty.dx | parsed=TRUE call=DL1ABC band=Band40 mode=Digital/eRTTY time=260115 121800 rst.sent=599 rst.rcvd=599 nr.rcvd=45 zone=45 exch=45 operator=DL1AAA cty=DL/14/Europe/DL1
+imp rtty.dx | parsed=TRUE call=DL1ABC band=Band40 mode=Digital/eRTTY time=260115 121800 rst.sent=599 rst.rcvd=599 nr.rcvd=45 zone=0 exch=45 operator=DL1AAA cty=DL/14/Europe/DL1
 imp no-contest-id | parsed=TRUE call=W1AW band=Band20 mode=CW/eCW time=260115 121800 rst.sent=599 rst.rcvd=599 zone=0 exch=CT operator=DL1AAA cty=K/5/NorthAmerica/W1
 imp operator | parsed=TRUE call=W1AW band=Band20 mode=CW/eCW time=260115 121800 rst.sent=599 rst.rcvd=599 zone=0 exch=CT operator=K0XYZ cty=K/5/NorthAmerica/W1
 imp xqso+id | parsed=TRUE call=W1AW band=Band20 mode=CW/eCW time=260115 121800 rst.sent=599 rst.rcvd=599 zone=0 operator=DL1AAA id=0123456789ABCDEF0123456789ABCDEF xqso=TRUE cty=K/5/NorthAmerica/W1
@@ -823,18 +823,18 @@ totals.qsos AllBands CW = 6
 totals.qsos AllBands Both = 6
 totals.mults Band160 CW = dom=0 dx=1 zone=1 pfx=0
 totals.mults Band160 Both = dom=0 dx=1 zone=1 pfx=0
-totals.mults Band80 CW = dom=0 dx=1 zone=1 pfx=0
-totals.mults Band80 Both = dom=0 dx=1 zone=1 pfx=0
+totals.mults Band80 CW = dom=0 dx=1 zone=0 pfx=0
+totals.mults Band80 Both = dom=0 dx=1 zone=0 pfx=0
 totals.mults Band20 CW = dom=0 dx=2 zone=2 pfx=0
 totals.mults Band20 Both = dom=0 dx=2 zone=2 pfx=0
 totals.mults Band15 CW = dom=0 dx=1 zone=1 pfx=0
 totals.mults Band15 Both = dom=0 dx=1 zone=1 pfx=0
 totals.mults Band10 CW = dom=0 dx=1 zone=1 pfx=0
 totals.mults Band10 Both = dom=0 dx=1 zone=1 pfx=0
-totals.mults AllBands CW = dom=0 dx=6 zone=6 pfx=0
-totals.mults AllBands Both = dom=0 dx=6 zone=6 pfx=0
-totals.totalscore = 216
-totals.cabrillo = CLAIMED-SCORE: 216
+totals.mults AllBands CW = dom=0 dx=6 zone=5 pfx=0
+totals.mults AllBands Both = dom=0 dx=6 zone=5 pfx=0
+totals.totalscore = 198
+totals.cabrillo = CLAIMED-SCORE: 198
 == initialexchange
 initialexchange.trmaster.program = FALSE
 initialexchange.trmaster.indexopen = FALSE
