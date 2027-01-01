@@ -1285,6 +1285,9 @@ begin
   SetCharBuffer(TempPrefix, string(Call));
 
   QTH.StandardCall := StandardCallFormat(Call, True);
+  (* THE PREFIX IS THE CALLSIGN'S, whether or not the file knows its country
+    (issue 606): a WPX prefix counts either way. *)
+  QTH.Prefix := GetPrefix(QTH.StandardCall);
 
   GuantanamoBayCallsign := False;
 
@@ -1314,10 +1317,11 @@ begin
            goto FillRecord;
      end;
 
-  if length(QTH.StandardCall) > 3 then
-    if QTH.StandardCall[1] = 'M' then
-      if QTH.StandardCall[2] = 'M' then
-        if QTH.StandardCall[3] = '/' then Exit;
+  (* At sea or in the air: no country. MM/W1AW is portable in Scotland. *)
+  if MarineOrAirMobileStation(QTH.StandardCall) then
+     begin
+     Exit;
+     end;
 
   if length(Call) = 1 then Exit;
 
@@ -1397,7 +1401,6 @@ begin
 
 //  QTH.Zone := TempPrefixRec.CQZone;
 
-  QTH.Prefix := GetPrefix(QTH.StandardCall);
 {
   if CTY.ctyR150SMode then
     if QTH.Country = CTY.ctyUA9Country then

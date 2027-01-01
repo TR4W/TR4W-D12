@@ -514,18 +514,16 @@ end;
    NY4I. A Croatian station sends its county, never a zone (sponsor rules,
    docs/ContestRules/9ADX-rules.txt), so a 9A QSO earns no zone multiplier
    whatever zone the record holds -- an ADIF import or a peer's record can
-   carry the zone another logger filled from CTY.DAT. And a zone outside
-   1..75 (0, DUMMYZONE) is no zone: ContestZoneMultiplierKey would take 0
-   as a key. Every other kind is the sheet's question, as in the base. *)
+   carry the zone another logger filled from CTY.DAT. A zone outside the
+   list is ContestZoneMultiplierKey's to refuse (issue 606), as in every
+   contest. Every other kind is the sheet's question, as in the base. *)
 function TContestCroatian.CountsAsMultiplier(const aQso: ContestExchange;
                                              aKind: RemainingMultiplierType): boolean;
 begin
    Result := True;
    if aKind = rmZone then
       begin
-      Result := (not WorkedStationIsCroatian(aQso)) and
-                (aQso.Zone >= 1)                     and
-                (aQso.Zone <= ITU_ZONE_MULTIPLIERS);
+      Result := not WorkedStationIsCroatian(aQso);
       end;
 end;
 

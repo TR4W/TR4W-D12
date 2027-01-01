@@ -493,8 +493,8 @@ begin
    aKey := '';
    Result := False;
    (* A MARITIME MOBILE IS NO DXCC ENTITY (rule 5.2.4 counts its region
-      instead). CTY.DAT already gives a MM/ call no country (uctydat's
-      lookup exits for a StandardCall beginning 'MM/'), so the key was ''
+      instead). The CTY lookup already gives a /MM call no country
+      (uctydat.ctyLocateCall), so the key was ''
       and SetMultFlags counted nothing; this states it rather than leaning
       on the lookup. True with '': the key is empty. *)
    if MaritimeMobileStation(string(aQso.Callsign)) then

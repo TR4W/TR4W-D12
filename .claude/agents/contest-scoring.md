@@ -545,7 +545,18 @@ parser: `uTestReceivedParks.Test_AReportAloneIsTheOneReceived` passed against
 bash tr4w/test/corpus/export-d12-corpus.sh        # 24/0/2 AND exit 0
 bash tr4w/test/corpus/test-contest-factory.sh     # scoring
 bash tr4w/test/contest-matrix/run-contest-matrix.sh  # every ContestType, classless included; no export text (issue 477)
+python -X utf8 tools/public-logs/frozen_scores.py check local-content/PublicLogs/frozen-scores  # 150 public logs, about 50 s
 ```
+
+The last one (issue 606) scores real CQ WW and CQ WPX logs, each with the country
+file of its contest. A `proven` log equals the score its own software claimed, so a
+change there is ours to explain. The set is on NY4I's PC only: it holds other
+operators' logs and is never committed.
+
+**A call at sea or in the air keeps its suffix in `StandardCallFormat`** (issue
+606). It was put in front, and `MM/W1AW` is portable in Scotland, `AM/W1AW` in
+Spain. `ctyLocateCall` gives `/MM` and `/AM` no country, and gives EVERY call its
+prefix: a WPX prefix counts also where CTY.DAT knows no country.
 
 Rebuild the app first; confirm TR4W is not running. Run, read, **then** commit —
 never in one shell block.
@@ -1109,7 +1120,9 @@ NY4I on #281: "we should not reuse fields especially named as something else
 like Zone"): `StoreLicenceYear` writes the FIELD ONLY.** The zone-kind sheet
 key is ONE answer, `uContestBase.ContestZoneMultiplierKey(contest, qso, key)`
 -- the received year (`TryLicenceYearOf`, 0..ZoneMultiplierCount-1) for a
-contest whose `ReceivedYearKind <> rykNone`, else the zone slot -- asked by
+contest whose `ReceivedYearKind <> rykNone`, else the zone slot when it holds a
+zone the contest counts (issue 606: 1..ZoneMultiplierCount; a busted 0 or 41 is
+logged and is no multiplier, and no class checks the range itself) -- asked by
 LOGDUPE's `MultiplierKindsCredited`, `SetMultFlags`, `AddQSOToSheets` (the
 loader's trusted `ZoneMult` flag marks the KEY's cell) and
 `CountWorkedMultipliers`, and by PostUnit's zone-totals report. **Never key

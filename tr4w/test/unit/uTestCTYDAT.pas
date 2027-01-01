@@ -93,6 +93,7 @@ type
       procedure Test_Rule_PortablePrefixWins;
       procedure Test_Rule_PortableCountrySuffixWins;
       procedure Test_Rule_MaritimeMobileHasNoEntity;
+      procedure Test_ThePrefixNeedsNoCountry;
       procedure Test_Rule_LookupIsCaseSensitive;
       procedure Test_Rule_GarbageAndBoundariesAreUnknown;
       procedure Test_Rule_USTerritoriesAreSeparateEntities;
@@ -474,6 +475,38 @@ begin
    CheckEquals(255, ctyGetCQZone('K1ABC/MM'), 'and no CQ zone');
    CheckEquals(Ord(UnknownContinent), Ord(ctyGetContinent('K1ABC/MM')),
                'and no continent');
+
+   (* Issue 606. MM in front is Scotland, and a call that StandardCallFormat has
+     been over once is the same call. *)
+   CheckEquals('GM', string(ctyGetCountryID('MM/W1AW')), 'MM/W1AW is portable in Scotland');
+   CheckEquals(Ord(Europe), Ord(ctyGetContinent('MM/W1AW')), 'and so in Europe');
+   CheckEquals(65535, ctyGetCountry(StandardCallFormat('K1ABC/MM', True)),
+               'the standard form of a call at sea is at sea');
+   CheckEquals(65535, ctyGetCountry('W1AW/AM'), 'in the air: not in Spain');
+   CheckEquals('EA', string(ctyGetCountryID('AM1ABC')), 'AM1ABC is in Spain');
+end;
+
+procedure TCTYDATTests.Test_ThePrefixNeedsNoCountry;
+
+   procedure Is_(const aCall, aPrefix: string; aKnown: boolean);
+   var
+      qth: QTHRecord;
+   begin
+      CheckEquals(BoolToStr(aKnown, True),
+                  BoolToStr(ctyLocateCall(CallString(AnsiString(aCall)), qth), True),
+                  aCall + ' has a country');
+      CheckEquals(aPrefix, string(qth.Prefix), aCall + ': its prefix');
+   end;
+
+begin
+   (* Issue 606: a WPX prefix counts whether or not CTY.DAT knows the country. *)
+   BeginTest('the prefix is the callsign''s, with or without a country');
+   EnsureCtyLoaded;
+   Is_('W1AW',     'W1',  True);
+   Is_('QQ7AAA',   'QQ7', False);
+   Is_('W1AW/MM',  'W1',  False);
+   Is_('MM/W1AW',  'MM0', True);
+   Is_('QQ7AAA/P', 'QQ7', False);
 end;
 
 procedure TCTYDATTests.Test_Rule_LookupIsCaseSensitive;
@@ -1214,6 +1247,7 @@ begin
    Test_Rule_PortablePrefixWins;
    Test_Rule_PortableCountrySuffixWins;
    Test_Rule_MaritimeMobileHasNoEntity;
+   Test_ThePrefixNeedsNoCountry;
    Test_Rule_LookupIsCaseSensitive;
    Test_Rule_GarbageAndBoundariesAreUnknown;
    Test_Rule_USTerritoriesAreSeparateEntities;

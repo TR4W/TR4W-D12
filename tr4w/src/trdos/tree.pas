@@ -775,7 +775,6 @@ function GetLogEntryQSONumber(LogEntry: Str160): integer;
 function GetLogEntryQSOPoints(LogEntry: Str160): integer;
 function GetLogEntryRSTString(LogEntry: Str160): string;
 function GoodLookingRDA(RDA: Str20): boolean;
-function GetOblast(Call: CallString): string;
 function GetLogEntryTimeString(LogEntry: Str160): string;
 
 function GetKey(Prompt: Str80): Char;
@@ -3992,64 +3991,6 @@ begin
      Result := True;
      end;
 
-end;
-
-function GetOblast(Call: CallString): string;
-var
-  i                                     : integer;
-  c1                                    : AnsiChar;
-  c2                                    : AnsiChar;
-begin
-  Call := StandardCallFormat(Call, False);
-
-  if StringHas(Call, '/') then
-     begin
-     Call := PrecedingString(Call, '/');
-     end;
-
-  c1 := #0;
-  c2 := #0;
-  for i := 2 to length(Call) do
-     begin
-     if c1 <> #0 then
-        begin
-        if Call[i] in ['A'..'Z'] then
-           begin
-           c2 := Call[i];
-           Break;
-           end;
-        Continue;
-        end;
-
-     if Call[i] in ['0'..'9'] then
-        begin
-        c1 := Call[i];
-        end;
-     end;
-
-  if (c1 = #0) or (c2 = #0) then
-     begin
-     Result := ''
-     end
-  else
-    // D12: native string; was ShortString length-byte + indexed chars
-     begin
-     Result := Char(c1) + Char(c2);
-     end;
-{
-  while Copy(Call, 1, 1) >= 'A' do
-  begin
-    Delete(Call, 1, 1);
-
-    if Call = '' then
-    begin
-      GetOblast := '';
-      Exit;
-    end;
-  end;
-
-  GetOblast := Copy(Call, 1, 2);
-}
 end;
 
 function GoodLookingRDA(rda: Str20): boolean;

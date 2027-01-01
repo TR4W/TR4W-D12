@@ -130,6 +130,10 @@ procedure TCallSignRoutinesTests.Test_GetPrefix_Portable;
 begin
    BeginTest('Test_GetPrefix_Portable');
    CheckPfx('N6TR/7', 'N7', 'N6TR/7 -> N7');
+   CheckPfx('W1AW/MM', 'W1',  'at sea: the home call''s (issue 606)');
+   CheckPfx('W1AW/AM', 'W1',  'in the air: the home call''s');
+   CheckPfx('MM/W1AW', 'MM0', 'portable in Scotland');
+   CheckPfx('W1AW/R',  'W1',  'a letter is no prefix');
 end;
 
 // ---------------------------------------------------------------------------
@@ -386,6 +390,14 @@ begin
    CheckEquals('W1AW',    StandardCallFormat('W1AW/P', True),   '/P stripped');
    CheckEquals('W1AW',    StandardCallFormat('W1AW/QRP', True), '/QRP stripped');
    CheckEquals('DL/W1AW', StandardCallFormat('W1AW/DL', True),  'prefix moved to front');
+   (* Issue 606: in front, MM is Scotland and AM is Spain. *)
+   CheckEquals('W1AW/MM', StandardCallFormat('W1AW/MM', True),  'at sea: the suffix stays');
+   CheckEquals('W1AW/AM', StandardCallFormat('W1AW/AM', True),  'in the air: the suffix stays');
+   CheckEquals('MM/W1AW', StandardCallFormat('MM/W1AW', True),  'portable in Scotland');
+   CheckEquals('W1AW',    RootCall('W1AW/MM'),                  'the root of a call at sea');
+   CheckEquals('W1AW',    RootCall('MM/W1AW'),                  'and of one portable in Scotland');
+   CheckEquals('',        GetOblast('RA3AA/MM'),                'no oblast at sea');
+   CheckEquals('3A',      GetOblast('RA3AA'),                   'one ashore');
 end;
 
 // ---------------------------------------------------------------------------

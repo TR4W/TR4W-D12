@@ -445,9 +445,12 @@ begin
      StandardCallFormat := FirstPart;
      Exit;
      end;
-  if SecondPart = 'MM' then
+  (* A MOBILE AT SEA OR IN THE AIR KEEPS ITS SUFFIX (issue 606). Put in front,
+    MM is Scotland's prefix and AM is Spain's: W1AW/MM and a station portable
+    in Scotland became the same text. *)
+  if MarineOrAirMobileStation(Call) then
      begin
-     StandardCallFormat := 'MM/' + FirstPart;
+     StandardCallFormat := Call;
      Exit;
      end;
   if SecondPart = 'R' then
@@ -530,8 +533,9 @@ begin
             end
          else
             begin
-            //         GetPrefix := GetPrefix(FirstPart);
-                     Exit;
+            (* W1AW/R: a letter is no prefix (issue 606; it answered nothing). *)
+            GetPrefix := GetPrefix(FirstPart);
+            Exit;
             end;
          {KK1L: 6.68 Added AM check to allow /AM as aeronautical mobile rather than Spain}
        if (Copy(SecondPart, 1, 2) = 'MM') or (Copy(SecondPart, 1, 2) = 'AM') then
@@ -577,6 +581,12 @@ var
   c1                                    : Char;
   c2                                    : Char;
 begin
+  (* At sea or in the air it is in no oblast. *)
+  if MarineOrAirMobileStation(Call) then
+     begin
+     Result := '';
+     Exit;
+     end;
   Call := StandardCallFormat(Call, False);
   if StringHas(Call, '/') then
      begin

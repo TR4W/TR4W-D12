@@ -5588,8 +5588,10 @@ function ContestNumbersZonesFromZero(aContest: TContestBase): boolean;
       ZoneMultiplierCount - 1). The year is its own field (RcvdYear,
       rcvd_year); the zone slot is NOT read except through TryLicenceYearOf's
       fallback for a record written before the field existed.
-      every other contest, and nil: the zone slot, when it holds a zone (not
-      DUMMYZONE) -- what the four sites read before.
+      every other contest: the zone slot, when it holds a zone THE CONTEST
+      COUNTS (issue 606): 1 to ZoneMultiplierCount, or from 0 where it numbers
+      from zero. A busted 0 or 41 in CQ WW is logged as sent and is no
+      multiplier. nil: any zone but DUMMYZONE.
 
    NY4I on issue 281: "we should not reuse fields especially named as
    something else like Zone." The QSO's zone slot no longer carries the year;
@@ -7090,6 +7092,8 @@ end;
 
 function ContestZoneMultiplierKey(aContest: TContestBase; const aQso: ContestExchange;
                                   out aKey: integer): boolean;
+var
+   first: integer;
 begin
    (* See the declaration. *)
    if (aContest <> nil) and (aContest.ReceivedYearKind <> rykNone) then
@@ -7105,6 +7109,16 @@ begin
       begin
       aKey := aQso.Zone;
       Result := aQso.Zone <> DUMMYZONE;
+      if Result and (aContest <> nil) then
+         begin
+         first := 1;
+         if aContest.NumbersZonesFromZero then
+            begin
+            first := 0;
+            end;
+         Result := (aKey >= first) and
+                   (aKey < first + aContest.ZoneMultiplierCount);
+         end;
       end;
    if not Result then
       begin

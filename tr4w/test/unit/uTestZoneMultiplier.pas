@@ -97,6 +97,7 @@ type
       procedure Test_EveryZoneContestGivesItsPinnedAnswers;
       procedure Test_EveryContestHasItsPinnedZoneMultiplier;
       procedure Test_CroatianCountsAndLooksUpITUZones;
+      procedure Test_AZoneOutsideTheListIsNoMultiplier;
       procedure Test_CallHistoryOffersTheZoneOfTheContestsList;
       procedure Test_TheITUQuestionDependsOnNoStation;
    end;
@@ -365,6 +366,7 @@ begin
    Test_EveryZoneContestGivesItsPinnedAnswers;
    Test_EveryContestHasItsPinnedZoneMultiplier;
    Test_CroatianCountsAndLooksUpITUZones;
+   Test_AZoneOutsideTheListIsNoMultiplier;
    Test_CallHistoryOffersTheZoneOfTheContestsList;
    Test_TheITUQuestionDependsOnNoStation;
 end;
@@ -558,12 +560,7 @@ begin
    qso.Zone := 8;
    CheckTrue(ContestCountsMultiplier(ContestIdentity(CROATIAN), qso, rmZone),
              'CROATIAN: N4AF zone 8 earns the zone multiplier');
-   qso.Zone := 0;
-   CheckFalse(ContestCountsMultiplier(ContestIdentity(CROATIAN), qso, rmZone),
-              'CROATIAN: zone 0 is no zone');
-   qso.Zone := DUMMYZONE;
-   CheckFalse(ContestCountsMultiplier(ContestIdentity(CROATIAN), qso, rmZone),
-              'CROATIAN: a blank zone is no zone');
+   (* Zone 0 and a blank zone: Test_AZoneOutsideTheListIsNoMultiplier. *)
 
    station := PinStation(psUS, CWOPEN);
    CheckEquals('none', ProgramZones(CWOPEN, station),
@@ -571,6 +568,67 @@ begin
    CheckFalse(ProgramHas(CWOPEN, station), 'CWOPEN has no zone multiplier');
    CheckEquals(Ord(ITUZoneMode), Ord(ContestIdentity(CWOPEN).ZoneMode),
                'CWOPEN looks zones up in ITU zone mode');
+end;
+
+(* A RECEIVED ZONE THE CONTEST DOES NOT COUNT IS NO MULTIPLIER (issue 606): a
+   busted 0 or 41 in CQ WW was a 41st zone. Every registered contest that counts
+   CQ or ITU zones, at every roster station; the limits are written here. *)
+procedure TZoneMultiplierTests.Test_AZoneOutsideTheListIsNoMultiplier;
+var
+   contests: TContestIdentityList;
+   s: TPinStation;
+   obj: TContestBase;
+   rx: ContestExchange;
+   k, key, last, checked: integer;
+
+   procedure Is_(aZone: integer; aCounts: boolean);
+   begin
+      rx := Default(ContestExchange);
+      rx.Zone := aZone;
+      CheckEquals(BoolToStr(aCounts, True),
+                  BoolToStr(ContestZoneMultiplierKey(obj, rx, key), True),
+                  ContestWho(obj) + ' at ' + STATIONS[s].Call + ', zone ' + IntToStr(aZone));
+   end;
+
+begin
+   BeginTest('Test_AZoneOutsideTheListIsNoMultiplier');
+   checked := 0;
+   contests := ContestsToWalk;
+   for k := 0 to High(contests) do
+      begin
+      for s := Low(TPinStation) to High(TPinStation) do
+         begin
+         obj := NewContestLike(contests[k], PinStation(s, HandleOf(contests[k])));
+         try
+            case ContestZoneMultiplierZones(obj) of
+               zmzCQZones:
+                  begin
+                  last := 40;
+                  end;
+               zmzITUZones:
+                  begin
+                  last := 75;
+                  end;
+            else
+               begin
+               last := 0;
+               end;
+            end;
+            if last > 0 then
+               begin
+               Inc(checked);
+               Is_(0, False);
+               Is_(1, True);
+               Is_(last, True);
+               Is_(last + 1, False);
+               Is_(DUMMYZONE, False);
+               end;
+         finally
+            obj.Free;
+         end;
+         end;
+      end;
+   CheckTrue(checked > 0, 'contests with CQ or ITU zones were compared');
 end;
 
 (* THE CALL-HISTORY INITIAL ZONE, PINNED OUTSIDE THE MATRIX -- see
