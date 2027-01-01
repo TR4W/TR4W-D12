@@ -740,12 +740,20 @@ procedure TCabrilloActivationTests.Test_EveryHeaderTagReadsTheContestThenTheStat
 var
    tag: CabrilloTags;
    key, station: string;
+   savedName, savedState, savedPostalCode: string;
    count: integer;
 begin
    BeginTest('Test_EveryHeaderTagReadsTheContestThenTheStation');
    count := 0;
+   savedName := string(Settings.My.Name);
+   savedState := string(Settings.My.State);
+   savedPostalCode := string(Settings.My.PostalCode);
    ClearContestHeader;
    try
+      (* The Station page answers last, for three tags: below. *)
+      Settings.My.Name := '';
+      Settings.My.State := '';
+      Settings.My.PostalCode := '';
       for tag := Low(CabrilloTags) to High(CabrilloTags) do
          begin
          (* The station category has its own rule and no contest row. *)
@@ -765,7 +773,34 @@ begin
          CheckEquals(station, CabrilloTagText(tag), key + ': the station again');
          end;
       CheckEquals(13, count, 'the tags a contest holds');
+
+      (* ISSUE 327: a blank name, state or postal code is the Station page's. *)
+      Settings.My.Name := 'TOM';
+      Settings.My.State := 'FL';
+      Settings.My.PostalCode := '33701';
+      for tag := Low(CabrilloTags) to High(CabrilloTags) do
+         begin
+         if not CabrilloTagsArray[tag].ctrSave then
+            begin
+            Continue;
+            end;
+         PutContestHeaderValue(CabrilloTagsArray[tag].ctrTag, '');
+         case tag of
+            ctName:                 station := 'TOM';
+            ctAddressStateProvince: station := 'FL';
+            ctAddressPostalcode:    station := '33701';
+         else
+            station := '';
+         end;
+         CheckEquals(station, CabrilloTagText(tag),
+                     CabrilloTagsArray[tag].ctrTag + ': the Station page');
+         PutContestHeaderValue(CabrilloTagsArray[tag].ctrTag, 'stated');
+         CheckEquals('stated', CabrilloTagText(tag), 'a stated one wins');
+         end;
    finally
+      Settings.My.Name := savedName;
+      Settings.My.State := savedState;
+      Settings.My.PostalCode := savedPostalCode;
       ClearContestHeader;
    end;
 end;

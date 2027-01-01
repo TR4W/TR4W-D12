@@ -90,7 +90,9 @@ procedure PutContestHeaderValue(const aTag, aValue: string);
 function ContestHeaderValue(const aTag: string; out aValue: string): boolean;
 
 (* WHAT A CABRILLO HEADER, A SUMMARY SHEET OR A SCORE POST SAYS FOR aTag: the
-  contest's value, else the station default of CABRILLOSECTION. *)
+  contest's value, else the station default of CABRILLOSECTION. A blank name,
+  state or postal code is then the Station page's (NY4I, 2027-01-01): those
+  three are facts already entered there. *)
 function HeaderValueInForce(const aTag: string): string;
 
 (* WHETHER CLOSING THE SUMMARY WINDOW RECORDS A ROW FOR THIS CONTEST.  aShown is
@@ -107,6 +109,7 @@ uses
    SysUtils,
    Log4D,
    VC,                    (* CABRILLOSECTION *)
+   uSettingsModel,        (* Settings.My *)
    uRadioConfigStore,
    uKeyerConfigStore,
    uUDPBroadcastConfig,
@@ -357,11 +360,33 @@ begin
    Result := True;
 end;
 
+(* What the Station page holds for aTag, '' for a tag it has no field for. *)
+function StationPageHeaderValue(const aTag: string): string;
+begin
+   Result := '';
+   if aTag = '_NAME' then
+      begin
+      Result := Trim(string(Settings.My.Name));
+      end
+   else if aTag = '_ADDRESS-STATE-PROVINCE' then
+      begin
+      Result := Trim(string(Settings.My.State));
+      end
+   else if aTag = '_ADDRESS-POSTALCODE' then
+      begin
+      Result := Trim(string(Settings.My.PostalCode));
+      end;
+end;
+
 function HeaderValueInForce(const aTag: string): string;
 begin
    if not ContestHeaderValue(aTag, Result) then
       begin
       Result := HeaderValue(CABRILLOSECTION, aTag);
+      end;
+   if Trim(Result) = '' then
+      begin
+      Result := StationPageHeaderValue(aTag);
       end;
 end;
 
