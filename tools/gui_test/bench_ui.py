@@ -63,6 +63,21 @@ def run(root, run_name, phase):
       # Creates its own log (bench_open_log.py; issues 535, 553, 554).
       from bench_open_log import run as run_open_log
       return run_open_log(root, run_name, output, journal, phase)
+   if phase == "bench-contest-call":
+      from bench_contest_call import run as run_contest_call
+      return run_contest_call(root, run_name, output, journal, phase)
+   if phase == "bench-pause":
+      from bench_pause import run as run_pause
+      return run_pause(root, run_name, output, journal, phase)
+   if phase == "bench-rtty-air":
+      from bench_rtty_air import run as run_rtty_air
+      return run_rtty_air(root, run_name, output, journal, phase)
+   if phase.startswith("bench-rtty-"):
+      from bench_rtty import run as run_rtty
+      return run_rtty(root, run_name, output, journal, phase)
+   if phase.startswith("bench-vermont-"):
+      from bench_vermont import run as run_vermont
+      return run_vermont(root, run_name, output, journal, phase)
    if phase.startswith("bench-dxparty-"):
       # Creates its own QSO party log (bench_dx_party.py; issue 481).
       from bench_dx_party import run as run_dx_party

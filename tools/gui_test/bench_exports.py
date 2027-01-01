@@ -7,7 +7,7 @@ from pathlib import Path
 from pywinauto.timings import wait_until
 
 from search_box import plain_edits
-from session import capture, describe_windows, answer_question
+from session import acknowledge_notice, answer_question, capture, describe_windows, notice_text
 from evidence import preserve_generated_file
 from fixture_data import log_state
 from contest_logs import export_of, logs_in
@@ -193,6 +193,11 @@ def run_export(app, main, root, run_name, output, journal, kind, prefix, locatio
       describe_windows(app, output)
       if top.window_text() == "Digital QSOs with no submode":
          journal.perform("export the digital QSOs unchanged", lambda: top.child_window(title="Export Unchanged").click_input())
+         time.sleep(1)
+         top = app.top_window()
+      if top.class_name() == "#32770" and "The Cabrillo leaves out" in notice_text(app, top):
+         # A contest that takes its FT8 contacts as an ADIF file says so and waits.
+         acknowledge_notice(app, ("The Cabrillo leaves out",), journal, output / "left-out-notice.png")
          time.sleep(1)
          top = app.top_window()
    capture(top, output / "after-export-command.png")

@@ -1,5 +1,24 @@
 # Bench queue — what is waiting for a real run
 
+## Added 2027-01-01 -- CLOCK, PAUSE, A LOG THAT IS NOT SAVED, QTC (issues 416, 1, 340, 388)
+
+- [ ] **Clock off while TR4W runs (416).** Set the computer's clock a minute off: within seconds, or at the hourly check, the status line says so; set right, the line stops. No box after start-up.
+- [ ] **Log not saved, two stations (340).** Make one station's log read-only while both run: the OTHER station shows "My log is NOT being saved" with the station's letter, and later "is being saved again".
+- [ ] **Two monitors (1).** Main window on the second monitor behind other programs; Pause in a TR4W tool window brings it forward with the caret where it was.
+- [ ] **WAE, QTC with a station on our own side (388).** From the US, the QTC key with a US call: one status line, and nothing is sent.
+
+## Added 2027-01-01 -- THE COMMONWEALTH CONTEST AND THE UKSMG SUMMER ES CONTEST (issues 359 and 166; contest-factory)
+
+- [ ] **RSGB Commonwealth, New Contest.** A contact typed as `801 HQ` shows HQ in the log's QTH column. The score rises by 30 for the first contact with a VE3 station on a band from a UK call (10 points and the bonus of 20), and by 10 from the fourth.
+- [ ] **UKSMG Summer Es, New Contest.** Tick the member box: the dialog asks for a member number, and F2 sends it after the grid square. Not ticked: nothing is sent in its place.
+- [ ] **UKSMG, EDI export.** The sponsor asks for an EDI log. TR4W's file lacks the member numbers and the claimed score lines, so send the Cabrillo log.
+
+## Added 2027-01-01 -- A LABEL FOR EACH ROTATOR PRESET (issue 462; lcl-ui)
+
+- [ ] **Windows > Rotator, Edit presets**: give one preset a label and a value (`Australia`, `VK`), one a value only, one a very long label. EXPECT: `Australia (VK)`; the value alone; a shortened label with its value whole, and the full text when the mouse rests on it. Make the window larger: more of the long label shows. Press each: it turns to its value. Restart: the labels are still there.
+- [ ] **The same window's keys**: Tab goes label, value, label; the number pad types digits and sends no CW; Enter is OK and logs nothing; Escape after typing asks whether to save.
+- [ ] **macOS and Linux**: no preset button runs past the right edge of the Rotator window, and OK is the last button of the presets window.
+
 ## Added 2026-12-30 -- THE SHIFT KEYS, THE K4'S RIT STEP AND THE SPECTRUM BUTTON (lcl-ui, radio-factory)
 
 - [x] **macOS, K4**: in CQ mode left Shift moves the RIT offset down and right Shift up, 10 Hz a press, with RIT off; in S&P they move the VFO. NY4I, 2026-12-30. Before, both keys sent "RIT down".
@@ -9271,6 +9290,8 @@ Preferences > MMTTY: the row is now "Digital program" (DIGITAL PROGRAM PATH; MMT
 ## Added 2026-12-13 -- Digital Enter messages and RTTY contest defaults (issue 464; integrations, contest-factory)
 
 Unit tests pin the text each RTTY contest states and what the send path renders, through a stand-in engine. What only a running fldigi or MMTTY can say:
+
+2027-01-01: `rtty-ru`, `rtty-wrt` (simulated fldigi) and `rtty-air` (the real fldigi 4.2.13, sound files instead of a radio) pass on the test VM: the default messages, and the call and the exchange of one Enter as ONE transmission. MMTTY, a real radio with PTT, and the listening below are still open.
 
 - [ ] **#464, a fresh line.** Digital messages begin with CR LF (the FRESH_LINE in uDigitalContestMessages) and end with a space. Send an F-key and an Enter-driven message on RTTY through MMTTY and through fldigi: does each start on a new line, with no blank line doubled and no stray character from the end marker? fldigi adds ^r once at the end of a message; MMTTY adds nothing. If a doubled blank line shows, say so on #464 and the CR LF moves.
 - [ ] **#464, Enter in CQ mode on RTTY.** ARRL RTTY Roundup, run: Enter after the exchange sends the call (as before) then the exchange text with no RST repeated; confirm what goes out is the Digital CQ exchange, not the CW one, in both engines.

@@ -172,25 +172,26 @@ def florida_steps(run):
          run.step("places-exported-again", lambda: domestic(kept["again"]))
 
 
-def roundup_steps(run):
-   def our_state(startup):
-      """The box "I send a state or province" ticked, and FL in the row it opens."""
-      box, = [c for c in startup.descendants(class_name="Button") if c.is_visible() and c.window_text().replace("&", "").startswith("I send a state")]
-      before = {c.handle for c in startup.descendants(class_name="Edit") if c.is_visible()}
-      run.journal.perform("tick I send a state or province", box.click_input)
-      time.sleep(0.8)
-      lists = search_boxes(startup)
-      if lists:
-         rows = [row for row in lists[0].matches("FL") if row.split(" - ")[0] == "FL"]
-         expect(len(rows) == 1, "Florida is not one row: " + repr(rows))
-         lists[0].choose(rows[0])
-      else:
-         field, = [c for c in startup.descendants(class_name="Edit") if c.is_visible() and c.handle not in before]
-         set_field(field, "FL", run.journal)
+def send_florida(startup, journal):
+   """The box "I send a state or province" ticked, and FL in the row it opens."""
+   box, = [c for c in startup.descendants(class_name="Button") if c.is_visible() and c.window_text().replace("&", "").startswith("I send a state")]
+   before = {c.handle for c in startup.descendants(class_name="Edit") if c.is_visible()}
+   journal.perform("tick I send a state or province", box.click_input)
+   time.sleep(0.8)
+   lists = search_boxes(startup)
+   if lists:
+      rows = [row for row in lists[0].matches("FL") if row.split(" - ")[0] == "FL"]
+      expect(len(rows) == 1, "Florida is not one row: " + repr(rows))
+      lists[0].choose(rows[0])
+   else:
+      field, = [c for c in startup.descendants(class_name="Edit") if c.is_visible() and c.handle not in before]
+      set_field(field, "FL", journal)
 
+
+def roundup_steps(run):
    def new_log():
       run.start_another()
-      return run.create_log("ARRL RTTY Roundup", HOME, prepare=our_state, may_warn=True)
+      return run.create_log("ARRL RTTY Roundup", HOME, prepare=lambda startup: send_florida(startup, run.journal), may_warn=True)
 
    def judge(rows):
       """Each contact as a typed one is stored, and the first of each place counted."""

@@ -181,6 +181,9 @@ too** (WPA): a two-letter one passes for a state, and hid a contact that Edit QS
 whole record before and after**, not by the tags one thinks of. **Do not put `timeout` around `run_suite.py`**: the worker on the guest
 goes on, and its scheduled task stays registered; the case has its own limit.
 
+**pywinauto:** the Pause key is `{VK_PAUSE}` (`{PAUSE}` is an unknown code). Coordinates of `click_input` are of the
+WINDOW, title bar included; for a point of the client area use `win32gui.ClientToScreen`.
+
 ## Reporting
 
 Hand back: which cases ran, exe SHA256, exit codes, per case pass/fail with the assertion that failed,

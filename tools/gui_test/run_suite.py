@@ -36,6 +36,16 @@ CASES = {
    # The Digital window fed by the stand-in fldigi on 127.0.0.1:17362
    # (bench_fldigi.py, tools/fake_fldigi; issue 460). Uses the seed's CW Open.
    "fldigi-rx": "bench-fldigi-rx",
+   # Issue 464: what Enter and F1 send in an RTTY contest (bench_rtty.py), same stand-in.
+   "rtty-ru": "bench-rtty-ru",
+   "pause": "bench-pause",
+   "contest-call": "bench-contest-call",
+   "rtty-wrt": "bench-rtty-wrt",
+   # The same with a real fldigi and sound files (bench_rtty_air.py).
+   "rtty-air": "bench-rtty-air",
+   # Issues 268 to 272 and 317: the Vermont QSO Party, in and out of state (bench_vermont.py).
+   "vermont-in": "bench-vermont-in",
+   "vermont-out": "bench-vermont-out",
    # Preferences > Station checks each field inline: red mark, the line under
    # the fields, focus held, no window, refused and good saves (be4dc5a6).
    "station-check": "bench-prefs-station-check",
@@ -272,7 +282,8 @@ NO_DATABASE_CASES = {"wizard-switch", "wizard-preserve", "wizard-partial", "rele
    "open-log-160", "field-day", "sp-enter-texas", "sp-enter-arizona", "dx-party-dx", "dx-party-dx-florida",
    "dx-party-dx-arizona", "dx-party-dx-salmon", "dx-party-dx-newengland", "dx-party-texas", "dx-party-california", "dx-party-virginia",
    "initial-exchange", "log-parks", "party-exchange", "park-owner", "park-spot-map",
-   "adif-florida", "adif-rttyru", "cty-newer"}
+   "adif-florida", "adif-rttyru", "cty-newer",
+   "rtty-ru", "rtty-wrt", "rtty-air", "vermont-in", "vermont-out", "pause", "contest-call"}
 # Another settings template of tools/gui_test/fixtures: a K4 at 127.0.0.1 that
 # nobody answers for, so its name is drawn in ALERT COLOR.
 SETTINGS_TEMPLATES = {"save-alert": "tr4w-k4sim.json"}
@@ -308,7 +319,9 @@ OPT_IN_CASES = {"wizard-download", "wizard-callbook", "wizard-keyer", "wizard-ex
    "log-parks", "park-owner",
    "branch-old",
    # It asks a web site.
-   "cty-newer"}
+   "cty-newer",
+   # It needs fldigi and rttywav.exe in the guest's tools folder.
+   "rtty-air"}
 # The public cluster list the DX cluster pickers read. On Windows it is found
 # in the WORKING folder (DataFilePath), the shipped tier CTY.DAT and dom come
 # from, so it is staged into each run folder with them (prepare_fixture).
