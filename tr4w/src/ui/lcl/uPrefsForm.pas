@@ -2145,6 +2145,7 @@ begin
    aTable.Place('operating.ctrlj.shiftKeyEnable',         NAV_ENTRY, SPrefsGroupTyping);
    aTable.Place('files.ctrlj.callsignUpdateEnable',       NAV_ENTRY, SPrefsGroupTyping);
    aTable.Place('appearance.ctrlj.completeCallsignMask',  NAV_ENTRY, SPrefsGroupTyping);
+   aTable.Place('operating.partialCallOnly',              NAV_ENTRY, SPrefsGroupTyping);
    aTable.Place('operating.ctrlj.logFrequencyEnable',     NAV_ENTRY, SPrefsGroupWhatIsLogged);
    (* Issue 180: ENFORCE VALID CALLSIGN decides whether a QSO is logged at
      all, so it sits with what a QSO records. *)

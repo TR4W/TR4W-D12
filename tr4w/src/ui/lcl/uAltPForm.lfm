@@ -48,6 +48,9 @@ object frmAltP: TfrmAltP
     ViewStyle = vsReport
     OnCreateItemClass = MessagesCreateItemClass
     OnDblClick = MessagesDblClick
+    OnShowHint = MessagesShowHint
+    ParentShowHint = False
+    ShowHint = True
   end
   object btnEdit: TBitBtn
     AutoSize = True

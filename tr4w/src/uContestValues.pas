@@ -72,6 +72,11 @@ type
 function StationFactLiveness(aUsedByContest: boolean; aFact: TStationFact): TValueLiveness;
 function LivenessText(aLiveness: TValueLiveness): string;
 
+(* THE SAME FOR aContest. A value it offers without asking for it at New Contest
+  (TContestBase.FactsOfferedUnasked) is in no message it writes, and is sent
+  through {EXCHANGE}, which reads it as it is keyed. *)
+function ContestFactLiveness(aContest: TContestBase; aFact: TStationFact): TValueLiveness;
+
 (* THE SOURCE COLUMN for a fact (uStationFactChange.ContestValueSource in
   words), and for the Operator row. *)
 function ContestValueSourceText(aSettings: TR4WSettings; aFact: TStationFact): string;
@@ -103,6 +108,11 @@ function StoredTextOf(aKey: TLoggedValueKey; const aValue: string): AnsiString;
   An index into aTally.Values. *)
 function DefaultOldFilterIndex(aTally: TLoggedValueTally; aKey: TLoggedValueKey;
                                const aSentBefore: string): integer;
+
+(* THE FIRST LOGGED VALUE THAT IS NOT aNewValue, or -1: what there is to correct when
+  the contest sends aNewValue already. *)
+function OtherLoggedValueIndex(aTally: TLoggedValueTally; aKey: TLoggedValueKey;
+                               const aNewValue: string): integer;
 
 (* THE DROP-DOWN FOR A FACT, where the choices are known (#401): MY PREC's
   letters and MY SECTION's current sections (plus DX). Every other fact --
@@ -185,6 +195,18 @@ begin
    else
       begin
       Result := vlNextContact;
+      end;
+end;
+
+function ContestFactLiveness(aContest: TContestBase; aFact: TStationFact): TValueLiveness;
+begin
+   if (aContest <> nil) and (aFact in aContest.FactsOfferedUnasked) then
+      begin
+      Result := vlNextContact;
+      end
+   else
+      begin
+      Result := StationFactLiveness(ContestUsesStationFact(aContest, aFact), aFact);
       end;
 end;
 
@@ -361,6 +383,26 @@ begin
    for i := 0 to aTally.Count - 1 do
       begin
       if aTally.Values[i] = wanted then
+         begin
+         Result := i;
+         Exit;
+         end;
+      end;
+end;
+
+function OtherLoggedValueIndex(aTally: TLoggedValueTally; aKey: TLoggedValueKey;
+                               const aNewValue: string): integer;
+var
+   i: integer;
+begin
+   Result := -1;
+   if aTally = nil then
+      begin
+      Exit;
+      end;
+   for i := 0 to aTally.Count - 1 do
+      begin
+      if aTally.Values[i] <> StoredTextOf(aKey, aNewValue) then
          begin
          Result := i;
          Exit;

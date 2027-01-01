@@ -2966,3 +2966,9 @@ msgctxt "TC_HELP_MY_BRANCH_NUMBER"
 msgid "Values: 00 to 99, or empty. Your NZART branch number, which the Jock White Memorial Field Day exchanges. A home station uses 00. A contest may state its own value; this is the default."
 msgstr "Значення: від 00 до 99 або порожньо. Номер вашого відділення NZART, який передається в Jock White Memorial Field Day. Домашня станція використовує 00. Змагання може мати власне значення; це значення типове."
 
+#. Config command: SEND PARTIAL CALL ONLY   (default: FALSE)
+#, fuzzy
+msgctxt "TC_HELP_SEND_PARTIAL_CALL_ONLY"
+msgid "When this parameter is TRUE, pressing Enter in CQ mode on a callsign that contains a question mark, such as K6?, sends only what is in the Call Window. The exchange is not sent and the cursor stays in the Call Window with the question mark selected, so the next letters replace it. Enter sends the callsign and the exchange once the question mark is gone."
+msgstr "Якщо цей параметр має значення TRUE, натискання Enter у режимі CQ на позивному зі знаком питання, наприклад K6?, передає лише вміст вікна позивного. Exchange не передається, а курсор залишається у вікні позивного з виділеним знаком питання, тож наступні літери замінюють його. Коли знака питання немає, Enter передає позивний і Exchange."
+

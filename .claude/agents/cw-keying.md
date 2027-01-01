@@ -894,6 +894,11 @@ before.
   SessionSentExchangeMessageText` writes `TSentExchange.MessageText` into the message
   BEFORE the loop, with the serial as `#`, our call as `\` and the time as `,`, so
   cut numbers and leading zeros stay the `#` arm's. While roving it holds the place sent now.
+  Tools > Sent Exchange changes what it sends (issue 594); `uMessagePreview` writes a
+  message out as it goes on the air, for the editor and the tooltips.
+- **Enter on `K6?` in CQ** keys the call alone while `SEND PARTIAL CALL ONLY` is on (issue 595,
+  default off): `MainUnit.EnterSendsPartialCallOnly`. The call does not count as sent, so the next
+  Enter is a first one. Auto-send has keyed it already, so nothing is keyed twice.
 - `{MY_CALL}`, `{MY_STATE}`, `{MY_CNTY}`, `{MY_POWER}`, `{MY_SECTION}`, `{MY_CLASS}`, `{MY_NAME}`, `{MY_GRID}`,
   `{MY_ZONE}`, `{MY_CHECK}`, `{MY_PRECEDENCE}`, `{MY_PARK}` key one value of ours
   (`PostUnit.StationWordText`). `{MY_STATE}` is always our state and

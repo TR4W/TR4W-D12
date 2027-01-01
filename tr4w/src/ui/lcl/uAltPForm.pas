@@ -72,6 +72,7 @@ type
       procedure MessagesDblClick(Sender: TObject);
       procedure MessagesCreateItemClass(Sender: TCustomListView;
                                         var ItemClass: TListItemClass);
+      procedure MessagesShowHint(Sender: TObject; HintInfo: PHintInfo);
       procedure EditClick(Sender: TObject);
       procedure CloseClick(Sender: TObject);
       procedure BankClick(Sender: TObject);
@@ -168,7 +169,25 @@ implementation
 
 uses
    Graphics,          { TFont.Pitch -- fpFixed }
+   uMessagePreview,   (* MessageRowHint -- issue 594 *)
+   LogWind,           (* ActiveMode *)
    uLCLFormHelpers;   (* ApplyContentMinimumSize, SelectListViewRow *)
+
+(* THE ROW UNDER THE MOUSE: what its message sends. CursorRect holds the tooltip to
+  the row, so the next row asks again. *)
+procedure TfrmAltP.MessagesShowHint(Sender: TObject; HintInfo: PHintInfo);
+var
+   item: TListItem;
+begin
+   HintInfo^.HintStr := '';
+   item := lvMessages.GetItemAt(HintInfo^.CursorPos.X, HintInfo^.CursorPos.Y);
+   if (item = nil) or (item.SubItems.Count = 0) then
+      begin
+      Exit;
+      end;
+   HintInfo^.CursorRect := item.DisplayRect(drBounds);
+   HintInfo^.HintStr := UTF8Encode(MessageRowHint(item.SubItems[0], ActiveMode));
+end;
 
 procedure ShowAltPWindow;
 begin

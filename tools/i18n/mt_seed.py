@@ -140,6 +140,12 @@ TOKEN_RE = re.compile(r'<ph id="(\d+)"\s*></ph>')
 NAME_TOKEN_RE = re.compile(r'<nm id="(\d+)"\s*></nm>')
 NAME_LITERALS = ("TRUE", "FALSE")
 
+# CONTEST WORDS STAY ENGLISH, IN EVERY CATALOGUE. NY4I, 2026-12-31: "EXCHANGE is
+# one of those contest words that is not translated" -- the engine made a stock
+# exchange of it (Burza, Boerse, Gielda). Masked as a name is, and so is a message
+# word in braces ({EXCHANGE}, {MY_NAME}), which an operator types as it stands.
+CONTEST_WORD_RE = re.compile(r"\{[A-Z_]+\}|\bexchanges?\b", re.IGNORECASE)
+
 
 def command_name_pattern(root):
    """A regex for every config command name, as it appears in HTML-ESCAPED
@@ -336,7 +342,8 @@ def place_accelerator(text, letter, target):
 
 def protect(text, names_rx=None, literal_amp=False):
    """English -> HTML payload with each %-specifier as a <ph> element and,
-   when names_rx is given, each command name as an <nm> element.
+   when names_rx is given, each command name as an <nm> element; a contest
+   word (CONTEST_WORD_RE) always.
 
    literal_amp: also send each literal '&&' as an <nm> element (captions).
    Escaped, it went out as '&amp;&amp;' and came back as '& &' (da el fr pt
@@ -360,6 +367,7 @@ def protect(text, names_rx=None, literal_amp=False):
 
    if names_rx is not None:
       escaped = names_rx.sub(name_sub, escaped)
+   escaped = CONTEST_WORD_RE.sub(name_sub, escaped)
    if literal_amp:
       escaped = re.sub(r"&amp;&amp;", name_sub, escaped)
 

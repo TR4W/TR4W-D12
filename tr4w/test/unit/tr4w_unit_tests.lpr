@@ -984,6 +984,7 @@ uTestContestFileKind       in 'uTestContestFileKind.pas',
    uOpenLogExchange     in '..\..\src\uOpenLogExchange.pas',
    (* The contest values window's rules (plan 2.4 / 2.5, stage 4). *)
    uContestValues       in '..\..\src\uContestValues.pas',
+   uMessagePreview      in '..\..\src\uMessagePreview.pas',
    uStationZones       in '..\..\src\uStationZones.pas',
    uTestContestValues   in 'uTestContestValues.pas',
    uTestKeptBroadcasts  in 'uTestKeptBroadcasts.pas',

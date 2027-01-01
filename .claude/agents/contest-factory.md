@@ -2061,6 +2061,14 @@ Age, chapter, check, class, power and precedence are NOT stated in `ContestSpeci
 QSO holds is shown whatever the contest states (`SpecificValuesHeld`). `EditsWorkedState` says
 whether State/Prov may be typed: POTA alone, because elsewhere the state can be a multiplier.
 
+## What a contest says about its sent exchange (issue 594, 2026-12-31)
+
+`SentExchange` fills `TSentExchange`, and a part whose value is not set goes in
+`Missing`; the Sent Exchange window learns from that which values to offer, so a new
+contest needs nothing more. Two virtuals refine it: `FactsOfferedUnasked` (a value offered
+though the exchange does not ask for it) and `FactsSentAsNone` (a value that may be
+stated empty). `uTestContestValues.Test_EveryContestSaysWhatItSends` walks the registry.
+
 ## Coordinate with
 
 `contest-scoring` (the engine side of the same seam) · `log-database` (contest

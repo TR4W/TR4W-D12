@@ -1,0 +1,99 @@
+object frmSentExchange: TfrmSentExchange
+  Left = 0
+  Height = 200
+  Top = 0
+  Width = 480
+  BorderIcons = [biSystemMenu]
+  BorderStyle = bsDialog
+  Caption = '(assigned at run time)'
+  ClientHeight = 200
+  ClientWidth = 480
+  Position = poMainFormCenter
+  OnCloseQuery = FormCloseQuery
+  LCLVersion = '4.8.0.0'
+  object pnlRows: TPanel
+    Left = 0
+    Height = 90
+    Top = 0
+    Width = 480
+    Align = alTop
+    BevelOuter = bvNone
+    TabOrder = 0
+  end
+  object pnlBottom: TPanel
+    Left = 0
+    Height = 110
+    Top = 90
+    Width = 480
+    Align = alBottom
+    BevelOuter = bvNone
+    ClientHeight = 110
+    ClientWidth = 480
+    TabOrder = 1
+    object lblProblem: TLabel
+      Left = 12
+      Height = 18
+      Top = 4
+      Width = 456
+      Anchors = [akTop, akLeft, akRight]
+      AutoSize = False
+      Caption = '(assigned at run time)'
+      ParentFont = False
+      ShowAccelChar = False
+    end
+    object lblExchange: TLabel
+      Left = 12
+      Height = 34
+      Top = 26
+      Width = 456
+      Anchors = [akTop, akLeft, akRight]
+      AutoSize = False
+      Caption = '(assigned at run time)'
+      Font.Style = [fsBold]
+      ParentFont = False
+      ShowAccelChar = False
+      WordWrap = True
+    end
+    object btnStation: TButton
+      Left = 12
+      Height = 28
+      Top = 70
+      Width = 170
+      Anchors = [akLeft, akBottom]
+      AutoSize = True
+      Constraints.MinWidth = 92
+      Caption = '(assigned at run time)'
+      TabOrder = 0
+      OnClick = btnStationClick
+    end
+    object btnOK: TButton
+      AnchorSideRight.Control = btnCancel
+      AnchorSideRight.Side = asrTop
+      Left = 272
+      Height = 28
+      Top = 70
+      Width = 92
+      Anchors = [akRight, akBottom]
+      AutoSize = True
+      BorderSpacing.Right = 12
+      Constraints.MinWidth = 92
+      Caption = '(assigned at run time)'
+      Default = True
+      TabOrder = 1
+      OnClick = btnOKClick
+    end
+    object btnCancel: TButton
+      Left = 376
+      Height = 28
+      Top = 70
+      Width = 92
+      Anchors = [akRight, akBottom]
+      AutoSize = True
+      Cancel = True
+      Constraints.MinWidth = 92
+      Caption = '(assigned at run time)'
+      ModalResult = 2
+      TabOrder = 2
+    end
+  end
+end

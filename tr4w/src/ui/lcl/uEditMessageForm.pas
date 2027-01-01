@@ -82,17 +82,21 @@ type
     lblCaption: TLabel;
     edtMessage: TEdit;
     edtCaption: TEdit;
+    lblSends: TLabel;
+    btnExchange: TButton;
     btnEditWav: TButton;
     btnOK: TButton;
     btnCancel: TButton;
     btnList: TButton;
     procedure HandleShow(Sender: TObject);
     procedure HandleClose(Sender: TObject; var Action: TCloseAction);
+    procedure edtMessageChange(Sender: TObject);
     procedure edtMessageEnter(Sender: TObject);
     procedure edtMessageExit(Sender: TObject);
     procedure edtCaptionEnter(Sender: TObject);
     procedure edtCaptionExit(Sender: TObject);
     procedure edtMessageKeyDown(Sender: TObject; var Key: word; Shift: TShiftState);
+    procedure btnExchangeClick(Sender: TObject);
     procedure btnListClick(Sender: TObject);
     procedure btnEditWavClick(Sender: TObject);
     procedure btnOKClick(Sender: TObject);
@@ -212,6 +216,8 @@ uses
   Dialogs,        // MessageDlg -- the too-long refusal (issue 302)
   uAppStrings,    // SMessageEditTextTooLong / SMessageEditCaptionTooLong
   uMessageText,   // FirstUnknownMessageWord -- the brace words (2026-11-20)
+  uMessagePreview, // MessagePreviewText -- what the message sends (issue 594)
+  uSentExchangeForm, // OpenSentExchangeWindow -- where {EXCHANGE} is changed
   Log4D;
 
 const
@@ -240,12 +246,16 @@ begin
    lblCaption.Caption := string(RC_CAPTION);
    btnList.Caption    := string(TC_LIST_OF_COMMAND);
    btnEditWav.Caption := string(RC_EDIT_WORD);
+   btnExchange.Caption := LclText(SSentExchangeChange);
 
    // Columns 0, 1 and 2 of the Alt-P row: key name, message, caption. The
    // Win32 version read them into controls 101, 102 and 103 with one loop over
    // `101 + i`, which is why they had to be consecutive ids.
    lblKeyName.Caption := ColumnText(0);
    edtMessage.Text    := ColumnText(1);
+   (* Not left to the change: the same text again is none, and what it sends may
+     have changed since. *)
+   edtMessageChange(edtMessage);
    edtCaption.Text    := ColumnText(2);
 
    // The "other messages" bank has no function-key button, so it has no caption
@@ -267,6 +277,12 @@ end;
 procedure TfrmEditMessage.HandleClose(Sender: TObject; var Action: TCloseAction);
 begin
    Action := caHide;
+end;
+
+procedure TfrmEditMessage.edtMessageChange(Sender: TObject);
+begin
+   lblSends.Caption := UTF8Encode(MessagePreviewText(edtMessage.Text, ActiveMode));
+   btnExchange.Visible := MessageSendsExchange(edtMessage.Text, ActiveMode);
 end;
 
 { The caret position is remembered per field across focus loss, because the
@@ -349,6 +365,13 @@ begin
 
    FAllowEscapes := False;
    Key := 0;
+end;
+
+procedure TfrmEditMessage.btnExchangeClick(Sender: TObject);
+begin
+   OpenSentExchangeWindow;
+   edtMessageChange(edtMessage);
+   edtMessage.SetFocus;
 end;
 
 procedure TfrmEditMessage.btnListClick(Sender: TObject);

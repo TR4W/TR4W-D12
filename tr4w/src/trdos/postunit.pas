@@ -262,6 +262,11 @@ function SessionQTHPassedOn(out aPassesOn: boolean): string;
   (issue 577): '5NN #' where the window shows '5NN 123'. *)
 function SessionSentExchangeMessageText(aMode: ModeType; aBand: BandType): string;
 
+(* THE SAME, NOT YET WRITTEN OUT, with the report it goes out with (5NN on CW).
+  nil with no contest; else the caller frees it. *)
+function SessionSentExchange(aMode: ModeType; aBand: BandType;
+                             out aReport: string): TSentExchange;
+
 (* WHAT aContest STATES A STATION SENDING aState SENDS, for set-up and for the
   notice that compares two set-ups. The caller frees it. *)
 function StatedExchangeAtSetUp(aContest: TContestBase; const aState: string): TSentExchange;
@@ -2777,15 +2782,15 @@ begin
                 probe);
 end;
 
-function SessionSentExchangeMessageText(aMode: ModeType; aBand: BandType): string;
+function SessionSentExchange(aMode: ModeType; aBand: BandType;
+                             out aReport: string): TSentExchange;
 var
    sessionContest: TContestBase;
    station: TMyStationExchange;
    probe: ContestExchange;
-   sent: TSentExchange;
-   report: string;
 begin
-   Result := '';
+   Result := nil;
+   aReport := '';
    sessionContest := ActiveContest(Contest);
    if sessionContest = nil then
       begin
@@ -2799,13 +2804,26 @@ begin
       end;
    if aMode = CW then
       begin
-      report := ContestDefaultSignalReport(sessionContest);
+      aReport := ContestDefaultSignalReport(sessionContest);
       end
    else
       begin
-      report := IntToStr(probe.RSTSent);
+      aReport := IntToStr(probe.RSTSent);
       end;
-   sent := sessionContest.SentExchange(string(Settings.My.Call), station, probe);
+   Result := sessionContest.SentExchange(string(Settings.My.Call), station, probe);
+end;
+
+function SessionSentExchangeMessageText(aMode: ModeType; aBand: BandType): string;
+var
+   sent: TSentExchange;
+   report: string;
+begin
+   Result := '';
+   sent := SessionSentExchange(aMode, aBand, report);
+   if sent = nil then
+      begin
+      Exit;
+      end;
    try
       Result := sent.MessageText(report);
    finally

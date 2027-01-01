@@ -64,6 +64,7 @@ type
     procedure lstCommandsMouseUp(Sender: TObject; Button: TMouseButton;
                                  Shift: TShiftState; X, Y: integer);
     procedure lstCommandsKeyDown(Sender: TObject; var Key: word; Shift: TShiftState);
+    procedure lstCommandsShowHint(Sender: TObject; HintInfo: PHintInfo);
     procedure btnOKClick(Sender: TObject);
     procedure btnCancelClick(Sender: TObject);
   private
@@ -94,6 +95,8 @@ uses
   uProcessCommand,  // AddMessagePickerRows
   uMessagesList,    // GetInsertableCommand, LastSelectedCommand
   uMessageText,     // MessagePickerText -- a command goes in as {NAME}
+  uMessagePreview,  // PickerRowHint, MessageWordValue -- issue 594
+  LogWind,          // ActiveMode
   uAppStrings,      // SMessagesListBracesHint
   MainUnit, uAppLogger,         // logger
   uLCLFormHelpers,
@@ -147,6 +150,39 @@ begin
    end;
 end;
 
+(* A menu shows no tooltip, so the value stands in the row: '   [TOM]'. *)
+function ValueNow(const aWord: string): string;
+var
+   value: string;
+begin
+   Result := '';
+   if MessageWordValue(aWord, ActiveMode, value) then
+      begin
+      if value = '' then
+         begin
+         value := '-';
+         end;
+      Result := '   [' + value + ']';
+      end;
+end;
+
+(* THE ROW UNDER THE MOUSE, its value and where that is changed. CursorRect holds
+  the tooltip to the row, so the next row asks again. *)
+procedure TfrmMessagesList.lstCommandsShowHint(Sender: TObject; HintInfo: PHintInfo);
+var
+   at: integer;
+begin
+   at := lstCommands.ItemAtPos(HintInfo^.CursorPos, True);
+   if at < 0 then
+      begin
+      HintInfo^.HintStr := '';
+      Exit;
+      end;
+   HintInfo^.CursorRect := lstCommands.ItemRect(at);
+   HintInfo^.HintStr := UTF8Encode(PickerRowHint(
+      GetInsertableCommand(UTF8Decode(lstCommands.Items[at])), ActiveMode));
+end;
+
 procedure TfrmMessagesList.FillGroupMenu(const aGroup: integer);
 var
    i: integer;
@@ -158,7 +194,8 @@ begin
       if MessagePickerGroup(MESSAGE_CODES[i]) = aGroup then
          begin
          item := TMenuItem.Create(mnuGroup);
-         item.Caption := UTF8Encode(Trim(MESSAGE_CODES[i]));
+         item.Caption := UTF8Encode(Trim(MESSAGE_CODES[i]) +
+                                    ValueNow(GetInsertableCommand(MESSAGE_CODES[i])));
          item.OnClick := GroupItemClick;
          mnuGroup.Items.Add(item);
          end;

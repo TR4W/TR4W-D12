@@ -14029,18 +14029,18 @@ msgstr ""
 
 #: uappstrings.scontestvaluesaskcorrect
 #, fuzzy
-msgid "Also correct contacts already logged?"
-msgstr "Исправить также уже записанные связи?"
+#~ msgid "Also correct contacts already logged?"
+#~ msgstr "Исправить также уже записанные связи?"
 
 #: uappstrings.scontestvaluesaskno
 #, fuzzy
-msgid "No, new contacts only"
-msgstr ""
+#~ msgid "No, new contacts only"
+#~ msgstr ""
 
 #: uappstrings.scontestvaluesaskyes
 #, fuzzy
-msgid "Yes, choose which..."
-msgstr ""
+#~ msgid "Yes, choose which..."
+#~ msgstr ""
 
 #: uappstrings.scontestvaluesback
 #, fuzzy
@@ -14224,8 +14224,8 @@ msgstr ""
 
 #: uappstrings.scontestvaluesnothere
 #, fuzzy
-msgid "Not corrected here: %s. They change new contacts only (the license year has its own correction on the Preferences Station page)."
-msgstr ""
+#~ msgid "Not corrected here: %s. They change new contacts only (the license year has its own correction on the Preferences Station page)."
+#~ msgstr ""
 
 #: uappstrings.scontestvaluesnotrecorded
 #, fuzzy
@@ -17075,3 +17075,74 @@ msgstr "Используемый файл команд: %s"
 #, fuzzy
 msgid "Not sent: the command is %0:d characters long, and the limit is %1:d. Use a shorter distance or fewer conditions."
 msgstr "Не отправлено: длина команды %0:d символов, а предел — %1:d. Используйте меньшее расстояние или меньше условий."
+
+#: uappstrings.sexchangewordsends
+#, fuzzy
+msgid "{EXCHANGE} sends: %0:s"
+msgstr "{EXCHANGE} передаёт: %0:s"
+
+#: uappstrings.sexchangewordsendsmissing
+#, fuzzy
+msgid "{EXCHANGE} sends: %0:s     Not set: %1:s"
+msgstr "{EXCHANGE} передаёт: %0:s     Не задано: %1:s"
+
+#: uappstrings.sexchangewordwhere
+#, fuzzy
+msgid "Tools > \"%0:s\" changes what {EXCHANGE} sends."
+msgstr "Инструменты > \"%0:s\" изменяет то, что передаёт {EXCHANGE}."
+
+#: uappstrings.smenusentexchange
+#, fuzzy
+msgid "Sent Exchange..."
+msgstr "Передаваемый Exchange..."
+
+#: uappstrings.smessagepreviewsends
+#, fuzzy
+msgid "Sends: %0:s"
+msgstr "Передаётся: %0:s"
+
+#: uappstrings.smessagewordmyvalueswhere
+#, fuzzy
+msgid "Preferences > Station holds these values. Tools > \"%0:s\" changes them for this log only."
+msgstr "Эти значения хранятся в разделе Настройки > Станция. Инструменты > \"%0:s\" изменяет их только для этого журнала."
+
+#: uappstrings.smessagewordnow
+#, fuzzy
+msgid "Now: %0:s"
+msgstr "Сейчас: %0:s"
+
+#: uappstrings.smessagewordnownothing
+#, fuzzy
+msgid "Now: nothing is set"
+msgstr "Сейчас: ничего не задано"
+
+#: uappstrings.ssentexchangechange
+#, fuzzy
+msgctxt "uappstrings.ssentexchangechange"
+msgid "Change..."
+msgstr "Изменить..."
+
+#: uappstrings.ssentexchangenothing
+#, fuzzy
+msgid "This contest's exchange has no value to set here."
+msgstr "В Exchange этого соревнования нет значений, которые можно задать здесь."
+
+#: uappstrings.ssentexchangestation
+#, fuzzy
+msgid "Station: %0:s"
+msgstr "Станция: %0:s"
+
+#: uappstrings.ssentexchangetitle
+#, fuzzy
+msgid "Sent exchange"
+msgstr "Передаваемый Exchange"
+
+#: uappstrings.ssentexchangeusestation
+#, fuzzy
+msgid "Use my station's values"
+msgstr "Использовать значения моей станции"
+
+#: usettingscaptions.rs_operating_partialcallonly
+#, fuzzy
+msgid "CQ mode: Enter on a call with a ? sends only the call"
+msgstr "Режим CQ: Enter на позывном с ? передаёт только позывной"

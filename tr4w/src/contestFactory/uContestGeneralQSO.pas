@@ -103,6 +103,10 @@ type
                                    const aSessionName: string): string; override;
       (* A BLANK EXCHANGE -- see TContestBase.AcceptsBlankExchange (M11 S7). *)
       function AcceptsBlankExchange: boolean; override;
+      (* THIS LOG'S OWN NAME AND STATE, and a blank name is sent as none: W1AW/4
+         sends 5NN FL (NY4I, 2026-12-31) -- see TContestBase. *)
+      function FactsOfferedUnasked: TStationFacts; override;
+      function FactsSentAsNone: TStationFacts; override;
    public
       (* MAY AN EXCHANGE WORD BE A GRID? -- see
          TContestBase.ExchangeTextMayHoldGridSquare (M11 S9e part 1). *)
@@ -353,6 +357,16 @@ end;
 (* THE RECEIVED EXCHANGE MAY BE BLANK, at every station -- M11 S7,
    2026-10-14. It was the session's RSTNameAndQTH shape; see
    TContestBase.AcceptsBlankExchange. *)
+function TContestGeneralQSO.FactsOfferedUnasked: TStationFacts;
+begin
+   Result := [sfName, sfState];
+end;
+
+function TContestGeneralQSO.FactsSentAsNone: TStationFacts;
+begin
+   Result := [sfName];
+end;
+
 function TContestGeneralQSO.AcceptsBlankExchange: boolean;
 begin
    Result := True;

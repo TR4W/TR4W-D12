@@ -2325,6 +2325,7 @@ type
    private
       FShowAllSpots: boolean;
       FLeaveCursor: boolean;
+      FPartialCallOnly: boolean;
       FSpaceBarDupeCheck: boolean;
       FCompleteCallsignMask: string;
       FCallsignUpdateEnable: boolean;
@@ -2339,6 +2340,9 @@ type
       property ShowAllSpots: boolean read FShowAllSpots write FShowAllSpots;
       // Was Config.LeaveCursorInCallWindow. LEAVE CURSOR IN CALL WINDOW.
       property LeaveCursor: boolean read FLeaveCursor write FLeaveCursor;
+      (* SEND PARTIAL CALL ONLY (issue 595): in CQ mode, Enter on a call that
+        holds a '?' sends the call and not the exchange. *)
+      property PartialCallOnly: boolean read FPartialCallOnly write FPartialCallOnly;
       // Was Config.SpaceBarDupeCheckEnable. SPACE BAR DUPE CHECK ENABLE.
       property SpaceBarDupeCheck: boolean
          read FSpaceBarDupeCheck write FSpaceBarDupeCheck;
@@ -2639,6 +2643,7 @@ type
                    sfFdClass, sfCheck, sfPrec, sfPark, sfIota, sfPostalCode,
                    sfFocNumber, sfLicenseYear, sfPrefecture, sfPowerClass,
                    sfMemberNo, sfBranchNumber);
+   TStationFacts = set of TStationFact;
 
    (*
      THE STATION'S OWN FACTS -- the MY ... commands.
@@ -2706,6 +2711,10 @@ type
       FHeldValue: array[TStationFact] of string;
       FHeldStated: array[TStationFact] of boolean;
       FLookingPastHolds: integer;
+      (* See TryOut. *)
+      FTriedFacts: TStationFacts;
+      FTriedValue: array[TStationFact] of string;
+      FTriedStated: TStationFacts;
       (* EVERY FACT'S SETTER RAISES Changed: uSettingsEffects asks after each whether
         the open log goes on with the old value (issue 592). *)
       procedure SetItuZone(aValue: TMyItuZone);
@@ -2789,6 +2798,13 @@ type
       procedure BeginLookingPastHolds;
       procedure EndLookingPastHolds;
       function LooksPastHolds: boolean;
+      (* WHAT WOULD RESOLVE WITH THIS VALUE -- issue 594: a window shows the
+        exchange its unsaved values would send. TryOut lays one value over the
+        others, for Resolved and ResolvedIsContests only; nothing is stated,
+        stored or announced. EndTryingOut, in a finally, takes them all away.
+        Main thread, and never across a message loop. *)
+      procedure TryOut(aFact: TStationFact; const aValue: string; aIsContests: boolean);
+      procedure EndTryingOut;
       function ResolvedAtNextStart(aFact: TStationFact): string;
       (* Is the value in force one the contest stated? HasContestOverride is the
         same of the settings. *)
@@ -6606,9 +6622,33 @@ begin
    Result := FLookingPastHolds > 0;
 end;
 
+procedure TMySettings.TryOut(aFact: TStationFact; const aValue: string;
+                             aIsContests: boolean);
+begin
+   FTriedValue[aFact] := aValue;
+   if aIsContests then
+      begin
+      Include(FTriedStated, aFact);
+      end
+   else
+      begin
+      Exclude(FTriedStated, aFact);
+      end;
+   Include(FTriedFacts, aFact);
+end;
+
+procedure TMySettings.EndTryingOut;
+begin
+   FTriedFacts := [];
+end;
+
 function TMySettings.ResolvedIsContests(aFact: TStationFact): boolean;
 begin
-   if IsHeldForOpenLog(aFact) then
+   if aFact in FTriedFacts then
+      begin
+      Result := aFact in FTriedStated;
+      end
+   else if IsHeldForOpenLog(aFact) then
       begin
       Result := FHeldStated[aFact];
       end
@@ -6620,7 +6660,11 @@ end;
 
 function TMySettings.Resolved(aFact: TStationFact): string;
 begin
-   if IsHeldForOpenLog(aFact) then
+   if aFact in FTriedFacts then
+      begin
+      Result := FTriedValue[aFact];
+      end
+   else if IsHeldForOpenLog(aFact) then
       begin
       Result := FHeldValue[aFact];
       end
@@ -6753,6 +6797,7 @@ begin
      uConfigValues carried, not a guess. *)
    FShowAllSpots      := False;
    FLeaveCursor       := False;
+   FPartialCallOnly   := False;
    FSpaceBarDupeCheck := True;
    // CompleteCallsignMask had no initialiser in VC.pas, so it was empty.
    FCompleteCallsignMask := '';
@@ -7703,6 +7748,7 @@ begin
 
    (* CALL WINDOW SHOW ALL SPOTS is NOT here -- it derives. *)
    Alias('LEAVE CURSOR IN CALL WINDOW',  'CallWindow.LeaveCursor');
+   Alias('SEND PARTIAL CALL ONLY',       'CallWindow.PartialCallOnly');
    Alias('SPACE BAR DUPE CHECK ENABLE',  'CallWindow.SpaceBarDupeCheck');
    (* Issue 180: the name NY4I's issue uses, not CALL WINDOW ENFORCE VALID
      CALLSIGN. *)

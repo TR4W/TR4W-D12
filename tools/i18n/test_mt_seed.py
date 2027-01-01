@@ -282,6 +282,11 @@ class CommandNames(unittest.TestCase):
       _, _, names = mt_seed.protect("UNTRUE and TRUEISH are not TRUE.", self.RX)
       self.assertEqual(names, ["TRUE"])
 
+   def test_a_contest_word_is_always_masked(self):
+      payload, _, names = mt_seed.protect("Sent Exchange: {MY_NAME}, exchanged.")
+      self.assertEqual(names, ["Exchange", "{MY_NAME}"])
+      self.assertIn("exchanged", payload)
+
    def test_without_a_pattern_nothing_is_masked(self):
       payload, _, names = mt_seed.protect("Set TRUE.")
       self.assertEqual((payload, names), ("Set TRUE.", []))

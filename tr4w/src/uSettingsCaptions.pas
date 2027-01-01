@@ -99,6 +99,7 @@ resourcestring
    RS_OPERATING_AUTORETURNTOCQ                = 'Return to CQ mode after logging';
    RS_OPERATING_ESCAPEEXITSSAP                = 'Escape leaves search and pounce';
    RS_OPERATING_LEAVECURSORINCALL             = 'Leave the cursor in the call window';
+   RS_OPERATING_PARTIALCALLONLY               = 'CQ mode: Enter on a call with a ? sends only the call';
    RS_OPERATING_ENFORCEVALIDCALLSIGN          = 'Refuse a QSO whose call is not in the country file';
    RS_OPERATING_LOGWITHSINGLEENTER            = 'Log with a single Enter';
    RS_OPERATING_SPACEBARDUPECHECK             = 'Space bar performs a dupe check';

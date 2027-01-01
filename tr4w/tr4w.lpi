@@ -42,7 +42,7 @@
         <PackageName Value="LCL"/>
       </Item1>
     </RequiredPackages>
-    <Units Count="444">
+    <Units Count="446">
       <Unit0>
         <Filename Value="tr4w.lpr"/>
         <IsPartOfProject Value="True"/>
@@ -1959,6 +1959,17 @@
         <Filename Value="src/uStateDistance.pas"/>
         <IsPartOfProject Value="True"/>
       </Unit443>
+      <Unit444>
+        <Filename Value="src/uMessagePreview.pas"/>
+        <IsPartOfProject Value="True"/>
+      </Unit444>
+      <Unit445>
+        <Filename Value="src/ui/lcl/uSentExchangeForm.pas"/>
+        <IsPartOfProject Value="True"/>
+        <ComponentName Value="frmSentExchange"/>
+        <HasResources Value="True"/>
+        <ResourceBaseClass Value="Form"/>
+      </Unit445>
     </Units>
   </ProjectOptions>
   <CompilerOptions>

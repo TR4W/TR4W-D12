@@ -13243,18 +13243,18 @@ msgstr ""
 
 #: uappstrings.scontestvaluesaskcorrect
 #, fuzzy
-msgid "Also correct contacts already logged?"
-msgstr "是否同时更正已记录的通联？"
+#~ msgid "Also correct contacts already logged?"
+#~ msgstr "是否同时更正已记录的通联？"
 
 #: uappstrings.scontestvaluesaskno
 #, fuzzy
-msgid "No, new contacts only"
-msgstr ""
+#~ msgid "No, new contacts only"
+#~ msgstr ""
 
 #: uappstrings.scontestvaluesaskyes
 #, fuzzy
-msgid "Yes, choose which..."
-msgstr ""
+#~ msgid "Yes, choose which..."
+#~ msgstr ""
 
 #: uappstrings.scontestvaluesback
 #, fuzzy
@@ -13433,8 +13433,8 @@ msgstr ""
 
 #: uappstrings.scontestvaluesnothere
 #, fuzzy
-msgid "Not corrected here: %s. They change new contacts only (the license year has its own correction on the Preferences Station page)."
-msgstr ""
+#~ msgid "Not corrected here: %s. They change new contacts only (the license year has its own correction on the Preferences Station page)."
+#~ msgstr ""
 
 #: uappstrings.scontestvaluesnotrecorded
 #, fuzzy
@@ -16265,3 +16265,74 @@ msgstr "正在使用的命令文件：%s"
 #, fuzzy
 msgid "Not sent: the command is %0:d characters long, and the limit is %1:d. Use a shorter distance or fewer conditions."
 msgstr "未发送：命令长度为 %0:d 个字符，上限为 %1:d。请使用更短的距离或更少的条件。"
+
+#: uappstrings.sexchangewordsends
+#, fuzzy
+msgid "{EXCHANGE} sends: %0:s"
+msgstr "{EXCHANGE} 发送: %0:s"
+
+#: uappstrings.sexchangewordsendsmissing
+#, fuzzy
+msgid "{EXCHANGE} sends: %0:s     Not set: %1:s"
+msgstr "{EXCHANGE} 发送: %0:s     未设置: %1:s"
+
+#: uappstrings.sexchangewordwhere
+#, fuzzy
+msgid "Tools > \"%0:s\" changes what {EXCHANGE} sends."
+msgstr "工具 > \"%0:s\" 可更改 {EXCHANGE} 发送的内容。"
+
+#: uappstrings.smenusentexchange
+#, fuzzy
+msgid "Sent Exchange..."
+msgstr "发送的 Exchange..."
+
+#: uappstrings.smessagepreviewsends
+#, fuzzy
+msgid "Sends: %0:s"
+msgstr "发送: %0:s"
+
+#: uappstrings.smessagewordmyvalueswhere
+#, fuzzy
+msgid "Preferences > Station holds these values. Tools > \"%0:s\" changes them for this log only."
+msgstr "这些值保存在 首选项 > 电台 中。工具 > \"%0:s\" 仅为此日志更改它们。"
+
+#: uappstrings.smessagewordnow
+#, fuzzy
+msgid "Now: %0:s"
+msgstr "当前: %0:s"
+
+#: uappstrings.smessagewordnownothing
+#, fuzzy
+msgid "Now: nothing is set"
+msgstr "当前：未设置任何值"
+
+#: uappstrings.ssentexchangechange
+#, fuzzy
+msgctxt "uappstrings.ssentexchangechange"
+msgid "Change..."
+msgstr "更改..."
+
+#: uappstrings.ssentexchangenothing
+#, fuzzy
+msgid "This contest's exchange has no value to set here."
+msgstr "此比赛的 Exchange 没有可在此处设置的值。"
+
+#: uappstrings.ssentexchangestation
+#, fuzzy
+msgid "Station: %0:s"
+msgstr "本台: %0:s"
+
+#: uappstrings.ssentexchangetitle
+#, fuzzy
+msgid "Sent exchange"
+msgstr "发送的 Exchange"
+
+#: uappstrings.ssentexchangeusestation
+#, fuzzy
+msgid "Use my station's values"
+msgstr "使用本台的值"
+
+#: usettingscaptions.rs_operating_partialcallonly
+#, fuzzy
+msgid "CQ mode: Enter on a call with a ? sends only the call"
+msgstr "CQ 模式：在含 ? 的呼号上按 Enter 仅发送呼号"

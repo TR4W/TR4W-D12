@@ -3156,3 +3156,9 @@ msgctxt "TC_HELP_MY_BRANCH_NUMBER"
 msgid "Values: 00 to 99, or empty. Your NZART branch number, which the Jock White Memorial Field Day exchanges. A home station uses 00. A contest may state its own value; this is the default."
 msgstr "Τιμές: 00 έως 99, ή κενό. Ο αριθμός του τμήματός σας NZART, που ανταλλάσσεται στο Jock White Memorial Field Day. Ένας σταθμός βάσης χρησιμοποιεί 00. Ένας διαγωνισμός μπορεί να ορίζει δική του τιμή· αυτή είναι η προεπιλογή."
 
+#. Config command: SEND PARTIAL CALL ONLY   (default: FALSE)
+#, fuzzy
+msgctxt "TC_HELP_SEND_PARTIAL_CALL_ONLY"
+msgid "When this parameter is TRUE, pressing Enter in CQ mode on a callsign that contains a question mark, such as K6?, sends only what is in the Call Window. The exchange is not sent and the cursor stays in the Call Window with the question mark selected, so the next letters replace it. Enter sends the callsign and the exchange once the question mark is gone."
+msgstr "Όταν αυτή η παράμετρος είναι TRUE, το Enter σε λειτουργία CQ σε διακριτικό με ερωτηματικό, όπως K6?, στέλνει μόνο ό,τι υπάρχει στο παράθυρο διακριτικού. Το Exchange δεν στέλνεται και ο δρομέας μένει στο παράθυρο με επιλεγμένο το ερωτηματικό, ώστε τα επόμενα γράμματα να το αντικαταστήσουν. Όταν φύγει το ερωτηματικό, το Enter στέλνει το διακριτικό και το Exchange."
+

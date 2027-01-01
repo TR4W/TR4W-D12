@@ -88,8 +88,6 @@ type
       (* What the contest sent before any edit (Resolved / CurrentOperator):
          the correction's default old value (Q7). *)
       SentBefore: string;
-      (* Set by OK: this row was applied to new contacts. *)
-      Edited: boolean;
       (* What the logged contacts hold; owned; nil when unreadable. *)
       Tally: TLoggedValueTally;
       destructor Destroy; override;
@@ -109,7 +107,6 @@ type
       pnlCorrect: TPanel;
       lblCorrectIntro: TLabel;
       grdCorrect: TStringGrid;
-      lblNotHere: TLabel;
       btnBack: TButton;
       btnApplyCorrect: TButton;
       btnCloseCorrect: TButton;
@@ -163,6 +160,9 @@ type
       function CorrectRowOf(aGridRow: integer): TContestValueRow;
       function SendsText(aGridRow: integer): string;
       function Follows(aGridRow: integer): boolean;
+      (* Will this row use the station's value: ticked, or left blank (ruling
+        Q4) -- but for a value the contest may send as none (FactsSentAsNone). *)
+      function UsesStation(aGridRow: integer): boolean;
       (* No station value behind this row: Operator, and the parks of a POTA
         log (issue 512). Its Follow cell stays empty. *)
       function NothingToFollow(aRow: TContestValueRow): boolean;
@@ -201,6 +201,14 @@ type
   or unusable. True when logged contacts were corrected; Edit QSO closes
   on that, because its QSO changed under it. Main thread. *)
 function ShowContestValues(aOpening: TContestValuesOpening): boolean;
+
+(* SHARED WITH THE SENT EXCHANGE WINDOW (uSentExchangeForm). Does the log take a
+  change of its values? Says why when it does not. *)
+function LogTakesContestValues: boolean;
+
+(* STATE aFact FOR THIS LOG, or withdraw the statement so that it follows the
+  station, and write that in the log. aText as typed. *)
+procedure StateContestValue(aFact: TStationFact; aFollows: boolean; const aText: string);
 
 (* CORRECT LOGGED CONTACTS: the plan, ONE confirmation naming the counts and
   the backup (Cancel is the default and the Esc answer), then the backup,
@@ -269,20 +277,52 @@ begin
    ShowMessage(LclText(aText));
 end;
 
+function LogTakesContestValues: boolean;
+begin
+   (* Asked before anything is shown: a read-only log takes no change. *)
+   Result := False;
+   if LogStoreIsReadOnly then
+      begin
+      Say(SStationCorrectionReadOnly);
+      end
+   else if not LogStoreIsUsable then
+      begin
+      Say(SStationCorrectionFailed);
+      end
+   else
+      begin
+      Result := True;
+      end;
+end;
+
+procedure StateContestValue(aFact: TStationFact; aFollows: boolean; const aText: string);
+var
+   command: string;
+   done: boolean;
+begin
+   command := StationFactCommand(aFact);
+   if aFollows then
+      begin
+      done := ClearContestValue(Settings, aFact);
+      end
+   else
+      begin
+      done := Settings.TryOverrideForContest(command, ContestValueToState(aFact, aText));
+      end;
+   if done then
+      begin
+      (* Every name of the fact (Stage 1); in /EXPORT a no-op. *)
+      LogStoreRecordContestStatement(command);
+      end;
+end;
+
 function ShowContestValues(aOpening: TContestValuesOpening): boolean;
 var
    f: TfrmContestValues;
 begin
    Result := False;
-   (* Asked before anything is shown: a read-only log takes no change. *)
-   if LogStoreIsReadOnly then
+   if not LogTakesContestValues then
       begin
-      Say(SStationCorrectionReadOnly);
-      Exit;
-      end;
-   if not LogStoreIsUsable then
-      begin
-      Say(SStationCorrectionFailed);
       Exit;
       end;
    f := TfrmContestValues.Create(nil);
@@ -383,7 +423,6 @@ begin
    grdCorrect.Columns[CCOL_TO].Title.Caption      := SContestValuesColCorrectTo;
    grdCorrect.Columns[CCOL_HOLDING].Title.Caption := SContestValuesColOnlyHolding;
    grdCorrect.Columns[CCOL_FROM].Title.Caption    := SContestValuesColFromRecord;
-   lblNotHere.Caption := '';
    btnBack.Caption := SContestValuesBack;
    btnApplyCorrect.Caption := SStationCorrectionChangeButton;
    btnCloseCorrect.Caption := SStationCorrectionCancelButton;
@@ -466,8 +505,7 @@ begin
             grdValues.Cells[COL_STATION, grdValues.FixedRows + r] :=
                LclText(StationDefaultText(Settings, row.Key.Fact));
             grdValues.Cells[COL_EFFECT, grdValues.FixedRows + r] :=
-               LclText(LivenessText(StationFactLiveness(
-                  ContestUsesStationFact(openContest, row.Key.Fact), row.Key.Fact)));
+               LclText(LivenessText(ContestFactLiveness(openContest, row.Key.Fact)));
             end;
          end;
    finally
@@ -712,6 +750,17 @@ begin
              (grdValues.Cells[COL_FOLLOW, aGridRow] = CHECKED);
 end;
 
+function TfrmContestValues.UsesStation(aGridRow: integer): boolean;
+var
+   row: TContestValueRow;
+begin
+   row := RowOf(aGridRow);
+   Result := (row <> nil) and (not NothingToFollow(row)) and
+             (Follows(aGridRow) or
+              ((SendsText(aGridRow) = '') and
+               not (row.Key.Fact in ContestIdentity(Contest).FactsSentAsNone)));
+end;
+
 function TfrmContestValues.NothingToFollow(aRow: TContestValueRow): boolean;
 begin
    Result := aRow.Key.IsOperator or (not StationHoldsFact(aRow.Key.Fact));
@@ -837,9 +886,8 @@ begin
       begin
       Result := UpperCase(SendsText(aGridRow)) <> UpperCase(Trim(row.ShownText));
       end
-   else if Follows(aGridRow) or (SendsText(aGridRow) = '') then
+   else if UsesStation(aGridRow) then
       begin
-      (* A blank follows the station too (ruling Q4). *)
       Result := not row.FollowedAtOpen;
       end
    else
@@ -853,15 +901,14 @@ var
    row: TContestValueRow;
 begin
    row := RowOf(aGridRow);
-   if (row <> nil) and NothingToFollow(row) and (SendsText(aGridRow) = '') then
-      begin
-      Result := SContestValuesValueNone;
-      end
-   else if (row <> nil) and (not row.Key.IsOperator) and
-      (Follows(aGridRow) or (SendsText(aGridRow) = '')) then
+   if UsesStation(aGridRow) then
       begin
       Result := UnicodeFormat(SContestValuesFollowText,
                               [Settings.My.StationValue(row.Key.Fact)]);
+      end
+   else if SendsText(aGridRow) = '' then
+      begin
+      Result := SContestValuesValueNone;
       end
    else
       begin
@@ -947,7 +994,8 @@ begin
    (* Typing a value states it: the row no longer follows the station. *)
    row := RowOf(aRow);
    if (aCol = COL_SENDS) and (row <> nil) and (not NothingToFollow(row)) and
-      (Trim(UTF8Decode(aValue)) <> '') then
+      ((Trim(UTF8Decode(aValue)) <> '') or
+       (row.Key.Fact in ContestIdentity(Contest).FactsSentAsNone)) then
       begin
       grdValues.Cells[COL_FOLLOW, aRow] := UNCHECKED;
       end;
@@ -1018,7 +1066,6 @@ var
    r: integer;
    lines: string;
    problem: string;
-   anyCorrectable: boolean;
    row: TContestValueRow;
    answer: TModalResult;
    watch: TOpenLogExchangeWatch;
@@ -1090,29 +1137,6 @@ begin
       ShowMessage(LclText(notice));
       end;
 
-   (* THEN ONE QUESTION, DEFAULT NO (NY4I, 2026-12-02). *)
-   anyCorrectable := False;
-   for r := 0 to FRows.Count - 1 do
-      begin
-      row := TContestValueRow(FRows[r]);
-      if row.Edited and RowIsCorrectable(row.Key) then
-         begin
-         anyCorrectable := True;
-         end;
-      end;
-   if anyCorrectable then
-      begin
-      answer := QuestionDlg(LclText(SContestValuesTitle),
-                            LclText(SContestValuesAskCorrect),
-                            mtConfirmation,
-                            [mrYes, LclText(SContestValuesAskYes),
-                             mrNo,  LclText(SContestValuesAskNo), 'IsDefault', 'IsCancel'], 0);
-      if answer = mrYes then
-         begin
-         ShowCorrectStep;
-         Exit;
-         end;
-      end;
    ModalResult := mrOk;
 end;
 
@@ -1153,7 +1177,6 @@ procedure TfrmContestValues.ApplyToNewContacts;
 var
    r: integer;
    row: TContestValueRow;
-   command: string;
 begin
    for r := grdValues.FixedRows to grdValues.RowCount - 1 do
       begin
@@ -1165,25 +1188,13 @@ begin
       if row.Key.IsOperator then
          begin
          (* Login's own steps; the check already passed (RowProblem). *)
-         row.Edited := ApplyOperatorLogin(SendsText(r));
+         ApplyOperatorLogin(SendsText(r));
          Continue;
          end;
 
-      command := StationFactCommand(row.Key.Fact);
-      if Follows(r) or (SendsText(r) = '') then
-         begin
-         row.Edited := ClearContestValue(Settings, row.Key.Fact);
-         end
-      else
-         begin
-         row.Edited := Settings.TryOverrideForContest(command,
-                          ContestValueToState(row.Key.Fact, SendsText(r)));
-         end;
-      if row.Edited then
-         begin
-         (* Every name of the fact (Stage 1); in /EXPORT a no-op. *)
-         LogStoreRecordContestStatement(command);
-         end;
+      StateContestValue(row.Key.Fact,
+                        UsesStation(r) or ((SendsText(r) = '') and NothingToFollow(row)),
+                        SendsText(r));
       end;
 
    (* The other editor of these values shows them again (plan risk 3). *)
@@ -1215,12 +1226,11 @@ procedure TfrmContestValues.ShowCorrectStep;
 var
    r, gridRow, index: integer;
    row: TContestValueRow;
-   newValue, holding, notHere: string;
+   newValue, holding: string;
 begin
    (* One row per value that may be corrected and has a value to correct
-     to; the rows applied by OK are ticked. *)
+     to; the operator ticks what is to be corrected. *)
    FCorrectRows.Clear;
-   notHere := '';
    for r := 0 to FRows.Count - 1 do
       begin
       row := TContestValueRow(FRows[r]);
@@ -1234,14 +1244,6 @@ begin
          end;
       if not RowIsCorrectable(row.Key) then
          begin
-         if row.Edited then
-            begin
-            if notHere <> '' then
-               begin
-               notHere := notHere + ', ';
-               end;
-            notHere := notHere + KeyCaption(row.Key);
-            end;
          Continue;
          end;
       if CorrectionOffered(row.Key, newValue) then
@@ -1257,14 +1259,7 @@ begin
          begin
          row := TContestValueRow(FCorrectRows[r]);
          gridRow := grdCorrect.FixedRows + r;
-         if row.Edited then
-            begin
-            grdCorrect.Cells[CCOL_TICK, gridRow] := CHECKED;
-            end
-         else
-            begin
-            grdCorrect.Cells[CCOL_TICK, gridRow] := UNCHECKED;
-            end;
+         grdCorrect.Cells[CCOL_TICK, gridRow] := UNCHECKED;
          grdCorrect.Cells[CCOL_VALUE, gridRow] := LclText(KeyCaption(row.Key));
          if row.Key.IsOperator then
             begin
@@ -1274,8 +1269,14 @@ begin
             begin
             grdCorrect.Cells[CCOL_TO, gridRow] := LclText(Settings.My.ResolvedAtNextStart(row.Key.Fact));
             end;
-         (* The default old value: what this contest sent before (Q7). *)
+         (* The default old value (Q7): what the contest sent before; and where that
+           is the new value itself, a logged one that differs from it. *)
          index := DefaultOldFilterIndex(row.Tally, row.Key, row.SentBefore);
+         newValue := UTF8Decode(grdCorrect.Cells[CCOL_TO, gridRow]);
+         if row.SentBefore = newValue then
+            begin
+            index := OtherLoggedValueIndex(row.Tally, row.Key, newValue);
+            end;
          if index >= 0 then
             begin
             holding := FilterChoiceText(row, index);
@@ -1295,14 +1296,6 @@ begin
       grdCorrect.EndUpdate;
    end;
 
-   if notHere <> '' then
-      begin
-      lblNotHere.Caption := LclText(UnicodeFormat(SContestValuesNotHere, [notHere]));
-      end
-   else
-      begin
-      lblNotHere.Caption := '';
-      end;
    pnlValues.Visible := False;
    pnlCorrect.Visible := True;
    (* Escape and Enter belong to the step that is showing. This step has no

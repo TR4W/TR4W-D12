@@ -14407,18 +14407,18 @@ msgstr ""
 
 #: uappstrings.scontestvaluesaskcorrect
 #, fuzzy
-msgid "Also correct contacts already logged?"
-msgstr "Ook al gelogde verbindingen corrigeren?"
+#~ msgid "Also correct contacts already logged?"
+#~ msgstr "Ook al gelogde verbindingen corrigeren?"
 
 #: uappstrings.scontestvaluesaskno
 #, fuzzy
-msgid "No, new contacts only"
-msgstr ""
+#~ msgid "No, new contacts only"
+#~ msgstr ""
 
 #: uappstrings.scontestvaluesaskyes
 #, fuzzy
-msgid "Yes, choose which..."
-msgstr ""
+#~ msgid "Yes, choose which..."
+#~ msgstr ""
 
 #: uappstrings.scontestvaluesback
 #, fuzzy
@@ -14602,8 +14602,8 @@ msgstr ""
 
 #: uappstrings.scontestvaluesnothere
 #, fuzzy
-msgid "Not corrected here: %s. They change new contacts only (the license year has its own correction on the Preferences Station page)."
-msgstr ""
+#~ msgid "Not corrected here: %s. They change new contacts only (the license year has its own correction on the Preferences Station page)."
+#~ msgstr ""
 
 #: uappstrings.scontestvaluesnotrecorded
 #, fuzzy
@@ -17446,3 +17446,74 @@ msgstr "Opdrachtenbestand in gebruik: %s"
 #, fuzzy
 msgid "Not sent: the command is %0:d characters long, and the limit is %1:d. Use a shorter distance or fewer conditions."
 msgstr "Niet verzonden: de opdracht is %0:d tekens lang en de limiet is %1:d. Gebruik een kortere afstand of minder voorwaarden."
+
+#: uappstrings.sexchangewordsends
+#, fuzzy
+msgid "{EXCHANGE} sends: %0:s"
+msgstr "{EXCHANGE} verzendt: %0:s"
+
+#: uappstrings.sexchangewordsendsmissing
+#, fuzzy
+msgid "{EXCHANGE} sends: %0:s     Not set: %1:s"
+msgstr "{EXCHANGE} verzendt: %0:s     Niet ingesteld: %1:s"
+
+#: uappstrings.sexchangewordwhere
+#, fuzzy
+msgid "Tools > \"%0:s\" changes what {EXCHANGE} sends."
+msgstr "Hulpmiddelen > \"%0:s\" wijzigt wat {EXCHANGE} verzendt."
+
+#: uappstrings.smenusentexchange
+#, fuzzy
+msgid "Sent Exchange..."
+msgstr "Verzonden Exchange..."
+
+#: uappstrings.smessagepreviewsends
+#, fuzzy
+msgid "Sends: %0:s"
+msgstr "Verzendt: %0:s"
+
+#: uappstrings.smessagewordmyvalueswhere
+#, fuzzy
+msgid "Preferences > Station holds these values. Tools > \"%0:s\" changes them for this log only."
+msgstr "Voorkeuren > Station bevat deze waarden. Hulpmiddelen > \"%0:s\" wijzigt ze alleen voor dit log."
+
+#: uappstrings.smessagewordnow
+#, fuzzy
+msgid "Now: %0:s"
+msgstr "Nu: %0:s"
+
+#: uappstrings.smessagewordnownothing
+#, fuzzy
+msgid "Now: nothing is set"
+msgstr "Nu: er is niets ingesteld"
+
+#: uappstrings.ssentexchangechange
+#, fuzzy
+msgctxt "uappstrings.ssentexchangechange"
+msgid "Change..."
+msgstr "Wijzigen..."
+
+#: uappstrings.ssentexchangenothing
+#, fuzzy
+msgid "This contest's exchange has no value to set here."
+msgstr "De Exchange van deze contest heeft geen waarde die hier kan worden ingesteld."
+
+#: uappstrings.ssentexchangestation
+#, fuzzy
+msgid "Station: %0:s"
+msgstr "Station: %0:s"
+
+#: uappstrings.ssentexchangetitle
+#, fuzzy
+msgid "Sent exchange"
+msgstr "Verzonden Exchange"
+
+#: uappstrings.ssentexchangeusestation
+#, fuzzy
+msgid "Use my station's values"
+msgstr "Waarden van mijn station gebruiken"
+
+#: usettingscaptions.rs_operating_partialcallonly
+#, fuzzy
+msgid "CQ mode: Enter on a call with a ? sends only the call"
+msgstr "CQ-modus: Enter op een roepletter met ? verzendt alleen de roepletter"

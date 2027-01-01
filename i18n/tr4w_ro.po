@@ -13961,18 +13961,18 @@ msgstr ""
 
 #: uappstrings.scontestvaluesaskcorrect
 #, fuzzy
-msgid "Also correct contacts already logged?"
-msgstr "Corectați și legăturile deja înregistrate?"
+#~ msgid "Also correct contacts already logged?"
+#~ msgstr "Corectați și legăturile deja înregistrate?"
 
 #: uappstrings.scontestvaluesaskno
 #, fuzzy
-msgid "No, new contacts only"
-msgstr ""
+#~ msgid "No, new contacts only"
+#~ msgstr ""
 
 #: uappstrings.scontestvaluesaskyes
 #, fuzzy
-msgid "Yes, choose which..."
-msgstr ""
+#~ msgid "Yes, choose which..."
+#~ msgstr ""
 
 #: uappstrings.scontestvaluesback
 #, fuzzy
@@ -14156,8 +14156,8 @@ msgstr ""
 
 #: uappstrings.scontestvaluesnothere
 #, fuzzy
-msgid "Not corrected here: %s. They change new contacts only (the license year has its own correction on the Preferences Station page)."
-msgstr ""
+#~ msgid "Not corrected here: %s. They change new contacts only (the license year has its own correction on the Preferences Station page)."
+#~ msgstr ""
 
 #: uappstrings.scontestvaluesnotrecorded
 #, fuzzy
@@ -17004,3 +17004,74 @@ msgstr "Fișierul de comenzi folosit: %s"
 #, fuzzy
 msgid "Not sent: the command is %0:d characters long, and the limit is %1:d. Use a shorter distance or fewer conditions."
 msgstr "Netrimis: comanda are %0:d caractere, iar limita este %1:d. Folosiți o distanță mai mică sau mai puține condiții."
+
+#: uappstrings.sexchangewordsends
+#, fuzzy
+msgid "{EXCHANGE} sends: %0:s"
+msgstr "{EXCHANGE} trimite: %0:s"
+
+#: uappstrings.sexchangewordsendsmissing
+#, fuzzy
+msgid "{EXCHANGE} sends: %0:s     Not set: %1:s"
+msgstr "{EXCHANGE} trimite: %0:s     Nesetat: %1:s"
+
+#: uappstrings.sexchangewordwhere
+#, fuzzy
+msgid "Tools > \"%0:s\" changes what {EXCHANGE} sends."
+msgstr "Instrumente > \"%0:s\" schimbă ce trimite {EXCHANGE}."
+
+#: uappstrings.smenusentexchange
+#, fuzzy
+msgid "Sent Exchange..."
+msgstr "Exchange transmis..."
+
+#: uappstrings.smessagepreviewsends
+#, fuzzy
+msgid "Sends: %0:s"
+msgstr "Trimite: %0:s"
+
+#: uappstrings.smessagewordmyvalueswhere
+#, fuzzy
+msgid "Preferences > Station holds these values. Tools > \"%0:s\" changes them for this log only."
+msgstr "Preferințe > Stație conține aceste valori. Instrumente > \"%0:s\" le schimbă doar pentru acest log."
+
+#: uappstrings.smessagewordnow
+#, fuzzy
+msgid "Now: %0:s"
+msgstr "Acum: %0:s"
+
+#: uappstrings.smessagewordnownothing
+#, fuzzy
+msgid "Now: nothing is set"
+msgstr "Acum: nu este setat nimic"
+
+#: uappstrings.ssentexchangechange
+#, fuzzy
+msgctxt "uappstrings.ssentexchangechange"
+msgid "Change..."
+msgstr "Schimbă..."
+
+#: uappstrings.ssentexchangenothing
+#, fuzzy
+msgid "This contest's exchange has no value to set here."
+msgstr "Exchange-ul acestui concurs nu are nicio valoare de setat aici."
+
+#: uappstrings.ssentexchangestation
+#, fuzzy
+msgid "Station: %0:s"
+msgstr "Stație: %0:s"
+
+#: uappstrings.ssentexchangetitle
+#, fuzzy
+msgid "Sent exchange"
+msgstr "Exchange transmis"
+
+#: uappstrings.ssentexchangeusestation
+#, fuzzy
+msgid "Use my station's values"
+msgstr "Folosește valorile stației mele"
+
+#: usettingscaptions.rs_operating_partialcallonly
+#, fuzzy
+msgid "CQ mode: Enter on a call with a ? sends only the call"
+msgstr "Mod CQ: Enter pe un indicativ cu ? trimite doar indicativul"

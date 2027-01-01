@@ -3156,3 +3156,9 @@ msgctxt "TC_HELP_MY_BRANCH_NUMBER"
 msgid "Values: 00 to 99, or empty. Your NZART branch number, which the Jock White Memorial Field Day exchanges. A home station uses 00. A contest may state its own value; this is the default."
 msgstr "Valores: 00 a 99, ou vazio. O seu número de secção NZART, trocado no Jock White Memorial Field Day. Uma estação fixa usa 00. Um concurso pode indicar o seu próprio valor; este é a predefinição."
 
+#. Config command: SEND PARTIAL CALL ONLY   (default: FALSE)
+#, fuzzy
+msgctxt "TC_HELP_SEND_PARTIAL_CALL_ONLY"
+msgid "When this parameter is TRUE, pressing Enter in CQ mode on a callsign that contains a question mark, such as K6?, sends only what is in the Call Window. The exchange is not sent and the cursor stays in the Call Window with the question mark selected, so the next letters replace it. Enter sends the callsign and the exchange once the question mark is gone."
+msgstr "Quando este parâmetro é TRUE, premir Enter no modo CQ num indicativo com um ponto de interrogação, como K6?, envia apenas o que está na janela do indicativo. O Exchange não é enviado e o cursor permanece na janela com o ponto de interrogação selecionado, pelo que as letras seguintes o substituem. Quando já não há ponto de interrogação, Enter envia o indicativo e o Exchange."
+

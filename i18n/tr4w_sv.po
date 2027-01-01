@@ -11856,18 +11856,18 @@ msgstr "Apply"
 
 #: uappstrings.scontestvaluesaskcorrect
 #, fuzzy
-msgid "Also correct contacts already logged?"
-msgstr "Rätta även redan loggade kontakter?"
+#~ msgid "Also correct contacts already logged?"
+#~ msgstr "Rätta även redan loggade kontakter?"
 
 #: uappstrings.scontestvaluesaskno
 #, fuzzy
-msgid "No, new contacts only"
-msgstr "No, new contacts only"
+#~ msgid "No, new contacts only"
+#~ msgstr "No, new contacts only"
 
 #: uappstrings.scontestvaluesaskyes
 #, fuzzy
-msgid "Yes, choose which..."
-msgstr "Yes, choose which..."
+#~ msgid "Yes, choose which..."
+#~ msgstr "Yes, choose which..."
 
 #: uappstrings.scontestvaluesback
 #, fuzzy
@@ -12050,8 +12050,8 @@ msgstr "next contact"
 
 #: uappstrings.scontestvaluesnothere
 #, fuzzy
-msgid "Not corrected here: %s. They change new contacts only (the license year has its own correction on the Preferences Station page)."
-msgstr "Not corrected here: %s. They change new contacts only (the license year has its own correction on the Preferences Station page)."
+#~ msgid "Not corrected here: %s. They change new contacts only (the license year has its own correction on the Preferences Station page)."
+#~ msgstr "Not corrected here: %s. They change new contacts only (the license year has its own correction on the Preferences Station page)."
 
 #: uappstrings.scontestvaluesnotrecorded
 #, fuzzy
@@ -14839,3 +14839,74 @@ msgstr "Kommandofil som används: %s"
 #, fuzzy
 msgid "Not sent: the command is %0:d characters long, and the limit is %1:d. Use a shorter distance or fewer conditions."
 msgstr "Inte skickat: kommandot är %0:d tecken långt och gränsen är %1:d. Använd ett kortare avstånd eller färre villkor."
+
+#: uappstrings.sexchangewordsends
+#, fuzzy
+msgid "{EXCHANGE} sends: %0:s"
+msgstr "{EXCHANGE} sänder: %0:s"
+
+#: uappstrings.sexchangewordsendsmissing
+#, fuzzy
+msgid "{EXCHANGE} sends: %0:s     Not set: %1:s"
+msgstr "{EXCHANGE} sänder: %0:s     Ej angivet: %1:s"
+
+#: uappstrings.sexchangewordwhere
+#, fuzzy
+msgid "Tools > \"%0:s\" changes what {EXCHANGE} sends."
+msgstr "Verktyg > \"%0:s\" ändrar vad {EXCHANGE} sänder."
+
+#: uappstrings.smenusentexchange
+#, fuzzy
+msgid "Sent Exchange..."
+msgstr "Sänt Exchange..."
+
+#: uappstrings.smessagepreviewsends
+#, fuzzy
+msgid "Sends: %0:s"
+msgstr "Sänder: %0:s"
+
+#: uappstrings.smessagewordmyvalueswhere
+#, fuzzy
+msgid "Preferences > Station holds these values. Tools > \"%0:s\" changes them for this log only."
+msgstr "Inställningar > Station innehåller dessa värden. Verktyg > \"%0:s\" ändrar dem endast för denna logg."
+
+#: uappstrings.smessagewordnow
+#, fuzzy
+msgid "Now: %0:s"
+msgstr "Nu: %0:s"
+
+#: uappstrings.smessagewordnownothing
+#, fuzzy
+msgid "Now: nothing is set"
+msgstr "Nu: inget är angivet"
+
+#: uappstrings.ssentexchangechange
+#, fuzzy
+msgctxt "uappstrings.ssentexchangechange"
+msgid "Change..."
+msgstr "Ändra..."
+
+#: uappstrings.ssentexchangenothing
+#, fuzzy
+msgid "This contest's exchange has no value to set here."
+msgstr "Exchange i denna contest har inget värde att ange här."
+
+#: uappstrings.ssentexchangestation
+#, fuzzy
+msgid "Station: %0:s"
+msgstr "Station: %0:s"
+
+#: uappstrings.ssentexchangetitle
+#, fuzzy
+msgid "Sent exchange"
+msgstr "Sänt Exchange"
+
+#: uappstrings.ssentexchangeusestation
+#, fuzzy
+msgid "Use my station's values"
+msgstr "Använd min stations värden"
+
+#: usettingscaptions.rs_operating_partialcallonly
+#, fuzzy
+msgid "CQ mode: Enter on a call with a ? sends only the call"
+msgstr "CQ-läge: Enter på en signal med ? sänder endast signalen"

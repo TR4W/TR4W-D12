@@ -241,17 +241,6 @@ object frmContestValues: TfrmContestValues
       TabOrder = 0
       OnSelectEditor = grdCorrectSelectEditor
     end
-    object lblNotHere: TLabel
-      Left = 12
-      Height = 50
-      Top = 296
-      Width = 876
-      Anchors = [akLeft, akRight, akBottom]
-      AutoSize = False
-      Caption = ''
-      ShowAccelChar = False
-      WordWrap = True
-    end
     object btnBack: TButton
       Left = 12
       Height = 28

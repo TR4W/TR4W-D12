@@ -1,12 +1,12 @@
 object frmEditMessage: TfrmEditMessage
   Left = 0
-  Height = 145
+  Height = 190
   Top = 0
   Width = 505
   BorderIcons = [biSystemMenu]
   BorderStyle = bsDialog
   Caption = 'Program message'
-  ClientHeight = 145
+  ClientHeight = 190
   ClientWidth = 505
   Position = poMainFormCenter
   LCLVersion = '4.8.0.0'
@@ -47,6 +47,7 @@ object frmEditMessage: TfrmEditMessage
     AutoSize = False
     MaxLength = 255
     TabOrder = 0
+    OnChange = edtMessageChange
     OnEnter = edtMessageEnter
     OnExit = edtMessageExit
     OnKeyDown = edtMessageKeyDown
@@ -62,15 +63,40 @@ object frmEditMessage: TfrmEditMessage
     OnEnter = edtCaptionEnter
     OnExit = edtCaptionExit
   end
+  object lblSends: TLabel
+    Left = 70
+    Height = 54
+    Top = 90
+    Width = 320
+    AutoSize = False
+    Caption = '(assigned at run time)'
+    ShowAccelChar = False
+    WordWrap = True
+  end
+  object btnExchange: TButton
+    AnchorSideRight.Control = Owner
+    AnchorSideRight.Side = asrBottom
+    Anchors = [akTop, akRight]
+    AutoSize = True
+    BorderSpacing.Right = 10
+    Constraints.MinWidth = 90
+    Left = 405
+    Height = 25
+    Top = 90
+    Width = 90
+    Caption = '(assigned at run time)'
+    TabOrder = 2
+    OnClick = btnExchangeClick
+  end
   object btnEditWav: TButton
     AutoSize = True
     Constraints.MinWidth = 110
     Left = 5
     Height = 25
-    Top = 105
+    Top = 150
     Width = 110
     Caption = '&Edit'
-    TabOrder = 2
+    TabOrder = 3
     OnClick = btnEditWavClick
   end
   object btnOK: TButton
@@ -81,11 +107,11 @@ object frmEditMessage: TfrmEditMessage
     Constraints.MinWidth = 80
     Left = 165
     Height = 25
-    Top = 105
+    Top = 150
     Width = 80
     Caption = 'OK'
     Default = True
-    TabOrder = 3
+    TabOrder = 4
     OnClick = btnOKClick
   end
   object btnCancel: TButton
@@ -96,11 +122,11 @@ object frmEditMessage: TfrmEditMessage
     Constraints.MinWidth = 80
     Left = 255
     Height = 25
-    Top = 105
+    Top = 150
     Width = 80
     Cancel = True
     Caption = 'Cancel'
-    TabOrder = 4
+    TabOrder = 5
     OnClick = btnCancelClick
   end
   object btnList: TButton
@@ -112,10 +138,10 @@ object frmEditMessage: TfrmEditMessage
     Constraints.MinWidth = 110
     Left = 385
     Height = 25
-    Top = 105
+    Top = 150
     Width = 110
     Caption = 'List of commands'
-    TabOrder = 5
+    TabOrder = 6
     OnClick = btnListClick
   end
 end

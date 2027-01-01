@@ -35,6 +35,11 @@ type
       procedure Test_TheCategoryLine;
       procedure Test_TheParksHaveNoStationValue;
       procedure Test_TheWindowChecksTheParksAgainstTheState;
+      procedure Test_TheSentExchangeWindow;
+      procedure Test_EveryContestSaysWhatItSends;
+      procedure Test_ABlankNameIsStillNoneAfterTheLogIsOpenedAgain;
+      procedure Test_WhatAMessageSends;
+      procedure Test_ARadioKnowsItsPartsOfTheWindow;
    public
       procedure RunAllTests; override;
    end;
@@ -71,6 +76,10 @@ uses
    uPOTAActivation,     (* ParkStateConflict *)
    uTestPOTAParkChoice, (* LoadTestParks *)
    uContestValuesForm,
+   uSentExchangeForm,
+   uMessagePreview,
+   LogWind,             (* ActiveMode *)
+   LogRadio,            (* Radio1, Radio2 *)
    uContestValues;
 
 constructor TScratchLog.Create(aContest: ContestType);
@@ -192,6 +201,8 @@ begin
       CheckEquals(-1, DefaultOldFilterIndex(t, FactKey(sfZone), '14'),
                   'no logged contact holds it');
       CheckEquals(-1, DefaultOldFilterIndex(nil, FactKey(sfZone), '5'), 'no tally');
+      CheckEquals(0, OtherLoggedValueIndex(t, FactKey(sfZone), '5'), 'the first that is not the new value');
+      CheckEquals(-1, OtherLoggedValueIndex(nil, FactKey(sfZone), '5'), 'nor here');
    finally
       t.Free;
    end;
@@ -397,8 +408,231 @@ begin
    end;
 end;
 
+(* ISSUE 594: W1AW/4 sends 5NN FL, TOM at home sends 5NN TOM FL. *)
+procedure TContestValuesTests.Test_TheSentExchangeWindow;
+var
+   form: TfrmSentExchange;
+   log: TScratchLog;
+   oldName: string;
+   oldMode: ModeType;
+   name, state: TSentValueEdit;
+
+   procedure Open;
+   begin
+      FreeAndNil(form);
+      form := TfrmSentExchange.Create(nil);
+      form.Prepare;
+      name := form.BoxOf(sfName);
+      state := form.BoxOf(sfState);
+   end;
+
+   function Line: string;
+   begin
+      Result := UTF8Decode(form.lblExchange.Caption);
+   end;
+
+   function Sends(const aExchange: string): string;
+   begin
+      Result := UnicodeFormat(SExchangeWordSends, [aExchange]);
+   end;
+
+begin
+   BeginTest('sent exchange: a box for the name and the state, and what goes out');
+   Application.Initialize;
+   oldName := Settings.My.Name;
+   oldMode := ActiveMode;
+   form := nil;
+   log := TScratchLog.Create(GENERALQSO);
+   try
+      ActiveMode := CW;
+      Settings.My.Name := 'TOM';
+      Settings.My.State := 'FL';
+      Open;
+      CheckTrue((name <> nil) and (state <> nil), 'a box for each');
+      CheckTrue(form.BoxOf(sfZone) = nil, 'and none for a value General QSO does not send');
+      if (name = nil) or (state = nil) then
+         begin
+         Exit;
+         end;
+      CheckEquals(Sends('5NN TOM FL'), Line, 'the station''s');
+      name.Text := 'BILL';
+      CheckEquals(Sends('5NN BILL FL'), Line, 'as it is typed');
+      name.Text := 'TOM';
+      CheckFalse(name.Changed, 'typed back, nothing has changed');
+      state.Text := 'GA';
+      CheckEquals(Sends('5NN TOM GA'), Line, 'another state');
+      state.Text := '';
+      CheckEquals(Sends('5NN TOM FL'), Line, 'a blank state is the station''s');
+      state.OnExit(state);
+      CheckEquals('FL', state.Value, 'and comes back as the box is left');
+      name.Text := '';
+      name.OnExit(name);
+      CheckEquals('', name.Value, 'a blank name stays blank');
+      CheckEquals(Sends('5NN FL'), Line, 'and is sent as none');
+      CheckEquals('TOM', Settings.My.ResolvedName, 'nothing is changed before OK');
+
+      form.Apply;
+      CheckTrue(Settings.My.HasContestOverride(sfName), 'stated for this log');
+      CheckFalse(Settings.My.HasContestOverride(sfState), 'the state was not changed');
+      CheckEquals('TOM', Settings.My.StationValue(sfName), 'the station keeps its name');
+      Open;
+      CheckEquals('', name.Value, 'opened again, still none');
+      form.btnStationClick(nil);
+      CheckEquals(Sends('5NN TOM FL'), Line, 'the station''s again');
+      form.Apply;
+      CheckFalse(Settings.My.HasContestOverride(sfName), 'and no longer stated');
+
+      Settings.My.Name := '';
+      Open;
+      CheckEquals(UnicodeFormat(SExchangeWordSendsMissing,
+                                ['5NN FL', StationFactCaption(sfName)]), Line,
+                  'a station without a name is told');
+   finally
+      form.Free;
+      log.Free;
+      Settings.My.ClearContestOverride(sfName);
+      Settings.My.Name := oldName;
+      ActiveMode := oldMode;
+   end;
+end;
+
+(* EVERY CONTEST: asking which values it sends raises nothing and changes nothing,
+  and a contest that sends a zone has a box for it. *)
+procedure TContestValuesTests.Test_EveryContestSaysWhatItSends;
+var
+   log: TScratchLog;
+   list: TContestHandleList;
+   i: integer;
+   before, oldCall, oldCountry: string;
+begin
+   BeginTest('sent exchange: the values of every contest');
+   oldCall := Settings.My.Call;
+   oldCountry := Settings.My.Country;
+   log := TScratchLog.Create(GENERALQSO);
+   list := KnownContests;
+   try
+      for i := 0 to High(list) do
+         begin
+         Contest := list[i];
+         before := ExchangeSendsText(CW);
+         FactsOfTheExchange(CW);
+         CheckEquals(before, ExchangeSendsText(CW), ContestId(list[i]) + ': nothing is changed by asking');
+         end;
+      Contest := ContestHandleOf(CQWWCW);
+      CheckTrue(FactsOfTheExchange(CW) = [sfZone], 'CQ WW sends a zone');
+      Settings.My.Call := 'W1AW';
+      Settings.My.Country := 'K';
+      Settings.My.State := 'CT';
+      Contest := ContestHandleOf(ARRL10);
+      CheckTrue(sfState in FactsOfTheExchange(CW), 'ARRL 10, a US station: its state');
+      Contest := ContestHandleOf(ARRL160);
+      CheckTrue(sfState in FactsOfTheExchange(CW), 'ARRL 160, a US station: its section');
+   finally
+      log.Free;
+      Settings.My.Call := oldCall;
+      Settings.My.Country := oldCountry;
+   end;
+end;
+
+var
+   GStoreNotice: string;
+
+procedure TakeTheStoreNotice(const aText: RawByteString);
+begin
+   GStoreNotice := GStoreNotice + UnicodeStringReplace(UTF8Decode(aText), sLineBreak, ' ', [rfReplaceAll]);
+end;
+
+function NoContestSetUp(const aContest: ShortString): boolean;
+begin
+   Result := True;
+end;
+
+procedure TContestValuesTests.Test_ABlankNameIsStillNoneAfterTheLogIsOpenedAgain;
+var
+   log: TScratchLog;
+   oldName: string;
+begin
+   BeginTest('contest values: a blank name stated in the log comes back blank');
+   oldName := Settings.My.Name;
+   log := TScratchLog.Create(GENERALQSO);
+   try
+      tSilentExport := False;
+      GStoreNotice := '';
+      LogStoreFailureNotice := @TakeTheStoreNotice;
+      Settings.My.Name := 'TOM';
+      CheckTrue(Settings.TryOverrideForContest('MY NAME', ''), 'a blank is taken');
+      CheckTrue(LogStoreRecordContestStatement('MY NAME'), 'and written down');
+      LogStoreClose;
+      Settings.My.ClearContestOverride(sfName);
+      CheckEquals('TOM', Settings.My.ResolvedName, 'the station''s, with no log');
+      LogStoreApplyContestConfigWith(@NoContestSetUp);
+      CheckTrue(Settings.My.HasContestOverride(sfName), 'stated by the log');
+      CheckEquals('', Settings.My.ResolvedName, 'as none');
+      CheckEquals('', GStoreNotice, 'and the store had nothing to report');
+   finally
+      LogStoreFailureNotice := nil;
+      tSilentExport := True;
+      LogStoreForgetFailureForTests;
+      log.Free;
+      Settings.My.ClearContestOverride(sfName);
+      Settings.My.Name := oldName;
+   end;
+end;
+
+procedure TContestValuesTests.Test_WhatAMessageSends;
+var
+   log: TScratchLog;
+   oldName, oldCall: string;
+   value: string;
+begin
+   BeginTest('contest values: what a message sends, written out');
+   oldName := Settings.My.Name;
+   oldCall := Settings.My.Call;
+   log := TScratchLog.Create(GENERALQSO);
+   try
+      Settings.My.Call := 'W1AW/4';
+      Settings.My.Name := 'TOM';
+      Settings.My.State := 'FL';
+      CheckEquals('CQ W1AW/4 5NN TOM FL', MessageAsSent('CQ \ {exchange}', CW), 'the exchange');
+      CheckEquals('TOM FL', MessageAsSent('{ENTER}{MY_NAME}_{MY_STATE}', CW),
+                  'a command sends nothing');
+      CheckEquals('@ TU', MessageAsSent('@ TU', CW), 'the worked station''s is left as typed');
+      CheckTrue(Pos(UnicodeFormat(SExchangeWordWhere, [SSentExchangeTitle]),
+                    MessagePreviewText('{EXCHANGE}', CW)) > 0, 'where it is changed');
+      CheckEquals('', MessagePreviewText('CQ.WAV', Phone), 'nothing for a recording');
+      CheckEquals('', MessagePreviewText('{ENTER}', CW), 'nor for a command');
+      CheckEquals('', MessageRowHint('TU', CW), 'a message sent as it reads has no tooltip');
+      CheckTrue(MessageRowHint('{EXCHANGE}', CW) <> '', 'one with a word does');
+      CheckEquals(UnicodeFormat(SMessageWordNow, ['W1AW/4']), PickerRowHint('\', CW), 'a character');
+      CheckEquals('', PickerRowHint('ENTER', CW), 'a command has no value');
+      Settings.My.Name := '';
+      CheckEquals(SMessageWordNowNothing, PickerRowHint('MY_NAME', CW), 'nothing set');
+      CheckFalse(MessageWordValue('SPOTME', CW, value), 'a command is no word');
+   finally
+      log.Free;
+      Settings.My.Call := oldCall;
+      Settings.My.Name := oldName;
+   end;
+end;
+
+(* THE AUTO-SEND ARROW: an empty radio 2 is blanked before the main window is made,
+  and a radio that did not know its element blanked element 0, the arrow. *)
+procedure TContestValuesTests.Test_ARadioKnowsItsPartsOfTheWindow;
+begin
+   BeginTest('radios: each knows its parts of the main window from the start');
+   CheckTrue(Radio1.FreqElement = mweRadioOneFreq, 'radio 1 frequency');
+   CheckTrue(Radio1.NameElement = mweRadioOne, 'radio 1 name');
+   CheckTrue(Radio2.FreqElement = mweRadioTwoFreq, 'radio 2 frequency');
+   CheckTrue(Radio2.NameElement = mweRadioTwo, 'radio 2 name');
+end;
+
 procedure TContestValuesTests.RunAllTests;
 begin
+   Test_ARadioKnowsItsPartsOfTheWindow;
+   Test_TheSentExchangeWindow;
+   Test_EveryContestSaysWhatItSends;
+   Test_ABlankNameIsStillNoneAfterTheLogIsOpenedAgain;
+   Test_WhatAMessageSends;
    Test_TakesEffectIsAStaticPerFactTable;
    Test_TheLoggedContactsColumn;
    Test_TheDefaultOldValueIsWhatTheContestSentBefore;

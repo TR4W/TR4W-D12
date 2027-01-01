@@ -12483,16 +12483,16 @@ msgstr "Applica"
 
 #: uappstrings.scontestvaluesaskcorrect
 #, fuzzy
-msgid "Also correct contacts already logged?"
-msgstr "Correggere anche i QSO già registrati?"
+#~ msgid "Also correct contacts already logged?"
+#~ msgstr "Correggere anche i QSO già registrati?"
 
 #: uappstrings.scontestvaluesaskno
-msgid "No, new contacts only"
-msgstr "No, solo i nuovi QSO"
+#~ msgid "No, new contacts only"
+#~ msgstr "No, solo i nuovi QSO"
 
 #: uappstrings.scontestvaluesaskyes
-msgid "Yes, choose which..."
-msgstr "Sì, scegli quali..."
+#~ msgid "Yes, choose which..."
+#~ msgstr "Sì, scegli quali..."
 
 #: uappstrings.scontestvaluesback
 msgid "Back"
@@ -12651,8 +12651,8 @@ msgid "next contact"
 msgstr "prossimo QSO"
 
 #: uappstrings.scontestvaluesnothere
-msgid "Not corrected here: %s. They change new contacts only (the license year has its own correction on the Preferences Station page)."
-msgstr "Non corretti qui: %s. Cambiano solo i nuovi QSO (l'anno di licenza ha una sua correzione nella pagina Stazione delle Preferenze)."
+#~ msgid "Not corrected here: %s. They change new contacts only (the license year has its own correction on the Preferences Station page)."
+#~ msgstr "Non corretti qui: %s. Cambiano solo i nuovi QSO (l'anno di licenza ha una sua correzione nella pagina Stazione delle Preferenze)."
 
 #: uappstrings.scontestvaluesnotrecorded
 msgid "%d not recorded"
@@ -15311,3 +15311,74 @@ msgstr "File dei comandi in uso: %s"
 #, fuzzy
 msgid "Not sent: the command is %0:d characters long, and the limit is %1:d. Use a shorter distance or fewer conditions."
 msgstr "Non inviato: il comando è lungo %0:d caratteri e il limite è %1:d. Usare una distanza minore o meno condizioni."
+
+#: uappstrings.sexchangewordsends
+#, fuzzy
+msgid "{EXCHANGE} sends: %0:s"
+msgstr "{EXCHANGE} trasmette: %0:s"
+
+#: uappstrings.sexchangewordsendsmissing
+#, fuzzy
+msgid "{EXCHANGE} sends: %0:s     Not set: %1:s"
+msgstr "{EXCHANGE} trasmette: %0:s     Non impostato: %1:s"
+
+#: uappstrings.sexchangewordwhere
+#, fuzzy
+msgid "Tools > \"%0:s\" changes what {EXCHANGE} sends."
+msgstr "Strumenti > \"%0:s\" modifica ciò che {EXCHANGE} trasmette."
+
+#: uappstrings.smenusentexchange
+#, fuzzy
+msgid "Sent Exchange..."
+msgstr "Exchange trasmesso..."
+
+#: uappstrings.smessagepreviewsends
+#, fuzzy
+msgid "Sends: %0:s"
+msgstr "Trasmette: %0:s"
+
+#: uappstrings.smessagewordmyvalueswhere
+#, fuzzy
+msgid "Preferences > Station holds these values. Tools > \"%0:s\" changes them for this log only."
+msgstr "Preferenze > Stazione contiene questi valori. Strumenti > \"%0:s\" li modifica solo per questo log."
+
+#: uappstrings.smessagewordnow
+#, fuzzy
+msgid "Now: %0:s"
+msgstr "Ora: %0:s"
+
+#: uappstrings.smessagewordnownothing
+#, fuzzy
+msgid "Now: nothing is set"
+msgstr "Ora: nessun valore impostato"
+
+#: uappstrings.ssentexchangechange
+#, fuzzy
+msgctxt "uappstrings.ssentexchangechange"
+msgid "Change..."
+msgstr "Modifica..."
+
+#: uappstrings.ssentexchangenothing
+#, fuzzy
+msgid "This contest's exchange has no value to set here."
+msgstr "L'Exchange di questo contest non ha valori da impostare qui."
+
+#: uappstrings.ssentexchangestation
+#, fuzzy
+msgid "Station: %0:s"
+msgstr "Stazione: %0:s"
+
+#: uappstrings.ssentexchangetitle
+#, fuzzy
+msgid "Sent exchange"
+msgstr "Exchange trasmesso"
+
+#: uappstrings.ssentexchangeusestation
+#, fuzzy
+msgid "Use my station's values"
+msgstr "Usa i valori della mia stazione"
+
+#: usettingscaptions.rs_operating_partialcallonly
+#, fuzzy
+msgid "CQ mode: Enter on a call with a ? sends only the call"
+msgstr "Modo CQ: Invio su un nominativo con ? trasmette solo il nominativo"

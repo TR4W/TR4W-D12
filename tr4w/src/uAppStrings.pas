@@ -2441,6 +2441,16 @@ resourcestring
 
    (* THE "THIS CONTEST'S VALUES" WINDOW (uContestValuesForm; plan
      docs/CONTEST_VALUES_WINDOW_PLAN.md 2.1, 2.4, 2.5). *)
+   (* THE SENT EXCHANGE WINDOW (uSentExchangeForm, issue 594): what this log sends in
+     {EXCHANGE} from the next contact. *)
+   SMenuSentExchange            = 'Sent Exchange...';
+   SSentExchangeTitle           = 'Sent exchange';
+   (* Beside a value's box. %0:s the value Preferences holds for the station. *)
+   SSentExchangeStation         = 'Station: %0:s';
+   SSentExchangeUseStation      = 'Use my station''s values';
+   SSentExchangeNothing         = 'This contest''s exchange has no value to set here.';
+   (* Beside the message editor's preview: opens that window. *)
+   SSentExchangeChange          = 'Change...';
    SMenuContestValues           = 'This Contest''s Values...';
    SContestValuesTitle          = 'This contest''s values';
    SContestValuesIntro          = 'What this contest sends from the next contact. Change a ' +
@@ -2482,6 +2492,19 @@ resourcestring
    (* %s the stated categories, joined by ', '. *)
    SContestValuesCategories     = 'Categories: %s';
    SContestValuesCategoriesNone = 'Categories: none stated';
+   (* ISSUE 594. {EXCHANGE} is the word as an operator types it in a message, never
+      translated. %0:s what goes out ('5NN TOM FL'), %1:s the names of the values
+      that are not set. *)
+   SExchangeWordSends           = '{EXCHANGE} sends: %0:s';
+   SExchangeWordSendsMissing    = '{EXCHANGE} sends: %0:s     Not set: %1:s';
+   (* %0:s is the window's title, SSentExchangeTitle, which is on the Tools menu. *)
+   SExchangeWordWhere           = 'Tools > "%0:s" changes what {EXCHANGE} sends.';
+   (* Under the message editor. %0:s the message with its words written out. *)
+   SMessagePreviewSends         = 'Sends: %0:s';
+   (* Tooltips of the List of commands. %0:s the value a word stands for now. *)
+   SMessageWordNow              = 'Now: %0:s';
+   SMessageWordNowNothing       = 'Now: nothing is set';
+   SMessageWordMyValuesWhere    = 'Preferences > Station holds these values. Tools > "%0:s" changes them for this log only.';
    SContestValuesEditCabrillo   = 'Edit Cabrillo Summary...';
    SContestValuesCorrectButton  = 'Correct logged contacts...';
    SContestValuesOK             = 'OK';
@@ -2499,9 +2522,6 @@ resourcestring
    (* %s the station's value it will follow. *)
    SContestValuesFollowText     = 'follow the station (%s)';
    SContestValuesApplyButton    = 'Apply';
-   SContestValuesAskCorrect     = 'Also correct contacts already logged?';
-   SContestValuesAskNo          = 'No, new contacts only';
-   SContestValuesAskYes         = 'Yes, choose which...';
    SContestValuesCorrectIntro   = 'Tick each value to correct on contacts already logged. ' +
                                   'The log is backed up first, and each changed contact is ' +
                                   'sent again as an edit. Operator changes only contacts ' +
@@ -2511,10 +2531,6 @@ resourcestring
    SContestValuesColOnlyHolding = 'Only contacts holding';
    SContestValuesColFromRecord  = 'From log record';
    SContestValuesEveryContact   = '(every contact)';
-   (* %s the values' names, joined by ', '. *)
-   SContestValuesNotHere        = 'Not corrected here: %s. They change new contacts only ' +
-                                  '(the license year has its own correction on the ' +
-                                  'Preferences Station page).';
    (* %0:d the contacts to change, %1:s one SContestValuesCorrectLine per value. *)
    SContestValuesCorrectConfirm = 'This CHANGES %0:d logged contact(s):' + sLineBreak +
                                   '%1:s' + sLineBreak + sLineBreak +

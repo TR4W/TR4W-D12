@@ -468,6 +468,8 @@ because in the main window it sends CW. `uSettingHelpForm.ShowSettingHelp` shows
 `AccessibleDescription` of the control under the mouse, else of the focused one.
 
 **The red auto-send arrow never covers the sent text**: `logwind.KeepSentExchangeRightOfArrow`.
+It is window element 0, so **an element id nobody set blanks the arrow** (issue 596):
+`InitRadios` gives each radio its `FreqElement` and `NameElement`, before the profile is applied.
 
 **The main window's boxes have tooltips** (issue 549), set in
 `TTR4WMainForm.SetElementHints`, not in the `.lfm`: `gen_main_elements.py` does
@@ -1427,6 +1429,23 @@ the form renders them and calls the engine (`uStationFactChange`,
 - After applying, `uPrefsForm.ReloadPreferencesStationPage` reloads an open,
   untouched Preferences. Refused while the log is read-only or unusable. Not
   run on screen yet (BENCH_QUEUE).
+- **It no longer asks about logged contacts after OK** (issue 594). The button to the
+  correction step is the only way there; nothing is ticked for the operator.
+
+## Tools > Sent Exchange (issue 594, 2026-12-31; NY4I has used it)
+
+`uSentExchangeForm`, MODAL: what `{EXCHANGE}` sends in this log, one box per value the
+contest's exchange is made of, and the line it makes, updated as you type
+(`TMySettings.TryOut` / `EndTryingOut`, an overlay that is never saved). NY4I: building the
+sent exchange and correcting facts are two jobs, so they are two windows.
+
+- Which boxes: `uMessagePreview.FactsOfTheExchange` asks the CONTEST, by trying each
+  value; there is no list of contests. Both windows store through `uContestValuesForm.StateContestValue`.
+- An emptied box follows the station again, except a value the contest may send as none
+  (`FactsSentAsNone`: the name and state of General QSO).
+- The message editor shows what the message sends, with **Change...** when it holds
+  `{EXCHANGE}`. Rows of the message list have a tooltip (`MessageRowHint`).
+- `menu_sent_exchange` is 10029.
 
 ## The External loggers window (2026-11-24)
 

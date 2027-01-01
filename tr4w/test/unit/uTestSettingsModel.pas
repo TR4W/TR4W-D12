@@ -487,7 +487,7 @@ begin
            moment two settings were added, which is exactly what it is for --
            a derived name that invents a command TR4W never had would start
            claiming a multi-op peer message. *)
-         CheckEquals(350, names.Count,
+         CheckEquals(351, names.Count,
                      'one name per migrated setting, plus the eleven that'
                      + ' answer to more than one -- MY STATE/MY QTH, the'
                      + ' eight mode-less message spellings, and QUICK QSL'
@@ -613,7 +613,7 @@ begin
                      + ' (issue 578), 2026-12-27; 349 with YCCC HEADPHONE LATCH and'
                      + ' YCCC SPLIT STEREO, the headphone rules that the YCCC box has'
                      + ' no command for (new, no CFGCA row, never shared), 2026-12-29;'
-                     + ' 350 with MY BRANCH NUMBER, the Jock White Field Day''s NZART'
+                     + ' 351 with SEND PARTIAL CALL ONLY (issue 595); 350 with MY BRANCH NUMBER, the Jock White Field Day''s NZART'
                      + ' branch, out of MY ZONE (new, no CFGCA row, issue 320),'
                      + ' 2026-12-29');
       finally
@@ -2233,6 +2233,7 @@ const
       + '"SCP COUNTRY STRING",'
       + '"SCP MINIMUM LETTERS",'
       + '"SEND COMPLETE FOUR LETTER CALL",'
+      + '"SEND PARTIAL CALL ONLY",'
       + '"SERVER ADDRESS",'
       + '"SERVER AUTO SYNCHRONIZE LOG ON CONNECT",'
       + '"SERVER PASSWORD",'

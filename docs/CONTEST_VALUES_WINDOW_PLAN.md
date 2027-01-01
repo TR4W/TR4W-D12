@@ -1,5 +1,9 @@
 # Plan: "This contest's values" window (issues #241, #300, #401, #418)
 
+> **Changed 2026-12-31 (issue #594).** What `{EXCHANGE}` sends is now set in its own window,
+> Tools > Sent Exchange (`uSentExchangeForm`). This window no longer asks, after OK, whether
+> to correct logged contacts as well; its button opens the correction step.
+
 Status, 2026-12-02: **Stage 1 (the MY STATE / MY QTH defect) is built** in
 branch `station-facts`, not yet committed. **The window is still a plan, for
 NY4I to check.** NY4I approved three steps on 2026-12-02: the alias fix, one

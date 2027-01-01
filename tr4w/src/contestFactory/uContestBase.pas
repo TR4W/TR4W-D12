@@ -1763,8 +1763,11 @@ type
 
       The text is the logged spelling: 599, never 5NN. A part whose value is
       empty is left out. *)
+   TSentParts = set of TSentPart;
+
    TSentExchange = class
    private
+      FMissing: TSentParts;
       FMyCall: string;
       FMy: TMyStationExchange;
       FQso: ContestExchange;
@@ -1814,6 +1817,8 @@ type
          '123/M') is keyed as written. *)
       function MessageText(const aReport: string): string;
 
+      (* The parts the contest asked for that had no value. *)
+      property Missing: TSentParts read FMissing;
       property My: TMyStationExchange read FMy;
       property Qso: ContestExchange read FQso;
    end;
@@ -3627,6 +3632,19 @@ type
          asked for the RSTNameAndQTH and RSTAndPOTAPark shapes: BWQP, the
          General QSO and POTA. *)
       function AcceptsBlankExchange: boolean; virtual;
+
+      (* STATION VALUES THIS LOG MAY STATE FOR ITSELF THOUGH NEW CONTEST ASKS
+         FOR NONE OF THEM -- issue 594 (NY4I, 2026-12-31): rows of This contest's
+         values. The base's [] is the answer of every contest whose New Contest
+         prompts already name what it sends; General QSO asks nothing there and
+         sends a name and a state. *)
+      function FactsOfferedUnasked: TStationFacts; virtual;
+
+      (* OF THESE, A BLANK IN THIS LOG IS "SEND NONE", not "as the station".
+         The base's [] is ruling Q4 (NY4I, 2026-12-02), a blank follows the
+         station, for every contest: an exchange its sponsor fixes has no
+         optional value. General QSO's name is one (NY4I, 2026-12-31). *)
+      function FactsSentAsNone: TStationFacts; virtual;
 
       (* HOW MANY CHARACTERS THE EXCHANGE BOX TAKES -- MainUnit.
          CreateMainWindow. 35 was a literal there. An exchange of a few short
@@ -9728,6 +9746,18 @@ begin
    Result := 35;
 end;
 
+function TContestBase.FactsOfferedUnasked: TStationFacts;
+begin
+   (* See the declaration. *)
+   Result := [];
+end;
+
+function TContestBase.FactsSentAsNone: TStationFacts;
+begin
+   (* See the declaration. *)
+   Result := [];
+end;
+
 function TContestBase.AcceptsBlankExchange: boolean;
 begin
    (* An exchange is required -- see the declaration. *)
@@ -9958,6 +9988,7 @@ begin
    value := CollapseWhitespace(aText);
    if value = '' then
       begin
+      Include(FMissing, aPart);
       Exit;
       end;
    SetLength(FParts, Length(FParts) + 1);

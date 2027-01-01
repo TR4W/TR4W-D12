@@ -35,6 +35,7 @@ type
       procedure Test_OnlyAnEmptyExchangeSpeaks;
       procedure Test_AContestThatAcceptsBlankNeverSpeaks;
       procedure Test_TheContestAnswersThroughItsClass;
+      procedure Test_AQuestionMarkSendsTheCallAlone;
       procedure Test_FromTheCallWindowItGoesBackToTheExchange;
       procedure Test_OnlyTheOldCallsUntouchedPrefillIsStale;
    public
@@ -106,6 +107,19 @@ begin
               'General QSO accepts a blank exchange: nothing is reported');
 end;
 
+(* ISSUE 595: 'K6?', then 'K6T?', each goes out alone; 'K6TU' is an ordinary
+   Enter. *)
+procedure TEmptyExchangeNoticeTests.Test_AQuestionMarkSendsTheCallAlone;
+begin
+   BeginTest('Test_AQuestionMarkSendsTheCallAlone');
+   CheckTrue(EnterSendsPartialCallOnly('K6?', True, False), 'K6?');
+   CheckTrue(EnterSendsPartialCallOnly('K6T?', True, False), 'then K6T?');
+   CheckTrue(EnterSendsPartialCallOnly('?', True, False), 'nothing copied');
+   CheckFalse(EnterSendsPartialCallOnly('K6TU', True, False), 'the whole call');
+   CheckFalse(EnterSendsPartialCallOnly('K6?', False, False), 'the setting is off');
+   CheckFalse(EnterSendsPartialCallOnly('K6?', True, True), 'the exchange has been sent');
+end;
+
 (* The operator arrowed back to correct the call and pressed Enter
    (NY4I, 2026-12-10): move on to the exchange, do not complain. *)
 procedure TEmptyExchangeNoticeTests.Test_FromTheCallWindowItGoesBackToTheExchange;
@@ -155,6 +169,7 @@ begin
    Test_OnlyAnEmptyExchangeSpeaks;
    Test_AContestThatAcceptsBlankNeverSpeaks;
    Test_TheContestAnswersThroughItsClass;
+   Test_AQuestionMarkSendsTheCallAlone;
 end;
 
 end.

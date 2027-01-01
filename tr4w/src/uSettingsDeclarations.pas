@@ -312,6 +312,9 @@ begin
                          RS_OPERATING_ESCAPEEXITSSAP);
    RegisterModelSetting( 'operating.leaveCursorInCall',       'LEAVE CURSOR IN CALL WINDOW',
                          RS_OPERATING_LEAVECURSORINCALL);
+   (* Issue 595. Placed on Operating > Entry by uPrefsForm.PrefsPlacements. *)
+   RegisterModelSetting( 'operating.partialCallOnly',         'SEND PARTIAL CALL ONLY',
+                         RS_OPERATING_PARTIALCALLONLY);
    (* Issue 180 (2026-11-22). Placed on Operating > Entry by
      uPrefsForm.PrefsPlacements. *)
    RegisterModelSetting( 'operating.enforceValidCallsign',    'ENFORCE VALID CALLSIGN',

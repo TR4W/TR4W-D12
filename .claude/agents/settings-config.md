@@ -1279,6 +1279,11 @@ was never affected: it is applied before the common-messages read makes the firs
 copy. `InstallTokenEffects` now SHUTS the gate, so a test that ran
 `InstallSettingsEffects` can put it back. Pinned by `uTestLiveSettings`.
 
+## Trying a station value out (issue 594, 2026-12-31)
+
+`Settings.My.TryOut` lays one value over the resolved ones until `EndTryingOut`, for a
+preview. Nothing is stored and no change is raised. Always pair them in a `try..finally`.
+
 ## Coordinate with
 
 `radio-factory` (the radio library, define-many/activate-one) · `serial-port-io`

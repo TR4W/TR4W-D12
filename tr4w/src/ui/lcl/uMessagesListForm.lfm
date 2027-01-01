@@ -24,6 +24,9 @@ object frmMessagesList: TfrmMessagesList
     OnDblClick = lstCommandsDblClick
     OnKeyDown = lstCommandsKeyDown
     OnMouseUp = lstCommandsMouseUp
+    OnShowHint = lstCommandsShowHint
+    ParentShowHint = False
+    ShowHint = True
   end
   object lblBraces: TLabel
     Left = 5

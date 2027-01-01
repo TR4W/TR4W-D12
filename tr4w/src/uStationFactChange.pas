@@ -73,7 +73,6 @@ uses
 
 type
    TStationFactScope = (sfsStationOnly, sfsAlsoContest);
-   TStationFacts = set of TStationFact;
 
    (* EVERY STATION VALUE AS IT STOOD BEFORE THE STATION PAGE WROTE -- the
       station's own, and what the open contest resolved to (its statement,
@@ -211,7 +210,8 @@ function ContestValueSource(aSettings: TR4WSettings; aFact: TStationFact): TCont
 (* THE WINDOW'S ROWS: every fact aContest's New Contest prompts ask for
   (ContestUsesStationFact) PLUS every fact it states by any other route (a
   .cfg import, an ITU zone), so every statement is visible and can be
-  cleared. No second list: the enumeration and the prompts decide.
+  cleared, PLUS what the contest offers without asking (TContestBase.
+  FactsOfferedUnasked, issue 594: General QSO's name and state).
 
   A FACT THE STATION DOES NOT HOLD (the POTA parks, issue 512) IS A ROW ONLY
   WHERE THE CONTEST ASKS FOR IT: a log of another contest may still state a
@@ -466,6 +466,10 @@ begin
          begin
          Include(Result, fact);
          end;
+      end;
+   if aContest <> nil then
+      begin
+      Result := Result + aContest.FactsOfferedUnasked;
       end;
 end;
 

@@ -847,6 +847,12 @@ function EmptyExchangeEnterNeedsNotice(aCallSentBefore: boolean;
                                        const aExchange: string;
                                        aContestAcceptsBlank: boolean): boolean;
 
+(* ENTER IN CQ MODE ON A CALL THAT IS NOT ALL COPIED (issue 595): 'K6?' asks for
+  the rest, and no exchange goes with it. Only while SEND PARTIAL CALL ONLY is
+  on, and never once the exchange has been sent. *)
+function EnterSendsPartialCallOnly(const aCall: string; aSettingOn: boolean;
+                                   aCallSentBefore: boolean): boolean;
+
 (* THAT SAME ENTER, PRESSED IN THE CALL WINDOW, IS NOT A REQUEST TO LOG: the
   operator came back to correct the call. True means take the cursor to the
   exchange window instead of complaining (NY4I, 2026-12-10). Never when the
@@ -1035,6 +1041,7 @@ uses
   uSupportBundleForm,      // ShowSupportBundle -- Help menu, 2026-12-15
   uSetupWizardForm,        // ShowSetupWizard -- Tools menu
   uContestValuesForm,  // ShowContestValues -- Tools menu, plan 2.4 (issues 223, 241, 401, 418)
+   uSentExchangeForm,   (* OpenSentExchangeWindow -- issue 594 *)
   uContestValues,      // OperatorCallProblem -- ApplyOperatorLogin's check
   uOperatorSwap,       // PreviousOperatorAfterLogin, SwapOperatorTarget -- issue 508
   uIntercomForm,           // CreateTR4WIntercomWindow
@@ -2562,6 +2569,22 @@ begin
    Result := True;
 end;
 
+(* 'K6?' is sent as it stands, and the '?' is selected, so the letters copied next
+  replace it. The call is not "sent": the next Enter is a first one again, which
+  sends 'K6T?' alone or, with no '?' left, the call and the exchange. *)
+procedure SendPartialCallOnly;
+begin
+  (* Auto-send has keyed the call already, as it was typed. *)
+  if Settings.Message.Enable and (not tAutoSendMode) then
+     begin
+     SetSpeed(DisplayedCodeSpeed);
+     SendCrypticMessage(CallWindowString);
+     end;
+  tAutoSendMode := False;
+  tCallWindowSetFocus;
+  CheckQuestionMark;
+end;
+
 procedure ReturnInCQOpMode;
 var
   (* THIS ENTER IS A SECOND ONE (issue 292): an earlier Enter for this QSO
@@ -2595,6 +2618,14 @@ begin
         SendFunctionKeyMessage(F1, CQOpMode);
         InactiveRigCallingCQ := False; // n4af 4.44.3
         end;
+     Exit;
+     end;
+
+  if EnterSendsPartialCallOnly(string(CallWindowString),
+                               Settings.CallWindow.PartialCallOnly,
+                               CallAlreadySent) then
+     begin
+     SendPartialCallOnly;
      Exit;
      end;
 
@@ -7013,6 +7044,7 @@ begin
       first, ending in a rescore). One window, one engine. *)
     menu_correct_station_facts: ShowContestValues(cvoCorrectLogged);
     menu_contest_values: ShowContestValues(cvoValues);
+    menu_sent_exchange: OpenSentExchangeWindow;
     (* THE SETUP WIZARD ON REQUEST -- it opens by itself only on a brand-new
       install (uProgramMain); this is every later time. *)
     menu_setup_wizard: ShowSetupWizard;
@@ -8811,6 +8843,14 @@ begin
              (not UnicodeSameText(Trim(aCallNow), Trim(aCallSent)))   and
              UnicodeSameText(Trim(aExchange), Trim(aPrefillForSent))  and
              (not UnicodeSameText(Trim(aExchange), Trim(aPrefillForNow)));
+end;
+
+function EnterSendsPartialCallOnly(const aCall: string; aSettingOn: boolean;
+                                   aCallSentBefore: boolean): boolean;
+begin
+   Result := aSettingOn               and
+             (not aCallSentBefore)    and
+             (Pos('?', aCall) > 0);
 end;
 
 function EmptyExchangeEnterGoesBackToExchange(aNeedsNotice: boolean;
