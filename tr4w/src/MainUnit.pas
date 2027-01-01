@@ -6842,7 +6842,7 @@ begin
 
     menu_ctrl_PlaceHolder: AddBandMapPlaceHolder;
 
-    menu_mainwindow_setfocus: FrmSetFocus;
+    menu_mainwindow_setfocus: TR4WMainForm.ReturnToEntry;
 
     menu_insertmode:
       begin

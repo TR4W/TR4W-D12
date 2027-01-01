@@ -248,6 +248,14 @@ type
 
     procedure MainFormActivate(Sender: TObject);
 
+    (* The keyboard to the call or exchange field, whichever had it last; the
+      call field after a click in the log. *)
+    procedure FocusLastEntryField;
+
+    (* PAUSE (issue 1): this window above the tool windows, and the keyboard in
+      the entry field, whatever was clicked last. *)
+    procedure ReturnToEntry;
+
     (* THE OPERATOR ASKED TO CLOSE THE PROGRAM.
 
       Was the WM_CLOSE arm, which called ExitProgram(True) and then zeroed Msg
@@ -4390,7 +4398,23 @@ begin
       end;
 end;
 
+procedure TTR4WMainForm.ReturnToEntry;
+begin
+   if not CanFocus then
+      begin
+      Exit;
+      end;
+   BringToFront;
+   FocusLastEntryField;
+end;
+
 procedure TTR4WMainForm.MainFormActivate(Sender: TObject);
+begin
+   FocusLastEntryField;
+   ShowFMessages(0);
+end;
+
+procedure TTR4WMainForm.FocusLastEntryField;
 begin
    if ActiveMainWindow = awExchangeWindow then
       begin
@@ -4400,7 +4424,6 @@ begin
       begin
       tCallWindowSetFocus;
       end;
-   ShowFMessages(0);
 end;
 
 procedure TTR4WMainForm.MainFormWindowStateChange(Sender: TObject);
