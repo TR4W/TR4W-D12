@@ -19,11 +19,11 @@ unit version;
 {$I tr4w.inc}
 interface
 const
-  TR4W_CURRENTVERSION_NUMBER            = '5.1.30';
+  TR4W_CURRENTVERSION_NUMBER            = '5.1.31';
 
   TR4W_CURRENTVERSION                   = 'TR4W v.' + TR4W_CURRENTVERSION_NUMBER;
 
-  TR4W_CURRENTVERSIONDATE               = 'December, 2026' ;
+  TR4W_CURRENTVERSIONDATE               = 'January, 2027' ;
 
   TR4WSERVER_CURRENTVERSION             = '1.41';
 

@@ -46,6 +46,95 @@ user-facing — no file paths or source-level jargon.
 
 ---
 
+## 5.1.x — January 2027
+
+### 5.1.31 (2027-01-01) - NY4I
+
+#### Please read first
+
+- **Rescore a log from before this version** if its score matters to you: a duplicate contact
+  could count as a multiplier, and a few callsigns and zones were counted wrongly. The changes are
+  described below.
+- **Is your log under a callsign from another country?** Import its ADIF file again. TR4W now asks
+  whether the contest should use that callsign's country and zones.
+
+#### Scoring
+
+- A duplicate never counts as a multiplier.
+- MM/W1AW is portable in Scotland. It was taken for a maritime mobile station. A station at sea or
+  in the air keeps its suffix, and W1AW/AM is in no country.
+- A zone the contest does not count, such as 0 or 41 in CQ WW, is not a multiplier. The contact
+  keeps the zone you received.
+- In WPX, a prefix counts even when the country file does not know the callsign.
+- A log under a callsign from another country is scored from that country. New Contest fills in
+  the country and zones and leaves the state, section and grid for you.
+
+#### Contests
+
+- **New:** the Commonwealth Contest and the UKSMG Summer Es Contest, with the files their sponsors
+  ask for. Our reading of a few of their rules awaits confirmation, so check your claimed score.
+- **KV prvenstvo ZRS:** 80 meters, CW and SSB only, as the rules say. The license year you send
+  counts as a worked multiplier, once in each mode.
+- **WAE:** TR4W refuses a QTC with a station on your own side of Europe.
+- **Idaho QSO Party** has its 2027 bonus counties. The dates of the IRTS, PCC, NCCC Sprint and Kids
+  Day contests are right for 2027.
+- **Vermont QSO Party:** the notice about the club list is a message box, so you can read all of it.
+- **POTA:** the text you typed beside a park goes into the ADIF file.
+
+#### Logs
+
+- **Restore** in New Contest brings back a log from a backup. It lists the backups of that log, and
+  Browse opens one from anywhere. Your present log is renamed and kept.
+- **ADIF import** reads files it used to skip, shows its progress, and says why when nothing comes
+  in. A file with thousands of contacts takes seconds.
+- In a multi-operator station, the other stations are told when a log is not being saved, and again
+  when it is.
+- A note shows in the log again, with its band, frequency and operator.
+- County names in the ADIF file are the official FIPS names.
+- The Cabrillo header is kept with the contest. Preferences holds the values a new contest starts
+  with, and a blank name, state or postal code comes from the Station page.
+
+#### Operating
+
+- **Tools > Sent Exchange** sets what {EXCHANGE} sends. The message editor shows what a message
+  sends.
+- **Ctrl-Alt-1** and **Ctrl-Alt-2** open the settings of Radio 1 and Radio 2, as in TR4W 4.x.
+- **SEND PARTIAL CALL ONLY**, off by default: in CQ mode, Enter on a call with a ? sends the call
+  and not the exchange.
+- After **Pause**, the cursor returns to the field you left.
+- The auto-send arrow shows when you use one radio.
+- The computer's clock is checked every hour, and whenever it jumps. The status line tells you when
+  it is off.
+- The Stations window opens at once with a large log.
+- On Linux, a window that opens by itself no longer takes the keyboard from you.
+
+#### DX cluster
+
+- **{MY_STATE_DISTANCE:200}** in a cluster command lists the US states within that distance of your
+  grid. The sample commands use it.
+- The cluster command menu says which commands file it uses when there are two.
+- A command that is too long for the cluster is refused. It was cut and sent.
+
+#### Digital and rotators
+
+- With **fldigi**, each keypress is one transmission. It went back to receive between the call and
+  the exchange.
+- Rotator presets can have names.
+
+#### Languages and accessibility
+
+- Many more texts are translated in 19 languages. New translations are drafts until someone reviews
+  them.
+- A screen reader can name most of the boxes in Preferences.
+
+#### Known limits
+
+- A log that is locked when you open it is not reported to the other stations.
+- The Nebraska and New Mexico QSO parties have not published their 2027 bonus lists. TR4W pays no
+  rare grid or W1AW/5 bonus for 2027 until they do.
+
+---
+
 ## 5.1.x — December 2026
 
 ### 5.1.30 (2026-12-30) - NY4I

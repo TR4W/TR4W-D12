@@ -41,6 +41,41 @@ rename this "## Unreleased" to "### X.X.X (YYYY-MM-DD) — HANDLE", move it unde
 appropriate month group below, and bump tr4w/src/Version.pas to match.
 -->
 
+### 5.1.31 (2027-01-01) - NY4I
+
+#### Scoring (`src/trdos/`, `uCallSignRoutines.pas`, `uCallStation.pas`) — Issues #601, #604, #606, #378
+
+- A dupe never takes a multiplier. MM/W1AW is portable; a zone outside the contest's range is no
+  multiplier; a WPX prefix needs no country.
+- **`uCallStation`** decides the country, zones and continent of a log under another country's
+  callsign, for New Contest, `/IMPORT` and File > Import.
+- **`SentYearCountsAsWorked`** and `LOGDUPE.SentMultiplierNewOnSheet`: KVP rule VI.
+- `tools/public-logs/frozen_scores.py` scores a fixed set of public logs again. The logs are not
+  in the repository.
+
+#### Contests (`src/contestFactory/`) — Issues #359, #166, #378, #388, #597, #342
+
+- New classes for the Commonwealth Contest and the UKSMG Summer Es. A contest can state its own EDI file.
+- WAE states who may exchange QTCs. County names come from the FIPS 6-4 list.
+
+#### Logs (`uADIFRecords.pas`, `uLogRestore.pas`, `uRestoreChoice.pas`) — Issues #600, #242, #340, #21, #327
+
+- **`SplitADIFRecords`** cuts an ADIF file by its tags, for both import paths.
+- **Restore**: all or nothing. An older schema is upgraded on a copy; the identity is read from the file.
+- `LogStoreTellPeers` sends one intercom line when a log stops being saved and one when it is saved again.
+- Cabrillo header values are stored in the log.
+
+#### User interface (`src/ui/lcl/`) — Issues #594, #595, #596, #599, #605, #278, #462, #1, #340
+
+- `AskForNoFocusWhenShown`: on X11 a window refuses the keyboard while it opens.
+- The Stations grid asks for the rows it shows. `ApplyAccessibleName` names the boxes in Preferences.
+
+#### Digital, cluster, clock — Issues #464, #426, #416, #496
+
+- fldigi messages go out as one transmission for each keypress.
+- `{MY_STATE_DISTANCE}`; a command over the limit is refused.
+- The clock watch runs hourly and when the wall clock jumps against the monotonic one.
+
 ### 5.1.30 (2026-12-30) - NY4I
 
 #### Serial ports on Linux (`uPortAddress.pas`, `ComPortEnumerator.pas`, `uSerialPort.pas`) — Issue #565
