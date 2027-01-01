@@ -40,6 +40,9 @@ CASES = {
    "rtty-ru": "bench-rtty-ru",
    "pause": "bench-pause",
    "header-presets": "bench-header-presets",
+   "radio-keys": "bench-radio-keys",
+   "restore": "bench-restore",
+   "adif-big": "bench-adif-big",
    "contest-call": "bench-contest-call",
    "rtty-wrt": "bench-rtty-wrt",
    # The same with a real fldigi and sound files (bench_rtty_air.py).
@@ -284,7 +287,7 @@ NO_DATABASE_CASES = {"wizard-switch", "wizard-preserve", "wizard-partial", "rele
    "dx-party-dx-arizona", "dx-party-dx-salmon", "dx-party-dx-newengland", "dx-party-texas", "dx-party-california", "dx-party-virginia",
    "initial-exchange", "log-parks", "party-exchange", "park-owner", "park-spot-map",
    "adif-florida", "adif-rttyru", "cty-newer",
-   "rtty-ru", "rtty-wrt", "rtty-air", "vermont-in", "vermont-out", "pause", "contest-call", "header-presets"}
+   "rtty-ru", "rtty-wrt", "rtty-air", "vermont-in", "vermont-out", "pause", "contest-call", "header-presets", "radio-keys", "restore", "adif-big"}
 # Another settings template of tools/gui_test/fixtures: a K4 at 127.0.0.1 that
 # nobody answers for, so its name is drawn in ALERT COLOR.
 SETTINGS_TEMPLATES = {"save-alert": "tr4w-k4sim.json"}

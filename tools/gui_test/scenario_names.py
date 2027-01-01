@@ -18,7 +18,7 @@ SCENARIOS = (
    "bench-arrl10-a", "bench-arrl10-b", "bench-arrl10-c", "bench-arrl10-d",
    "bench-arrl10-k4cq", "bench-arrl10-k4sp", "bench-arrl10-k4b", "bench-arrl10-k4c",
    "bench-taskbar",
-   "bench-rtty-ru", "bench-pause", "bench-header-presets", "bench-contest-call", "bench-rtty-wrt", "bench-rtty-air", "bench-vermont-in", "bench-vermont-out",
+   "bench-rtty-ru", "bench-pause", "bench-header-presets", "bench-radio-keys", "bench-restore", "bench-adif-big", "bench-contest-call", "bench-rtty-wrt", "bench-rtty-air", "bench-vermont-in", "bench-vermont-out",
    # Issue 475: reused Edit QSO and a QSO with no received number (bench_editqso475.py).
    "bench-editqso475",
    # Issue 580: a corrected exchange in Edit QSO (bench_editqso571.py).

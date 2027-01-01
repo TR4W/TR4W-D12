@@ -69,6 +69,15 @@ def run(root, run_name, phase):
    if phase == "bench-header-presets":
       from bench_header_presets import run as run_header_presets
       return run_header_presets(root, run_name, output, journal, phase)
+   if phase == "bench-adif-big":
+      from bench_adif_big import run as run_adif_big
+      return run_adif_big(root, run_name, output, journal, phase)
+   if phase == "bench-restore":
+      from bench_restore import run as run_restore
+      return run_restore(root, run_name, output, journal, phase)
+   if phase == "bench-radio-keys":
+      from bench_radio_keys import run as run_radio_keys
+      return run_radio_keys(root, run_name, output, journal, phase)
    if phase == "bench-pause":
       from bench_pause import run as run_pause
       return run_pause(root, run_name, output, journal, phase)

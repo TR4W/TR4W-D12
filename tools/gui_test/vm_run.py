@@ -70,7 +70,7 @@ def main():
        # The stand-in fldigi and its RX script, staged flat beside the drivers.
        str(source / "bench_fldigi.py"), str(source.parent / "fake_fldigi" / "fake_fldigi.py"),
        str(source.parent / "fake_fldigi" / "scripts" / "wfd-exchange.txt"),
-       str(source / "bench_rtty.py"), str(source / "bench_pause.py"), str(source / "bench_header_presets.py"), str(source / "bench_contest_call.py"), str(source / "bench_rtty_air.py"), str(source / "bench_vermont.py"),
+       str(source / "bench_rtty.py"), str(source / "bench_pause.py"), str(source / "bench_header_presets.py"), str(source / "bench_radio_keys.py"), str(source / "bench_restore.py"), str(source / "bench_adif_big.py"), str(source / "bench_contest_call.py"), str(source / "bench_rtty_air.py"), str(source / "bench_vermont.py"),
        str(source / "bench_station_names.py"),
        str(source / "bench_station_check.py"), str(source / "bench_invalid_sweep.py"),
        str(source / "input_checks.py"), str(source / "input_ui.py"), str(source / "ocr_text.ps1"),
