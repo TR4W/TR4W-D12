@@ -115,10 +115,16 @@ procedure ReadLogQsoFacts(aDatabase: TLogDatabase; out aQSOCount: integer;
   failure, as ReadLogQsoFacts does. *)
 procedure ReadLogContest(aDatabase: TLogDatabase; out aToken, aName, aMyCall: string);
 
+(* DO THE TWO LOGS HOLD ONE AND THE SAME QSO, by its guid? A guid is made when
+  a QSO is logged and is copied with it, so two files that share one are one
+  log at two times, whatever each is called and whatever callsign it declares.
+  False when either cannot be read. Never raises. *)
+function LogsShareAQSO(const aFirst, aSecond: string): boolean;
+
 implementation
 
 uses
-   SysUtils, DateUtils, db, sqldb,
+   SysUtils, DateUtils, db, sqldb, Generics.Collections,
    uContestFileKind;
 
 (* A unix-seconds column, NULL or not positive meaning "not recorded". *)
@@ -259,6 +265,69 @@ begin
       q.Close;
    finally
       q.Free;
+   end;
+end;
+
+type
+   TGuidSet = TDictionary<string, boolean>;
+
+(* aGather: every guid of the log goes into aGuids. Else: is one of them there? *)
+function GuidsOf(const aFileName: string; aGuids: TGuidSet; aGather: boolean): boolean;
+var
+   log: TLogDatabase;
+   q: TSQLQuery;
+begin
+   Result := False;
+   if ClassifyContestFile(aFileName) <> cfkTR4WDatabase then
+      begin
+      Exit;
+      end;
+   log := TLogDatabase.Create;
+   q := TSQLQuery.Create(nil);
+   try
+      try
+         log.OpenToPeek(aFileName);
+         q.DataBase := log.Connection;
+         q.Transaction := log.Transaction;
+         q.UsePrimaryKeyAsKey := False;
+         q.UniDirectional := True;
+         q.SQL.Text := 'SELECT guid FROM qso WHERE guid <> ''''';
+         q.Open;
+         while (not q.EOF) and (not Result) do
+            begin
+            if aGather then
+               begin
+               aGuids.AddOrSetValue(q.Fields[0].AsString, True);
+               end
+            else
+               begin
+               Result := aGuids.ContainsKey(q.Fields[0].AsString);
+               end;
+            q.Next;
+            end;
+         q.Close;
+      except
+         on E: Exception do
+            begin
+            Result := False;   (* not shown to be the same log *)
+            end;
+      end;
+   finally
+      q.Free;
+      log.Free;
+   end;
+end;
+
+function LogsShareAQSO(const aFirst, aSecond: string): boolean;
+var
+   guids: TGuidSet;
+begin
+   guids := TGuidSet.Create;
+   try
+      GuidsOf(aFirst, guids, True);
+      Result := (guids.Count > 0) and GuidsOf(aSecond, guids, False);
+   finally
+      guids.Free;
    end;
 end;
 

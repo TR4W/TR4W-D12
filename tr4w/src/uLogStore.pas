@@ -1169,9 +1169,9 @@ function LogStoreBackupBeforeCatchUp(const aBackupDir: string;
   the New Contest dialog before any log is opened, and relaunches. Every step
   is logged. The caller owns the result. Never raises.
 
-  ANOTHER CONTEST OR CALLSIGN IS REFUSED TOO (uRestoreChoice), unless the file
-  is in aBackupDir or aDestinationDir under a name of this log's backups:
-  one from before Correct Station Facts may rightly hold another call. aReference is a listed backup that speaks for a log that
+  ANOTHER CONTEST'S OR CALLSIGN'S LOG IS REFUSED TOO (uRestoreChoice), by what
+  the file holds and never by its name or its folder: a file can be copied
+  under any name. aReference is a listed backup that speaks for a log that
   cannot. Both folders' periodic backups are renamed after a restore. *)
 function LogStoreRestoreLog(const aLogFile, aCandidate: string;
                             const aBackupDir: string = '';
@@ -4215,20 +4215,9 @@ function LogStoreRestoreLog(const aLogFile, aCandidate: string;
                             const aReference: string): TLogRestoreResult;
 var
    i: integer;
-   folder: string;
    otherLog: string;
-   kind: TRestoreBackupKind;
-   previous: boolean;
-   staged: boolean;
 begin
-   folder := ExtractFilePath(aCandidate);
-   otherLog := '';
-   if not (ClassifyRestoreName(aLogFile, ExtractFileName(aCandidate), kind, previous, staged) and
-           (RestoreSameFolder(folder, aBackupDir) or
-            RestoreSameFolder(folder, aDestinationDir))) then
-      begin
-      otherLog := RestoreIdentityProblemOfFiles(aLogFile, aCandidate, aReference);
-      end;
+   otherLog := RestoreIdentityProblemOfFiles(aLogFile, aCandidate, aReference);
 
    (* THE PRECONDITION, enforced before anything is touched. On Windows a
      rename of the open file would fail and leave it as it was; on Unix it

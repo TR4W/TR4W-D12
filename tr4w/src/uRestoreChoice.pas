@@ -57,10 +57,13 @@ function RestoreCompareText(aBackup: TRestoreCandidate; aLogThere, aLogRead: boo
   of the stored names, so a contest renamed since the backup is the same one.
   A fact either side does not state decides nothing. *)
 function RestoreIdentityProblem(const aBackupToken, aBackupName, aBackupCall,
-                                aLogToken, aLogName, aLogCall: string): string;
+                                aLogToken, aLogName, aLogCall: string;
+                                aShareAQSO: boolean = False): string;
 
 (* THE SAME, ASKED OF THE FILES. aReference is a backup of aLogFile that speaks
-  for it when the log itself is missing or cannot be read; '' for none. *)
+  for it when the log itself is missing or cannot be read; '' for none. A log's
+  callsign can change after a backup of it was made, so another callsign is no
+  problem where the two hold one and the same QSO. Another contest always is. *)
 function RestoreIdentityProblemOfFiles(const aLogFile, aBackup,
                                        aReference: string): string;
 
@@ -169,7 +172,8 @@ begin
 end;
 
 function RestoreIdentityProblem(const aBackupToken, aBackupName, aBackupCall,
-                                aLogToken, aLogName, aLogCall: string): string;
+                                aLogToken, aLogName, aLogCall: string;
+                                aShareAQSO: boolean): string;
 var
    backupContest: string;
    logContest: string;
@@ -185,7 +189,9 @@ begin
          Exit;
          end;
       end;
-   if (aBackupCall <> '') and (aLogCall <> '') and
+   if (not aShareAQSO)     and
+      (aBackupCall <> '')  and
+      (aLogCall <> '')     and
       (not UnicodeSameText(aBackupCall, aLogCall)) then
       begin
       Result := UnicodeFormat(SRestoreOtherCall, [aBackupCall, aLogCall]);
@@ -198,14 +204,17 @@ var
    theBackup: TLogFileFacts;
    theLog: TLogFileFacts;
    why: string;
+   logFile: string;
 begin
    Result := '';
+   logFile := aLogFile;
    theLog := nil;
    theBackup := ReadLogFileFacts(aBackup, why);
    try
       theLog := ReadLogFileFacts(aLogFile, why);
       if (theLog = nil) and (aReference <> '') then
          begin
+         logFile := aReference;
          theLog := ReadLogFileFacts(aReference, why);
          end;
       if (theBackup <> nil) and (theLog <> nil) then
@@ -213,6 +222,13 @@ begin
          Result := RestoreIdentityProblem(theBackup.ContestToken, theBackup.ContestName,
                                           theBackup.MyCall, theLog.ContestToken,
                                           theLog.ContestName, theLog.MyCall);
+         (* The QSOs are read only where the first answer was a problem. *)
+         if (Result <> '') and LogsShareAQSO(logFile, aBackup) then
+            begin
+            Result := RestoreIdentityProblem(theBackup.ContestToken, theBackup.ContestName,
+                                             theBackup.MyCall, theLog.ContestToken,
+                                             theLog.ContestName, theLog.MyCall, True);
+            end;
          end;
    finally
       theLog.Free;

@@ -1039,9 +1039,47 @@ begin
       result.Free;
    end;
 
+   (* UNDER THIS LOG'S OWN BACKUP NAME, in the backup folder: the name proves
+      nothing (Codex on issue 242). *)
+   MakeBackup(picked, BackupDir + 'W1AW periodic.db');
+   result := LogStoreRestoreLog(LogPath, BackupDir + 'W1AW periodic.db', BackupDir, '');
+   try
+      CheckFalse(result.Ok, 'another call''s log under the expected name is refused');
+      CheckTrue(Pos('NY4I', result.Reason) > 0, 'saying whose it is: ' + result.Reason);
+      CheckTrue(FileBytes(LogPath) = before, 'the log is unchanged');
+   finally
+      result.Free;
+   end;
+   picked := Dir + 'contest.db';
+   MakeLog(picked, 3, 1763900000);   (* the log's own QSOs, and still another contest *)
+   SayWhoseLog(picked, 'CQ-WW-CW', 'W1AW');
+   DeleteFile(BackupDir + 'W1AW periodic.db');
+   MakeBackup(picked, BackupDir + 'W1AW periodic.db');
+   result := LogStoreRestoreLog(LogPath, BackupDir + 'W1AW periodic.db', BackupDir, '');
+   try
+      CheckFalse(result.Ok, 'another contest''s log under the expected name is refused');
+      CheckTrue(FileBytes(LogPath) = before, 'the log is unchanged');
+   finally
+      result.Free;
+   end;
+
+   (* THE LOG'S OWN BACKUP, FROM BEFORE ITS CALLSIGN CHANGED, holds its QSOs. *)
+   picked := Dir + 'earlier.db';
+   MakeLog(picked, 3, 1763900000);
+   SayWhoseLog(picked, 'CWOPEN', 'NY4I');
+   DeleteFile(BackupDir + 'W1AW periodic.db');
+   MakeBackup(picked, BackupDir + 'W1AW periodic.db');
+   result := LogStoreRestoreLog(LogPath, BackupDir + 'W1AW periodic.db', BackupDir, '');
+   try
+      CheckTrue(result.Ok, 'an earlier backup of this log restores: ' + result.Reason);
+   finally
+      result.Free;
+   end;
+   CheckEquals(3, QsoCountOf(LogPath), 'from that backup');
+
    picked := Dir + 'same.db';
    MakeLog(picked, 2, 1763800000);
-   SayWhoseLog(picked, 'CWOPEN', 'W1AW');
+   SayWhoseLog(picked, 'CWOPEN', 'NY4I');   (* whose the restored log is now *)
    result := LogStoreRestoreLog(LogPath, picked, BackupDir, '');
    try
       CheckTrue(result.Ok, 'the same call and contest restores: ' + result.Reason);

@@ -808,6 +808,9 @@ NY4I: restore and SET THE DAMAGED FILE ASIDE, never delete it. The window is
   moved (`OpenAndUpgrade`); a newer one is refused. Never pick tables or rows
   out of a backup. A schema change that cannot be upgraded needs a stated
   oldest version here.
+- **WHOSE LOG A BACKUP IS, IS READ FROM THE FILE, NEVER FROM ITS NAME OR FOLDER.**
+  Another contest is always refused; another callsign is, unless the two logs
+  share a QSO guid (`uLogFileFacts.LogsShareAQSO`): the callsign was corrected.
 - **AFTER A RESTORE THE PERIODIC BACKUPS ARE RENAMED** `<base> before restore
   <stamp>Z` in both folders, `.bak` and `.new` with them: the periodic backup
   reuses its two names and would replace the one restored from.
