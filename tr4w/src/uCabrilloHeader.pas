@@ -26,6 +26,9 @@ unit uCabrilloHeader;
 
 interface
 
+uses
+   Classes;
+
 // The value for a header tag ('_LOCATION', '_CLUB', '_OP_INFO_101', ...) in one
 // section ('REPORT', 'ERMAKREPORT'), or '' when unset.  Tag spellings are the
 // 4.x ones, so uCbrSum's tag table stays the one place that says what a header
@@ -67,15 +70,47 @@ procedure EndHeaderBatch;
 // store underneath us.
 procedure InvalidateCabrilloHeader;
 
+(* THE OPEN CONTEST'S OWN HEADER VALUES -- issue 327.
+
+  The store above is the STATION'S, and its values are the defaults.  A
+  contest's own values live in its log; uLogStore reads them here when the log
+  is opened and forgets them when it is closed, and this unit never touches the
+  database.  A tag the contest holds is the answer EVEN WHEN IT IS BLANK (the
+  operator cleared it for this contest); a tag it does not hold is answered by
+  the station store.
+
+  Main thread only, as the log store is. *)
+procedure ClearContestHeader;
+
+(* Replace the contest's values with aRows, tag=value lines. *)
+procedure SetContestHeader(aRows: TStrings);
+
+procedure PutContestHeaderValue(const aTag, aValue: string);
+
+function ContestHeaderValue(const aTag: string; out aValue: string): boolean;
+
+(* WHAT A CABRILLO HEADER, A SUMMARY SHEET OR A SCORE POST SAYS FOR aTag: the
+  contest's value, else the station default of CABRILLOSECTION. *)
+function HeaderValueInForce(const aTag: string): string;
+
+(* WHETHER CLOSING THE SUMMARY WINDOW RECORDS A ROW FOR THIS CONTEST.  aShown is
+  the control's text, aInForce HeaderValueInForce.  A closed drop-down with
+  nothing selected was left alone.  Otherwise a value is recorded, and so is the
+  blank that clears a value in force.  A blank over nothing records nothing, so
+  a station default added later still reaches this contest. *)
+function ContestHeaderValueToRecord(aUnselectedClosedList: boolean;
+                                    const aShown, aInForce: string): boolean;
+
 implementation
 
 uses
    SysUtils,
-   Classes,
    Log4D,
+   VC,                    (* CABRILLOSECTION *)
    uRadioConfigStore,
    uKeyerConfigStore,
    uUDPBroadcastConfig,
+   utils_text,            (* LclText -- the lists hold UTF-8 *)
    uTR4WConfigFile;       // LoadConfig / SaveConfig -- one file, three tenants
 
 var
@@ -88,6 +123,11 @@ var
    GCache: TStringList = nil;
    GLoaded: boolean = False;
    GBatch: integer = 0;   // >0 while a caller is setting many tags at once
+
+   (* The open contest's values, tag=value, a blank one included.  NOT through
+     TStrings.Values: assigning '' there DELETES the entry, and a blank is an
+     answer here. *)
+   GContest: TStringList = nil;
 
 function StoreFileName: string;
 begin
@@ -262,11 +302,86 @@ begin
    GLoaded := False;
 end;
 
+procedure ClearContestHeader;
+begin
+   if GContest <> nil then
+      begin
+      GContest.Clear;
+      end;
+end;
+
+procedure PutContestHeaderValue(const aTag, aValue: string);
+var
+   idx: integer;
+begin
+   if GContest = nil then
+      begin
+      GContest := TStringList.Create;
+      GContest.CaseSensitive := False;
+      end;
+   idx := GContest.IndexOfName(LclText(aTag));
+   if idx >= 0 then
+      begin
+      GContest.Delete(idx);
+      end;
+   GContest.Add(LclText(aTag + '=' + aValue));
+end;
+
+procedure SetContestHeader(aRows: TStrings);
+var
+   i: integer;
+begin
+   ClearContestHeader;
+   for i := 0 to aRows.Count - 1 do
+      begin
+      PutContestHeaderValue(aRows.Names[i], aRows.ValueFromIndex[i]);
+      end;
+end;
+
+function ContestHeaderValue(const aTag: string; out aValue: string): boolean;
+var
+   idx: integer;
+begin
+   aValue := '';
+   Result := False;
+   if GContest = nil then
+      begin
+      Exit;
+      end;
+   idx := GContest.IndexOfName(LclText(aTag));
+   if idx < 0 then
+      begin
+      Exit;
+      end;
+   aValue := GContest.ValueFromIndex[idx];
+   Result := True;
+end;
+
+function HeaderValueInForce(const aTag: string): string;
+begin
+   if not ContestHeaderValue(aTag, Result) then
+      begin
+      Result := HeaderValue(CABRILLOSECTION, aTag);
+      end;
+end;
+
+function ContestHeaderValueToRecord(aUnselectedClosedList: boolean;
+                                    const aShown, aInForce: string): boolean;
+begin
+   if aUnselectedClosedList and (aShown = '') then
+      begin
+      Result := False;
+      Exit;
+      end;
+   Result := (aShown <> '') or (aInForce <> '');
+end;
+
 initialization
    logger := TLogLogger.GetLogger('TR4WDebugLog.CabrilloHeader');
 
 finalization
    ClearCache;
    FreeAndNil(GCache);
+   FreeAndNil(GContest);
 
 end.

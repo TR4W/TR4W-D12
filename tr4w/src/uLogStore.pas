@@ -52,6 +52,7 @@ unit uLogStore;
 interface
 
 uses
+   Classes,          (* TStrings -- LogStoreRecordCabrilloHeader *)
    VC,
    uLogRepository,   (* TLogRepository -- see LogStoreRepository *)
    uWireQso,         (* TWireValues -- the wire rows below *)
@@ -640,12 +641,12 @@ type
 var
    LogStoreFailureNotice: TLogStoreFailureNotice = nil;
 
-procedure LogStoreForgetFailureForTests;
    (* THE OTHER STATIONS ARE TOLD (issue 340): one line when this station's log
      stops being saved, one when it is saved again. uNet puts its intercom
      here; nil, or no network, tells nobody. Main thread only. *)
    LogStoreTellPeers: procedure(const aText: string) = nil;
 
+procedure LogStoreForgetFailureForTests;
 
 (* A FULL DISK, FOR A TEST (2026-11-18): the store's own connection may not
   grow the log by a single page from now on (PRAGMA max_page_count, which is
@@ -983,6 +984,12 @@ function TryMessageRowSlot(const aKind, aMode, aKeyId: AnsiString;
   disables the store, as every write here does. Never raises. *)
 function LogStoreRecordContestStatement(const aCommand: string): boolean;
 
+(* THE CONTEST'S OWN CABRILLO HEADER VALUES, written into its log (issue 327).
+  aRows is tag=value lines; a blank value blanks the tag for this contest.  They
+  are in force for this session at once (uCabrilloHeader), whether or not the
+  log can be written.  False when nothing was written. *)
+function LogStoreRecordCabrilloHeader(aRows: TStrings): boolean;
+
 (* MAKES THE LOG EXIST, and returns whether it can be relied on.  Its file
   name is uLogDatabase.LogDatabaseFileName.
 
@@ -1182,7 +1189,7 @@ uses
       continent, MY CQ ZONE); TStationContext is uContestBase's.
       SessionMyITUZone -- MY ITU ZONE as scoring and the export have it
       (issue 222); uCTYDAT left with the copy of that rule that stood here. *)
-   SysUtils, Classes,
+   SysUtils,
    (* ESQLDatabaseError -- LogStoreKillTheConnectionForTests. Early, so every
      unit below wins a name it shares. *)
    sqldb,
@@ -1215,6 +1222,7 @@ uses
    (* The Cabrillo header's tag table -- CabrilloTagText answers from the live
       window when it is open and from the store otherwise. *)
    uCbrSum,
+   uCabrilloHeader,   (* the contest's and the station's header values *)
    (* The value and provenance accessors -- phase E1. CFGCA is gone; uCFG
       still owns CheckCommand and the renderer. *)
    uCFG,
@@ -1426,6 +1434,7 @@ begin
    GHeldNotices := nil;
    FreeAndNil(GRepository);
    FreeAndNil(GDatabase);
+   ClearContestHeader;
 end;
 
 procedure LogStoreFreeTheDiskForTests;
@@ -1980,15 +1989,6 @@ end;
   is the caller's status line (LogStoreNotSavedText), never another modal:
   GReadOnlyRefusalShown is set so RefuseReadOnly does not show the locked-log
   notice, whose text would be false here. *)
-procedure MakeReadOnlyAfterAFailedWrite(const aWhere: string; E: Exception;
-                                        aFailure: TLogWriteFailure);
-var
-   remedy: string;
-begin
-   if GReadOnly then
-      begin
-      Exit;
-      end;
 procedure TellPeers(const aText: string);
 begin
    if Assigned(LogStoreTellPeers) and (not tSilentExport) then
@@ -2008,6 +2008,15 @@ begin
       end;
 end;
 
+procedure MakeReadOnlyAfterAFailedWrite(const aWhere: string; E: Exception;
+                                        aFailure: TLogWriteFailure);
+var
+   remedy: string;
+begin
+   if GReadOnly then
+      begin
+      Exit;
+      end;
    GReadOnly := True;
    GReadOnlyRefusalShown := True;
    if aFailure = lwfDiskFull then
@@ -2032,6 +2041,8 @@ end;
                    [ReadOnlyReasonText, aWhere, E.ClassName, E.Message,
                     SQLiteErrorCode(E)]);
       end;
+   (* Before the notice, which waits for the operator. *)
+   TellPeers(PeerNotSavingText(ReadOnlyReasonText));
 
    (* No operator, no modal -- see the same rule in Disable. And ONE modal per
      log: a write that fails again after LogStoreTryRecoverWrites made the log
@@ -2041,8 +2052,6 @@ end;
       GWriteFailureNoticeShown := True;
       (* UnicodeFormat, so the file's name is not pushed through a code
         page on its way into the notice. *)
-   (* Before the notice, which waits for the operator. *)
-   TellPeers(PeerNotSavingText(ReadOnlyReasonText));
       ShowFailureNotice(LclText(UnicodeFormat(SLogNotSavedReadOnly,
          [ReadOnlyReasonText, remedy, GDatabase.FileName])));
       end;
@@ -2159,6 +2168,7 @@ begin
                       'QSOs logged from here are NOT being saved.',
                       [aWhere, E.ClassName, E.Message]);
          end;
+      TellPeers(SPeerLogNotSaved);
 
       (* IN FRONT OF THE OPERATOR, not only in a file nobody reads mid-contest.
          Once -- GDisabled guards it -- because a modal dialog per QSO would be
@@ -2168,7 +2178,6 @@ begin
          "A headless mode has no operator, so nothing may open a dialog and
          nothing may wait for an answer."  This one did, and it is reachable --
          /EXPORT, /RESCORE, /IMPORT and /IMPORTLOG all open the log, and any of
-      TellPeers(SPeerLogNotSaved);
          them can meet a damaged or unwritable one.  A modal there does not
          report the failure, it HANGS the run until something kills it, and a
          batch job that hangs is harder to diagnose than one that fails.
@@ -2326,6 +2335,7 @@ begin
       logger.Info('[LogStore] a probe write committed: the log is WRITABLE again ' +
                   'and saving resumes');
       end;
+   TellPeers(SPeerLogSavedAgain);
    Result := True;
 end;
 
@@ -2335,7 +2345,6 @@ begin
    if GRecoveryNoticePending then
       begin
       GRecoveryNoticePending := False;
-   TellPeers(SPeerLogSavedAgain);
       Result := SLogWritableAgain;
       end;
 end;
@@ -3291,6 +3300,54 @@ begin
    Result := True;
 end;
 
+(* A NEW CONTEST TAKES THE STATION'S HEADER DEFAULTS AS ITS OWN (issue 327), so
+  a default edited later does not change it.  Only a value the station has: a
+  blank one stays unrecorded and follows the station until the contest states
+  it.  A log that already existed, or was migrated from a binary one, is given
+  nothing and exports as it always did.  Then the log's values are read, which
+  is the whole of this for every other open. *)
+procedure OpenContestHeader(aLogIsNew: boolean);
+var
+   rows: TStringList;
+   tag: CabrilloTags;
+   value: string;
+   seeded: boolean;
+begin
+   rows := TStringList.Create;
+   try
+      if aLogIsNew and (not tSilentExport) then
+         begin
+         seeded := False;
+         for tag := Low(CabrilloTags) to High(CabrilloTags) do
+            begin
+            if not CabrilloTagsArray[tag].ctrSave then
+               begin
+               Continue;
+               end;
+            value := HeaderValue(CABRILLOSECTION, CabrilloTagsArray[tag].ctrTag);
+            if value <> '' then
+               begin
+               GRepository.SaveCabrilloHeaderValue(CabrilloTagsArray[tag].ctrTag, value);
+               seeded := True;
+               end;
+            end;
+         if seeded then
+            begin
+            GRepository.Commit;
+            if logger <> nil then
+               begin
+               logger.Info('[LogStore] copied the station''s Cabrillo header ' +
+                           'defaults into the new log');
+               end;
+            end;
+         end;
+      GRepository.LoadCabrilloHeader(rows);
+      SetContestHeader(rows);
+   finally
+      rows.Free;
+   end;
+end;
+
 function EnsureOpen(out aRebuilt: boolean): boolean;
 var
    dbName: string;
@@ -3558,6 +3615,10 @@ begin
 
       GRepository := TLogRepository.Create(GDatabase);
 
+      (* No earlier log's header values may answer for this one, the entry
+        declaration below included. *)
+      ClearContestHeader;
+
       (* ~~GRepository.SetEntryDeclaration(ReadEntryDeclaration)~~ stood here
         and ran on EVERY open -- see the entry declaration below the contest
         stamp, which is where it runs now, and only for a new log. *)
@@ -3685,6 +3746,9 @@ begin
          logger.Info('[LogStore] the new log has no contest row yet, so its ' +
                      'entry declaration is not recorded');
          end;
+
+      (* After the declaration, so it records what the station states. *)
+      OpenContestHeader(isNewLog and (not aRebuilt));
 
       Result := True;
    except
@@ -6728,6 +6792,65 @@ begin
    end;
 end;
 
+function LogStoreRecordCabrilloHeader(aRows: TStrings): boolean;
+var
+   rebuilt: boolean;
+   i: integer;
+begin
+   Result := False;
+
+   (* /EXPORT is read-only for the log -- see CaptureConfigurationOnClose. *)
+   if tSilentExport or (aRows.Count = 0) then
+      begin
+      Exit;
+      end;
+
+   if GDisabled then
+      begin
+      for i := 0 to aRows.Count - 1 do
+         begin
+         PutContestHeaderValue(aRows.Names[i], aRows.ValueFromIndex[i]);
+         end;
+      if logger <> nil then
+         begin
+         logger.Warn('[LogStore] the Cabrillo header values are NOT recorded ' +
+                     'in the log: the log is not being written. They hold for ' +
+                     'this session only.');
+         end;
+      Exit;
+      end;
+
+   try
+      (* OPEN FIRST: an open reads the log's stored values and would replace
+        what is put in force here. *)
+      if not EnsureOpen(rebuilt) then
+         begin
+         Exit;
+         end;
+      for i := 0 to aRows.Count - 1 do
+         begin
+         PutContestHeaderValue(aRows.Names[i], aRows.ValueFromIndex[i]);
+         end;
+      if RefuseReadOnly('recording the Cabrillo header') then
+         begin
+         Exit;
+         end;
+      BeginMainWrite;
+      for i := 0 to aRows.Count - 1 do
+         begin
+         GRepository.SaveCabrilloHeaderValue(aRows.Names[i], aRows.ValueFromIndex[i]);
+         end;
+      GRepository.Commit;
+      Result := True;
+   except
+      on E: Exception do
+         begin
+         Result := False;
+         Disable('recording the Cabrillo header', E);
+         end;
+   end;
+end;
+
 function LogStoreRecordContestStatement(const aCommand: string): boolean;
 var
    rebuilt: boolean;
@@ -7764,6 +7887,7 @@ begin
    CaptureConfigurationOnClose;
    FreeAndNil(GRepository);
    FreeAndNil(GDatabase);
+   ClearContestHeader;
 
    (* The last contact logged was in THAT log -- LogStoreReadLastLoggedQSO. *)
    GLastLoggedGuid := '';

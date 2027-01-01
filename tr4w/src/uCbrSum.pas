@@ -85,6 +85,9 @@ type
   TCabrilloTagRecord = record
     ctrTag: string;
     ctrCFG: boolean; //do not used
+
+    (* Is this a value of the header store? Its station default is there, and a
+      contest holds its own copy in its log (issue 327). *)
     ctrSave: boolean;
 
     { Does this tag offer a list of values? }
@@ -229,7 +232,7 @@ const
     (ctrTag: '_ADDRESS-POSTALCODE';     ctrCFG:False; ctrSave: True;  ctrList: False; ctrOpen: False),
     (ctrTag: '_ADDRESS-COUNTRY';        ctrCFG:False; ctrSave: True;  ctrList: False; ctrOpen: False),
     (ctrTag: '_EMAIL';                  ctrCFG:False; ctrSave: True;  ctrList: False; ctrOpen: False),
-    (ctrTag: '_SOAPBOX';                ctrCFG:True;  ctrSave: False; ctrList: False; ctrOpen: False)
+    (ctrTag: '_SOAPBOX';                ctrCFG:True;  ctrSave: True;  ctrList: False; ctrOpen: False)
 //    (ctrTag: '_RIG';                    ctrCFG:False; ctrSave: True;  ctrList: False),
 //    (ctrTag: '_ANTENNAS';               ctrCFG:False; ctrSave: True;  ctrList: False)
 {*)}
@@ -244,8 +247,8 @@ const
 // did.
 procedure ShowCreateCabrillo(const aOnAccept: TCabrilloSummaryAction);
 
-// One header tag's current value: from the window when it is open, from
-// settings\tr4w.json when it is not.
+// One header tag's current value: from the window when it is open; when it is
+// not, the contest's own value, else the station default in settings\tr4w.json.
 //
 // THE FALLBACK IS THE WHOLE POINT.  Headless /EXPORT never opens the window,
 // and reading a control id off a zero HWND returned empty -- which aborted
@@ -565,7 +568,8 @@ begin
          end;
    end;
 
-   Result := HeaderValue(CABRILLOSECTION, CabrilloTagsArray[aTag].ctrTag);
+   (* THE CONTEST'S VALUE, ELSE THE STATION DEFAULT (issue 327). *)
+   Result := HeaderValueInForce(CabrilloTagsArray[aTag].ctrTag);
 end;
 
 function CabrilloTagItemIndex(const aTag: CabrilloTags): integer;

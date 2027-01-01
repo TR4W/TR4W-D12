@@ -322,14 +322,13 @@ var
 // user enters in the Cabrillo summary dialog (uCbrSum) rather than in a CFG.
 function ReadCabrilloSummaryField(const Key: string): string;
 begin
-   // The Cabrillo header lives in settings\tr4w.json.  CABRILLOSECTION, not
-   // the ERMAK section: the scores server takes the standard Cabrillo tags, and an ERMAK contest
-   // posts the same club and overlay it always did.
+   (* The contest's own value, else the station default (issue 327), so the
+     score server is told what the Cabrillo header will say. *)
    (* STRAIGHT FROM THE STORE. The value used to be copied into a 256-byte
      buffer and read back out -- once to test it for empty, once through a
      cast of the whole array -- which only capped it at 255 bytes. Trim of
      an empty value is already ''. *)
-   Result := Trim(HeaderValue(CABRILLOSECTION, Key));
+   Result := Trim(HeaderValueInForce(Key));
 end;
 
 // Issue #930 -- escape XML special chars so user-entered strings (club name,

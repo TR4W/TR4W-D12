@@ -58,6 +58,11 @@ type
       procedure Test_ARoverLogIsOneCabrilloPerActivation;
       procedure Test_ARoverInOnePlaceIsOneFileHeadedByTheBaseCall;
       procedure Test_ANewYorkRoverOnACountyLineIsFourLinesAndOneRecord;
+      (* ISSUE 327: the header values of a contest. *)
+      procedure Test_EveryHeaderTagReadsTheContestThenTheStation;
+      procedure Test_ClosingTheSummaryRecordsWhatTheContestHolds;
+      procedure Test_ANewLogCopiesTheStationHeaderDefaults;
+      procedure Test_ALogWithNoHeaderValuesFollowsTheStation;
    public
       procedure RunAllTests; override;
    end;
@@ -728,8 +733,167 @@ begin
    end;
 end;
 
+(* THE SOURCE ORDER OF EVERY HEADER-STORE TAG, no window open: the contest's
+  value, a blank one included, else the station's. Nothing is written to the
+  settings file. *)
+procedure TCabrilloActivationTests.Test_EveryHeaderTagReadsTheContestThenTheStation;
+var
+   tag: CabrilloTags;
+   key, station: string;
+   count: integer;
+begin
+   BeginTest('Test_EveryHeaderTagReadsTheContestThenTheStation');
+   count := 0;
+   ClearContestHeader;
+   try
+      for tag := Low(CabrilloTags) to High(CabrilloTags) do
+         begin
+         (* The station category has its own rule and no contest row. *)
+         if not CabrilloTagsArray[tag].ctrSave then
+            begin
+            Continue;
+            end;
+         Inc(count);
+         key := CabrilloTagsArray[tag].ctrTag;
+         station := uCabrilloHeader.HeaderValue(CABRILLOSECTION, key);
+         CheckEquals(station, CabrilloTagText(tag), key + ': no contest value');
+         PutContestHeaderValue(key, 'contest value');
+         CheckEquals('contest value', CabrilloTagText(tag), key + ': the contest''s');
+         PutContestHeaderValue(key, '');
+         CheckEquals('', CabrilloTagText(tag), key + ': blanked for the contest');
+         ClearContestHeader;
+         CheckEquals(station, CabrilloTagText(tag), key + ': the station again');
+         end;
+      CheckEquals(13, count, 'the tags a contest holds');
+   finally
+      ClearContestHeader;
+   end;
+end;
+
+procedure TCabrilloActivationTests.Test_ClosingTheSummaryRecordsWhatTheContestHolds;
+begin
+   BeginTest('Test_ClosingTheSummaryRecordsWhatTheContestHolds');
+   CheckTrue(ContestHeaderValueToRecord(False, 'FL', 'FL'), 'a shown value');
+   CheckTrue(ContestHeaderValueToRecord(False, '', 'FL'), 'a cleared field');
+   CheckFalse(ContestHeaderValueToRecord(False, '', ''), 'blank over nothing');
+   CheckFalse(ContestHeaderValueToRecord(True, '', 'SOMETHING'),
+              'a closed list with nothing selected is left alone');
+   CheckTrue(ContestHeaderValueToRecord(True, '6-HOURS', ''), 'its value');
+end;
+
+(* The station defaults are copied into a log when it is made; a default edited
+  later does not change it; what the contest records, blank included, outlasts a
+  close; and a log's values never answer for the next log. The settings file is
+  redirected as in the county-line test above. *)
+procedure TCabrilloActivationTests.Test_ANewLogCopiesTheStationHeaderDefaults;
+var
+   savedIni: string;
+   rows: TStringList;
+   stored: TStringList;
+   accented: string;
+
+   procedure Station(aTag: CabrilloTags; const aValue: string);
+   begin
+      SetHeaderValue(CABRILLOSECTION, CabrilloTagsArray[aTag].ctrTag, aValue);
+   end;
+
+begin
+   BeginTest('Test_ANewLogCopiesTheStationHeaderDefaults');
+   accented := 'Jos' + WideChar($00E9) + ' N' + WideChar($00FA) + WideChar($0144) + 'ez';
+   StartEmptyStore;
+   savedIni := CharBufferText(TR4W_INI_FILENAME);
+   rows := TStringList.Create;
+   stored := TStringList.Create;
+   try
+      SetCharBuffer(TR4W_INI_FILENAME, FDir + 'tr4w.ini');
+      if Pos(FDir, TR4WConfigFileName) <> 1 then
+         begin
+         CheckTrue(False, 'the settings file was not redirected (' + TR4WConfigFileName + ')');
+         Exit;
+         end;
+      InvalidateCabrilloHeader;
+      Station(ctLocation, 'NNY');
+      Station(ctName, accented);
+      (* A log is made by a program that is running, not by /EXPORT. *)
+      tSilentExport := False;
+      CheckTrue(LogStoreEnsureOpen, 'the new log opens');
+
+      Station(ctLocation, 'WNY');
+      Station(ctName, 'Later Name');
+      Station(ctClub, 'Later Club');
+      CheckEquals('NNY', CabrilloTagText(ctLocation), 'the copy, not the later default');
+      CheckEquals(accented, CabrilloTagText(ctName), 'the name, as typed');
+      CheckEquals('Later Club', CabrilloTagText(ctClub),
+                  'nothing to copy when it was made, so it follows the station');
+
+      LogStoreRepository.LoadContestConfig(stored);
+      CheckEquals(0, CountOf('CABRILLO_', stored.Text),
+                  'the header rows are not replayed as settings');
+
+      rows.Add(CabrilloTagsArray[ctLocation].ctrTag + '=');
+      rows.Add(CabrilloTagsArray[ctSoapbox].ctrTag + '=' +
+               string(LclText('73 = best = regards')));
+      CheckTrue(LogStoreRecordCabrilloHeader(rows), 'recorded');
+      CheckEquals('', CabrilloTagText(ctLocation), 'cleared for this contest');
+
+      LogStoreClose;
+      CheckEquals('WNY', CabrilloTagText(ctLocation), 'no log, the station');
+      CheckTrue(LogStoreEnsureOpen, 'the log reopens');
+      CheckEquals('', CabrilloTagText(ctLocation), 'still cleared');
+      CheckEquals(accented, CabrilloTagText(ctName), 'still the copy');
+      CheckEquals('73 = best = regards', CabrilloTagText(ctSoapbox), 'an = in a value');
+   finally
+      stored.Free;
+      rows.Free;
+      SetCharBuffer(TR4W_INI_FILENAME, savedIni);
+      InvalidateCabrilloHeader;
+      StopStore;
+   end;
+end;
+
+(* A log made before the station had any header value, as every log made before
+  issue 327 is: it holds none, reopening it writes none, and it reads the
+  station's as it always did. *)
+procedure TCabrilloActivationTests.Test_ALogWithNoHeaderValuesFollowsTheStation;
+var
+   savedIni: string;
+   stored: TStringList;
+begin
+   BeginTest('Test_ALogWithNoHeaderValuesFollowsTheStation');
+   StartEmptyStore;
+   savedIni := CharBufferText(TR4W_INI_FILENAME);
+   stored := TStringList.Create;
+   try
+      SetCharBuffer(TR4W_INI_FILENAME, FDir + 'tr4w.ini');
+      if Pos(FDir, TR4WConfigFileName) <> 1 then
+         begin
+         CheckTrue(False, 'the settings file was not redirected (' + TR4WConfigFileName + ')');
+         Exit;
+         end;
+      InvalidateCabrilloHeader;
+      tSilentExport := False;
+      CheckTrue(LogStoreEnsureOpen, 'the log is made with no station values');
+      LogStoreClose;
+
+      SetHeaderValue(CABRILLOSECTION, CabrilloTagsArray[ctLocation].ctrTag, 'NNY');
+      CheckTrue(LogStoreEnsureOpen, 'it reopens');
+      LogStoreRepository.LoadCabrilloHeader(stored);
+      CheckEquals(0, stored.Count, 'nothing is written into an existing log');
+      CheckEquals('NNY', CabrilloTagText(ctLocation), 'the station''s');
+   finally
+      stored.Free;
+      SetCharBuffer(TR4W_INI_FILENAME, savedIni);
+      InvalidateCabrilloHeader;
+      StopStore;
+   end;
+end;
+
 procedure TCabrilloActivationTests.RunAllTests;
 begin
+   Test_EveryHeaderTagReadsTheContestThenTheStation;
+   Test_ClosingTheSummaryRecordsWhatTheContestHolds;
+   Test_ANewLogCopiesTheStationHeaderDefaults;
+   Test_ALogWithNoHeaderValuesFollowsTheStation;
    Test_OnlyHawaiiSplitsItsCabrillo;
    Test_TheActivationRules;
    Test_ARoverLogIsOneCabrilloPerActivation;

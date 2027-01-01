@@ -46,8 +46,8 @@ unit uCabrilloSummaryForm;
   drifted once.
 
   MODALITY IS PRESERVED, and so is the order of events on OK: the export action
-  runs FIRST and the values are written to the header store as the window
-  closes, exactly as the Win32 ExitAndClose path did.  Cancel saves too -- that
+  runs FIRST and the values are written to the contest's log as the window
+  closes (issue 327).  Cancel saves too -- that
   is the old behaviour, odd as it looks, and changing it is a decision for the
   bench and not a side effect of a port.
 *)
@@ -134,7 +134,8 @@ uses
    LCLType,               { VK_ESCAPE }
    VC,                    (* CABRILLOSECTION *)
    PostUnit,              (* OverlayCategory, Contest *)
-   uCabrilloHeader,       { the header store, settings\tr4w.json }
+   uCabrilloHeader,       (* the contest's values and the station's *)
+   utils_text,            (* LclText *)
    uOperatorList,         (* OperatorListFromLog -- the OPERATORS row *)
    uLCLFormHelpers,       { ApplyContentMinimumSize, ShowModalOverWin32Parent }
    MainUnit, uAppLogger,              { logger, RescoreLog }
@@ -333,7 +334,6 @@ end;
 procedure TfrmCabrilloSummary.LoadValues;
 var
    tag     : CabrilloTags;
-   section : string;
    saved   : AnsiString;
    idx     : integer;
 
@@ -357,8 +357,6 @@ var
    end;
 
 begin
-   section := HeaderSection;
-
    for tag := Low(CabrilloTags) to High(CabrilloTags) do
       begin
       if FRow[tag] is TComboBox then
@@ -398,8 +396,7 @@ begin
             { Issue #976: restore the saved value into a ctrSave drop-down
               outside the index-based range above -- CATEGORY-STATION, TIME,
               OVERLAY.  By TEXT, because that is what was stored. }
-            saved := AnsiString(HeaderValue(section,
-                                    CabrilloTagsArray[tag].ctrTag));
+            saved := AnsiString(HeaderValueInForce(CabrilloTagsArray[tag].ctrTag));
             if saved = '' then
                begin
                (* NOTHING STORED IS "NO CATEGORY" -- the blank choice every
@@ -448,25 +445,24 @@ begin
          else if CabrilloTagsArray[tag].ctrSave then
             begin
             TEdit(FRow[tag]).Text :=
-               AnsiString(HeaderValue(section,
-                             CabrilloTagsArray[tag].ctrTag));
+               AnsiString(HeaderValueInForce(CabrilloTagsArray[tag].ctrTag));
             end;
          end;
       end;
 end;
 
+(* THE FREE-TEXT ROWS GO INTO THIS CONTEST'S LOG, never into the station's
+  settings\tr4w.json (issue 327, NY4I: editing them for one contest edited every
+  contest).  The station defaults are edited in Preferences.  A cleared field
+  is recorded blank, so it stays blank for this contest. *)
 procedure TfrmCabrilloSummary.SaveValues;
 var
    tag     : CabrilloTags;
-   section : string;
-   value   : AnsiString;
+   value   : string;
+   rows    : TStringList;
+   unselected : boolean;
 begin
-   section := HeaderSection;
-
-   { ONE FILE WRITE, not one per tag.  SetHeaderValue persists immediately by
-     design, which is right for a single edit and wrong for twelve in a row.
-     The finally is not optional: EndHeaderBatch is what actually saves. }
-   BeginHeaderBatch;
+   rows := TStringList.Create;
    try
       for tag := Low(CabrilloTags) to High(CabrilloTags) do
          begin
@@ -475,29 +471,20 @@ begin
             Continue;
             end;
 
-         value := TagText(tag);
-
-         (* GetDlgItemTextA returned a length and the old code only wrote when it
-           was non-zero, so an emptied field kept its previous value.  That is
-           preserved for a typed field: clearing a header field here has never
-           removed it. *)
-         (* EXCEPT A CHOSEN BLANK CATEGORY (NY4I, 2026-10-29). Each category
-           list ends in a blank "no category" item, and choosing it must
-           stick, or the row reverts on the next open and the export writes
-           the old value. A drop-down with an item selected is a choice; one
-           with nothing selected and no text is still "left alone". Writing ''
-           removes the key, which HeaderValue answers as '' -- the same
-           thing. *)
-         if (value <> '') or
-            ((FRow[tag] is TComboBox) and
-             (TComboBox(FRow[tag]).ItemIndex >= 0)) then
+         value := string(TagText(tag));
+         unselected := (FRow[tag] is TComboBox) and
+                       (not CabrilloTagsArray[tag].ctrOpen) and
+                       (TComboBox(FRow[tag]).ItemIndex < 0);
+         if ContestHeaderValueToRecord(unselected, value,
+               HeaderValueInForce(CabrilloTagsArray[tag].ctrTag)) then
             begin
-            SetHeaderValue(section, CabrilloTagsArray[tag].ctrTag,
-                           string(value));
+            (* Add, not Values[]: a blank assigned there is dropped. *)
+            rows.Add(LclText(CabrilloTagsArray[tag].ctrTag + '=' + value));
             end;
          end;
+      LogStoreRecordCabrilloHeader(rows);
    finally
-      EndHeaderBatch;
+      rows.Free;
    end;
 end;
 

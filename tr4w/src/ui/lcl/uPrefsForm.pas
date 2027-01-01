@@ -1055,6 +1055,12 @@ type
         its own. All are children of a generated root and are nil again
         whenever the roots are freed. *)
       FSpecialCallBox: TEdit;
+
+      (* The station defaults of the Cabrillo header (issue 327): each box, its
+        tag, and what it held when it was filled. *)
+      FCabrilloBoxes: array of TWinControl;
+      FCabrilloTags: array of string;
+      FCabrilloLoaded: array of string;
       FSpecialNoteBox: TEdit;
       FSpecialGrid: TStringGrid;
       FSpecialMessage: TLabel;
@@ -1482,6 +1488,8 @@ type
       // on, so this is not the branch-on-Sender the house rule forbids.
       procedure GeneratedBandPlanClick(Sender: TObject);
       procedure AddSpecialCallsEditor(const aParent: TWinControl; var aY: integer);
+      procedure AddCabrilloDefaultRows(const aParent: TWinControl; var aY: integer);
+      procedure SaveCabrilloDefaults;
       procedure LoadSpecialCallRows(const aSelect: string = '');
       procedure FillSpecialCallBoxes(const aCall, aNote: string);
       procedure SpecialCallBoxChanged(Sender: TObject);
@@ -1964,6 +1972,8 @@ uses
    Generics.Defaults,
    Dialogs,
    uTR4WConfigFile,
+   uCbrSum,             (* the Cabrillo header's tags and their lists *)
+   uCabrilloHeader,     (* InvalidateCabrilloHeader *)
    uRadioConfigApply,
    uRadioRegistry,
    uTelnet,     // TelnetRefreshClusterList -- the cluster window's drop-down
@@ -3295,6 +3305,8 @@ begin
       // colors but when I started up again, they were reverted black").
       SaveColorRows;
 
+      SaveCabrilloDefaults;
+
       (* THE PROFILE IN USE RECORDS THE TWO RADIO MODE THE SETTINGS NOW HOLD: an
         edit of either box was saved above, as the bound one; without an edit
         this is what a function key made of it meanwhile. *)
@@ -3314,6 +3326,9 @@ begin
          Result := False;
          Exit;
          end;
+
+      (* The export reads the header defaults through their own cache. *)
+      InvalidateCabrilloHeader;
 
       { AND REPOINT THE CLUSTER WINDOW'S DROP-DOWN AT THE EDITED LIBRARY,
         without changing what the operator has selected there. Adding or
@@ -4573,6 +4588,9 @@ begin
    // freed with it.  Left dangling, LoadColorRows would write into freed memory
    // the next time a page was shown.
    FColorGrid := nil;
+   SetLength(FCabrilloBoxes, 0);
+   SetLength(FCabrilloTags, 0);
+   SetLength(FCabrilloLoaded, 0);
    FSpecialCallBox := nil;
    FSpecialNoteBox := nil;
    FSpecialGrid := nil;
@@ -4618,7 +4636,12 @@ begin
    total := total + BuildPlacedSection(NAV_CONTESTMODES, SPrefsGroupModes);
    total := total + BuildPlacedSection(NAV_CONTESTINITIALEX, SPrefsGroupInitialExchange);
    total := total + BuildPlacedSection(NAV_CONTESTMULTS, SPrefsGroupMultiplierData);
-   total := total + BuildPlacedSection(NAV_CONTESTCABRILLO, SPrefsNavCabrilloHeadings);
+   (* The contest's CATEGORY settings, then the station's header defaults,
+     which are not setting rows. *)
+   box := NewGeneratedPage(NAV_CONTESTCABRILLO, SPrefsNavCabrilloHeadings);
+   boxY := GENERATED_PAGE_FIRST_ROW;
+   total := total + AddPlacedRows(box, NAV_CONTESTCABRILLO, boxY);
+   AddCabrilloDefaultRows(box, boxY);
    total := total + BuildPlacedSection(NAV_CONTESTRULES, SPrefsNavContestRules);
    total := total + BuildPlacedSection(NAV_LOGDISPLAY, SPrefsNavLogDisplay);
    total := total + BuildPlacedSection(NAV_FILES, SPrefsNavFilesAndUpdates);
@@ -5746,6 +5769,125 @@ begin
 
    FillSpecialCallBoxes('', '');
    LoadSpecialCallRows;
+end;
+
+(* THE STATION DEFAULTS OF THE CABRILLO HEADER (issue 327). Preferences is where
+  they are edited; the summary window edits the contest's copy. Read from and
+  written to the configuration store's header section, the one definition of
+  them. The labels are the Cabrillo tag names, as in the summary window, and are
+  not translated. *)
+procedure TPrefsForm.AddCabrilloDefaultRows(const aParent: TWinControl; var aY: integer);
+var
+   tag: CabrilloTags;
+   note, lbl: TLabel;
+   combo: TComboBox;
+   edit: TEdit;
+   box: TWinControl;
+   values: TArray<string>;
+   stored: string;
+   i, n: integer;
+begin
+   Inc(aY, 8);
+   note := TLabel.Create(aParent);
+   note.Parent   := aParent;
+   note.AutoSize := False;
+   note.WordWrap := True;
+   note.Caption  := LclText(SPrefsCabrilloStationDefaults);
+   note.SetBounds(16, aY, 600,
+                  WrappedTextHeight(note.Font, note.Caption, 600));
+   Inc(aY, note.Height + 8);
+
+   for tag := Low(CabrilloTags) to High(CabrilloTags) do
+      begin
+      if not CabrilloTagsArray[tag].ctrSave then
+         begin
+         Continue;
+         end;
+      stored := FStore.Header(CABRILLOSECTION).Values[LclText(CabrilloTagsArray[tag].ctrTag)];
+
+      lbl := TLabel.Create(aParent);
+      lbl.Parent  := aParent;
+      lbl.Caption := LclText(Copy(CabrilloTagsArray[tag].ctrTag, 2, MaxInt));
+      lbl.SetBounds(16, aY + 4, GENERATED_LABEL_W, 18);
+
+      n := Length(FCabrilloBoxes);
+      if CabrilloTagsArray[tag].ctrList then
+         begin
+         combo := TComboBox.Create(aParent);
+         combo.Parent := aParent;
+         if CabrilloTagsArray[tag].ctrOpen then
+            begin
+            combo.Style := csDropDown;
+            end
+         else
+            begin
+            combo.Style := csDropDownList;
+            end;
+         values := CategoryValuesFor(tag);
+         for i := 0 to High(values) do
+            begin
+            combo.Items.Add(LclText(values[i]));
+            end;
+         combo.ItemIndex := combo.Items.IndexOf(LclText(stored));
+         if (combo.ItemIndex < 0) and CabrilloTagsArray[tag].ctrOpen then
+            begin
+            combo.Text := LclText(stored);
+            end;
+         combo.OnChange := MarkDirty;
+         box := combo;
+         SetLength(FCabrilloLoaded, n + 1);
+         FCabrilloLoaded[n] := string(combo.Text);
+         end
+      else
+         begin
+         edit := TEdit.Create(aParent);
+         edit.Parent := aParent;
+         edit.Text   := LclText(stored);
+         edit.OnChange := MarkDirty;
+         box := edit;
+         SetLength(FCabrilloLoaded, n + 1);
+         FCabrilloLoaded[n] := string(edit.Text);
+         end;
+      box.Name := AnsiString('gen_cabrillo' + IntToStr(Ord(tag)));
+      if box is TEdit then
+         begin
+         (* Naming a control replaces a text equal to its old name. *)
+         TEdit(box).Text := LclText(stored);
+         end;
+      box.SetBounds(GENERATED_CTRL_X, aY, GENERATED_CTRL_W, box.Height);
+      lbl.FocusControl := box;
+
+      SetLength(FCabrilloBoxes, n + 1);
+      SetLength(FCabrilloTags, n + 1);
+      FCabrilloBoxes[n] := box;
+      FCabrilloTags[n]  := CabrilloTagsArray[tag].ctrTag;
+      Inc(aY, GENERATED_ROW_H);
+      end;
+end;
+
+(* Only a box the operator changed is written into the store, which SaveStore
+  then writes to the file. *)
+procedure TPrefsForm.SaveCabrilloDefaults;
+var
+   i: integer;
+   text: string;
+begin
+   for i := 0 to High(FCabrilloBoxes) do
+      begin
+      if FCabrilloBoxes[i] is TComboBox then
+         begin
+         text := string(TComboBox(FCabrilloBoxes[i]).Text);
+         end
+      else
+         begin
+         text := string(TEdit(FCabrilloBoxes[i]).Text);
+         end;
+      if text <> FCabrilloLoaded[i] then
+         begin
+         FStore.Header(CABRILLOSECTION).Values[LclText(FCabrilloTags[i])] := LclText(text);
+         FCabrilloLoaded[i] := text;
+         end;
+      end;
 end;
 
 (* THE ONE WAY THE PROGRAM WRITES THE BOXES. What it wrote is remembered, so an

@@ -926,6 +926,16 @@ type
          it is skipped under /EXPORT. *)
       procedure LoadContestConfig(aInto: TStrings);
 
+      (* THE CONTEST'S OWN CABRILLO HEADER VALUES -- issue 327.  Rows of the
+        config table with source 'cabrillo' and command 'CABRILLO' + the tag
+        ('CABRILLO_LOCATION'): no command the parser knows has that shape, and
+        LoadContestConfig, which replays 'contest' rows, never reads them.  A
+        blank value is a row, and means blank for this contest.
+
+        LoadCabrilloHeader answers tag=value lines. *)
+      procedure LoadCabrilloHeader(aInto: TStrings);
+      procedure SaveCabrilloHeaderValue(const aTag, aValue: string);
+
       function ConfigCount: integer;
       function MessageCount: integer;
       function LogContest: TContestHandle;
@@ -4244,6 +4254,61 @@ begin
          Result := q.Fields[0].AsInteger;
          end;
       q.Close;
+   finally
+      q.Free;
+   end;
+end;
+
+const
+   CABRILLO_HEADER_SOURCE         = 'cabrillo';
+   CABRILLO_HEADER_COMMAND_PREFIX = 'CABRILLO';
+
+procedure TLogRepository.LoadCabrilloHeader(aInto: TStrings);
+var
+   q: TSQLQuery;
+   command: string;
+begin
+   aInto.Clear;
+   q := NewReadQuery;
+   try
+      q.SQL.Text := 'SELECT command, value FROM config ' +
+                    'WHERE source = ''' + CABRILLO_HEADER_SOURCE + ''' ' +
+                    'ORDER BY command';
+      q.Open;
+      while not q.EOF do
+         begin
+         command := UTF8Decode(q.Fields[0].AsUTF8String);
+         aInto.Add(LclText(Copy(command, Length(CABRILLO_HEADER_COMMAND_PREFIX) + 1, MaxInt) +
+                   '=' + UTF8Decode(q.Fields[1].AsUTF8String)));
+         q.Next;
+         end;
+      q.Close;
+   finally
+      q.Free;
+   end;
+end;
+
+procedure TLogRepository.SaveCabrilloHeaderValue(const aTag, aValue: string);
+var
+   q: TSQLQuery;
+begin
+   q := TSQLQuery.Create(nil);
+   try
+      q.DataBase := FDatabase.Connection;
+      q.SQL.Text :=
+         'INSERT INTO config (command, value, source, set_at) ' +
+         'VALUES (:command, :value, :source, :set_at) ' +
+         'ON CONFLICT(command) DO UPDATE SET ' +
+         '  value = excluded.value, ' +
+         '  source = excluded.source, ' +
+         '  set_at = excluded.set_at';
+      (* AsUnicodeString: sqlite3_bind_text16, which converts no code page, so
+        a name with accents is stored as it was typed. *)
+      q.ParamByName('command').AsUnicodeString := CABRILLO_HEADER_COMMAND_PREFIX + aTag;
+      q.ParamByName('value').AsUnicodeString := aValue;
+      q.ParamByName('source').AsString := CABRILLO_HEADER_SOURCE;
+      q.ParamByName('set_at').AsLargeInt := UnixNowUTC;
+      q.ExecSQL;
    finally
       q.Free;
    end;
