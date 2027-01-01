@@ -1096,6 +1096,13 @@ i - 1 (D7), so erase mode hid each year by the next year's cell. Pinned in
 (`ProcessRSTAndZoneExchange`, in LOGSTUFF's interface for
 `uTestZoneEntryRefusal`), and in CQ zone mode it refuses every zone above
 40 -- 50..59 used to pass (NY4I: "there are only 40 CQ zones").
+**KVP COUNTS THE YEAR IT SENDS AS WORKED (rule VI, issue 378, 2027-01-01).**
+`SentYearCountsAsWorked` on the class, `ContestSentMultiplierKey` for the key
+(the QSO's own `YearSent`), and `LOGDUPE.SentMultiplierNewOnSheet` marks it on
+the zone sheet in `AddQSOToSheets`, once per band and mode, from the first
+contact whose received year is credited. No flag is stored; the hourly report
+adds `TAdditionalDomesticMultiplierReplay.SentMultipliers`. So the license year
+feeds scoring: correcting it on logged QSOs rescores (`StationFactFeedsScoring`).
 **THE EUHFC/KVP LICENCE YEAR HAS ITS OWN PARSER, STILL STORED IN `Zone`
 (2026-11-11).** `ParseRSTLicenceYear` -> `ProcessRSTAndLicenceYearExchange`
 takes 00..99 after an optional RS(T) and asks NO zone rule, so it no longer

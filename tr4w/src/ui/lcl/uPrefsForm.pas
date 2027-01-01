@@ -11965,8 +11965,8 @@ end;
 
   A correction of a value scoring may read (state, section, grid, park,
   IOTA) changes what the rows score with, so the log is rescored after one,
-  as Edit QSO rescores after every edit. The six schema-9 values feed no
-  scoring rule, and the year never did; neither rescores. *)
+  as Edit QSO rescores after every edit, and so after the license year, which
+  KVP counts (issue 378). The six schema-9 values feed no scoring rule. *)
 procedure OfferStationCorrections(aAsked: TStationFacts; aBefore: TStationFactsBefore;
                                   const aContestSentBefore: string);
 var
@@ -12008,7 +12008,7 @@ begin
       end;
 
    corrections := nil;
-   rescore := False;
+   rescore := correctYear and StationFactFeedsScoring(sfLicenseYear);
    for fact := Low(TStationFact) to High(TStationFact) do
       begin
       if (fact in aAsked) and

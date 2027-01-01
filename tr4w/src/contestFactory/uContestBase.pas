@@ -3097,6 +3097,14 @@ type
          "zone" is the year licensed, 00 to 99. THE BASE ANSWERS FALSE. *)
       function NumbersZonesFromZero: boolean; virtual;
 
+      (* DOES THE YEAR WE SEND COUNT AS A MULTIPLIER WORKED? -- issue 378,
+         KVP's rule VI. LOGDUPE marks the year a counting contact sent
+         (ContestSentMultiplierKey) on the sheet the received years are on, so
+         it counts once per band and mode as they do, from the first contact
+         there, and receiving the same year adds nothing. THE BASE ANSWERS
+         FALSE: a sponsor has to say so. Pinned over the registry. *)
+      function SentYearCountsAsWorked: boolean; virtual;
+
       (* WHAT A RECEIVED DOMESTIC QTH MEANS IN THIS CONTEST -- M11 S6 part 1,
          2026-10-14 (docs/CONTEST_FACTORY_M11_PLAN.md S6).
 
@@ -5576,6 +5584,12 @@ function ZoneTextSent(aZones: TZoneMultiplierZones;
    TContestBase.NumbersZonesFromZero. nil answers False. *)
 function ContestNumbersZonesFromZero(aContest: TContestBase): boolean;
 
+(* THE YEAR aQso SENT, AS A KEY OF THE ZONE-KIND SHEET, where the contest counts
+   it as worked (TContestBase.SentYearCountsAsWorked). The QSO's own year
+   (year_sent), never today's setting. False for a QSO that recorded none. *)
+function ContestSentMultiplierKey(aContest: TContestBase; const aQso: ContestExchange;
+                                  out aKey: integer): boolean;
+
 (* THE KEY aQso IS COUNTED UNDER ON THE ZONE-KIND MULTIPLIER SHEET -- issue
    298 stage 4 (2026-11-22). The ONE answer every write and read of mo's zone
    table for a logged QSO asks: LOGDUPE's MultiplierKindsCredited (whether the
@@ -7087,6 +7101,20 @@ begin
    else
       begin
       Result := aContest.NumbersZonesFromZero;
+      end;
+end;
+
+function ContestSentMultiplierKey(aContest: TContestBase; const aQso: ContestExchange;
+                                  out aKey: integer): boolean;
+begin
+   aKey := 0;
+   Result := (aContest <> nil)              and
+             aContest.SentYearCountsAsWorked and
+             aQso.YearSentKnown             and
+             (aQso.YearSent < aContest.ZoneMultiplierCount);
+   if Result then
+      begin
+      aKey := aQso.YearSent;
       end;
 end;
 
@@ -9498,6 +9526,11 @@ begin
 end;
 
 function TContestBase.NumbersZonesFromZero: boolean;
+begin
+   Result := False;
+end;
+
+function TContestBase.SentYearCountsAsWorked: boolean;
 begin
    Result := False;
 end;

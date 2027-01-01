@@ -181,11 +181,12 @@ function StationFactCorrectionOf(aFact: TStationFact;
 
 (* MAY A SCORING RULE READ THIS VALUE OFF A LOGGED QSO? True for the values
   schema 3 kept for scoring and the ADIF MY_ tags (state, section, grid, park,
-  IOTA, the zones); False for the six schema 9 added -- name, FD class,
+  IOTA, the zones) and for the license year, which KVP counts as worked when
+  it is sent (issue 378); False for the six schema 9 added -- name, FD class,
   check, precedence, postal code and FOC number are read only by the sent-
   exchange formatters and the CW messages (grep, 2026-11-17; the schema plan
   12n) -- for schema 14's prefecture and power class and schema 15's member
-  number, which no scoring rule reads either -- and for the sent license year. A correction of a True one is
+  number, which no scoring rule reads either. A correction of a True one is
   followed by a rescore. *)
 function StationFactFeedsScoring(aFact: TStationFact): boolean;
 
@@ -423,7 +424,7 @@ function StationFactFeedsScoring(aFact: TStationFact): boolean;
 begin
    (* See the declaration. *)
    Result := not (aFact in [sfName, sfFdClass, sfCheck, sfPrec, sfPostalCode,
-                            sfFocNumber, sfLicenseYear, sfPrefecture,
+                            sfFocNumber, sfPrefecture,
                             sfPowerClass, sfMemberNo]);
 end;
 

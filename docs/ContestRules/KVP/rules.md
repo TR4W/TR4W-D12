@@ -57,7 +57,7 @@ This summary is our own English reading of the Slovenian text. The Slovenian tex
 | Points CW 2 / SSB 1 | `FixedModePoints(Mode, 2, 1, 1)` | yes. Digital scores 1, but the contest has no digital. |
 | Multiplier = distinct two-digit year, per mode | zone-kind sheet of 100 cells from 00, keyed on the received year (issue 298 stage 4), `cfMultByBand, cfMultByMode` | yes. By band is moot on one band. |
 | Exchange RS(T) + two-digit year | `ParseRSTLicenceYear`, `rykTwoDigitYear` | yes |
-| Own sent year counts as a worked multiplier (VI) | not implemented | **NO -- open** |
+| Own sent year counts as a worked multiplier (VI) | `SentYearCountsAsWorked` (issue 378, 2027-01-01): once per mode, from the first counting contact in that mode | yes. That it needs a contact in the mode is our reading; the rule does not say. |
 | 80 m only, CW/SSB only | `UsesBand` / `UsesMode` (issue 378, 2027-01-01) | yes |
 | Cabrillo `CONTEST:` | `KV prvenstvo ZRS`, as the rules' example (issue 378, 2027-01-01) | yes; not tried on the log robot |
 | Cabrillo category `SINGLE-OP 80M ...` | not checked here | open |

@@ -243,6 +243,7 @@ begin
    CheckTrue(StationCorrectionAsks(sfsAlsoContest, True, 3), 'QSOs sent the old value');
    CheckFalse(StationFactFeedsScoring(sfPrec), 'no scoring rule reads the precedence');
    CheckTrue(StationFactFeedsScoring(sfGrid), 'a grid may be scored');
+   CheckTrue(StationFactFeedsScoring(sfLicenseYear), 'KVP counts the year sent (issue 378)');
 end;
 
 (* One row with a precedence and a source. *)

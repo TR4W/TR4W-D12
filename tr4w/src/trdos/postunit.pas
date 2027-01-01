@@ -1716,10 +1716,10 @@ function GenerateAllTotalsPerHour: boolean;
            inc( LogHourTotals[ CurrentHourIndex ].QSOPoints[ AllBands, Both ],
               TempRXData.QSOPoints );
 
-           (* THE STORED FLAGS AND THE SECOND DOMESTIC KEY THAT HAS NONE
-              (issue #318). *)
+           (* THE STORED FLAGS, AND THE TWO KEYS THAT HAVE NONE: the second
+              domestic one (issue #318) and the year we sent (issue 378). *)
            TempMults := StoredMultiplierFlagCount( sessionContest, TempRXData ) +
-                        additionalDomesticMults;
+                        additionalDomesticMults + replay.SentMultipliers;
 
            if TempMults <> 0 then
               begin

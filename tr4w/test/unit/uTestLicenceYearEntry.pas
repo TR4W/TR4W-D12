@@ -53,6 +53,7 @@ type
       procedure Test_ExportBytesAreUnchanged;
       procedure Test_TheSheetKeyIsTheYearFieldNotTheZoneSlot;
       procedure Test_StoredRecordsCountTheirYearOnLoadAndRescore;
+      procedure Test_TheYearSentCountsAsWorkedInKVPOnly;
    end;
 
 implementation
@@ -70,6 +71,7 @@ uses
    uContestBase,
    uContestFactory,
    uContestRegistry,
+   uTestRegisteredContests,
    LogDupe,
    LogWind,
    (* Contest -- the active contest's handle. *)
@@ -701,6 +703,187 @@ begin
       end;
 end;
 
+(* THE YEAR WE SEND COUNTS AS WORKED -- KVP's rule VI (issue 378), once per
+   mode, from the first contact in that mode. Each log below is scored the
+   three ways the program does it: live and in a rescore (the flag against the
+   sheet so far, then the sheet), on a load (the stored flags), and through the
+   hourly report's replay. All three must count the same. *)
+procedure TLicenceYearEntryTests.Test_TheYearSentCountsAsWorkedInKVPOnly;
+type
+   TWorked = record
+      Call: string;
+      Received: integer;
+      Sent: integer;        (* -1: none recorded *)
+      Mode: ModeType;
+      Dupe: boolean;
+      Band: BandType;
+   end;
+var
+   savedContest: TContestHandle;
+   savedByBand, savedByMode: boolean;
+   savedList: TCallsignsList;
+   savedQualified: TQualifiedDupeSheet;
+   h: TContestHandle;
+   handles: TContestIdentityList;
+   i: integer;
+   worked: array of TWorked;
+
+   procedure Work(const aCall: string; aReceived, aSent: integer; aMode: ModeType;
+                  aDupe: boolean = False; aBand: BandType = Band80);
+   begin
+      SetLength(worked, Length(worked) + 1);
+      with worked[High(worked)] do
+         begin
+         Call := aCall;
+         Received := aReceived;
+         Sent := aSent;
+         Mode := aMode;
+         Dupe := aDupe;
+         Band := aBand;
+         end;
+   end;
+
+   procedure Counts(const aWhat: string; aCW, aPhone: integer);
+   var
+      rows: array of ContestExchange;
+      replay: TAdditionalDomesticMultiplierReplay;
+      n, hourly: integer;
+
+      procedure OnSheet(const aHow: string);
+      begin
+         CheckEquals(aCW, Integer(mo.MTotals[AllBands, CW, rmZone]), aWhat + ', ' + aHow + ': CW');
+         CheckEquals(aPhone, Integer(mo.MTotals[AllBands, Phone, rmZone]),
+                     aWhat + ', ' + aHow + ': SSB');
+         CheckEquals(aCW + aPhone, Integer(mo.MTotals[AllBands, Both, rmZone]),
+                     aWhat + ', ' + aHow + ': the score''s count');
+      end;
+
+   begin
+      rows := nil;
+      SetLength(rows, Length(worked));
+      mo.ClearAllMults;
+      for n := 0 to High(worked) do
+         begin
+         rows[n] := Default(ContestExchange);
+         rows[n].ceContest := h;
+         rows[n].Callsign := ShortString(worked[n].Call);
+         rows[n].Band := worked[n].Band;
+         rows[n].Mode := worked[n].Mode;
+         rows[n].ceDupe := worked[n].Dupe;
+         rows[n].Zone := DUMMYZONE;
+         StoreLicenceYear(rows[n], worked[n].Received);
+         StoreSentLicenceYear(rows[n], worked[n].Sent >= 0, worked[n].Sent);
+         Sheet.SetMultFlags(rows[n]);
+         Sheet.AddQSOToSheets(@rows[n], False);
+         end;
+      OnSheet('live');
+
+      mo.ClearAllMults;
+      hourly := 0;
+      replay := TAdditionalDomesticMultiplierReplay.Create;
+      try
+         for n := 0 to High(rows) do
+            begin
+            Sheet.AddQSOToSheets(@rows[n], False);
+            hourly := hourly + replay.Feed(rows[n]) + replay.SentMultipliers +
+                      StoredMultiplierFlagCount(ContestIdentity(h), rows[n]);
+            end;
+      finally
+         replay.Free;
+      end;
+      OnSheet('loaded');
+      CheckEquals(aCW + aPhone, hourly, aWhat + ': the hourly report');
+      worked := nil;
+   end;
+
+begin
+   BeginTest('Test_TheYearSentCountsAsWorkedInKVPOnly');
+
+   handles := ContestsToWalk;
+   for i := 0 to High(handles) do
+      begin
+      CheckEquals(BoolToStr(HandleOf(handles[i]) = ContestHandleOf(KVP), True),
+                  BoolToStr(handles[i].SentYearCountsAsWorked, True),
+                  handles[i].ClassName + ': the year sent counts as worked');
+      end;
+
+   savedContest := Contest;
+   savedByBand := Settings.Mult.ByBand;
+   savedByMode := Settings.Mult.ByMode;
+   savedList := CallsignsList;
+   savedQualified := QualifiedDupes;
+   CallsignsList := TCallsignsList.Create;
+   QualifiedDupes := TQualifiedDupeSheet.Create;
+   worked := nil;
+   try
+      h := ContestHandleOf(KVP);
+      Contest := h;
+      ReleaseActiveContest;
+      Settings.Mult.ByBand := ContestIdentity(h).MultByBand;
+      Settings.Mult.ByMode := ContestIdentity(h).MultByMode;
+
+      Work('S50A', 85, 77, CW);
+      Counts('one CW contact', 2, 0);
+      CheckFalse(mo.IsZnMult(77, Band80, CW), '77 is worked on CW');
+      CheckTrue(mo.IsZnMult(77, Band80, Phone), 'and not on SSB');
+      Work('S50A', 85, 77, CW);
+      CheckEquals(0, mo.WorkedCount(rmZone, '77', Band80, Phone), 'not worked on SSB');
+      CheckEquals(1, mo.WorkedCount(rmZone, '77', Band80, CW), 'the needed list: worked once');
+      worked := nil;
+
+      Work('S50A', 85, 77, CW);
+      Work('S51B', 77, 77, CW);
+      Counts('our own year received later', 2, 0);
+
+      Work('S51B', 77, 77, CW);
+      Counts('our own year received first', 1, 0);
+      Work('S51B', 77, 77, CW);
+      Work('S50A', 85, 77, CW);
+      Counts('and another after it', 2, 0);
+
+      Work('S50A', 85, 77, CW);
+      Work('S50A', 85, 77, Phone);
+      Work('S52C', 84, 77, Phone);
+      Counts('both modes', 2, 3);
+
+      Work('S50A', 0, 0, CW);
+      Counts('the year 00, sent and received', 1, 0);
+      Work('S50A', 85, 0, CW);
+      Counts('the year 00 sent', 2, 0);
+
+      Work('S50A', 85, -1, CW);
+      Counts('no year recorded as sent', 1, 0);
+
+      Work('S50A', 85, 77, CW, True);
+      Counts('a dupe alone', 0, 0);
+      Work('S50A', 85, 77, CW, False, Band40);
+      Counts('a contact off 80 m', 0, 0);
+
+      Work('S50A', 85, 77, CW);
+      Work('S51B', 84, 78, CW);
+      Counts('two stations of one log, each its own year', 4, 0);
+
+      (* ONE THAT EXCHANGES A YEAR AND DOES NOT COUNT ITS OWN. *)
+      h := ContestHandleOf(EUROPEANHFC);
+      Contest := h;
+      ReleaseActiveContest;
+      Settings.Mult.ByBand := ContestIdentity(h).MultByBand;
+      Settings.Mult.ByMode := ContestIdentity(h).MultByMode;
+      Work('S50A', 85, 77, CW);
+      Counts('European HF Championship', 1, 0);
+   finally
+      mo.ClearAllMults;
+      QualifiedDupes.Free;
+      QualifiedDupes := savedQualified;
+      CallsignsList.Free;
+      CallsignsList := savedList;
+      Settings.Mult.ByBand := savedByBand;
+      Settings.Mult.ByMode := savedByMode;
+      Contest := savedContest;
+      ReleaseActiveContest;
+      end;
+end;
+
 procedure TLicenceYearEntryTests.RunAllTests;
 begin
    Test_EveryYearIsAcceptedBareAndAfterTheReport;
@@ -712,6 +895,7 @@ begin
    Test_ExportBytesAreUnchanged;
    Test_TheSheetKeyIsTheYearFieldNotTheZoneSlot;
    Test_StoredRecordsCountTheirYearOnLoadAndRescore;
+   Test_TheYearSentCountsAsWorkedInKVPOnly;
 end;
 
 end.

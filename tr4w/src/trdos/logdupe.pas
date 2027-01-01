@@ -509,6 +509,16 @@ function CreditedSheetCopy(const aRX: ContestExchange): ContestExchange;
 function AdditionalDomesticMultiplierNewOnSheet(aSheet: TMultsObject; aContest: TContestBase;
   const aCredited: ContestExchange; aKinds: TMultiplierKinds; out aKey: string): boolean;
 
+(* IS THE YEAR THE QSO SENT A MULTIPLIER NEW ON aSheet -- issue 378, KVP's rule
+  VI (uContestBase.ContestSentMultiplierKey). Asked after the received year is
+  marked, and only of a QSO whose received year is credited (rmZone in aKinds),
+  so a dupe or an X-QSO brings nothing. NO FLAG IS STORED, as for the second
+  domestic key above: AddQSOToSheets derives it live, on a load and in a
+  rescore. It marks nothing. The UDP contact message does not count it: it is
+  no multiplier of the station worked. *)
+function SentMultiplierNewOnSheet(aSheet: TMultsObject; aContest: TContestBase;
+  const aCredited: ContestExchange; aKinds: TMultiplierKinds; out aKey: integer): boolean;
+
 (* THE FOUR STORED MULTIPLIER FLAGS OF ONE QSO, COUNTED -- DXMult,
   DomesticMult, PrefixMult, ZoneMult. The ONE count behind the UDP
   <ismultiplierN> fields and the hourly report's Mults column (issue #318;
@@ -542,8 +552,9 @@ type
     QSOCountsTowardTotals of the record's own contest, then AddQSOToSheets'
     domestic half: the stored county flag, then the second key through
     AdditionalDomesticMultiplierNewOnSheet) and answers 1 when that record's
-    second domestic key was new, else 0. Only domestic keys are kept: the
-    second key's question reads nothing else.
+    second domestic key was new, else 0. SentMultipliers answers the same of
+    the year that record sent (issue 378), for the hourly report. Domestic and
+    zone-kind keys are kept: the two questions read nothing else.
 
     The contest is ActiveContest(Contest), fetched ONCE at Create (the sheet
     is the session's: AddQSOToSheets judges every record by it). Main thread
@@ -553,10 +564,12 @@ type
   private
     FSheet: TMultsObject;
     FContest: TContestBase;
+    FSentMultipliers: integer;
   public
     constructor Create;
     destructor Destroy; override;
     function Feed(const aRX: ContestExchange): integer;
+    property SentMultipliers: integer read FSentMultipliers;
   end;
 
 (* THE SECOND DOMESTIC KEY OF THE LOGGED QSO AT aIndex (0-based, log order),
@@ -1246,6 +1259,15 @@ begin
         mo.SetDmMult(additionalKey, credited.Band, slotMode);
         end;
 
+     (* AND THE YEAR WE SENT, where the contest counts it as worked (issue
+        378). After the received one: the same year counts once. Its worked
+        count too, so the list of needed years shows it as worked. *)
+     if SentMultiplierNewOnSheet(mo, contestRules, credited, kinds, zoneKey) then
+        begin
+        mo.SetZnMult(Word(zoneKey), credited.Band, slotMode);
+        mo.CountWorked(rmZone, IntToStr(zoneKey), credited.Band, slotMode);
+        end;
+
      (* A dupe counts nothing (CountWorkedMultipliers). *)
      if not RXData.ceDupe then
         begin
@@ -1824,6 +1846,17 @@ begin
                             ContestHasGridFieldMultiplier(aContest));
 end;
 
+function SentMultiplierNewOnSheet(aSheet: TMultsObject; aContest: TContestBase;
+  const aCredited: ContestExchange; aKinds: TMultiplierKinds; out aKey: integer): boolean;
+begin
+  aKey := 0;
+  Result := (rmZone in aKinds)                                     and
+            ContestSentMultiplierKey(aContest, aCredited, aKey)    and
+            aSheet.IsZnMult(Word(aKey),
+                            MultiplierSheetBand(rmZone, aCredited.Band),
+                            MultiplierSheetMode(aCredited.Mode));
+end;
+
 function StoredMultiplierFlagCount(aContest: TContestBase;
   const aRX: ContestExchange): integer;
 begin
@@ -1885,9 +1918,12 @@ end;
 function TAdditionalDomesticMultiplierReplay.Feed(const aRX: ContestExchange): integer;
 var
   credited: ContestExchange;
+  kinds: TMultiplierKinds;
   key: string;
+  zoneKey: integer;
 begin
   Result := 0;
+  FSentMultipliers := 0;
   (* THE LOADER'S TEST (MainUnit.LoadinLog): what reaches AddQSOToSheets
      there reaches this sheet here, and nothing else -- as stored (log
      schema 10). *)
@@ -1908,13 +1944,21 @@ begin
      begin
      FSheet.SetDmMult(aRX.DomMultQTH, aRX.Band, MultiplierSlotMode(aRX.Mode));
      end;
+  if aRX.ZoneMult and ContestZoneMultiplierKey(FContest, aRX, zoneKey) then
+     begin
+     FSheet.SetZnMult(Word(zoneKey), aRX.Band, MultiplierSlotMode(aRX.Mode));
+     end;
   credited := CreditedSheetCopy(aRX);
-  if AdditionalDomesticMultiplierNewOnSheet(FSheet, FContest, credited,
-                                            MultiplierKindsCredited(FContest, credited),
-                                            key) then
+  kinds := MultiplierKindsCredited(FContest, credited);
+  if AdditionalDomesticMultiplierNewOnSheet(FSheet, FContest, credited, kinds, key) then
      begin
      FSheet.SetDmMult(key, credited.Band, MultiplierSlotMode(credited.Mode));
      Result := 1;
+     end;
+  if SentMultiplierNewOnSheet(FSheet, FContest, credited, kinds, zoneKey) then
+     begin
+     FSheet.SetZnMult(Word(zoneKey), credited.Band, MultiplierSlotMode(credited.Mode));
+     FSentMultipliers := 1;
      end;
 end;
 

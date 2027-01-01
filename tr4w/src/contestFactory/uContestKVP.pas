@@ -50,10 +50,10 @@ http://www.gnu.org/licenses/gpl-3.0.txt
   want has not been checked against the sponsor; the row's value is
   transcribed exactly. CHECKED 2026-11-22 (docs/ContestRules/KVP/rules.md,
   the ZRS rules): the year of first licence is right -- rule VI, each
-  different two-digit number, per mode. Open from that reading, not built:
-  the year SENT counts as worked (rule VI). Built 2027-01-01 (issue 378): 80 m
-  CW/SSB only (rule III), and CONTEST: KV prvenstvo ZRS, as the rules' example
-  log has it. Since M11 S5 the rule is this class's own --
+  different two-digit number, per mode. Built 2027-01-01 (issue 378): 80 m
+  CW/SSB only (rule III), CONTEST: KV prvenstvo ZRS, as the rules' example
+  log has it, and the year SENT counts as worked (rule VI,
+  SentYearCountsAsWorked). Since M11 S5 the rule is this class's own --
   ZoneMultiplierCount (100) and NumbersZonesFromZero (True), which LOGDUPE
   and LOGEDIT read from the session's zone kind until then.
 
@@ -170,6 +170,9 @@ type
          ZoneMultiplierZones is the base's. *)
       function ZoneMultiplierCount: integer; override;
       function NumbersZonesFromZero: boolean; override;
+      (* RULE VI: "Mnozitelj oddajan v tekmovanju se steje kot delan
+         mnozitelj" -- the multiplier sent counts as a worked one. *)
+      function SentYearCountsAsWorked: boolean; override;
    public
       (* WHAT THE EXCHANGE CARRIES -- see TContestBase.ExchangeCarriesDomesticQTH
          and its neighbours (M11 S9d). *)
@@ -366,6 +369,11 @@ begin
 end;
 
 function TContestKVP.NumbersZonesFromZero: boolean;
+begin
+   Result := True;
+end;
+
+function TContestKVP.SentYearCountsAsWorked: boolean;
 begin
    Result := True;
 end;
