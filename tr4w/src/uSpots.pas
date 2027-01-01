@@ -1386,6 +1386,32 @@ begin
      end;
 end;
 
+(* ONE LINE FOR EACH LOOK, so that "the call window did not follow my tuning" can
+  be answered from a log (issue 496). Debug level: it runs on every move of the
+  VFO. aNearest is '' where no spot was looked at. *)
+procedure LogCallOnFrequency(const aFreq, aDistance: integer;
+                             const aNearest: CallString; const aResult: string);
+var
+   mode, nearest: string;
+begin
+   if not logger.IsDebugEnabled then
+      begin
+      Exit;
+      end;
+   mode := 'CQ';
+   if OpMode = SearchAndPounceOpMode then
+      begin
+      mode := 'S&P';
+      end;
+   nearest := 'none';
+   if aNearest <> '' then
+      begin
+      nearest := string(aNearest) + ' at ' + SysUtils.IntToStr(aDistance) + ' Hz';
+      end;
+   logger.Debug('[Spots] call on %d Hz: %s; mode %s, guard band %d, nearest spot %s',
+                [aFreq, aResult, mode, Settings.BandMap.GuardBand, nearest]);
+end;
+
 procedure TDXSpotsList.DisplayCallsignOnThisFreq(Freq: integer);
 var
   Index: integer;
@@ -1396,14 +1422,17 @@ var
 begin
   if not BandMapEnable then
      begin
+     LogCallOnFrequency(Freq, 0, '', 'not looked up, the band map is off');
      Exit;
      end;
   if not Settings.BandMap.CallWindowEnable then
      begin
+     LogCallOnFrequency(Freq, 0, '', 'not looked up, BAND MAP CALL WINDOW ENABLE is off');
      Exit;
      end;
   if CallsignIsTypedByOperator then
      begin
+     LogCallOnFrequency(Freq, 0, '', 'not looked up, the operator typed a call');
      Exit;
      end;
 
@@ -1417,25 +1446,23 @@ begin
         begin
         Spot := FList[Index];
         a := Abs(Spot.FFrequency - Freq);
-        if (a < Settings.BandMap.GuardBand) and
-           (not SpotCallIsCQMarker(Spot.FCall)) then
+        (* The nearest of all, near enough or not: the log names it. *)
+        if (a < d) and (not SpotCallIsCQMarker(Spot.FCall)) then
            begin
-           if a < d then
-              begin
-              d := a;
-              FoundCall := Spot.FCall;
-              end;
+           d := a;
+           FoundCall := Spot.FCall;
            end;
         end;
   finally
      FCriticalSection.Leave;
   end;
 
-  if d <= Settings.BandMap.GuardBand then
+  if d < Settings.BandMap.GuardBand then
      begin
      if (FoundCall <> Settings.My.Call) and
         (OpMode = SearchAndPounceOpMode) then // n4af 4.45.10
         begin
+        LogCallOnFrequency(Freq, d, FoundCall, 'call put in the call window');
         tCleareCallWindow('band map call on frequency');
         tClearDupeInfoCall; // 4.55.6
         PutCallToCallWindow(FoundCall);
@@ -1443,11 +1470,14 @@ begin
         CallsignIsPastedFromBandMap := True;
         // tSetExchWindInitExchangeEntry ; // 4.139.1
         // Windows.SetFocus(wh[mweCall]);      // 4.139.2
+        end
+     else
+        begin
+        LogCallOnFrequency(Freq, d, FoundCall, 'not shown, CQ mode or our own call');
         end;
-
-
-    Exit;
+     Exit;
      end;
+  LogCallOnFrequency(Freq, d, FoundCall, 'no spot near enough');
 
   if not CallWindowEmpty then
     if (CallsignIsPastedFromBandMap)  then
