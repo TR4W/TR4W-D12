@@ -1671,28 +1671,30 @@ begin
             CheckTrue(frm.btnLatest.Visible, 'the Last Contest button is shown' + where);
             CheckEquals(SIDE, frm.btnLatest.Left, 'Last Contest keeps its left margin' + where);
             CheckEquals(inner, frm.btnLatest.Width, 'Last Contest fills the group' + where);
-            CheckTrue(frm.btnBrowse.Top + frm.btnBrowse.Height < frm.btnLatest.Top,
-                      'Browse sits above Last Contest' + where);
+            CheckTrue(frm.btnBrowse.Top + frm.btnBrowse.Height < frm.btnRestore.Top,
+                      'Browse sits above Restore' + where);
+            CheckTrue(frm.btnRestore.Top + frm.btnRestore.Height < frm.btnLatest.Top,
+                      'and Restore above Last Contest' + where);
             CheckTrue(frm.btnLatest.Top + frm.btnLatest.Height < frm.gbExisting.ClientHeight,
                       'and Last Contest is inside the group' + where);
             end
          else
             begin
             CheckFalse(frm.btnLatest.Visible, 'no Last Contest button' + where);
-            (* Its space is handed back: Browse is the lowest control, within
+            (* Its space is handed back: Restore is the lowest control, within
               a bottom margin rather than a button's height of the edge. *)
-            CheckTrue(frm.gbExisting.ClientHeight - (frm.btnBrowse.Top + frm.btnBrowse.Height) <= 20,
-                      'Browse takes the button''s place at the bottom (gap ' +
+            CheckTrue(frm.gbExisting.ClientHeight - (frm.btnRestore.Top + frm.btnRestore.Height) <= 20,
+                      'Restore takes the button''s place at the bottom (gap ' +
                       IntToStr(frm.gbExisting.ClientHeight -
-                               (frm.btnBrowse.Top + frm.btnBrowse.Height)) + ' px)' + where);
+                               (frm.btnRestore.Top + frm.btnRestore.Height)) + ' px)' + where);
 
-            (* AND SHOWN AGAIN, the button goes back BELOW Browse: alBottom
+            (* AND SHOWN AGAIN, the button goes back BELOW Restore: alBottom
               stacks by the controls' current bottoms, and the hidden button
-              kept the Top it had while Browse moved down into its place. *)
+              kept the Top it had while Restore moved down into its place. *)
             frm.ShowLatest('Last contest, Alt+&A:',
                            TLatestContest.Create(aDir + 'a rather long file name for a contest log 2026.db'));
-            CheckTrue(frm.btnBrowse.Top + frm.btnBrowse.Height < frm.btnLatest.Top,
-                      'shown after a hide, Last Contest is below Browse again' + where);
+            CheckTrue(frm.btnRestore.Top + frm.btnRestore.Height < frm.btnLatest.Top,
+                      'shown after a hide, Last Contest is below Restore again' + where);
             CheckEquals(inner, frm.btnLatest.Width, 'and fills the group' + where);
             CheckEquals(inner, frm.grdFiles.Width, 'and the grid still does' + where);
             end;

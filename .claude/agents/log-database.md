@@ -291,7 +291,7 @@ other.
     startup sweep of `.new`: `Run` step 3 deletes a stale one, and `Run`
     deliberately KEEPS a verified `.new` when the publish rename fails.
   - **Stay synchronous**: `LogStoreBackupBefore*` (Clear Log, catch-up) and
-    `BackUpLogBeforeUpgrade`. There is no Restore yet.
+    `BackUpLogBeforeUpgrade`.
   - **Measure**: `tr4w/test/bench/bench_enter_latency.lpr` (phases: commit
     only / inline backup / worker; p50-p99-max; `sqlite3.dll` beside it).
     No numbers recorded yet -- BENCH_QUEUE.md.
@@ -795,13 +795,25 @@ same call, the rest; newest last QSO, then file time, then name) through
   `uTestMessageImportDatabase`, and the apply round trip
   `uTestOperatorCQMemory.Test_461_APriorLogsMessagesApplyByteForByte`.
 
-## RESTORE FROM A BACKUP: THE ENGINE, NO UI (issue 242 stage 1, 2026-11-22)
+## RESTORE FROM A BACKUP (issue 242: engine 2026-11-22, window 2027-01-01)
 
-NY4I: restore and SET THE DAMAGED FILE ASIDE, never delete it; the chooser
-"needs research into the best practice to handle an SQLite backup recovery in a
-UX", so stage 2 (lcl-ui) is not built. Detail: `uLogRestore`'s header and
+NY4I: restore and SET THE DAMAGED FILE ASIDE, never delete it. The window is
+`uRestoreLogForm` (Restore... on New Contest), its words and the identity rule
+`uRestoreChoice`. Detail: `uLogRestore`'s header and
 `docs/SQLITE_LOG_SCHEMA_PLAN.md` section 11, "7 in full".
 
+- **ALL OR NOTHING ACROSS DATABASE VERSIONS (NY4I, 2027-01-01: "that is the
+  line").** The same schema is restored as it is; an older one WHOLE, upgraded
+  by `TLogDatabase.Open` on the staged copy and read back BEFORE the log is
+  moved (`OpenAndUpgrade`); a newer one is refused. Never pick tables or rows
+  out of a backup. A schema change that cannot be upgraded needs a stated
+  oldest version here.
+- **AFTER A RESTORE THE PERIODIC BACKUPS ARE RENAMED** `<base> before restore
+  <stamp>Z` in both folders, `.bak` and `.new` with them: the periodic backup
+  reuses its two names and would replace the one restored from.
+- **ANOTHER CONTEST OR CALL IS REFUSED** by `LogStoreRestoreLog`, except for a
+  file named as this log's backup in one of the two folders (one from before
+  Correct Station Facts may hold another call).
 - **`ListRestoreCandidates(log, BackupDir, destination[, files])`**: what the
   backup code writes for THIS log, in `BackupDir` and BACKUP DESTINATION --
   `<base> periodic.db`, its `.bak`, a kept `.new`, `before clear`/`before

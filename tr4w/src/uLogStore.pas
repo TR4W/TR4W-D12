@@ -1155,8 +1155,16 @@ function LogStoreBackupBeforeCatchUp(const aBackupDir: string;
   running. A caller restoring the log it is logging to calls LogStoreClose
   first. NOT checked: the WRL worker's own connection -- stage 2 restores from
   the New Contest dialog before any log is opened, and relaunches. Every step
-  is logged. The caller owns the result. Never raises. *)
-function LogStoreRestoreLog(const aLogFile, aCandidate: string): TLogRestoreResult;
+  is logged. The caller owns the result. Never raises.
+
+  ANOTHER CONTEST OR CALLSIGN IS REFUSED TOO (uRestoreChoice), unless the file
+  is in aBackupDir or aDestinationDir under a name of this log's backups:
+  one from before Correct Station Facts may rightly hold another call. aReference is a listed backup that speaks for a log that
+  cannot. Both folders' periodic backups are renamed after a restore. *)
+function LogStoreRestoreLog(const aLogFile, aCandidate: string;
+                            const aBackupDir: string = '';
+                            const aDestinationDir: string = '';
+                            const aReference: string = ''): TLogRestoreResult;
 
 (* IS THE CONTEST LOG SOUND? ASKED ON PURPOSE, RATHER THAN ON THE WAY PAST.
 
@@ -1226,6 +1234,7 @@ uses
    (* The value and provenance accessors -- phase E1. CFGCA is gone; uCFG
       still owns CheckCommand and the renderer. *)
    uCFG,
+   uRestoreChoice,   (* a backup of another contest or call is refused *)
    (* GetCQMemoryString / GetEXMemoryString -- the program's own accessors --
      and MemoryKeyId / ParseMessageMemoryCommand, which name a memory. *)
    LogCW,
@@ -4185,10 +4194,27 @@ begin
    Result := LogStoreBackupBefore(CATCHUP_BACKUP_INFIX, aBackupDir, aPath, aReport);
 end;
 
-function LogStoreRestoreLog(const aLogFile, aCandidate: string): TLogRestoreResult;
+function LogStoreRestoreLog(const aLogFile, aCandidate: string;
+                            const aBackupDir: string;
+                            const aDestinationDir: string;
+                            const aReference: string): TLogRestoreResult;
 var
    i: integer;
+   folder: string;
+   otherLog: string;
+   kind: TRestoreBackupKind;
+   previous: boolean;
+   staged: boolean;
 begin
+   folder := ExtractFilePath(aCandidate);
+   otherLog := '';
+   if not (ClassifyRestoreName(aLogFile, ExtractFileName(aCandidate), kind, previous, staged) and
+           (RestoreSameFolder(folder, aBackupDir) or
+            RestoreSameFolder(folder, aDestinationDir))) then
+      begin
+      otherLog := RestoreIdentityProblemOfFiles(aLogFile, aCandidate, aReference);
+      end;
+
    (* THE PRECONDITION, enforced before anything is touched. On Windows a
      rename of the open file would fail and leave it as it was; on Unix it
      would succeed under the open connection, which would then go on writing
@@ -4209,9 +4235,16 @@ begin
       Result.Fail('A periodic backup of the log is running, so nothing was ' +
                   'restored. Try again when it has finished. The log was not changed.');
       end
+   else if otherLog <> '' then
+      begin
+      Result := TLogRestoreResult.Create;
+      Result.RestoredFrom := aCandidate;
+      Result.Fail(otherLog);
+      end
    else
       begin
-      Result := RestoreLogFromBackup(aLogFile, aCandidate, LocalTimeToUniversal(Now));
+      Result := RestoreLogFromBackup(aLogFile, aCandidate, LocalTimeToUniversal(Now),
+                                     nil, aBackupDir, aDestinationDir);
       end;
 
    if logger <> nil then

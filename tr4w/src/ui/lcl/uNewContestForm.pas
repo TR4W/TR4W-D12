@@ -69,6 +69,9 @@ type
      RowText answers, which is not the item's text when that is 'KEY - Name'. *)
   TNewContestRowValues = array of string;
 
+  (* Full paths of contest logs. *)
+  TContestLogPaths = array of string;
+
   { THE FORM IS PRESENTATION ONLY. uNewContest owns the contest knowledge and
     hangs these off the form's events, so the ~260 lines of
     `case SelectedContest of` move across VERBATIM rather than being retyped
@@ -96,6 +99,7 @@ type
     gbNew: TGroupBox;
     grdFiles: TStringGrid;
     btnBrowse: TButton;
+    btnRestore: TButton;
     dlgOpen: TOpenDialog;
     btnLatest: TButton;
     lblMyCall: TLabel;
@@ -127,6 +131,7 @@ type
                                     aState: TGridDrawState);
     procedure btnLatestClick(Sender: TObject);
     procedure btnBrowseClick(Sender: TObject);
+    procedure btnRestoreClick(Sender: TObject);
     procedure btnOKClick(Sender: TObject);
     procedure edtContestFilterChange(Sender: TObject);
     procedure edtContestFilterKeyDown(Sender: TObject; var Key: Word;
@@ -267,6 +272,11 @@ type
 
     { What the caller reads back -- GetDlgItemTextA, named. }
     function  SelectedFile: string;
+    (* The listed contest logs, in the grid's order: what Restore offers. An
+       old .cfg is not a log. *)
+    function  ListedLogs: TContestLogPaths;
+    (* Close with aFile as the log to open, as if it had been browsed for. *)
+    procedure OpenThisFile(const aFile: string);
     (* The full path of grid row aRow; '' for the header or a row out of
        range. *)
     function  FileOnRow(aRow: integer): string;
@@ -348,6 +358,7 @@ var
   { Assigned by uNewContest before the form is shown; nil is legal and means
     the form simply does nothing on that event. }
   OnContestChanged: TNewContestNotify = nil;
+  OnRestoreLog: TNewContestNotify = nil;
   OnIAmInChanged:   TNewContestNotify = nil;
   OnFieldsChanged:  TNewContestNotify = nil;
 
@@ -588,6 +599,7 @@ begin
    edtContestFilter.TextHint := SNewContestSearchHint;
    chkShowInactive.Caption := SNewContestShowInactive;
    chkSoonestFirst.Caption := SNewContestSoonestFirst;
+   btnRestore.Caption := UTF8Encode(SRestoreButton);
    btnOK.Caption    := rsMbOK;
    btnCancel.Caption := rsMbCancel;
 
@@ -1672,6 +1684,9 @@ begin
    Result := gbExisting.ClientHeight
              - btnLatest.BorderSpacing.GetSideSpace(akBottom)
              - Max(btnLatest.BorderSpacing.GetSideSpace(akTop),
+                   btnRestore.BorderSpacing.GetSideSpace(akBottom))
+             - btnRestore.Height
+             - Max(btnRestore.BorderSpacing.GetSideSpace(akTop),
                    btnBrowse.BorderSpacing.GetSideSpace(akBottom))
              - btnBrowse.Height
              - Max(btnBrowse.BorderSpacing.GetSideSpace(akTop),
@@ -1828,15 +1843,15 @@ begin
       (* The caption is LayoutLatestButton's to write: it alone has measured
         the room.
 
-        BELOW BROWSE BEFORE IT IS SHOWN. Two alBottom controls are stacked by
+        BELOW RESTORE BEFORE IT IS SHOWN. alBottom controls are stacked by
         their CURRENT bottoms (TWinControl.CreateControlAlignList: the lower
         one goes nearest the edge), and a hidden button is not aligned, so it
-        keeps the Top it had while Browse moved down into its place. Shown
-        again from there, it would sort ABOVE Browse. The .lfm order is
+        keeps the Top it had while the others moved down into its place.
+        Shown again from there, it would sort ABOVE them. The .lfm order is
         right the first time; this keeps it right after a hide. *)
       if not btnLatest.Visible then
          begin
-         btnLatest.Top := btnBrowse.Top + btnBrowse.Height;
+         btnLatest.Top := btnRestore.Top + btnRestore.Height;
          end;
       btnLatest.Visible  := True;
       end
@@ -2370,6 +2385,36 @@ begin
       begin
       OnFieldsChanged;
       end;
+end;
+
+procedure TfrmNewContest.btnRestoreClick(Sender: TObject);
+begin
+   if Assigned(OnRestoreLog) then
+      begin
+      OnRestoreLog;
+      end;
+end;
+
+function TfrmNewContest.ListedLogs: TContestLogPaths;
+var
+   i: integer;
+begin
+   SetLength(Result, 0);
+   for i := 0 to High(FFiles) do
+      begin
+      if UnicodeSameText(ExtractFileExt(FFiles[i]), '.db') then
+         begin
+         SetLength(Result, Length(Result) + 1);
+         Result[High(Result)] := FFiles[i];
+         end;
+      end;
+end;
+
+procedure TfrmNewContest.OpenThisFile(const aFile: string);
+begin
+   FBrowsedFile := aFile;
+   FChoice      := nccOpenSelected;
+   ModalResult  := mrOk;
 end;
 
 procedure TfrmNewContest.btnLatestClick(Sender: TObject);

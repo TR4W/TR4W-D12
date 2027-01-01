@@ -1,0 +1,144 @@
+object frmRestoreLog: TfrmRestoreLog
+  Left = 0
+  Height = 380
+  Top = 0
+  Width = 760
+  BorderIcons = [biSystemMenu]
+  Caption = '(assigned at run time)'
+  ClientHeight = 380
+  ClientWidth = 760
+  Constraints.MinHeight = 280
+  Constraints.MinWidth = 560
+  Position = poMainFormCenter
+  LCLVersion = '4.8.0.0'
+  OnShow = HandleShow
+  object lblLog: TLabel
+    AnchorSideLeft.Control = Owner
+    AnchorSideTop.Control = cboLogs
+    AnchorSideTop.Side = asrCenter
+    Left = 12
+    Height = 15
+    Top = 16
+    Width = 24
+    BorderSpacing.Left = 12
+    Caption = '(assigned at run time)'
+    FocusControl = cboLogs
+  end
+  object cboLogs: TComboBox
+    AnchorSideLeft.Control = lblLog
+    AnchorSideLeft.Side = asrBottom
+    AnchorSideTop.Control = Owner
+    AnchorSideRight.Control = Owner
+    AnchorSideRight.Side = asrBottom
+    Left = 44
+    Height = 23
+    Top = 12
+    Width = 704
+    Anchors = [akTop, akLeft, akRight]
+    BorderSpacing.Left = 8
+    BorderSpacing.Top = 12
+    BorderSpacing.Right = 12
+    ItemHeight = 15
+    Style = csDropDownList
+    TabOrder = 0
+    OnChange = cboLogsChange
+  end
+  object grdBackups: TStringGrid
+    AnchorSideLeft.Control = Owner
+    AnchorSideTop.Control = cboLogs
+    AnchorSideTop.Side = asrBottom
+    AnchorSideRight.Control = Owner
+    AnchorSideRight.Side = asrBottom
+    AnchorSideBottom.Control = lblDetail
+    Left = 12
+    Height = 236
+    Top = 45
+    Width = 736
+    Anchors = [akTop, akLeft, akRight, akBottom]
+    BorderSpacing.Left = 12
+    BorderSpacing.Top = 10
+    BorderSpacing.Right = 12
+    BorderSpacing.Bottom = 8
+    ColCount = 5
+    FixedCols = 0
+    Options = [goFixedVertLine, goFixedHorzLine, goHorzLine, goColSizing, goRowSelect, goThumbTracking, goSmoothScroll, goCellHints, goTruncCellHints]
+    ParentShowHint = False
+    RowCount = 1
+    ShowHint = True
+    TabOrder = 1
+    OnGetCellHint = grdBackupsGetCellHint
+    OnSelection = grdBackupsSelection
+  end
+  object lblDetail: TLabel
+    AnchorSideLeft.Control = Owner
+    AnchorSideRight.Control = Owner
+    AnchorSideRight.Side = asrBottom
+    AnchorSideBottom.Control = btnCancel
+    Left = 12
+    Height = 45
+    Top = 289
+    Width = 736
+    Anchors = [akLeft, akRight, akBottom]
+    AutoSize = False
+    BorderSpacing.Left = 12
+    BorderSpacing.Right = 12
+    BorderSpacing.Bottom = 8
+    Caption = '(assigned at run time)'
+    WordWrap = True
+  end
+  object btnBrowse: TButton
+    AnchorSideLeft.Control = Owner
+    AnchorSideBottom.Control = Owner
+    AnchorSideBottom.Side = asrBottom
+    Left = 12
+    Height = 26
+    Top = 342
+    Width = 92
+    Anchors = [akLeft, akBottom]
+    AutoSize = True
+    BorderSpacing.Left = 12
+    BorderSpacing.Bottom = 12
+    Caption = '(assigned at run time)'
+    Constraints.MinWidth = 92
+    TabOrder = 2
+    OnClick = btnBrowseClick
+  end
+  object btnRestore: TButton
+    AnchorSideRight.Control = btnCancel
+    AnchorSideRight.Side = asrTop
+    AnchorSideBottom.Control = Owner
+    AnchorSideBottom.Side = asrBottom
+    Left = 436
+    Height = 26
+    Top = 342
+    Width = 92
+    Anchors = [akRight, akBottom]
+    AutoSize = True
+    BorderSpacing.Right = 8
+    BorderSpacing.Bottom = 12
+    Caption = '(assigned at run time)'
+    Constraints.MinWidth = 92
+    Default = True
+    TabOrder = 3
+    OnClick = btnRestoreClick
+  end
+  object btnCancel: TButton
+    AnchorSideRight.Control = Owner
+    AnchorSideRight.Side = asrBottom
+    AnchorSideBottom.Control = Owner
+    AnchorSideBottom.Side = asrBottom
+    Left = 656
+    Height = 26
+    Top = 342
+    Width = 92
+    Anchors = [akRight, akBottom]
+    AutoSize = True
+    BorderSpacing.Right = 12
+    BorderSpacing.Bottom = 12
+    Cancel = True
+    Caption = '(assigned at run time)'
+    Constraints.MinWidth = 92
+    ModalResult = 2
+    TabOrder = 4
+  end
+end

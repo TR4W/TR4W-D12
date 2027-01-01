@@ -1050,6 +1050,8 @@ uTestContestFileKind       in 'uTestContestFileKind.pas',
       adopting it, and the caption fitted to the button. *)
    uLogFileFacts        in '..\..\src\domain\uLogFileFacts.pas',
    uLatestContest       in '..\..\src\uLatestContest.pas',
+   uRestoreChoice       in '..\..\src\uRestoreChoice.pas',
+   uRestoreLogForm      in '..\..\src\ui\lcl\uRestoreLogForm.pas',
    uProgressForm        in '..\..\src\ui\lcl\uProgressForm.pas',
    uTestLatestContest   in 'uTestLatestContest.pas',
    (* Issue #461: program messages from a prior contest log, read-only. *)

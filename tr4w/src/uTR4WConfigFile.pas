@@ -279,6 +279,10 @@ function StoredLegacyCommand(const aFileName, aCommand: string): string;
   saves. *)
 function StartupMainCallsign(const aFileName: string): string;
 
+(* BACKUP DESTINATION, before the settings are loaded: the Restore window of
+  the first dialog looks there (issue 242). The same contract. *)
+function StartupBackupDestination(const aFileName: string): string;
+
 (* MY SECTION AS STORED, for the New Contest dialog's prefill of a party
   whose outside stations send their ARRL or RAC section (the Pennsylvania QSO
   Party, NY4I 2026-11-20: "prefill from the station defaults"). The same
@@ -965,6 +969,24 @@ begin
       finally
          legacy.Free;
       end;
+   finally
+      root.Free;
+   end;
+end;
+
+function StartupBackupDestination(const aFileName: string): string;
+var
+   root: TJSONObject;
+   value: TJSONValue;
+begin
+   Result := '';
+   root := ReadRootOrEmpty(aFileName);
+   try
+      value := StoredSettingValue(root, 'Log', 'BackupDestination');
+      if value <> nil then
+         begin
+         Result := Trim(value.Value);
+         end;
    finally
       root.Free;
    end;

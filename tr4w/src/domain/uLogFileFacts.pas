@@ -110,6 +110,11 @@ function ReadLogFileFacts(const aFileName: string; out aWhy: string): TLogFileFa
 procedure ReadLogQsoFacts(aDatabase: TLogDatabase; out aQSOCount: integer;
                           out aLastQSOTime: TDateTime);
 
+(* THE CONTEST ROW OF THE LOG ON aDatabase: its contest, as stored, and the
+  callsign it declares. All '' when there is no row. Raises on a read
+  failure, as ReadLogQsoFacts does. *)
+procedure ReadLogContest(aDatabase: TLogDatabase; out aToken, aName, aMyCall: string);
+
 implementation
 
 uses
@@ -224,6 +229,32 @@ begin
          begin
          aQSOCount := q.Fields[0].AsInteger;
          aLastQSOTime := UnixColumn(q.Fields[1]);
+         end;
+      q.Close;
+   finally
+      q.Free;
+   end;
+end;
+
+procedure ReadLogContest(aDatabase: TLogDatabase; out aToken, aName, aMyCall: string);
+var
+   q: TSQLQuery;
+begin
+   aToken := '';
+   aName := '';
+   aMyCall := '';
+   q := TSQLQuery.Create(nil);
+   try
+      q.DataBase := aDatabase.Connection;
+      q.Transaction := aDatabase.Transaction;
+      q.UsePrimaryKeyAsKey := False;
+      q.SQL.Text := 'SELECT contest_type, contest_name, my_call FROM contest WHERE id = 1';
+      q.Open;
+      if not q.EOF then
+         begin
+         aToken  := Trim(q.Fields[0].AsString);
+         aName   := Trim(q.Fields[1].AsString);
+         aMyCall := Trim(q.Fields[2].AsString);
          end;
       q.Close;
    finally

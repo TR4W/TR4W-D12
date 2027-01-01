@@ -45,6 +45,7 @@ type
       procedure MakeBackup(const aSource, aBackup: string);
       procedure AddSentinelSidecars;
       function QsoCountOf(const aPath: string): integer;
+      procedure SayWhoseLog(const aPath, aContest, aCall: string);
       procedure CheckOriginalUntouched(const aBefore: RawByteString; const aWhat: string);
    protected
       procedure TestAGoodRestoreSetsTheLogAsideAndPutsTheBackupInPlace;
@@ -56,6 +57,13 @@ type
       procedure TestTheLogItselfIsNotACandidate;
       procedure TestDeliveryRowsRaiseTheWarning;
       procedure TestTheListFindsSortsAndChecks;
+      procedure TestAnOlderBackupIsUpgradedBeforeItReplacesTheLog;
+      procedure TestABackupThatWillNotUpgradeLeavesTheLog;
+      procedure TestTheNextBackupCannotReplaceTheOneRestored;
+      procedure TestAPeriodicBackupThatWillNotRenameIsReported;
+      procedure TestTheLogsWithBackupsAreNamed;
+      procedure TestAnotherContestOrCallIsRefused;
+      procedure TestTheStoreRefusesAPickedLogOfAnotherCall;
    public
       procedure RunAllTests; override;
    end;
@@ -63,7 +71,9 @@ type
 implementation
 
 uses
-   SysUtils, Classes, DateUtils, uLogDatabase, uLogSchema, uLogRestore;
+   SysUtils, Classes, DateUtils, uLogDatabase, uLogSchema, uLogRestore,
+   uLogStore, uRestoreChoice,
+   uTestLogDroppedColumns;   (* CopyFileBytes *)
 
 const
    SENTINEL_WAL = 'sentinel -wal: never opened by a restore';
@@ -775,6 +785,272 @@ begin
    end;
 end;
 
+(* A backup whose upgrade fails, as a full disk or a faulty file makes it. *)
+type
+   TNoUpgradeFiles = class(TLogRestoreFiles)
+   public
+      function OpenAndUpgrade(const aPath: string; out aWhy: string): boolean; override;
+   end;
+
+function TNoUpgradeFiles.OpenAndUpgrade(const aPath: string; out aWhy: string): boolean;
+begin
+   aWhy := 'the test said no';
+   Result := False;
+end;
+
+procedure TLogRestoreTests.SayWhoseLog(const aPath, aContest, aCall: string);
+var
+   db: TLogDatabase;
+begin
+   db := TLogDatabase.Create;
+   try
+      db.Open(aPath);
+      db.Connection.ExecuteDirect(AnsiString(
+         'INSERT INTO contest (id, guid, contest_type, contest_name, created_at, my_call) ' +
+         'VALUES (1, ''g'', ''' + aContest + ''', ''' + aContest + ''', 1763800000, ''' +
+         aCall + ''')'));
+      db.Transaction.Commit;
+   finally
+      db.Free;
+   end;
+end;
+
+procedure TLogRestoreTests.TestAnOlderBackupIsUpgradedBeforeItReplacesTheLog;
+var
+   backup: string;
+   before: RawByteString;
+   result: TLogRestoreResult;
+   candidate: TRestoreCandidate;
+   count: integer;
+begin
+   BeginTest('a backup of an older schema is upgraded whole, and the backup itself is not touched');
+   Reset;
+   backup := BackupDir + 'W1AW before schema 10 to 13.db';
+   CopyFileBytes(ExtractFilePath(ParamStr(0)) + 'fixtures' + PathDelim + 'logdb' + PathDelim +
+                 'florida_qp_schema10.db', backup);
+   before := FileBytes(backup);
+   count := QsoCountOf(backup);
+   CheckTrue(count > 0, 'the old log holds QSOs');
+   MakeLog(LogPath, 5, 1763900000);
+   result := RestoreLogFromBackup(LogPath, backup, Now);
+   try
+      CheckTrue(result.Ok, 'it restores: ' + result.Reason);
+      CheckEquals(count, result.QSOCount, 'with every QSO');
+   finally
+      result.Free;
+   end;
+   CheckTrue(FileBytes(backup) = before, 'the backup is byte for byte what it was');
+   candidate := PickedCandidate(LogPath);
+   try
+      CheckEquals(LOG_SCHEMA_VERSION, candidate.SchemaVersion, 'the restored log is at this schema');
+      CheckEquals(count, candidate.QSOCount, 'and holds the QSOs');
+      CheckTrue(candidate.Sound, 'and is sound');
+   finally
+      candidate.Free;
+   end;
+end;
+
+procedure TLogRestoreTests.TestABackupThatWillNotUpgradeLeavesTheLog;
+var
+   backup: string;
+   before: RawByteString;
+   result: TLogRestoreResult;
+   files: TNoUpgradeFiles;
+begin
+   BeginTest('a backup that cannot be upgraded leaves the log, and the backups'' names, as they were');
+   Reset;
+   backup := BackupDir + 'W1AW periodic.db';
+   MakeLog(Dir + 'source.db', 3, 1763800000);
+   MakeBackup(Dir + 'source.db', backup);
+   MakeLog(LogPath, 5, 1763900000);
+   AddSentinelSidecars;
+   before := FileBytes(LogPath);
+   files := TNoUpgradeFiles.Create;
+   try
+      result := RestoreLogFromBackup(LogPath, backup, Now, files, BackupDir, Dir + 'dest');
+      try
+         CheckFalse(result.Ok, 'refused');
+         CheckTrue(Pos('the test said no', result.Reason) > 0, 'with the reason: ' + result.Reason);
+      finally
+         result.Free;
+      end;
+   finally
+      files.Free;
+   end;
+   CheckOriginalUntouched(before, 'a failed upgrade');
+   CheckTrue(FileExists(backup), 'and the periodic backup keeps its name');
+end;
+
+procedure TLogRestoreTests.TestTheNextBackupCannotReplaceTheOneRestored;
+var
+   periodic: string;
+   copied: string;
+   kept: string;
+   bytes: RawByteString;
+   older: RawByteString;
+   result: TLogRestoreResult;
+   list: TRestoreCandidateList;
+   stamp: TDateTime;
+   i: integer;
+   found: integer;
+begin
+   BeginTest('after a restore the periodic backups have names no later backup reuses');
+   Reset;
+   periodic := BackupDir + 'W1AW periodic.db';
+   copied := Dir + 'dest' + DirectorySeparator + 'W1AW periodic.db';
+   MakeLog(Dir + 'old.db', 2, 1763800000);
+   MakeLog(Dir + 'new.db', 4, 1763900000);
+   MakeBackup(Dir + 'new.db', periodic);
+   MakeBackup(Dir + 'old.db', periodic + '.bak');
+   MakeBackup(Dir + 'new.db', copied);
+   bytes := FileBytes(periodic);
+   older := FileBytes(periodic + '.bak');
+   MakeLog(LogPath, 5, 1764000000);
+   stamp := EncodeDateTime(2026, 11, 22, 14, 30, 5, 0);
+   (* The name it would take is taken: it moves on, and replaces nothing. *)
+   WriteBytes(BackupDir + 'W1AW before restore 2026-11-22 143005Z.db', 'an earlier one');
+
+   result := RestoreLogFromBackup(LogPath, periodic + '.bak', stamp, nil, BackupDir, Dir + 'dest');
+   try
+      CheckTrue(result.Ok, 'it restores: ' + result.Reason);
+      CheckEquals(3, result.BackupsKept, 'three periodic backups are kept');
+      CheckEquals('', result.KeepNotice, 'and none is left behind');
+   finally
+      result.Free;
+   end;
+   CheckEquals(2, QsoCountOf(LogPath), 'the log is the older backup');
+   CheckFalse(FileExists(periodic), 'the name the next backup writes is free');
+   CheckFalse(FileExists(periodic + '.bak'), 'and so is its .bak');
+   CheckFalse(FileExists(copied), 'and the one in the copy folder');
+   kept := BackupDir + 'W1AW before restore 2026-11-22 143006Z.db';
+   CheckTrue(FileBytes(kept) = bytes, 'the newer backup is kept whole');
+   CheckTrue(FileBytes(kept + '.bak') = older, 'and so is the one restored from');
+   CheckEquals('an earlier one', string(FileBytes(BackupDir + 'W1AW before restore 2026-11-22 143005Z.db')),
+               'an earlier kept backup is not replaced');
+
+   list := ListRestoreCandidates(LogPath, BackupDir, Dir + 'dest');
+   try
+      found := 0;
+      for i := 0 to list.Count - 1 do
+         begin
+         if (list[i].Kind = rbkBeforeRestore) and list[i].Sound then
+            begin
+            inc(found);
+            end;
+         end;
+      CheckEquals(3, found, 'and all three are offered again');
+   finally
+      list.Free;
+   end;
+end;
+
+procedure TLogRestoreTests.TestAPeriodicBackupThatWillNotRenameIsReported;
+var
+   periodic: string;
+   result: TLogRestoreResult;
+   files: TFailingRestoreFiles;
+begin
+   BeginTest('a periodic backup that cannot be renamed is named to the operator');
+   Reset;
+   periodic := BackupDir + 'W1AW periodic.db';
+   MakeLog(Dir + 'source.db', 3, 1763800000);
+   MakeBackup(Dir + 'source.db', periodic);
+   MakeLog(LogPath, 5, 1763900000);
+   files := TFailingRestoreFiles.Create;
+   try
+      (* The log alone, then the staging file, then the backup. *)
+      files.FailAt := 3;
+      result := RestoreLogFromBackup(LogPath, periodic, Now, files, BackupDir, '');
+      try
+         CheckTrue(result.Ok, 'the log is restored: ' + result.Reason);
+         CheckEquals(0, result.BackupsKept, 'nothing was renamed');
+         CheckTrue(Pos('W1AW periodic.db', result.KeepNotice) > 0, 'and it is named: ' + result.KeepNotice);
+      finally
+         result.Free;
+      end;
+   finally
+      files.Free;
+   end;
+end;
+
+procedure TLogRestoreTests.TestTheLogsWithBackupsAreNamed;
+var
+   names: TRestoreNameList;
+begin
+   BeginTest('a log that is lost is named by its backups, once');
+   Reset;
+   WriteBytes(BackupDir + 'W1AW periodic.db', 'x');
+   WriteBytes(BackupDir + 'W1AW periodic.db.bak', 'x');
+   WriteBytes(BackupDir + 'W1AW before restore 2026-11-22 143005Z.db', 'x');
+   WriteBytes(BackupDir + 'W1AW 2 before clear 2026-11-22 143005Z.db', 'x');
+   WriteBytes(BackupDir + 'notes.txt', 'x');
+   WriteBytes(BackupDir + 'some log.db', 'x');
+   names := TRestoreNameList.Create;
+   try
+      AddBackedUpLogNames(BackupDir, names);
+      CheckEquals(2, names.Count, 'two logs');
+      CheckTrue(names.IndexOf('W1AW') >= 0, 'W1AW');
+      CheckTrue(names.IndexOf('W1AW 2') >= 0, 'and W1AW 2');
+   finally
+      names.Free;
+   end;
+end;
+
+procedure TLogRestoreTests.TestAnotherContestOrCallIsRefused;
+begin
+   BeginTest('another contest or callsign is refused; what is not stated decides nothing');
+   CheckEquals('', RestoreIdentityProblem('CWOPEN', '', 'W1AW', 'CWOPEN', '', 'w1aw'), 'the same');
+   CheckEquals('', RestoreIdentityProblem('CWOPEN', '', '', 'CWOPEN', '', 'W1AW'), 'no call stated');
+   CheckEquals('', RestoreIdentityProblem('', '', '', 'CWOPEN', '', 'W1AW'), 'nothing stated');
+   CheckTrue(RestoreIdentityProblem('CQ-WW-CW', '', 'W1AW', 'CWOPEN', '', 'W1AW') <> '', 'another contest');
+   CheckTrue(Pos('NY4I', RestoreIdentityProblem('CWOPEN', '', 'NY4I', 'CWOPEN', '', 'W1AW')) > 0,
+             'another call, named');
+end;
+
+procedure TLogRestoreTests.TestTheStoreRefusesAPickedLogOfAnotherCall;
+var
+   picked: string;
+   before: RawByteString;
+   result: TLogRestoreResult;
+begin
+   BeginTest('the store refuses a picked log of another call, and takes one of the same');
+   Reset;
+   picked := Dir + 'usb.db';
+   MakeLog(picked, 3, 1763800000);
+   SayWhoseLog(picked, 'CWOPEN', 'NY4I');
+   MakeLog(LogPath, 5, 1763900000);
+   SayWhoseLog(LogPath, 'CWOPEN', 'W1AW');
+   before := FileBytes(LogPath);
+   result := LogStoreRestoreLog(LogPath, picked, BackupDir, Dir + 'dest');
+   try
+      CheckFalse(result.Ok, 'refused');
+      CheckTrue(Pos('NY4I', result.Reason) > 0, 'saying whose it is: ' + result.Reason);
+      CheckTrue(FileBytes(LogPath) = before, 'the log is unchanged');
+   finally
+      result.Free;
+   end;
+
+   (* In the backup folder, but under no name of this log's backups. *)
+   MakeBackup(picked, BackupDir + 'other periodic.db');
+   result := LogStoreRestoreLog(LogPath, BackupDir + 'other periodic.db', BackupDir, '');
+   try
+      CheckFalse(result.Ok, 'another log''s backup in the backup folder is refused too');
+   finally
+      result.Free;
+   end;
+
+   picked := Dir + 'same.db';
+   MakeLog(picked, 2, 1763800000);
+   SayWhoseLog(picked, 'CWOPEN', 'W1AW');
+   result := LogStoreRestoreLog(LogPath, picked, BackupDir, '');
+   try
+      CheckTrue(result.Ok, 'the same call and contest restores: ' + result.Reason);
+   finally
+      result.Free;
+   end;
+   CheckEquals(2, QsoCountOf(LogPath), 'from the picked file');
+end;
+
 procedure TLogRestoreTests.RunAllTests;
 begin
    TestAGoodRestoreSetsTheLogAsideAndPutsTheBackupInPlace;
@@ -786,6 +1062,13 @@ begin
    TestTheLogItselfIsNotACandidate;
    TestDeliveryRowsRaiseTheWarning;
    TestTheListFindsSortsAndChecks;
+   TestAnOlderBackupIsUpgradedBeforeItReplacesTheLog;
+   TestABackupThatWillNotUpgradeLeavesTheLog;
+   TestTheNextBackupCannotReplaceTheOneRestored;
+   TestAPeriodicBackupThatWillNotRenameIsReported;
+   TestTheLogsWithBackupsAreNamed;
+   TestAnotherContestOrCallIsRefused;
+   TestTheStoreRefusesAPickedLogOfAnotherCall;
    Reset;
 end;
 

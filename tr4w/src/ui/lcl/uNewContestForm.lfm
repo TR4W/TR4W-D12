@@ -54,15 +54,29 @@ object frmNewContest: TfrmNewContest
       TabOrder = 1
       OnClick = btnBrowseClick
     end
+    object btnRestore: TButton
+      Left = 10
+      Height = 30
+      Top = 380
+      Width = 276
+      Align = alBottom
+      AutoSize = True
+      BorderSpacing.Bottom = 14
+      Caption = '(assigned at run time)'
+      Constraints.MinHeight = 30
+      Constraints.MinWidth = 276
+      TabOrder = 2
+      OnClick = btnRestoreClick
+    end
     object btnLatest: TButton
       Left = 10
       Height = 44
-      Top = 388
+      Top = 424
       Width = 276
       Align = alBottom
       BorderSpacing.Bottom = 16
       Caption = 'Last Contest'
-      TabOrder = 2
+      TabOrder = 3
       OnClick = btnLatestClick
     end
   end

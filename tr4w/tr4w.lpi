@@ -42,7 +42,7 @@
         <PackageName Value="LCL"/>
       </Item1>
     </RequiredPackages>
-    <Units Count="452">
+    <Units Count="457">
       <Unit0>
         <Filename Value="tr4w.lpr"/>
         <IsPartOfProject Value="True"/>
@@ -1997,6 +1997,31 @@
         <HasResources Value="True"/>
         <ResourceBaseClass Value="Form"/>
       </Unit451>
+      <Unit452>
+        <Filename Value="src/uEDIFile.pas"/>
+        <IsPartOfProject Value="True"/>
+      </Unit452>
+      <Unit453>
+        <Filename Value="src/uRestoreChoice.pas"/>
+        <IsPartOfProject Value="True"/>
+      </Unit453>
+      <Unit454>
+        <Filename Value="src/ui/lcl/uRestoreLogForm.pas"/>
+        <IsPartOfProject Value="True"/>
+        <ComponentName Value="frmRestoreLog"/>
+        <HasResources Value="True"/>
+        <ResourceBaseClass Value="Form"/>
+      </Unit454>
+      <Unit455>
+        <Filename Value="src/uADIFRecords.pas"/>
+        <IsPartOfProject Value="True"/>
+      </Unit455>
+      <Unit456>
+        <Filename Value="src/ui/lcl/uProgressForm.pas"/>
+        <IsPartOfProject Value="True"/>
+        <ComponentName Value="frmProgress"/>
+        <HasResources Value="True"/>
+      </Unit456>
     </Units>
   </ProjectOptions>
   <CompilerOptions>

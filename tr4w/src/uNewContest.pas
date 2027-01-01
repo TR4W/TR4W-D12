@@ -212,6 +212,7 @@ uses
   uNewContestHome,     (* HomeHoldsCall, IAmInVerdict -- issue 167 *)
   uCTYDAT,             (* ctyLocateCall, ctyLoadInCountryFile -- issue 167 *)
   FCONTEST,            (* ResolveCountryFile -- the country file, before set-up *)
+  uRestoreLogForm,     (* RestoreALog -- the Restore button (issue 242) *)
   uOpenLogRelaunch;    (* IsSameLogFile -- is the last contest the open one (issue 228) *)
 
 const
@@ -1385,6 +1386,18 @@ end;
 
 
 { WHAT WM_INITDIALOG DID, minus creating thirty controls by hand. }
+(* RESTORE... (issue 242): a log put back is then opened, as if it had been
+  chosen here. *)
+procedure RestoreLogFromDialog;
+var
+   restored: string;
+begin
+   if RestoreALog(frmNewContest.ListedLogs, frmNewContest.SelectedFile, restored) then
+      begin
+      frmNewContest.OpenThisFile(restored);
+      end;
+end;
+
 procedure PrepareForm(const aOpenContest: array of string);
 var
    latest: string;
@@ -1557,6 +1570,7 @@ begin
    OnContestChanged := ApplyContestChoice;
    OnIAmInChanged   := ApplyIAmIn;
    OnFieldsChanged  := FieldsChanged;
+   OnRestoreLog     := RestoreLogFromDialog;
 end;
 
 procedure DetachNewContestForm;
@@ -1564,6 +1578,7 @@ begin
    OnContestChanged := nil;
    OnIAmInChanged   := nil;
    OnFieldsChanged  := nil;
+   OnRestoreLog     := nil;
    ForgetHostArea;
    ForgetIAmInBox;
    NewContestDomDir := '';

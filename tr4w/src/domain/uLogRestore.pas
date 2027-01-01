@@ -51,6 +51,10 @@ unit uLogRestore;
            every committed row of the candidate, its -wal included
         d. the COPY is checked again on its own: sound, the same schema, the
            same QSO count, and nothing beside it
+        d2. THE COPY IS OPENED AS THE PROGRAM WILL OPEN IT, so an older schema
+           is upgraded HERE, on the copy, and read back: a backup that cannot
+           be upgraded is found while the log is still in its place (NY4I,
+           2027-01-01). The backup itself is never written to
         e. THE DAMAGED LOG IS SET ASIDE, NEVER DELETED (NY4I's ruling on issue
            242): <log> and every sidecar of it (-wal, -shm, -journal) are
            RENAMED to <log>.damaged-<UTC stamp>Z plus the same suffix, so
@@ -63,6 +67,12 @@ unit uLogRestore;
            next open
         g. the staging file is renamed to the log; a failure puts the
            set-aside files back
+        h. THE PERIODIC BACKUPS ARE RENAMED to "<base> before restore
+           <stamp>Z", in both folders (NY4I, 2027-01-01: "ensure after a
+           restore, the next backup does not overwrite it"). The periodic
+           backup reuses two names, so two backups after a restore would
+           replace the one restored from AND the newer one the operator may
+           still want. One that will not rename is reported (KeepNotice)
 
      ON ANY FAILURE THE LOG IS LEFT EXACTLY AS IT WAS, and the staging file is
      removed. The one case that cannot promise that is a failed rename BACK
@@ -109,10 +119,14 @@ type
    TRestoreBackupKind = (rbkPeriodic, rbkBeforeClear, rbkBeforeCatchUp,
                          rbkBeforeUpgrade,
                          (* Tools > Correct Station Facts (issue 223) *)
-                         rbkBeforeCorrection);
+                         rbkBeforeCorrection,
+                         (* A periodic backup kept by a restore (step h) *)
+                         rbkBeforeRestore,
+                         (* A file the operator picked, named as no backup is *)
+                         rbkPickedFile);
 
    (* WHERE IT WAS FOUND. *)
-   TRestoreBackupPlace = (rbpBackupFolder, rbpDestination);
+   TRestoreBackupPlace = (rbpBackupFolder, rbpDestination, rbpPicked);
 
    (* ONE FILE THE LOG COULD BE RESTORED FROM. Times are UTC; 0 = unknown. *)
    TRestoreCandidate = class
@@ -134,6 +148,10 @@ type
       Sound: boolean;
       (* Why it is not readable or not sound; '' when it is both. *)
       Why: string;
+      (* The log's contest and callsign, as stored; '' when it states none. *)
+      ContestToken: string;
+      ContestName: string;
+      MyCall: string;
       (* It holds at least one external_delivery row. *)
       HasDeliveryRows: boolean;
    end;
@@ -158,6 +176,9 @@ type
       (* Fill aCandidate's facts from the file at aCandidate.Path: read-only,
         never adopted, never migrated. *)
       procedure Inspect(aCandidate: TRestoreCandidate); virtual;
+      (* OPEN THE COPY AT aPath AS THE PROGRAM OPENS A LOG, and close it: an
+        older schema is upgraded. False with aWhy when it cannot be. *)
+      function OpenAndUpgrade(const aPath: string; out aWhy: string): boolean; virtual;
       (* A verified copy of aSource at aTarget, which must not exist. *)
       function CopyVerified(const aSource, aTarget: string; out aWhy: string): boolean; virtual;
    end;
@@ -178,11 +199,18 @@ type
       (* WARN ONLY: see the unit header. *)
       DeliveryMayDiffer: boolean;
       DeliveryNotice: string;
+      (* The periodic backups renamed so that none is overwritten, and a
+        sentence naming any that could not be; '' when all were. *)
+      BackupsKept: integer;
+      KeepNotice: string;
       constructor Create;
       destructor Destroy; override;
       procedure Fail(const aReason: string);
       property Steps: TRestoreNameList read FSteps;
    end;
+
+(* Are the two the same folder? *)
+function RestoreSameFolder(const aOne, aTwo: string): boolean;
 
 (* IS aFileName (a name, no folder) A BACKUP OF aLogFile? Pure. *)
 function ClassifyRestoreName(const aLogFile, aFileName: string;
@@ -218,10 +246,22 @@ function ListRestoreCandidates(const aLogFile, aBackupDir, aDestinationDir: stri
 (* REPLACE aLogFile BY THE BACKUP aCandidate, SETTING THE OLD ONE ASIDE. See
   the header for the order and the precondition (nothing in this process has
   aLogFile open -- use uLogStore.LogStoreRestoreLog). aUTCNow names the
-  set-aside file. aFiles nil = the real file system. The caller owns the
+  set-aside file. aFiles nil = the real file system. aBackupDir and
+  aDestinationDir are the folders whose periodic backups of the log are
+  renamed once it is restored (step h); '' for neither. The caller owns the
   result. Never raises. *)
 function RestoreLogFromBackup(const aLogFile, aCandidate: string;
-   aUTCNow: TDateTime; aFiles: TLogRestoreFiles = nil): TLogRestoreResult;
+   aUTCNow: TDateTime; aFiles: TLogRestoreFiles = nil;
+   const aBackupDir: string = ''; const aDestinationDir: string = ''): TLogRestoreResult;
+
+(* THE LOGS THAT HAVE A BACKUP IN aFolder, by base name, added to aNames once
+  each: a log that is lost is offered by its backups alone. *)
+procedure AddBackedUpLogNames(const aFolder: string; aNames: TRestoreNameList;
+   aFiles: TLogRestoreFiles = nil);
+
+(* A FILE THE OPERATOR PICKED, read and checked as a listed backup is. Never
+  raises; the caller owns it. *)
+function PickedCandidate(const aPath: string): TRestoreCandidate;
 
 const
    RESTORE_STAGING_SUFFIX = '.restoring';
@@ -312,6 +352,12 @@ begin
            (Length(rest) = Length(CORRECTION_BACKUP_INFIX) + Length(CLEAR_BACKUP_STAMP_SHAPE)) then
       begin
       aKind := rbkBeforeCorrection;
+      Result := True;
+      end
+   else if StartsWithExactly(rest, RESTORE_BACKUP_INFIX) and
+           (Length(rest) = Length(RESTORE_BACKUP_INFIX) + Length(CLEAR_BACKUP_STAMP_SHAPE)) then
+      begin
+      aKind := rbkBeforeRestore;
       Result := True;
       end
    else if StartsWithExactly(rest, SCHEMA_BACKUP_INFIX) and
@@ -431,7 +477,7 @@ begin
    {$ENDIF}
 end;
 
-function SameFolder(const aOne, aTwo: string): boolean;
+function RestoreSameFolder(const aOne, aTwo: string): boolean;
 begin
    Result := RestoreSameFile(IncludeTrailingPathDelimiter(aOne),
                              IncludeTrailingPathDelimiter(aTwo));
@@ -594,6 +640,9 @@ begin
    aCandidate.LastQSOTime := 0;
    aCandidate.SchemaVersion := 0;
    aCandidate.HasDeliveryRows := False;
+   aCandidate.ContestToken := '';
+   aCandidate.ContestName := '';
+   aCandidate.MyCall := '';
 
    (* THE FACTS, ON A PEEK: immutable when nothing is beside the file, so
      nothing is left in the backup folder. VerifyIdentity inside it refuses a
@@ -605,6 +654,8 @@ begin
          aCandidate.SchemaVersion := log.SchemaVersion;
          ReadLogQsoFacts(log, aCandidate.QSOCount, aCandidate.LastQSOTime);
          aCandidate.HasDeliveryRows := LogHasDeliveryRows(log);
+         ReadLogContest(log, aCandidate.ContestToken, aCandidate.ContestName,
+                        aCandidate.MyCall);
          aCandidate.Readable := True;
       except
          on E: Exception do
@@ -628,6 +679,29 @@ begin
       begin
       aCandidate.Why := why;
       end;
+end;
+
+function TLogRestoreFiles.OpenAndUpgrade(const aPath: string; out aWhy: string): boolean;
+var
+   log: TLogDatabase;
+begin
+   Result := False;
+   aWhy := '';
+   (* No BeforeMigration: the backup this is a copy of is the backup. *)
+   log := TLogDatabase.Create;
+   try
+      try
+         log.Open(aPath);
+         Result := True;
+      except
+         on E: Exception do
+            begin
+            aWhy := E.Message;
+            end;
+      end;
+   finally
+      log.Free;
+   end;
 end;
 
 function TLogRestoreFiles.CopyVerified(const aSource, aTarget: string;
@@ -713,6 +787,77 @@ begin
    end;
 end;
 
+function PickedCandidate(const aPath: string): TRestoreCandidate;
+var
+   files: TLogRestoreFiles;
+   stamp: TDateTime;
+begin
+   Result := TRestoreCandidate.Create;
+   Result.Path := aPath;
+   Result.Kind := rbkPickedFile;
+   Result.Place := rbpPicked;
+   files := TLogRestoreFiles.Create;
+   try
+      if files.FileTimeUTC(aPath, stamp) then
+         begin
+         Result.FileTimeUTC := stamp;
+         end;
+      files.Inspect(Result);
+   finally
+      files.Free;
+   end;
+end;
+
+procedure AddBackedUpLogNames(const aFolder: string; aNames: TRestoreNameList;
+   aFiles: TLogRestoreFiles);
+var
+   files: TLogRestoreFiles;
+   found: TRestoreNameList;
+   i: integer;
+   j: integer;
+   name: string;
+   base: string;
+   known: boolean;
+   kind: TRestoreBackupKind;
+   previous: boolean;
+   staged: boolean;
+begin
+   files := aFiles;
+   if files = nil then
+      begin
+      files := TLogRestoreFiles.Create;
+      end;
+   found := TRestoreNameList.Create;
+   try
+      files.ListFiles(aFolder, found);
+      for i := 0 to found.Count - 1 do
+         begin
+         name := found[i];
+         if EndsWithText(name, '.bak') or EndsWithText(name, '.new') then
+            begin
+            name := Copy(name, 1, Length(name) - 4);
+            end;
+         base := LogBackupBaseName(name);
+         (* THE ONE RULE FOR WHAT IS A BACKUP, asked of the log it names. *)
+         known := not ClassifyRestoreName(base + '.db', found[i], kind, previous, staged);
+         for j := 0 to aNames.Count - 1 do
+            begin
+            known := known or UnicodeSameText(aNames[j], base);
+            end;
+         if not known then
+            begin
+            aNames.Add(base);
+            end;
+         end;
+   finally
+      found.Free;
+      if files <> aFiles then
+         begin
+         files.Free;
+         end;
+   end;
+end;
+
 function ListRestoreCandidates(const aLogFile, aBackupDir, aDestinationDir: string;
    aFiles: TLogRestoreFiles): TRestoreCandidateList;
 var
@@ -726,9 +871,12 @@ begin
       end;
    try
       try
-         AddCandidatesIn(aLogFile, aBackupDir, rbpBackupFolder, files, Result);
+         if Trim(aBackupDir) <> '' then
+            begin
+            AddCandidatesIn(aLogFile, aBackupDir, rbpBackupFolder, files, Result);
+            end;
          if (Trim(aDestinationDir) <> '') and
-            ((Trim(aBackupDir) = '') or (not SameFolder(aBackupDir, aDestinationDir))) then
+            ((Trim(aBackupDir) = '') or (not RestoreSameFolder(aBackupDir, aDestinationDir))) then
             begin
             AddCandidatesIn(aLogFile, aDestinationDir, rbpDestination, files, Result);
             end;
@@ -855,6 +1003,66 @@ begin
       end;
 end;
 
+(* Step h: every periodic backup of aLogFile in aFolder gets a dated name,
+  "<base> before restore <stamp>Z.db" plus its own .bak or .new. The stamp
+  moves on a second while any of the three names is taken, so nothing is
+  ever renamed onto a file. *)
+procedure KeepPeriodicBackups(const aLogFile, aFolder: string; aUTC: TDateTime;
+   aFiles: TLogRestoreFiles; aResult: TLogRestoreResult);
+const
+   ENDINGS: array[0..2] of string = ('.db', '.db.bak', '.db.new');
+var
+   folder: string;
+   base: string;
+   stem: string;
+   stamp: TDateTime;
+   i: integer;
+   tries: integer;
+   taken: boolean;
+begin
+   if Trim(aFolder) = '' then
+      begin
+      Exit;
+      end;
+   folder := IncludeTrailingPathDelimiter(aFolder);
+   base := folder + LogBackupBaseName(aLogFile);
+   stamp := aUTC;
+   tries := 0;
+   repeat
+      (* '-' and a space are literals to FormatDateTime. *)
+      stem := base + RESTORE_BACKUP_INFIX +
+              string(FormatDateTime('yyyy-mm-dd hhnnss', stamp)) + 'Z';
+      taken := False;
+      for i := Low(ENDINGS) to High(ENDINGS) do
+         begin
+         taken := taken or aFiles.FileExists(stem + ENDINGS[i]);
+         end;
+      stamp := IncSecond(stamp);
+      inc(tries);
+   until (not taken) or (tries > 60);
+
+   for i := Low(ENDINGS) to High(ENDINGS) do
+      begin
+      if aFiles.FileExists(base + PERIODIC_BACKUP_SUFFIX + ENDINGS[i]) then
+         begin
+         if (not taken) and
+            aFiles.RenameFile(base + PERIODIC_BACKUP_SUFFIX + ENDINGS[i],
+                              stem + ENDINGS[i]) then
+            begin
+            inc(aResult.BackupsKept);
+            aResult.Steps.Add('kept as ' + stem + ENDINGS[i]);
+            end
+         else
+            begin
+            aResult.KeepNotice := aResult.KeepNotice + sLineBreak +
+                                  base + PERIODIC_BACKUP_SUFFIX + ENDINGS[i];
+            aResult.Steps.Add('could NOT be renamed, so a later backup may replace it: ' +
+                              base + PERIODIC_BACKUP_SUFFIX + ENDINGS[i]);
+            end;
+         end;
+      end;
+end;
+
 (* The body of RestoreLogFromBackup, with the objects in hand. *)
 procedure RunRestore(const aLogFile, aCandidate: string; aUTCNow: TDateTime;
    aFiles: TLogRestoreFiles; aResult: TLogRestoreResult;
@@ -867,6 +1075,7 @@ var
    why: string;
    cleared: string;
    leftOver: string;
+   i: integer;
 begin
    if (Trim(aLogFile) = '') or (Trim(aCandidate) = '') then
       begin
@@ -961,6 +1170,51 @@ begin
       end;
    aResult.Steps.Add('the copy verified');
 
+   (* d2. *)
+   if not aFiles.OpenAndUpgrade(staging, why) then
+      begin
+      ClearStaging(staging, aFiles, cleared);
+      aResult.Fail(UnicodeFormat('This version of TR4W could not open the backup as a ' +
+                          'log (%s), so nothing was restored.' + UNCHANGED, [why]));
+      Exit;
+      end;
+   (* ASKED BEFORE THE COPY IS READ BACK: a -wal left by the upgrade would hold
+     part of the log. The one the read-only look then leaves holds nothing --
+     such a connection cannot write -- and must not stay beside the log. *)
+   leftOver := SidecarLeft(staging, aFiles);
+   if leftOver = '' then
+      begin
+      aFiles.Inspect(aCopy);
+      for i := Low(LOG_SIDECAR_SUFFIXES) to High(LOG_SIDECAR_SUFFIXES) do
+         begin
+         if aFiles.FileExists(staging + LOG_SIDECAR_SUFFIXES[i]) then
+            begin
+            aFiles.DeleteFile(staging + LOG_SIDECAR_SUFFIXES[i]);
+            end;
+         end;
+      leftOver := SidecarLeft(staging, aFiles);
+      end;
+   if (not aCopy.Readable) or
+      (not aCopy.Sound) or
+      (aCopy.SchemaVersion <> LOG_SCHEMA_VERSION) or
+      (aCopy.QSOCount <> aSource.QSOCount) or
+      (leftOver <> '') then
+      begin
+      ClearStaging(staging, aFiles, cleared);
+      aResult.Fail(UnicodeFormat('The backup did not come through the upgrade from ' +
+                          'schema %d to %d whole (now schema %d and %d QSOs, against ' +
+                          '%d; %s%s), so nothing was restored.' + UNCHANGED,
+                          [aSource.SchemaVersion, LOG_SCHEMA_VERSION,
+                           aCopy.SchemaVersion, aCopy.QSOCount, aSource.QSOCount,
+                           aCopy.Why, leftOver]));
+      Exit;
+      end;
+   if aSource.SchemaVersion <> LOG_SCHEMA_VERSION then
+      begin
+      aResult.Steps.Add(UnicodeFormat('the copy was upgraded from schema %d to %d',
+                               [aSource.SchemaVersion, LOG_SCHEMA_VERSION]));
+      end;
+
    (* e. *)
    aside := DamagedLogFileName(aLogFile, aUTCNow, aFiles);
    if not SetAside(aLogFile, aside, aFiles, aFrom, aTo, why) then
@@ -1038,7 +1292,8 @@ begin
 end;
 
 function RestoreLogFromBackup(const aLogFile, aCandidate: string;
-   aUTCNow: TDateTime; aFiles: TLogRestoreFiles): TLogRestoreResult;
+   aUTCNow: TDateTime; aFiles: TLogRestoreFiles;
+   const aBackupDir: string; const aDestinationDir: string): TLogRestoreResult;
 var
    files: TLogRestoreFiles;
    source: TRestoreCandidate;
@@ -1062,6 +1317,15 @@ begin
       try
          RunRestore(aLogFile, aCandidate, aUTCNow, files, Result, source, copied,
                     moveFrom, moveTo);
+         (* h. Only once the log is back: a refused restore renames nothing. *)
+         if Result.Ok then
+            begin
+            KeepPeriodicBackups(aLogFile, aBackupDir, aUTCNow, files, Result);
+            if not RestoreSameFolder(aBackupDir, aDestinationDir) then
+               begin
+               KeepPeriodicBackups(aLogFile, aDestinationDir, aUTCNow, files, Result);
+               end;
+            end;
       except
          on E: Exception do
             begin

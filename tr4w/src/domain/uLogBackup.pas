@@ -154,6 +154,10 @@ const
      station value on logged QSOs (issue 223): the same shape again, its own
      purpose. *)
    CORRECTION_BACKUP_INFIX = ' before correction ';
+   (* The periodic backups as they stood when a log was restored (issue
+     242): renamed to this, so that the next periodic backup, which reuses
+     its two names, cannot take their place. *)
+   RESTORE_BACKUP_INFIX = ' before restore ';
    PERIODIC_BACKUP_SUFFIX = ' periodic';
    (* The backup an older log takes before it is upgraded (NY4I, 2026-11-19):
      "<log> before schema <from> to <to>.db". *)
@@ -426,6 +430,12 @@ begin
       if EndsInDatedBackupSuffix(Result, CORRECTION_BACKUP_INFIX) then
          begin
          Result := Copy(Result, 1, Length(Result) - Length(CORRECTION_BACKUP_INFIX)
+                                   - Length(CLEAR_BACKUP_STAMP_SHAPE));
+         stripped := True;
+         end;
+      if EndsInDatedBackupSuffix(Result, RESTORE_BACKUP_INFIX) then
+         begin
+         Result := Copy(Result, 1, Length(Result) - Length(RESTORE_BACKUP_INFIX)
                                    - Length(CLEAR_BACKUP_STAMP_SHAPE));
          stripped := True;
          end;
