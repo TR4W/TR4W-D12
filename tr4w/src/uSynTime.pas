@@ -81,11 +81,10 @@ var
 //  ST_saddr                              : sockaddr_in = (sin_family: AF_INET; sin_port: 31488);
   ST_Buffer                             : array[1..48] of Byte;
   Offset                                : int64;
-  NTPStartupThreadID                    : TThreadID;
-  (* Set on the main thread before the check's thread starts, read by it. *)
+  (* Set on the main thread before a check's thread starts, read by it. One
+    check runs at a time (TClockWatch), so it never changes under one. *)
   GCheckAtStartup: boolean = True;
-  (* The last answer: written by the check's thread, read by the next tick. *)
-  GClockIsOff: boolean = False;
+  (* Main thread only: a check hands its answer over, TClockAnswer. *)
   GClockWatch: TClockWatch = nil;
 const
   NTP_SERVER                            = 'pool.ntp.org';
@@ -218,7 +217,20 @@ begin
       end;
 end;
 
-{ THE WARNING, ON THE MAIN THREAD.
+(* The watch, made by whoever asks first. Main thread only. *)
+function ClockWatch: TClockWatch;
+begin
+   if GClockWatch = nil then
+      begin
+      GClockWatch := TClockWatch.Create;
+      end;
+   Result := GClockWatch;
+end;
+
+{ THE ANSWER OF A CHECK, AND THE WARNING, ON THE MAIN THREAD.
+
+  A check's thread fills one in and queues it, with an answer or without: it is
+  what ends the check for TClockWatch (issue 416).
 
   THIS IS A CORRECTNESS FIX, NOT A STYLE ONE.  NTPStartupCheck runs on a worker
   thread (tCreateThread, see CheckNTPAtStartup), and the MessageBoxW this
@@ -231,48 +243,44 @@ end;
   that thread dies, and this thread's whole job finishes the moment it has
   asked for the warning. }
 type
-   TClockWarning = class
-      Text: string;
+   TClockAnswer = class
+      Answered: boolean;
+      OffsetMs: int64;
+      Server: string;
       InABox: boolean;
-      procedure Show(Data: PtrInt);
+      function ClockIsOff: boolean;
+      procedure Deliver(Data: PtrInt);
    end;
 
-procedure TClockWarning.Show(Data: PtrInt);
+const
+   CLOCK_OFF_MS = 2000;
+
+function TClockAnswer.ClockIsOff: boolean;
+begin
+   Result := Answered and (Abs(OffsetMs) > CLOCK_OFF_MS);
+end;
+
+procedure TClockAnswer.Deliver(Data: PtrInt);
 begin
    try
-      if InABox then
+      (* Before the box: the watch does not wait for the operator. *)
+      ClockWatch.CheckFinished(Answered, ClockIsOff);
+      if ClockIsOff then
          begin
-         MessageDlg(TC_TR4WTIMEWARNING, Text, mtWarning, [mbOK], 0);
-         end
-      else
-         begin
-         QuickDisplayError(Text);
+         if InABox then
+            begin
+            MessageDlg(TC_TR4WTIMEWARNING,
+                       UnicodeFormat(SClockIsOffBox, [Abs(OffsetMs) div 1000, Server]),
+                       mtWarning, [mbOK], 0);
+            end
+         else
+            begin
+            QuickDisplayError(UnicodeFormat(SClockIsOffLine, [Abs(OffsetMs) div 1000]));
+            end;
          end;
    finally
       Free;   { queued once, shown once, gone }
    end;
-end;
-
-procedure WarnAboutClockOffset(const aSeconds: int64; const aServer: string);
-var
-   w: TClockWarning;
-begin
-   if (Application = nil) or Application.Terminated then
-      begin
-      Exit;
-      end;
-
-   w := TClockWarning.Create;
-   w.InABox := GCheckAtStartup;
-   if w.InABox then
-      begin
-      w.Text := UnicodeFormat(SClockIsOffBox, [aSeconds, aServer]);
-      end
-   else
-      begin
-      w.Text := UnicodeFormat(SClockIsOffLine, [aSeconds]);
-      end;
-   Application.QueueAsyncCall(w.Show, 0);
 end;
 
 { THE STARTUP CLOCK CHECK.  Reads the offset against an NTP server and WARNS;
@@ -296,7 +304,7 @@ end;
     exactly the swap that compiles and quietly changes meaning.  Moving this to
     TDateTime means moving the epoch arithmetic with it, and that deserves pin
     tests of its own rather than being folded into a cleanup. }
-function NTPStartupCheck(aParameter: Pointer): DWORD; stdcall;
+procedure AskTheTimeServer(aAnswer: TClockAnswer);
 var
    ntpServer: string;
    udp: TIdUDPClient;
@@ -307,7 +315,6 @@ var
    offset: int64;
    i: integer;
 begin
-   Result := 0;   (* the thread exit code -- see TF.TTR4WThreadStart *)
    // Wait for the main window to finish initialising before touching the
    // network: a DNS failure can block for 10-15 s and must not delay startup.
    if GCheckAtStartup then
@@ -341,7 +348,6 @@ begin
             // One handler for resolve and send alike: the answer is the same,
             // and a station with no network is the ordinary case here.
             logger.Warn('[NTP] Could not reach %s: %s', [ntpServer, E.Message]);
-            ClearThread(NTPStartupThreadID);
             Exit;
             end;
       end;
@@ -350,7 +356,6 @@ begin
          begin
          logger.Warn('[NTP] No usable response from %s (got %d bytes, wanted 48)',
                      [ntpServer, got]);
-         ClearThread(NTPStartupThreadID);
          Exit;
          end;
    finally
@@ -371,38 +376,67 @@ begin
    offset := Round((STToInt64(t2Time) - STToInt64(t1) +
                     STToInt64(t3Time) - STToInt64(t4)) / 2);
 
-   GClockIsOff := Abs(offset) > 2000;
-   if GClockIsOff then
+   aAnswer.Answered := True;
+   aAnswer.OffsetMs := offset;
+   aAnswer.Server := ntpServer;
+   if aAnswer.ClockIsOff then
       begin
       logger.Warn('[NTP] Clock offset %d ms from %s - time sync needed',
                   [offset, ntpServer]);
-      WarnAboutClockOffset(Abs(offset) div 1000, ntpServer);
       end
    else
       begin
       logger.Info('[NTP] Clock OK: offset=%d ms from %s', [offset, ntpServer]);
       end;
+end;
 
-   ClearThread(NTPStartupThreadID);
+(* The check's thread. Its answer is always handed over, whatever happens in
+  it: the watch starts no other check until then. *)
+function NTPCheckThread(aParameter: Pointer): DWORD; stdcall;
+var
+   answer: TClockAnswer;
+begin
+   Result := 0;   (* the thread exit code -- see TF.TTR4WThreadStart *)
+   answer := TClockAnswer.Create;
+   answer.InABox := GCheckAtStartup;
+   try
+      AskTheTimeServer(answer);
+   finally
+      if (Application = nil) or Application.Terminated then
+         begin
+         answer.Free;
+         end
+      else
+         begin
+         Application.QueueAsyncCall(answer.Deliver, 0);
+         end;
+   end;
+end;
+
+procedure StartNTPCheck;
+var
+   id: TThreadID;
+begin
+   if not ThreadStarted(tCreateThread(NTPCheckThread, id)) then
+      begin
+      logger.Warn('[NTP] The time check could not start');
+      ClockWatch.CheckFinished(False, False);
+      end;
 end;
 
 procedure CheckNTPAtStartup;
 begin
    logger.Info('[NTP] Scheduling startup NTP time check');
-   tCreateThread(NTPStartupCheck, NTPStartupThreadID);
+   ClockWatch.CheckStarted;
+   StartNTPCheck;
 end;
 
 procedure ClockWatchTick;
 begin
-   if GClockWatch = nil then
-      begin
-      GClockWatch := TClockWatch.Create;
-      end;
-   if GClockWatch.Due(Int64(GetTickCount64), LocalTimeToUniversal(Now), GClockIsOff) and
-      (not ThreadStarted(NTPStartupThreadID)) then
+   if ClockWatch.Due(Int64(GetTickCount64), LocalTimeToUniversal(Now)) then
       begin
       GCheckAtStartup := False;
-      tCreateThread(NTPStartupCheck, NTPStartupThreadID);
+      StartNTPCheck;
       end;
 end;
 
