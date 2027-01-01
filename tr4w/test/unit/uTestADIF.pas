@@ -703,6 +703,22 @@ begin
        'nor one that ends inside the next record');
    Cut('x' + NL + '<EOH>' + NL + A + NL + 'x' + NL + '<ADIF_VER:5>3.1.8' + NL + '<EOH>' + NL + B,
        'KG1S W4AF', 0, 'two files joined');
+   (* ONLY A MULTILINE FIELD MAY HOLD "<EOR>" AND A LINE BREAK (issue 600). Its
+      declared length is believed while the record reads on as one record. *)
+   Cut('x<EOH><CALL:4>KG1S <ADDRESS:7><EOR>' + NL + '<EOR>' + NL + B, 'KG1S W4AF', 0,
+       'an address that is <EOR> and a line break');
+   Cut('x<EOH><CALL:4>KG1S <ADDRESS:19>1 Main' + NL + '<EOR>' + NL + 'Town' + NL + '<BAND:3>20m <EOR>' + NL + B,
+       'KG1S W4AF', 0, 'the same in the middle of an address, with a field after it');
+   Cut('x<EOH><CALL:4>KG1S <APP_X_Y:7><EOR>' + NL + '<EOR>' + NL + B, 'KG1S W4AF', 0,
+       'an application''s own field');
+   Cut('x<EOH><CALL:4>KG1S <MYNOTE:7:M><EOR>' + NL + '<EOR>' + NL + B, 'KG1S W4AF', 0,
+       'a field that says it is multiline');
+   Cut('x<EOH><CALL:4>N4AF <ADDRESS:7><EOR>' + NL + A + NL + B, 'N4AF KG1S W4AF', 0,
+       'an address with no value and a wrong length');
+   Cut('x<EOH><CALL:4>N4AF <NOTES:13>a <EOR>' + NL + A + NL + B, 'N4AF KG1S W4AF', 0,
+       'a note whose wrong length ends inside the next record''s first tag');
+   Cut('x<EOH><CALL:4>N4AF <NOTES:10>a <EOR>' + NL + 'x', 'N4AF', 1,
+       'a note whose wrong length has no <EOR> after it');
    Cut('x <EOH>', '', 0, 'a header alone');
    Cut('', '', 0, 'an empty file');
 

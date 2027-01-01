@@ -10,9 +10,12 @@ unit uADIFRecords;
    gave nothing, and a record written one field to a line was never read.
 
    A FIELD'S VALUE IS STEPPED OVER BY ITS LENGTH, so a comment that holds the
-   text "<eor>" ends nothing. A length that reaches past an <EOR> which closes
-   its line, or past the end of the file, is wrong and is not believed: the
-   damage stays in that one record. *)
+   text "<eor>" ends nothing. A length that reaches past the end of the file is
+   wrong and is not believed: the damage stays in that one record. So is one
+   that reaches past an <EOR> which closes its line, because only a multiline
+   field may hold a line break (section III.C). A multiline field may hold that
+   very text, so its length is believed when the record reads on after it as one
+   record: to an <EOR>, with no field given twice. *)
 
 {$I tr4w.inc}
 
@@ -76,8 +79,14 @@ type
       procedure AddRecord(aEnd: integer);
       procedure NoteUnfinished(aEnd: integer);
       procedure CountUnfinished;
+      function  NameKnown(const aName: string; aCount: integer): boolean;
       function  NameSeen(const aName: string): boolean;
-      function  LengthIsWrong(aFrom, aLength: integer): boolean;
+      procedure AddName(const aName: string);
+      function  ReadTag(aAt: integer; out aClose, aSize: integer;
+                        out aName: string; out aMultiline: boolean): boolean;
+      function  HoldsAClosingEOR(aFrom, aLength: integer): boolean;
+      function  ReadsOnAsOneRecord(aFrom: integer): boolean;
+      function  LengthIsWrong(aFrom, aLength: integer; aMultiline: boolean): boolean;
       procedure Run;
    public
       constructor Create(const aText: string);
@@ -157,13 +166,13 @@ begin
    CountUnfinished;
 end;
 
-(* Was this field already in the record in hand? It is noted if not. *)
-function TADIFSplitter.NameSeen(const aName: string): boolean;
+(* Is aName one of the first aCount names? *)
+function TADIFSplitter.NameKnown(const aName: string; aCount: integer): boolean;
 var
    i: integer;
 begin
    Result := False;
-   for i := 0 to FNameCount - 1 do
+   for i := 0 to aCount - 1 do
       begin
       if FNames[i] = aName then
          begin
@@ -171,6 +180,20 @@ begin
          Exit;
          end;
       end;
+end;
+
+(* Was this field already in the record in hand? It is noted if not. *)
+function TADIFSplitter.NameSeen(const aName: string): boolean;
+begin
+   Result := NameKnown(aName, FNameCount);
+   if not Result then
+      begin
+      AddName(aName);
+      end;
+end;
+
+procedure TADIFSplitter.AddName(const aName: string);
+begin
    if FNameCount = Length(FNames) then
       begin
       SetLength(FNames, 2 * FNameCount + 32);
@@ -179,12 +202,111 @@ begin
    Inc(FNameCount);
 end;
 
-function TADIFSplitter.LengthIsWrong(aFrom, aLength: integer): boolean;
+(* THE DATA SPECIFIER AT aAt, which is a '<': <NAME:LENGTH> or <NAME:LENGTH:TYPE>.
+   False for anything else. aMultiline: may its value hold a line break -- the
+   MultilineString fields of section III.B, one that says so by its type (M),
+   and an application's own field, which is one unless its type says otherwise. *)
+function TADIFSplitter.ReadTag(aAt: integer; out aClose, aSize: integer;
+   out aName: string; out aMultiline: boolean): boolean;
+var
+   colon: integer;
+   tag, sizeText, typeText: string;
+begin
+   Result := False;
+   aName := '';
+   aSize := 0;
+   aMultiline := False;
+   aClose := PosEx('>', FText, aAt);
+   if aClose = 0 then
+      begin
+      Exit;
+      end;
+   tag := Copy(FUpper, aAt + 1, aClose - aAt - 1);
+   colon := Pos(':', tag);
+   if colon = 0 then
+      begin
+      Exit;
+      end;
+   aName := Copy(tag, 1, colon - 1);
+   sizeText := Copy(tag, colon + 1, MaxInt);
+   typeText := '';
+   colon := Pos(':', sizeText);
+   if colon > 0 then
+      begin
+      typeText := Copy(sizeText, colon + 1, MaxInt);
+      sizeText := Copy(sizeText, 1, colon - 1);
+      end;
+   Result := TryStrToInt(sizeText, aSize);
+   aMultiline := (typeText = 'M') or
+                 (aName = 'ADDRESS') or (aName = 'NOTES') or (aName = 'RIG') or
+                 (aName = 'QSLMSG') or (aName = 'QSLMSG_RCVD') or
+                 ((Copy(aName, 1, 4) = 'APP_') and (typeText = ''));
+end;
+
+(* From aFrom, is there an <EOR> before any field the record in hand, or the
+   text read here, already gave? A '>' before a '<' is the middle of a tag. *)
+function TADIFSplitter.ReadsOnAsOneRecord(aFrom: integer): boolean;
+var
+   p, close, size, names: integer;
+   name: string;
+   multiline: boolean;
+begin
+   Result := False;
+   names := FNameCount;
+   try
+      p := aFrom;
+      while p <= Length(FText) do
+         begin
+         if FText[p] = '>' then
+            begin
+            Exit;
+            end;
+         if FText[p] <> '<' then
+            begin
+            Inc(p);
+            Continue;
+            end;
+         if Copy(FUpper, p, 5) = '<EOR>' then
+            begin
+            Result := True;
+            Exit;
+            end;
+         if ReadTag(p, close, size, name, multiline) then
+            begin
+            if (size < 0) or (size > Length(FText) - close) or
+               NameKnown(name, FNameCount) then
+               begin
+               Exit;
+               end;
+            AddName(name);
+            p := close + 1 + size;
+            end
+         else
+            begin
+            Inc(p);
+            end;
+         end;
+   finally
+      FNameCount := names;
+   end;
+end;
+
+function TADIFSplitter.LengthIsWrong(aFrom, aLength: integer; aMultiline: boolean): boolean;
+begin
+   Result := (aLength < 0) or (aLength > Length(FText) - aFrom + 1);
+   if (not Result) and HoldsAClosingEOR(aFrom, aLength) then
+      begin
+      Result := not (aMultiline and ReadsOnAsOneRecord(aFrom + aLength));
+      end;
+end;
+
+(* An <EOR> that is the last thing on its line, within these characters. *)
+function TADIFSplitter.HoldsAClosingEOR(aFrom, aLength: integer): boolean;
 var
    at, after: integer;
 begin
-   Result := (aLength < 0) or (aLength > Length(FText) - aFrom + 1);
-   if Result or (aLength < 5) then
+   Result := False;
+   if aLength < 5 then
       begin
       Exit;
       end;
@@ -207,8 +329,9 @@ end;
 
 procedure TADIFSplitter.Run;
 var
-   p, close, colon, size: integer;
-   tag, name, sizeText: string;
+   p, close, size: integer;
+   tag, name: string;
+   multiline: boolean;
 begin
    p := 1;
    while p <= Length(FText) do
@@ -246,22 +369,9 @@ begin
          Continue;
          end;
 
-      colon := Pos(':', tag);
-      if colon = 0 then
+      if not ReadTag(p, close, size, name, multiline) then
          begin
          Inc(p);   (* a '<' in free text *)
-         Continue;
-         end;
-      name := Copy(tag, 1, colon - 1);
-      sizeText := Copy(tag, colon + 1, MaxInt);
-      colon := Pos(':', sizeText);
-      if colon > 0 then
-         begin
-         sizeText := Copy(sizeText, 1, colon - 1);
-         end;
-      if not TryStrToInt(sizeText, size) then
-         begin
-         Inc(p);
          Continue;
          end;
 
@@ -278,7 +388,7 @@ begin
          end;
 
       p := close + 1;
-      if not LengthIsWrong(p, size) then
+      if not LengthIsWrong(p, size, multiline) then
          begin
          p := p + size;
          end;

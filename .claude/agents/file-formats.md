@@ -705,7 +705,9 @@ which `uWRLClient.Deliver` removes and turns into the delivery notice
 
 `uADIFRecords.SplitADIFRecords` is the one splitter, for `MainUnit.ImportFromADIF` and
 `uADIF.ImportADIFFromString`: `<EOH>` and `<EOR>` end things wherever they stand, a file may have no
-header, and a value is stepped over by its length unless that length is plainly wrong. A record with no
+header, and a value is stepped over by its length unless that length is plainly wrong. Only a multiline
+field (ADDRESS, NOTES, RIG, QSLMSG, type M, an untyped APP_ field) may hold text that ends a line with
+`<EOR>`, and only when the record reads on after it. A record with no
 `<EOR>` is counted and left out, never joined to the next. An import that brings in nothing FAILS with
 the reason on the screen (`WhyNoADIFRecords`), and `/IMPORT` then exits 2.
 
