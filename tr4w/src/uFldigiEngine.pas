@@ -37,6 +37,13 @@ http://www.gnu.org/licenses/gpl-3.0.txt
   ends).  The worker never touches a control, the logger or an event handler.
   SendText, EndMessage and Abort are for the CALLER's thread, the main thread.
 
+  ONE KEYPRESS IS ONE TRANSMISSION.  TR4W answers a caller with two messages,
+  the call and then the exchange, committed in the same instant.  Sent one by
+  one, fldigi went back to receive between them: the radio unkeyed in the
+  middle of the answer (seen with a real fldigi, 2027-01-01, issue 464).  So
+  the worker waits FLDIGI_JOIN_MS after the first and sends everything waiting
+  as one text with one ^r.
+
   PTT IS NOT TR4W'S (NY4I, 2026-12-12): fldigi keys the radio through its own
   PTT setting, as MMTTY does.  This unit does not call PTTOn or PTTOff and
   holds no hook for them.  TR4W also serves no rig control to fldigi (norig).
@@ -118,6 +125,7 @@ type
       procedure PollText(aClient: TFldigiXmlRpcClient; aResult: TFldigiResult);
       function  LinkIsDown: boolean;
       procedure Refuse;
+      procedure LetMessagesGather;
       function  TakeNext(out aMessage: string; out aSeq: integer): boolean;
       function  Aborted(aSeq: integer): boolean;
       function  AbortPending(var aSeen: integer): boolean;
@@ -169,6 +177,13 @@ const
      link is Down nothing is polled: only the 2 s version probe runs. *)
    FLDIGI_POLL_INTERVAL_MS = 200;
 
+   (* How long a committed message waits for one committed with it. Both come
+     from one keypress, well under a millisecond apart. *)
+   FLDIGI_JOIN_MS = 30;
+
+   (* The token that ends a transmission: see the unit header, step 1. *)
+   FLDIGI_END_OF_TX = '^r';
+
 implementation
 
 uses
@@ -216,7 +231,7 @@ begin
          Result := Result + string(aText[i]);
          end;
       end;
-   Result := Result + '^r';
+   Result := Result + FLDIGI_END_OF_TX;
 end;
 
 constructor TFldigiEngine.Create(const aHost: string; aPort: integer;
@@ -514,7 +529,28 @@ end;
 
 (* ---- the worker's side ------------------------------------------------- *)
 
+procedure TFldigiEngine.LetMessagesGather;
+var
+   waiting: boolean;
+begin
+   EnterCriticalSection(FLock);
+   try
+      waiting := (not FStopping) and (FQueue.Count > 0);
+   finally
+      LeaveCriticalSection(FLock);
+   end;
+   (* Outside the lock: the main thread commits the second message meanwhile. *)
+   if waiting then
+      begin
+      Sleep(FLDIGI_JOIN_MS);
+      end;
+end;
+
+(* EVERYTHING WAITING, as one text: only the last message keeps its ^r. *)
 function TFldigiEngine.TakeNext(out aMessage: string; out aSeq: integer): boolean;
+var
+   i: integer;
+   part: string;
 begin
    aMessage := '';
    EnterCriticalSection(FLock);
@@ -523,8 +559,16 @@ begin
       Result := (not FStopping) and (FQueue.Count > 0);
       if Result then
          begin
-         aMessage := FQueue[0];
-         FQueue.Delete(0);
+         for i := 0 to FQueue.Count - 1 do
+            begin
+            part := string(FQueue[i]);
+            if i < FQueue.Count - 1 then
+               begin
+               SetLength(part, Length(part) - Length(FLDIGI_END_OF_TX));
+               end;
+            aMessage := aMessage + part;
+            end;
+         FQueue.Clear;
          FInFlight := True;
          end;
    finally
@@ -876,6 +920,7 @@ begin
             DoTrxRequest(client, res, trxRequest);
             end;
 
+         LetMessagesGather;
          if TakeNext(msg, seq) then
             begin
             try

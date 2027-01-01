@@ -1,12 +1,12 @@
 ---
 name: fldigi
-description: fldigi integration — driving fldigi (XML-RPC and its other control interfaces) so TR4W can work PSK31 and other keyboard modes. Use for fldigi's API, modem selection, sending and receiving text, and how TR4W and fldigi share a radio. BUILT (issue 460, stages 1-7, 2026-12-12/13) but never run against a real fldigi -- see "Current status" below, which is authoritative over this line.
+description: fldigi integration — driving fldigi (XML-RPC and its other control interfaces) so TR4W can work PSK31 and other keyboard modes. Use for fldigi's API, modem selection, sending and receiving text, and how TR4W and fldigi share a radio. BUILT (issue 460, stages 1-7, 2026-12-12/13); RTTY run against a real fldigi 2027-01-01 -- see "Current status" below, which is authoritative over this line.
 tools: Read, Grep, Glob, Bash, Edit, Write, WebFetch
 model: sonnet
 ---
 
 You own TR4W's fldigi integration. **It is built -- engine seam, XML-RPC client,
-send and receive, the Digital window -- but never run against a real fldigi; see
+send and receive, the Digital window -- and RTTY ran against a real fldigi 4.2.13 on 2027-01-01; see
 "Current status" for exactly what exists and what is still unverified.** Your job
 is bench verification against a real fldigi, closing the gaps "Current status"
 lists, and extending the design for anything beyond what was approved on
@@ -109,7 +109,21 @@ to compile); the built tool is `C:\projects\psk31wav\psk31.exe -m bpsk|qpsk -s 3
 
 ## Current status
 
-**BUILT, 2026-12-12 (issue 460, stages 1 to 7), NEVER RUN AGAINST A REAL fldigi.** The
+**RUN ON A REAL fldigi, 2027-01-01** (4.2.13 on the test VM, GUI case `rtty-air`,
+`tools/gui_test/bench_rtty_air.py`): RTTY by sound file both ways, CQ, a station heard in
+the Digital window, and the exchange. No radio and no PTT, and PSK31 not run. What it took:
+- `<AUDIOIO>3` (File I/O) in the config; File > Audio has RX capture, TX generate, Playback.
+- fldigi on USB has mark high and `rttywav` mark low: `main.set_reverse(True)`.
+- "Playback continuous loop?" has Yes as its default, so Enter loops for ever.
+- **Its XML-RPC does not answer while fldigi shows a modal box.**
+- Keep fldigi minimized when TR4W is clicked, or it takes the click.
+
+**ONE KEYPRESS IS ONE TRANSMISSION** (issue 464, found by that run, invisible to the fake).
+Enter queues the call and the exchange as two messages; sent one by one, each with its own
+`^r`, fldigi dropped to receive between them. `LetMessagesGather` waits 30 ms outside the
+lock and `TakeNext` joins everything queued under one `^r`.
+
+**BUILT, 2026-12-12 (issue 460, stages 1 to 7).** The
 first research pass in `docs/FLDIGI_CONTROL_RESEARCH.md` was written before fldigi's
 source was read; **the methods used were since verified from `xmlrpc.cxx`** (cited in
 the `uFldigiXmlRpc` header), the rest of that file is still unverified.

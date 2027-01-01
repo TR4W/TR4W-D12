@@ -55,6 +55,7 @@ type
    protected
       procedure Test_TheMessageTextIsEscapedAndEndsWithCaretR;
       procedure Test_EndMessageCommitsOneMessageAndItCompletesOnce;
+      procedure Test_TheCallAndTheExchangeAreOneTransmission;
       procedure Test_AbortSendsAbortDropsTheQueueAndFiresNoCompletion;
       procedure Test_TheEngineNeverTouchesPTT;
       procedure Test_ThreeFailedProbesTakeTheLinkDownAndItRecovers;
@@ -694,6 +695,43 @@ begin
    end;
 end;
 
+(* Issue 464: two messages of one keypress keyed the radio twice, with a gap in
+  the middle of the answer. *)
+procedure TFldigiEngineTests.Test_TheCallAndTheExchangeAreOneTransmission;
+var
+   fake: TFakeFldigi;
+   engine: TFldigiEngine;
+begin
+   BeginTest('ENGINE: messages committed together go out as one transmission');
+   InstallRecorders;
+   fake := TFakeFldigi.Create;
+   engine := NewEngine(fake);
+   try
+      engine.SendText('W1AW');
+      engine.EndMessage;
+      engine.SendText(' 599 FL FL W1AW ');
+      engine.EndMessage;
+      CheckTrue(WaitForCount(fake, FLDIGI_METHOD_MAIN_TX, 1), 'main.tx was called');
+      CheckTrue(WaitForIdle(engine), 'the engine returns to idle');
+      CheckEquals(1, fake.CountOf(FLDIGI_METHOD_ADD_TX), 'one text.add_tx');
+      CheckEquals(1, fake.CountOf(FLDIGI_METHOD_MAIN_TX), 'one main.tx');
+      CheckTrue(fake.IndexOfBodyHolding('W1AW 599 FL FL W1AW ^r') >= 0, 'both texts, one ^r, at the end');
+      engine.DrainNotes(0);
+      CheckEquals(1, SeenDone, 'the completion fires once');
+
+      (* A message of its own, later, is a transmission of its own. *)
+      engine.SendText('TU');
+      engine.EndMessage;
+      CheckTrue(WaitForCount(fake, FLDIGI_METHOD_MAIN_TX, 2), 'the next message transmits');
+      CheckTrue(WaitForIdle(engine), 'idle again');
+      CheckTrue(fake.IndexOfBodyHolding('TU^r') >= 0, 'with its own text');
+   finally
+      engine.Free;
+      fake.Free;
+      RestoreHooks;
+   end;
+end;
+
 procedure TFldigiEngineTests.Test_AbortSendsAbortDropsTheQueueAndFiresNoCompletion;
 var
    fake: TFakeFldigi;
@@ -1199,6 +1237,7 @@ begin
    Test_TextIsPolledWhileAMessageIsSent;
    Test_TheMessageTextIsEscapedAndEndsWithCaretR;
    Test_EndMessageCommitsOneMessageAndItCompletesOnce;
+   Test_TheCallAndTheExchangeAreOneTransmission;
    Test_AbortSendsAbortDropsTheQueueAndFiresNoCompletion;
    Test_TheEngineNeverTouchesPTT;
    Test_ThreeFailedProbesTakeTheLinkDownAndItRecovers;
