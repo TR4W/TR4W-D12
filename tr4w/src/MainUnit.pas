@@ -3909,6 +3909,16 @@ begin
         tr4w_WindowsArray[i].WndRect.Bottom := 600;
         end;
      end;
+  (* Issue 340: the Intercom window opens by itself to say that a station's log
+     is not being saved, and 220 pixels cut that line in half. Only the default
+     size is widened; a size the operator gave it stays. *)
+  with tr4w_WindowsArray[tw_INTERCOMWINDOW_INDEX] do
+     begin
+     if (WndRect.Right - WndRect.Left = 220) and (WndRect.Bottom - WndRect.Top = 200) then
+        begin
+        WndRect.Right := WndRect.Left + 460;
+        end;
+     end;
   // Issue #783 Phase 4: give the HamScore status window enough room for
   // the URL line and the multi-line status edit.  Default 220 x N is too
   // narrow / short.  Min: 410 wide x 270 tall.
@@ -8612,6 +8622,10 @@ begin
   // where it belongs rather than at its designed position first.
   if lclForm <> nil then
      begin
+     if aTakeFocusBack then
+        begin
+        AskForNoFocusWhenShown(lclForm);
+        end;
      lclForm.Visible := True;
      (* After the show, so the stamp is the bounds the window really has. *)
      NoteRelocatedPlacement(ID, lclForm);

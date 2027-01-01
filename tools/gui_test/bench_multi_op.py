@@ -9,16 +9,25 @@ The server, the small volume and the checks are bench_catchup_disk.py's.
       (uProgramMain.SingleInstanceMutexName), so station C is a second copy of it.
       Only station B is on the small volume.
 
+   bench-multiop-peer     Issue 340: this station's log stops being saved, and is saved
+      again, twice; then the OTHER station's. The server and that station (a real TR4W as
+      station L) are on another machine, linux_peer.py there, and the workstation carries
+      port 1261 to it, so this case needs both running (see linux_peer.py).
+
 Where netprobe is the other station (auto, window) it logs through CatchUp.server_logs.
 """
 
 import re
 import shutil
+import socket
 import time
 
+from PIL import ImageGrab
+from pywinauto.controls.win32_controls import ListBoxWrapper
+
 import full_disk_volume as volume
-from bench_catchup_disk import CatchUp, FEW, run as run_case
-from bench_full_disk import expect, said
+from bench_catchup_disk import CatchUp, FEW, PORT, run as run_case
+from bench_full_disk import FULL_CALLS, REFUSED, expect, said
 from session import select_menu
 
 
@@ -209,7 +218,60 @@ class TwoStations(CatchUp):
       self.check("b-logs-again", lambda: self.reaches(b, c, ("K8AZ", "14 TOM")))
 
 
-KINDS = {"bench-multiop-auto": Automatic, "bench-multiop-window": InWindow, "bench-multiop-two": TwoStations}
+class PeerTold(CatchUp):
+   AUTO = True
+
+   def start_server(self):
+      """It runs on the other machine; here it only has to answer."""
+      socket.create_connection(("127.0.0.1", PORT), timeout=10).close()
+
+   def refuse(self, calls, name):
+      """Contacts on a full disk until one is refused."""
+      for call in calls:
+         self.serial += 1
+         self.refill("%s-%s" % (name, call))
+         self.type_qso(call, "%d SAM" % (10 + self.serial))
+         event = self.press_enter("%s-%s" % (name, call))
+         if event["entry"][0]:
+            expect(REFUSED.search(said(event)), "Kept, and nobody was told why: " + said(event))
+            return said(event)
+      raise RuntimeError("No contact was refused")
+
+   def logged_after_all(self, name):
+      self.facts["disk"][name] = volume.empty()
+      event = self.press_enter(name, "{ENTER}")
+      expect(event["entry"][0] == "", "Not logged after the space was freed: " + said(event))
+      return said(event)
+
+   def heard(self, words, seconds):
+      """A line from station L holding WORDS in the Intercom window, which opens by itself."""
+      deadline = time.monotonic() + seconds
+      while time.monotonic() < deadline:
+         for window in self.app.windows(title_re="Intercom.*", visible_only=True):
+            for box in window.descendants(class_name="LCLListBox"):
+               found = [line for line in ListBoxWrapper(box.handle).item_texts() if words in line and " L :" in line]
+               if found:
+                  self.shot("heard-" + words.split()[0], window.handle)
+                  ImageGrab.grab().save(self.output / ("desktop-%s.png" % words.split()[0]))
+                  return found[-1]
+         time.sleep(0.5)
+      raise AssertionError("No line from station L with %r in %d s; windows: %r" % (
+         words, seconds, [w.window_text() for w in self.app.windows(visible_only=True)]))
+
+   def steps(self):
+      self.link("Connect", "connect")
+      calls = iter(FULL_CALLS)
+      for turn in ("first", "second"):
+         self.check(turn + "-refused", lambda: self.refuse(calls, turn + "-full"))
+         time.sleep(6)
+         self.check(turn + "-saved-again", lambda: self.logged_after_all(turn + "-freed"))
+         time.sleep(6)
+      self.check("told-l-is-not-saving", lambda: self.heard("NOT being saved", 120))
+      self.check("told-l-is-saving-again", lambda: self.heard("saved again", 60))
+
+
+KINDS = {"bench-multiop-auto": Automatic, "bench-multiop-window": InWindow, "bench-multiop-two": TwoStations,
+   "bench-multiop-peer": PeerTold}
 
 
 def run(root, run_name, output, journal, phase):

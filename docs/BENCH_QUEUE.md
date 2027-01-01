@@ -3,7 +3,7 @@
 ## Added 2027-01-01 -- CLOCK, PAUSE, A LOG THAT IS NOT SAVED, QTC (issues 416, 1, 340, 388)
 
 - [ ] **Clock off while TR4W runs (416).** Set the computer's clock a minute off: within seconds, or at the hourly check, the status line says so; set right, the line stops. No box after start-up.
-- [ ] **Log not saved, two stations (340).** Make one station's log read-only while both run: the OTHER station shows "My log is NOT being saved" with the station's letter, and later "is being saved again".
+- [x] **Log not saved, two stations (340).** Make one station's log read-only while both run: the OTHER station shows "My log is NOT being saved" with the station's letter, and later "is being saved again". Done 2027-01-01 with TR4W on Windows, TR4W on Linux and TR4WServerPy (`multiop-peer`), both ways.
 - [ ] **Two monitors (1).** Main window on the second monitor behind other programs; Pause in a TR4W tool window brings it forward with the caret where it was.
 - [ ] **WAE, QTC with a station on our own side (388).** From the US, the QTC key with a US call: one status line, and nothing is sent.
 
@@ -11,7 +11,7 @@
 
 - [ ] **RSGB Commonwealth, New Contest.** A contact typed as `801 HQ` shows HQ in the log's QTH column. The score rises by 30 for the first contact with a VE3 station on a band from a UK call (10 points and the bonus of 20), and by 10 from the fourth.
 - [ ] **UKSMG Summer Es, New Contest.** Tick the member box: the dialog asks for a member number, and F2 sends it after the grid square. Not ticked: nothing is sent in its place.
-- [ ] **UKSMG, EDI export.** The sponsor asks for an EDI log. TR4W's file lacks the member numbers and the claimed score lines, so send the Cabrillo log.
+- [ ] **UKSMG, EDI export.** The sponsor asks for an EDI log. Export one: it holds the member numbers sent and received and the claimed score lines. `PExch` is the grid and the member number, as the sponsor's notes say; the sponsor's example has the number alone.
 
 ## Added 2027-01-01 -- A LABEL FOR EACH ROTATOR PRESET (issue 462; lcl-ui)
 

@@ -49,7 +49,7 @@ SCENARIOS = (
    # Issue 542: the same volume, full at a multi-op catch-up (bench_catchup_disk.py).
    "bench-catchup-disk",
    # Issue 542: the other ways to synchronize, and two stations (bench_multi_op.py).
-   "bench-multiop-auto", "bench-multiop-window", "bench-multiop-two",
+   "bench-multiop-auto", "bench-multiop-window", "bench-multiop-two", "bench-multiop-peer",
    "bench-search-regression", "bench-locked-regression",
    "bench-switch-regression",
    "bench-import-regression",

@@ -292,6 +292,15 @@ function ShowModalOverWin32Parent(const aForm: TCustomForm): integer;
   by moving the main window or through TR4W's own window list. }
 procedure ShowWithoutTakingFocus(const aForm: TCustomForm);
 
+(* THE HALF OF THAT WHICH HANDING THE FOCUS BACK CANNOT DO ON X11 (issue 340,
+  seen 2027-01-01). There the window manager gives a new window the keyboard
+  when it appears, which is after this program has handed it back: the
+  Intercom window, opened by another station's message, took the rest of the
+  callsign being typed. So the window refuses the keyboard while it opens, and
+  takes it again a second later, when a click in it means the operator. Call it
+  before the form is shown. Nothing to do elsewhere. *)
+procedure AskForNoFocusWhenShown(const aForm: TCustomForm);
+
 procedure OwnFormByMainWindow(const aForm: TCustomForm);
 procedure CentreOverMainWindow(const aForm: TCustomForm);
 
@@ -847,6 +856,9 @@ function ControlValuesSignature(const aRoot: TWinControl): AnsiString;
 implementation
 
 uses
+{$IFDEF LINUX}
+   gtk2, ExtCtrls,   // AskForNoFocusWhenShown; first, so no name of theirs wins
+{$ENDIF}
    uMainForm,  // TR4WMainForm -- the owner every dialog should have had
    Types,      // TRect
    uWindowSnap, // CapWindowSizeToWorkArea -- FitFormToWorkArea
@@ -948,6 +960,54 @@ begin
 end;
 {$ENDIF}
 
+{$IFDEF LINUX}
+const
+   WINDOW_IS_UP_MS = 1000;
+
+type
+   (* Owned by the form it waits for, so it goes when the form does. *)
+   TKeyboardReturn = class(TTimer)
+   private
+      procedure WindowIsUp(Sender: TObject);
+   end;
+
+procedure TKeyboardReturn.WindowIsUp(Sender: TObject);
+var
+   form: TCustomForm;
+begin
+   Enabled := False;
+   form := Owner as TCustomForm;
+   if form.HandleAllocated then
+      begin
+      gtk_window_set_accept_focus(PGtkWindow(form.Handle), True);
+      end;
+   Application.ReleaseComponent(Self);
+end;
+{$ENDIF}
+
+(* The LCL has no property for this, so it is the widget set's own call. NOT
+  gtk_window_set_focus_on_map: xfwm4 4.20 gave the window the keyboard in spite
+  of it (measured 2027-01-01). *)
+procedure AskForNoFocusWhenShown(const aForm: TCustomForm);
+{$IFDEF LINUX}
+var
+   back: TKeyboardReturn;
+{$ENDIF}
+begin
+   {$IFDEF LINUX}
+   if (aForm = nil) or aForm.Visible then
+      begin
+      Exit;
+      end;
+   aForm.HandleNeeded;
+   gtk_window_set_accept_focus(PGtkWindow(aForm.Handle), False);
+   back := TKeyboardReturn.Create(aForm);
+   back.Interval := WINDOW_IS_UP_MS;
+   back.OnTimer := back.WindowIsUp;
+   back.Enabled := True;
+   {$ENDIF}
+end;
+
 procedure ShowWithoutTakingFocus(const aForm: TCustomForm);
 var
    prevForm: TCustomForm;
@@ -961,6 +1021,7 @@ begin
    prevForm := Screen.ActiveForm;
    prevCtl  := Screen.ActiveControl;
 
+   AskForNoFocusWhenShown(aForm);
    aForm.Show;
 
    { Nothing to hand back to -- and never to the form just shown, which is

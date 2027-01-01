@@ -628,6 +628,11 @@ decided whether stations could talk. Now it connects nothing and stops nothing:
   `GetLastActivePopup`: that answers only for an unowned window, which is the main
   window alone, so a box over the keyer editor stayed under Preferences with every
   window of the program disabled.
+- **A window that opens by itself must not take the keyboard, and on X11 handing it
+  back is too early**: the window manager focuses a new window after that.
+  `AskForNoFocusWhenShown` (uLCLFormHelpers) refuses the keyboard for the first
+  second; `OpenTR4WWindow` and `ShowWithoutTakingFocus` call it. xfwm4 ignores
+  `gtk_window_set_focus_on_map` (issue 340, 2027-01-01).
 - **The restore opens windows with `OpenTR4WWindow(i, False)`**: no focus
   hand-back per window, one `FocusEntry` at the end (#219). Showing a form
   still activates it on Win32 -- the LCL has no show-without-activating for a

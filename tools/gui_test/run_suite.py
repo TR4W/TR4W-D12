@@ -152,6 +152,8 @@ CASES = {
    "multiop-auto": "bench-multiop-auto",
    "multiop-window": "bench-multiop-window",
    "multiop-two": "bench-multiop-two",
+   # Issue 340: needs linux_peer.py serving on another machine, and port 1261 carried to it.
+   "multiop-peer": "bench-multiop-peer",
    # New Contest's in-state county list (bench_county.py, a searchable
    # drop-down since issue 519), and a log worked from a picked county.
    "county": "bench-county-check",
@@ -310,7 +312,7 @@ ENTER_CONTEST_DB = "IARU-enter.db"
 # The live K4 groups' settings template (k4_fixture.py), staged under this name.
 K4_SETTINGS = "tr4w-k4.json"
 # Cases with the real tr4wserver on the guest and the log on the small virtual disk.
-SERVER_CASES = {"catchup-disk", "multiop-auto", "multiop-window", "multiop-two"}
+SERVER_CASES = {"catchup-disk", "multiop-auto", "multiop-window", "multiop-two", "multiop-peer"}
 # Cases that leave the guest for the internet or open real hardware: never part
 # of the default run.
 OPT_IN_CASES = {"wizard-download", "wizard-callbook", "wizard-keyer", "wizard-extras-secret",
