@@ -177,6 +177,11 @@ function PartyQso(const aCall: string; aBand: BandType; aMode: ModeType;
 function PartyPoints(aContest: ContestType; aInState: boolean; aBand: BandType;
                      aMode: ModeType; aExtMode: ExtendedModeType): integer;
 
+(* THE YEAR A PARTY HELD IN APRIL MUST HAVE ITS SPONSOR'S DATA FOR. Until March 1
+  that is last year: a sponsor publishes in the spring, and a reminder that failed
+  from January 1 stopped every build and release before then (NY4I, 2027-01-01). *)
+function AprilPartyDataYear(aToday: TDateTime): integer;
+
 implementation
 
 uses
@@ -598,6 +603,18 @@ begin
    finally
       contestObject.Free;
    end;
+end;
+
+function AprilPartyDataYear(aToday: TDateTime): integer;
+var
+   year, month, day: Word;
+begin
+   DecodeDate(aToday, year, month, day);
+   Result := year;
+   if month < 3 then
+      begin
+      Dec(Result);
+      end;
 end;
 
 end.

@@ -1018,17 +1018,20 @@ begin
 end;
 
 (* THE YEARLY REMINDER, ON PURPOSE AGAINST THE CLOCK (Idaho's Q35 pattern):
-   the first run of a year with no W1AW/5 ruling fails until the sponsor's
+   from March 1 a year with no W1AW/5 ruling fails until the sponsor's
    word for that year is added to NewMexicoW1AWBonusPoints -- a new arm, "no
    bonus" if the sponsor drops it, never the 2026 value carried forward
    without their word. *)
 procedure TContestNewMexicoQPTests.Test_NewMexicoHasAW1AWBonusRulingForTheCurrentYear;
+var
+   year: integer;
 begin
    BeginTest('Test_NewMexicoHasAW1AWBonusRulingForTheCurrentYear');
-   CheckTrue(TContestNewMexicoQP.HasW1AWBonusRuling(CurrentYear),
+   year := AprilPartyDataYear(Date);
+   CheckTrue(TContestNewMexicoQP.HasW1AWBonusRuling(year),
              Format('no W1AW/5 bonus ruling for %d: add the sponsor''s word for this year '
                     + '(newmexicoqsoparty.org) to uContestNewMexicoQP.NewMexicoW1AWBonusPoints',
-                    [CurrentYear]));
+                    [year]));
 end;
 
 (* ---------------------------------------------------------------------------

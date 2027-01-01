@@ -249,7 +249,7 @@ type
                            aView: TLoggedQSOView): longint; override;
 
       (* DOES aYear HAVE A RARE-GRID TABLE? The yearly pin test asks it of the
-         current year, so the first run of a new year fails until the
+         current year, so from March 1 a new year fails until the
          sponsor's list for it is added. *)
       class function HasRareGridTable(aYear: integer): boolean;
    private

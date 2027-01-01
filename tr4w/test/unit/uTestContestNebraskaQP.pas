@@ -81,6 +81,8 @@ uses
    uAppStrings, uTR4WStrings,
    uTestContestObjects,
    uTestExchangeParserStub,
+   (* AprilPartyDataYear -- when the yearly reminder falls due. *)
+   uTestQSOPartyRules,
    (* The rare grid bonus: each QSO's recorded station, and proof the "no
       table" report is written. *)
    uQsoMyFacts,
@@ -792,17 +794,22 @@ begin
 end;
 
 (* THE YEARLY REMINDER, ON PURPOSE AGAINST THE CLOCK (Idaho's Q35 pattern):
-   the first run of a contest year with no rare-grid list fails until the
+   from March 1 a contest year with no rare-grid list fails until the
    sponsor's list for that year is added to uContestNebraskaQP as a new
    table. Never register an old list for a new year without the sponsor's
    word. *)
 procedure TContestNebraskaQPTests.Test_NebraskaHasARareGridTableForTheCurrentYear;
+var
+   year: integer;
 begin
    BeginTest('Test_NebraskaHasARareGridTableForTheCurrentYear');
-   CheckTrue(TContestNebraskaQP.HasRareGridTable(CurrentYear),
+   CheckEquals(2026, AprilPartyDataYear(EncodeDate(2027, 2, 28)), 'February: last year');
+   CheckEquals(2027, AprilPartyDataYear(EncodeDate(2027, 3, 1)), 'March 1: this year');
+   year := AprilPartyDataYear(Date);
+   CheckTrue(TContestNebraskaQP.HasRareGridTable(year),
              Format('YEARLY REMINDER: uContestNebraskaQP has no rare-grid list for %d. ' +
                     'Add the sponsor''s list for that contest (nebraskaqsoparty.com).',
-                    [CurrentYear]));
+                    [year]));
 end;
 
 procedure TContestNebraskaQPTests.RunAllTests;

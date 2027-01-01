@@ -150,7 +150,7 @@ http://www.gnu.org/licenses/gpl-3.0.txt
     calls the bonus "new"); a later year has NO RULING until the sponsor
     publishes one, so it pays nothing and logs ONE Error per year (the party
     base's ReportNoTableForYear). The yearly pin test reads the clock and
-    fails on the first run of a year with no ruling.
+    fails from March 1 of a year with no ruling.
     Shared state-party bonus matching strips only county suffixes verified
     by the session table (#111). W1AW/5/BER matches W1AW/5; the district /5
     remains part of the call. Unknown, /M and /P suffixes remain untouched.
@@ -285,7 +285,7 @@ type
                            aView: TLoggedQSOView): longint; override;
 
       (* DOES THE CLASS HOLD A RULING ON THE W1AW/5 BONUS FOR aYear? The
-         yearly pin test asks it of the current year, so the first run of a
+         yearly pin test asks it of the current year, so from March 1 a
          year with no ruling fails until the sponsor's word is added. *)
       class function HasW1AWBonusRuling(aYear: integer): boolean;
 

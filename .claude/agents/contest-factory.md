@@ -894,6 +894,8 @@ the target shape, the M-step migration order and the open questions.
     session's when not, nothing for a captured empty grid; a per-year list
     through `LogContestYear` with Idaho's once-per-year Error and the
     clock-reading yearly pin (`Test_NebraskaHasARareGridTableForTheCurrentYear`).
+    Nebraska's and New Mexico's fall due on March 1, not January 1
+    (`uTestQSOPartyRules.AprilPartyDataYear`): both parties are in April.
   - **With no grid, StewPerry and WWL score 1 and Tesla scores 10** (a distance
     of 0 falls in its 0..600 km band), not Q116's 0. Unchanged here; Q116's
     build settles it.
