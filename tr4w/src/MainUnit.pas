@@ -1051,6 +1051,9 @@ uses
   uServerLogForm,          // ShowServerLogSync -- Net > Synchronize with the server
   uRemMultsForm,      // CreateTR4WRemMultsWindow -- all five mult windows
   uFunctionKeysForm,   // CreateTR4WFunctionKeysWindow -- the first LCL tool window a TForm now -- CreateTR4WMainForm
+  uADIFRecords,     // SplitADIFRecords -- the ADIF import
+  uFileText,        // ReadAllTextUTF8 -- the same
+  uProgressForm,    // ShowProgress -- the ADIF import
   uPrefsForm,       // the PREF command -- the radio Preferences window
   uTCIServer,       // the TCI server, stopped in tr4w_ShutDown
   uRadioPolling,
@@ -12426,11 +12429,14 @@ begin
 end;
 
 function ImportFromADIF(const aFileName: string; out aReport: string): boolean;
+const
+  PROGRESS_EVERY = 100;   (* QSOs *)
 var
-  adif: TextFile;
   adifFileName: string;
   sBuffer: string;
-  FoundEOH: boolean;
+  fileText: string;
+  recordTexts: TADIFRecordTexts;
+  nextRecord: integer;
   (* QSOs COLLECTED -- in the log only once the one transaction below commits. One
     record is several where it names several counties (issue 541). *)
   QSOCounter: integer;
@@ -12444,13 +12450,11 @@ var
   countyProblem: string;
   CountyProblemCount: integer;
   FirstCountyProblem: string;
-  (* LINES AFTER <EOH> THAT HELD NO COMPLETE RECORD. ParseADIFRecord answers
-    False for a line with no <EOR> or with a malformed tag, and those lines
-    have always been passed over -- this import reads one record per line.
-    That is unchanged; what is new is that they are COUNTED and said, because
-    a silent skip makes the imported count quietly wrong. Blank lines are not
-    counted: they are not records. *)
-  LinesSkipped: integer;
+  (* RECORDS THAT COULD NOT BE READ: no <EOR> (SplitADIFRecords), or a
+    malformed tag (ParseADIFRecord answers False). COUNTED and said, because
+    a silent skip makes the imported count quietly wrong. *)
+  RecordsSkipped: integer;
+  FirstSkipped: string;
   (* THE RECORDS, collected rather than written as they are read -- section 9c,
     the ADIF ruling. Written in one transaction once the file is read. *)
   Pending: TLogQsoAppends;
@@ -12494,10 +12498,17 @@ var
   // The contest is asked through uContestRegistry.ContestAllowsCountyLineOnImport
   // (M10 S1), which answers the contest's class since S7 (the row is no
   // longer read here).
-  seenCallBandMode    : TStringList;
+  seenCallBandMode    : TFirstPlaces;
   cbmKey              : string;
-  cbmKeyIdx           : Integer;
-  priorQTHForKey      : string;
+
+  (* PROGRESS, NOT IN A HEADLESS RUN. Hidden before every question and message. *)
+  procedure Busy(const aWhat: string; aTotal: integer = 0);
+  begin
+    if not tSilentExport then
+      begin
+      ShowProgress(SImportProgressTitle, aWhat, aTotal);
+      end;
+  end;
 
   procedure DisplayLoadedQSOs;
   begin
@@ -12553,15 +12564,15 @@ var
       end;
   end;
 
-  (* THE SKIPPED LINES, as a clause both reports end with. Empty when none. *)
+  (* THE SKIPPED RECORDS, as a clause both reports end with. Empty when none. *)
   function SkippedClause: string;
   begin
     Result := '';
-    if LinesSkipped > 0 then
+    if RecordsSkipped > 0 then
       begin
-      Result := ' ' + string(IntToStr(LinesSkipped)) + ' line(s) after the ADIF ' +
-                'header held no complete record (no <EOR>, or a malformed tag) ' +
-                'and were skipped, as they always have been.';
+      Result := ' ' + string(IntToStr(RecordsSkipped)) + ' record(s) were not complete ' +
+                '(no <EOR>, or a malformed tag) and were skipped. The first is "' +
+                ADIFRecordExcerpt(FirstSkipped) + '".';
       end;
   end;
 
@@ -12615,6 +12626,7 @@ var
   var
     logNow: string;
   begin
+    HideProgress;
     (* SAID ONLY WHEN IT IS TRUE. A rolled-back batch leaves the log as it
       was and the store running; a rollback that itself failed disables the
       store, and then "unchanged" is a claim nobody checked. *)
@@ -12627,7 +12639,7 @@ var
       logNow := ' The contest log is not being written -- see tr4w.log.';
       end;
     aReport := 'NOTHING was imported from ' + adifFileName + ': ' + aWhy + '.' +
-               logNow + SkippedClause + UnmatchedContestIdClause;
+               logNow + SkippedClause + RefusedSkippedClause + UnmatchedContestIdClause;
     logger.Error('[Import] %s', [aReport]);
     SetTextInQuickCommandWindow('ADIF import FAILED -- nothing was imported');
     showwarning(aReport);
@@ -12672,7 +12684,6 @@ begin
   }
   Result := True;
   aReport := '';
-  FoundEOH := false;
   UnmatchedContestIdCount := 0;
   FirstUnmatchedContestId := '';
   RecordCounter := 0;
@@ -12723,7 +12734,7 @@ begin
     rather than failing. showwarning skips the dialog there. *)
   if not FileExists(adifFileName) then
      begin
-     LinesSkipped := 0;
+     RecordsSkipped := 0;
      ReportNothingImported('the file is not available');
      Result := False;
      Exit;
@@ -12745,179 +12756,180 @@ begin
      end;
   myFactsNote := '';
 
-  AssignFile(adif, adifFileName);
   QSOCounter := 0;
-  LinesSkipped := 0;
-  Reset(adif);
+  Busy(SImportProgressFile, 1);   (* a total: the bar starts empty *)
+  try
+     fileText := ReadAllTextUTF8(adifFileName);
+     recordTexts := SplitADIFRecords(fileText, RecordsSkipped, FirstSkipped);
+  except
+     on E: EStreamError do
+        begin
+        RecordsSkipped := 0;
+        ReportNothingImported('the file could not be read: ' + UTF8ToString(E.Message));
+        Result := False;
+        Exit;
+        end;
+  end;
   Pending := TLogQsoAppends.Create;
-  seenCallBandMode := TStringList.Create;
+  seenCallBandMode := TFirstPlaces.Create;
   refusedRecord := '';
   try
-    seenCallBandMode.CaseSensitive := False;
     (* STOPS AT THE FIRST RECORD THE CONTEST REFUSES -- see below. *)
-    while (not Eof(adif)) and (refusedRecord = '') do
+    nextRecord := 0;
+    Busy(SImportProgressFile, Length(recordTexts));
+    while (nextRecord < Length(recordTexts)) and (refusedRecord = '') do
        begin
-       ReadLn(adif, sBuffer);
-       if not FoundEOH then
+       sBuffer := recordTexts[nextRecord];
+       Inc(nextRecord);
+       if (nextRecord mod PROGRESS_EVERY = 0) or
+          (nextRecord = Length(recordTexts))  then
           begin
-          if trim(AnsiUpperCase(sBuffer)) = '<EOH>' then
+          StepProgress(SImportProgressReading, nextRecord);
+          end;
+       ClearContestExchange(TempRXData);
+       if ParseADIFRecord(sBuffer, TempRXData, recordMyFacts,
+                          recordSentExchange, recordUnmatchedContestId) then // processed a record if true
+          begin
+          Inc(RecordCounter);
+          (* AN INVALID CONTEST_ID: counted for the report (issue 119). *)
+          if recordUnmatchedContestId <> '' then
              begin
-             FoundEOH := true;
+             if UnmatchedContestIdCount = 0 then
+                begin
+                FirstUnmatchedContestId := recordUnmatchedContestId;
+                end;
+             Inc(UnmatchedContestIdCount);
+             end;
+
+          // State-QP rover (KG1S/MON): strip suffix for country lookup so
+          // the /M tail isn't misread as a GB prefix indicator.  Without
+          // this wrapper the post-ParseADIFRecord lookup overwrites the
+          // QTH set inside ParseADIFRecord and we end up with DX=G.
+          ctyLocateCallStripRover(TempRXData.Callsign, TempRXData.QTH);
+
+          (* A RECORD THE CONTEST REFUSES IS AN IMPORT ERROR, AND THE WHOLE
+            IMPORT STOPS WITH NOTHING WRITTEN -- NY4I's Q112 ruling
+            (2026-10-18: "that is an import error to stop the import (all
+            or nothing)"), built 2026-10-23 for TContestBase.
+            LoggedQSORefusal (RTC's serial 0). Nothing has been written
+            yet -- the write is one transaction after the loop -- so
+            stopping here leaves the log exactly as it was. Asked of the
+            record's own contest, station-less: the rule is the record's.
+
+            ARRL 10 asks for the record alone to be left out (issue 473). *)
+          refusal := ContestLoggedQSORefusal(ContestIdentity(TempRXData.ceContest),
+                                             TempRXData);
+          if refusal <> '' then
+             begin
+             refusal := SysUtils.Format('record %d (%s) is refused by the contest: %s',
+                [RecordCounter, ImportedRecordText(TempRXData), refusal]);
+             if ContestIdentity(TempRXData.ceContest).ImportSkipsRefusedRecord then
+                begin
+                logger.Warn('[Import] %s; it is left out', [refusal]);
+                if RefusedSkipped = 0 then
+                   begin
+                   FirstRefusedSkipped := refusal;
+                   end;
+                Inc(RefusedSkipped);
+                end
+             else
+                begin
+                refusedRecord := refusal;
+                end;
+             Continue;
+             end;
+
+          (* ONE RECORD, ONE QSO FOR EACH COUNTY it names on either side (issue
+            541), as the same contact typed on a county line would be. *)
+          ExpandImportedCounties(sBuffer, TempRXData, recordMyFacts, recordSentExchange,
+                                 legs, legFacts, legSent, countyProblem);
+          if countyProblem <> '' then
+             begin
+             Inc(CountyProblemCount);
+             countyProblem := ImportedRecordText(TempRXData) + ': ' + countyProblem;
+             logger.Warn('[Import] record %d (%s); it is imported as one QSO',
+                         [RecordCounter, countyProblem]);
+             if FirstCountyProblem = '' then
+                begin
+                FirstCountyProblem := countyProblem;
+                end;
+             end;
+
+          for leg := 0 to High(legs) do
+             begin
+             TempRXData := legs[leg];
+             recordMyFacts := legFacts[leg];
+             recordSentExchange := legSent[leg];
+             roverPlaces := recordMyFacts.RoverPlaces;
+
+             // County-line follow-up detection.  If the imported record
+             // reuses (call|band|mode) with a different QTHString AND the
+             // contest allows it (uContestRegistry.ContestAllowsCountyLineOnImport), set
+             // ceClearDupeSheet so the post-import rescore does not
+             // dupe-flag this record.  Otherwise leave the flag alone --
+             // the standard dupe check stays in effect.
+             cbmKey := string(TempRXData.Callsign) + '|' +
+                       IntToStr(Ord(TempRXData.Band)) + '|' +
+                       IntToStr(Ord(TempRXData.Mode));
+             if seenCallBandMode.SeenElsewhere(cbmKey, string(TempRXData.QTHString)) and
+                ContestAllowsCountyLineOnImport(TempRXData.ceContest) then
+                begin
+                TempRXData.ceClearDupeSheet := True;
+                end;
+
+             (* OUR STATION FOR THIS RECORD (NY4I, 2026-10-18). One that names
+               none is given this contest's now, as a new QSO would be. One that
+               names some keeps them until the operator answers below, and is
+               counted for the report: which tags, and where they differ. *)
+             if recordMyFacts.Source = mfsNotCaptured then
+                begin
+                recordMyFacts := MyFactsForImport(recordMyFacts, contestMyFacts, False);
+                KeepRoverPlace(TempRXData, roverPlaces, recordMyFacts);
+                Inc(stampedCount);
+                end
+             else
+                begin
+                Inc(namedCount);
+                fieldsNamed := fieldsNamed + MyFactsFieldsPresent(recordMyFacts);
+                for myField in MyFactsFieldsDiffering(recordMyFacts, contestMyFacts) do
+                   begin
+                   if differCount[myField] = 0 then
+                      begin
+                      differExample[myField] := MyFactFieldValue(recordMyFacts, myField);
+                      end;
+                   Inc(differCount[myField]);
+                   end;
+                end;
+
+             (* AND THE LICENCE YEAR IT SENT (issue 300): its STX_STRING's,
+               else the year this contest sends now -- what the row exported
+               before it had a year of its own. Not a MY_ tag, so the station
+               question below never changes it. *)
+             ApplyImportedSentYear(ContestIdentity(TempRXData.ceContest).ReceivedYearKind,
+                                   string(recordSentExchange), TempRXData,
+                                   contestMyFacts.YearSentKnown, contestMyFacts.YearSent,
+                                   recordMyFacts);
+
+             (* BY THAT STATION (stage 3). RescoreLog, after the commit, scores
+               again by what was stored, so a row the answer below changes is
+               scored by its final station. *)
+             CalculateQSOPoints(TempRXData, recordMyFacts);
+             (* COLLECTED, NOT WRITTEN. The write is one transaction, below,
+               once the whole file has been read. Nothing in this loop reads
+               the log, so holding the records back changes no record. *)
+             Pending.Add(TempRXData, recordMyFacts, recordSentExchange);
+             inc(QSOCounter);
              end;
           end
        else
           begin
-          ClearContestExchange(TempRXData);
-          if ParseADIFRecord(sBuffer, TempRXData, recordMyFacts,
-                             recordSentExchange, recordUnmatchedContestId) then // processed a record if true
+          if RecordsSkipped = 0 then
              begin
-             Inc(RecordCounter);
-             (* AN INVALID CONTEST_ID: counted for the report (issue 119). *)
-             if recordUnmatchedContestId <> '' then
-                begin
-                if UnmatchedContestIdCount = 0 then
-                   begin
-                   FirstUnmatchedContestId := recordUnmatchedContestId;
-                   end;
-                Inc(UnmatchedContestIdCount);
-                end;
-
-             // State-QP rover (KG1S/MON): strip suffix for country lookup so
-             // the /M tail isn't misread as a GB prefix indicator.  Without
-             // this wrapper the post-ParseADIFRecord lookup overwrites the
-             // QTH set inside ParseADIFRecord and we end up with DX=G.
-             ctyLocateCallStripRover(TempRXData.Callsign, TempRXData.QTH);
-
-             (* A RECORD THE CONTEST REFUSES IS AN IMPORT ERROR, AND THE WHOLE
-               IMPORT STOPS WITH NOTHING WRITTEN -- NY4I's Q112 ruling
-               (2026-10-18: "that is an import error to stop the import (all
-               or nothing)"), built 2026-10-23 for TContestBase.
-               LoggedQSORefusal (RTC's serial 0). Nothing has been written
-               yet -- the write is one transaction after the loop -- so
-               stopping here leaves the log exactly as it was. Asked of the
-               record's own contest, station-less: the rule is the record's.
-
-               ARRL 10 asks for the record alone to be left out (issue 473). *)
-             refusal := ContestLoggedQSORefusal(ContestIdentity(TempRXData.ceContest),
-                                                TempRXData);
-             if refusal <> '' then
-                begin
-                refusal := SysUtils.Format('record %d (%s) is refused by the contest: %s',
-                   [RecordCounter, ImportedRecordText(TempRXData), refusal]);
-                if ContestIdentity(TempRXData.ceContest).ImportSkipsRefusedRecord then
-                   begin
-                   logger.Warn('[Import] %s; it is left out', [refusal]);
-                   if RefusedSkipped = 0 then
-                      begin
-                      FirstRefusedSkipped := refusal;
-                      end;
-                   Inc(RefusedSkipped);
-                   end
-                else
-                   begin
-                   refusedRecord := refusal;
-                   end;
-                Continue;
-                end;
-
-             (* ONE RECORD, ONE QSO FOR EACH COUNTY it names on either side (issue
-               541), as the same contact typed on a county line would be. *)
-             ExpandImportedCounties(sBuffer, TempRXData, recordMyFacts, recordSentExchange,
-                                    legs, legFacts, legSent, countyProblem);
-             if countyProblem <> '' then
-                begin
-                Inc(CountyProblemCount);
-                countyProblem := ImportedRecordText(TempRXData) + ': ' + countyProblem;
-                logger.Warn('[Import] record %d (%s); it is imported as one QSO',
-                            [RecordCounter, countyProblem]);
-                if FirstCountyProblem = '' then
-                   begin
-                   FirstCountyProblem := countyProblem;
-                   end;
-                end;
-
-             for leg := 0 to High(legs) do
-                begin
-                TempRXData := legs[leg];
-                recordMyFacts := legFacts[leg];
-                recordSentExchange := legSent[leg];
-                roverPlaces := recordMyFacts.RoverPlaces;
-
-                // County-line follow-up detection.  If the imported record
-                // reuses (call|band|mode) with a different QTHString AND the
-                // contest allows it (uContestRegistry.ContestAllowsCountyLineOnImport), set
-                // ceClearDupeSheet so the post-import rescore does not
-                // dupe-flag this record.  Otherwise leave the flag alone --
-                // the standard dupe check stays in effect.
-                cbmKey := string(TempRXData.Callsign) + '|' +
-                          IntToStr(Ord(TempRXData.Band)) + '|' +
-                          IntToStr(Ord(TempRXData.Mode));
-                cbmKeyIdx := seenCallBandMode.IndexOfName(cbmKey);
-                if cbmKeyIdx >= 0 then
-                   begin
-                   priorQTHForKey := seenCallBandMode.ValueFromIndex[cbmKeyIdx];
-                   if (priorQTHForKey <> string(TempRXData.QTHString)) and
-                      ContestAllowsCountyLineOnImport(TempRXData.ceContest) then
-                      begin
-                      TempRXData.ceClearDupeSheet := True;
-                      end;
-                   end
-                else
-                   begin
-                   seenCallBandMode.Add(cbmKey + '=' + string(TempRXData.QTHString));
-                   end;
-
-                (* OUR STATION FOR THIS RECORD (NY4I, 2026-10-18). One that names
-                  none is given this contest's now, as a new QSO would be. One that
-                  names some keeps them until the operator answers below, and is
-                  counted for the report: which tags, and where they differ. *)
-                if recordMyFacts.Source = mfsNotCaptured then
-                   begin
-                   recordMyFacts := MyFactsForImport(recordMyFacts, contestMyFacts, False);
-                   KeepRoverPlace(TempRXData, roverPlaces, recordMyFacts);
-                   Inc(stampedCount);
-                   end
-                else
-                   begin
-                   Inc(namedCount);
-                   fieldsNamed := fieldsNamed + MyFactsFieldsPresent(recordMyFacts);
-                   for myField in MyFactsFieldsDiffering(recordMyFacts, contestMyFacts) do
-                      begin
-                      if differCount[myField] = 0 then
-                         begin
-                         differExample[myField] := MyFactFieldValue(recordMyFacts, myField);
-                         end;
-                      Inc(differCount[myField]);
-                      end;
-                   end;
-
-                (* AND THE LICENCE YEAR IT SENT (issue 300): its STX_STRING's,
-                  else the year this contest sends now -- what the row exported
-                  before it had a year of its own. Not a MY_ tag, so the station
-                  question below never changes it. *)
-                ApplyImportedSentYear(ContestIdentity(TempRXData.ceContest).ReceivedYearKind,
-                                      string(recordSentExchange), TempRXData,
-                                      contestMyFacts.YearSentKnown, contestMyFacts.YearSent,
-                                      recordMyFacts);
-
-                (* BY THAT STATION (stage 3). RescoreLog, after the commit, scores
-                  again by what was stored, so a row the answer below changes is
-                  scored by its final station. *)
-                CalculateQSOPoints(TempRXData, recordMyFacts);
-                (* COLLECTED, NOT WRITTEN. The write is one transaction, below,
-                  once the whole file has been read. Nothing in this loop reads
-                  the log, so holding the records back changes no record. *)
-                Pending.Add(TempRXData, recordMyFacts, recordSentExchange);
-                inc(QSOCounter);
-                end;
-             end
-          else if Trim(sBuffer) <> '' then
-             begin
-             inc(LinesSkipped);
+             FirstSkipped := sBuffer;
              end;
+          Inc(RecordsSkipped);
           end;
        end;
-    CloseFile(adif);
 
     (* THE CONTEST REFUSED A RECORD: NOTHING IS IMPORTED (Q112's ruling, see
       the loop). Reported before the station question is asked -- there is
@@ -12925,6 +12937,25 @@ begin
     if refusedRecord <> '' then
        begin
        ReportNothingImported(refusedRecord);
+       Result := False;
+       ClearThread(ImportFromADIFThreadID);
+       Exit;
+       end;
+
+    (* NO QSO IN IT IS A FAILURE, SAID AS ONE (NY4I, 2027-01-01: "no message
+      to the user"). It was a line in the log reading "0 QSO(s) imported". *)
+    if Pending.Count = 0 then
+       begin
+       if Length(recordTexts) = 0 then
+          begin
+          RecordsSkipped := 0;   (* the reason says it *)
+          ReportNothingImported(WhyNoADIFRecords(fileText));
+          end
+       else
+          begin
+          ReportNothingImported('none of its ' + string(IntToStr(Length(recordTexts))) +
+             ' record(s) could be used');
+          end;
        Result := False;
        ClearThread(ImportFromADIFThreadID);
        Exit;
@@ -12958,6 +12989,7 @@ begin
              end
           else
              begin
+             HideProgress;
              useFileMyFacts := YesOrNo(SysUtils.Format(SImportMyFactsQuestion,
                 [namedCount, QSOCounter, myFactsNote, ImportMyFactsDifferences])) = IDYES;
              end;
@@ -13002,6 +13034,7 @@ begin
       committed"), which made a failure part way a log holding part of a
       file. Now a failure rolls every record back, and the log is exactly
       as it was before the import began. *)
+    Busy(SImportProgressWriting);
     if not LogStoreAppendQSOs(Pending, FailedIndex, Failure) then
        begin
        if (FailedIndex >= 0) and (FailedIndex < Pending.Count) then
@@ -13025,9 +13058,15 @@ begin
   finally
     seenCallBandMode.Free;
     Pending.Free;
+    HideProgress;
   end;
 
-  RescoreLog;
+  Busy(SImportProgressScoring);
+  try
+     RescoreLog;
+  finally
+     HideProgress;
+  end;
   DisplayLoadedQSOs;
   aReport := string(IntToStr(QSOCounter)) + ' QSO(s) imported from ' +
              adifFileName + ' in one transaction.' + SkippedClause +
@@ -13039,10 +13078,10 @@ begin
      aReport := aReport + ' ' + myFactsNote;
      end;
   logger.Info('[Import] %s', [aReport]);
-  (* SKIPPED LINES ARE SAID TO THE OPERATOR TOO. They are not a failure --
+  (* SKIPPED RECORDS ARE SAID TO THE OPERATOR TOO. They are not a failure --
     they never were -- but each one is something in the file that is not in
     the log, and the count above does not show it. *)
-  if (LinesSkipped > 0) or (UnmatchedContestIdCount > 0) or
+  if (RecordsSkipped > 0) or (UnmatchedContestIdCount > 0) or
      (CountyProblemCount > 0) or (RefusedSkipped > 0) then
      begin
      showwarning(aReport);

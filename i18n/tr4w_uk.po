@@ -16667,3 +16667,168 @@ msgstr "Підпис"
 #, fuzzy
 msgid "Preset %d has a label but no value. Enter a callsign, a prefix or an azimuth, or clear the label."
 msgstr "Передустановка %d має підпис, але не має значення. Введіть позивний, префікс або азимут чи видаліть підпис."
+
+#: uappstrings.srestorebutton
+msgid "Restore..."
+msgstr ""
+
+#: uappstrings.srestoretitle
+msgid "Restore a contest log from a backup"
+msgstr ""
+
+#: uappstrings.srestorewhichlog
+msgid "Log:"
+msgstr ""
+
+#: uappstrings.srestorecolbackup
+msgid "Backup"
+msgstr ""
+
+#: uappstrings.srestorecolplace
+msgid "Location"
+msgstr ""
+
+#: uappstrings.srestorecolstatus
+msgid "Status"
+msgstr ""
+
+#: uappstrings.srestorekindperiodic
+msgid "Automatic"
+msgstr ""
+
+#: uappstrings.srestorekindbeforeclear
+msgid "Before the log was cleared"
+msgstr ""
+
+#: uappstrings.srestorekindbeforecatchup
+msgid "Before the catch-up from the server"
+msgstr ""
+
+#: uappstrings.srestorekindbeforeupgrade
+msgid "Before the log was upgraded"
+msgstr ""
+
+#: uappstrings.srestorekindbeforecorrection
+msgid "Before the station facts were corrected"
+msgstr ""
+
+#: uappstrings.srestorekindbeforerestore
+msgid "Kept when the log was restored"
+msgstr ""
+
+#: uappstrings.srestorekindolder
+msgid "%s (older)"
+msgstr ""
+
+#: uappstrings.srestoreplacebackup
+msgid "Backup folder"
+msgstr ""
+
+#: uappstrings.srestoreplacecopy
+msgid "Backup copy folder"
+msgstr ""
+
+#: uappstrings.srestoreplacepicked
+msgid "Chosen file"
+msgstr ""
+
+#: uappstrings.srestorestatusgood
+msgid "Good"
+msgstr ""
+
+#: uappstrings.srestorestatusolder
+msgid "Good, will be upgraded"
+msgstr ""
+
+#: uappstrings.srestorestatusbad
+msgid "Cannot be used"
+msgstr ""
+
+#: uappstrings.srestorelooking
+msgid "Looking for backups..."
+msgstr ""
+
+#: uappstrings.srestorenone
+msgid "No backup of this log was found. Press Browse to choose a file."
+msgstr ""
+
+#: uappstrings.srestorenologs
+msgid "No contest log or backup was found. Press Browse to choose a file."
+msgstr ""
+
+#: uappstrings.srestorecomparecounts
+msgid "QSOs in this backup: %d. QSOs in the log now: %d."
+msgstr ""
+
+#: uappstrings.srestorecomparenolog
+msgid "The log itself is missing."
+msgstr ""
+
+#: uappstrings.srestorecompareunread
+msgid "The log itself cannot be read."
+msgstr ""
+
+#: uappstrings.srestorelogkept
+msgid "The present log is renamed and kept in the same folder."
+msgstr ""
+
+#: uappstrings.srestorelogopen
+msgid "This log is open now. To restore it, exit TR4W, start it again, and press Restore before you open a log."
+msgstr ""
+
+#: uappstrings.srestoreothercontest
+msgid "The backup is a log of %s, and this log is %s, so it was not restored. To use the backup as a log of its own, open it with Browse on the New Contest window."
+msgstr ""
+
+#: uappstrings.srestoreothercall
+msgid "The backup is a log of %s, and this log is %s, so it was not restored. To use the backup as a log of its own, open it with Browse on the New Contest window."
+msgstr ""
+
+#: uappstrings.srestoredoit
+msgid "Restore This Backup"
+msgstr ""
+
+#: uappstrings.srestoredone
+msgid "The log was restored. QSOs: %d."
+msgstr ""
+
+#: uappstrings.srestoredonekept
+msgid "The log it replaced was kept as %s."
+msgstr ""
+
+#: uappstrings.srestorenotkept
+msgid "These backups could not be renamed, and the next automatic backups will replace them. Copy them elsewhere if you may need them:"
+msgstr ""
+
+#: uappstrings.srestorefileslogs
+msgid "Contest logs and backups"
+msgstr ""
+
+#: uappstrings.srestorefilesall
+msgid "All files"
+msgstr ""
+
+#: uappstrings.simportprogresstitle
+#, fuzzy
+msgid "Importing ADIF"
+msgstr "Імпорт ADIF"
+
+#: uappstrings.simportprogressfile
+#, fuzzy
+msgid "Reading the file..."
+msgstr "Читання файлу..."
+
+#: uappstrings.simportprogressreading
+#, fuzzy
+msgid "Reading QSO %d of %d"
+msgstr "Читання QSO %d з %d"
+
+#: uappstrings.simportprogresswriting
+#, fuzzy
+msgid "Writing the QSOs to the log..."
+msgstr "Запис QSO до логу..."
+
+#: uappstrings.simportprogressscoring
+#, fuzzy
+msgid "Scoring the log..."
+msgstr "Підрахунок очок логу..."

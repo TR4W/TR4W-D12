@@ -90,6 +90,8 @@ if ($forms.Count -eq 0) {
 # does, and the difference is worth stating per entry rather than assuming.
 $notDialogs = @(
    'uMainForm.lfm',          # the main window
+   'uProgressForm.lfm',      # shows how far a job has come; no key is answered
+                             # while it shows, and the job closes it
    'uFunctionKeysForm.lfm'   # a docked tw_ TOOL WINDOW, and the first of ~20 to
                              # convert.  Escape belongs to the callsign field
                              # while this window is on screen; closing the F-key

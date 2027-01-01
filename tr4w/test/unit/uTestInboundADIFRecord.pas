@@ -249,10 +249,7 @@ begin
    try
       CheckTrue(Enter('DL1ABC', '599 14', typed), 'typed 599 14 accepted');
 
-      (* THE CQ WW IMPORT READS THE ZONE FROM SRX_STRING and writes it over
-        the CQZ tag (TContestCQWWBase.ApplyADIFImport) -- so the record
-        carries both, as N1MM and TR4W write it. A CQZ tag alone is the next
-        test. *)
+      (* Both, as N1MM and TR4W write it. A CQZ tag alone is the next test. *)
       ClearContestExchange(rx);
       CheckTrue(Inbound(CWRecord('DL1ABC', Tag('CQZ', '14') + Tag('SRX_STRING', '599 14')), rx),
                 'checked');
@@ -278,14 +275,11 @@ begin
       CheckEquals(UnicodeFormat(SInboundLoggedWithout, ['DL1ABC', SExchangeHintZone]),
                   InboundMissingFieldsNotice(rx), 'the zone is named');
 
-      (* TODAY'S IMPORT, PINNED SO A FIX IS SEEN: a CQZ tag with no
-        SRX_STRING reads as zone 0, which the file import does too -- the
-        notice names it. Open: the CQ WW import should keep the tag. *)
+      (* A CQZ tag with no SRX_STRING is the zone (issue 600). *)
       ClearContestExchange(rx);
       CheckTrue(Inbound(CWRecord('DL1ABC', Tag('CQZ', '14')), rx), 'a CQZ tag alone: accepted');
-      CheckEquals(0, rx.Zone, 'the CQ WW import reads no zone from the CQZ tag (open)');
-      CheckEquals(UnicodeFormat(SInboundLoggedWithout, ['DL1ABC', SExchangeHintZone]),
-                  InboundMissingFieldsNotice(rx), 'and the notice names it');
+      CheckEquals(14, rx.Zone, 'and is the zone');
+      CheckEquals('', InboundMissingFieldsNotice(rx), 'so nothing is missing');
    finally
       RestoreSession;
    end;

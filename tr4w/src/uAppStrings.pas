@@ -2614,6 +2614,54 @@ resourcestring
    (* %s is the file the operator chose. *)
    SOpenLogNotAContestLog    = 'Not a TR4W contest log, so it was not opened: %s';
 
+   (* The progress window of an ADIF import (issue 600). *)
+   SImportProgressTitle      = 'Importing ADIF';
+   SImportProgressFile       = 'Reading the file...';
+   SImportProgressReading    = 'Reading QSO %d of %d';
+   SImportProgressWriting    = 'Writing the QSOs to the log...';
+   SImportProgressScoring    = 'Scoring the log...';
+
+   (* RESTORE A LOG FROM A BACKUP (issue 242): the button on the New Contest
+     window, and uRestoreLogForm. *)
+   SRestoreButton            = 'Restore...';
+   SRestoreTitle             = 'Restore a contest log from a backup';
+   SRestoreWhichLog          = 'Log:';
+   SRestoreColBackup         = 'Backup';
+   SRestoreColPlace          = 'Location';
+   SRestoreColStatus         = 'Status';
+   SRestoreKindPeriodic      = 'Automatic';
+   SRestoreKindBeforeClear   = 'Before the log was cleared';
+   SRestoreKindBeforeCatchUp = 'Before the catch-up from the server';
+   SRestoreKindBeforeUpgrade = 'Before the log was upgraded';
+   SRestoreKindBeforeCorrection = 'Before the station facts were corrected';
+   SRestoreKindBeforeRestore = 'Kept when the log was restored';
+   (* %s is one of the kinds above: the older of two such backups. *)
+   SRestoreKindOlder         = '%s (older)';
+   SRestorePlaceBackup       = 'Backup folder';
+   SRestorePlaceCopy         = 'Backup copy folder';
+   SRestorePlacePicked       = 'Chosen file';
+   SRestoreStatusGood        = 'Good';
+   SRestoreStatusOlder       = 'Good, will be upgraded';
+   SRestoreStatusBad         = 'Cannot be used';
+   SRestoreLooking           = 'Looking for backups...';
+   SRestoreNone              = 'No backup of this log was found. Press Browse to choose a file.';
+   SRestoreNoLogs            = 'No contest log or backup was found. Press Browse to choose a file.';
+   SRestoreCompareCounts     = 'QSOs in this backup: %d. QSOs in the log now: %d.';
+   SRestoreCompareNoLog      = 'The log itself is missing.';
+   SRestoreCompareUnread     = 'The log itself cannot be read.';
+   SRestoreLogKept           = 'The present log is renamed and kept in the same folder.';
+   SRestoreLogOpen           = 'This log is open now. To restore it, exit TR4W, start it again, and press Restore before you open a log.';
+   (* The two contests, then the two callsigns: the backup's first. *)
+   SRestoreOtherContest      = 'The backup is a log of %s, and this log is %s, so it was not restored. To use the backup as a log of its own, open it with Browse on the New Contest window.';
+   SRestoreOtherCall         = 'The backup is a log of %s, and this log is %s, so it was not restored. To use the backup as a log of its own, open it with Browse on the New Contest window.';
+   SRestoreDoIt              = 'Restore This Backup';
+   SRestoreDone              = 'The log was restored. QSOs: %d.';
+   SRestoreDoneKept          = 'The log it replaced was kept as %s.';
+   (* Followed by the file names, one on each line. *)
+   SRestoreNotKept           = 'These backups could not be renamed, and the next automatic backups will replace them. Copy them elsewhere if you may need them:';
+   SRestoreFilesLogs         = 'Contest logs and backups';
+   SRestoreFilesAll          = 'All files';
+
    (* FILE > MOVE OLDER LOGS... (issue 499, uMoveLogsForm). The first %s is the
      databases folder. SMoveLogsNotMoved heads the logs that stay, each followed
      by one of the three reasons. *)

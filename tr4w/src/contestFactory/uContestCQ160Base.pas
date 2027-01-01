@@ -152,13 +152,6 @@ uses
    uTR4WStrings,
    uCanonicalExchange;
 
-(* A CQ ZONE, not an unset or a mistyped one. *)
-function IsCQZone(aZone: integer): boolean;
-begin
-   Result := (aZone >= 1) and
-             (aZone <= CQ_ZONE_MULTIPLIERS);
-end;
-
 procedure TContestCQ160Base.CalculateQSOPoints(var aQso: ContestExchange);
 var
    rxCty: CallString;

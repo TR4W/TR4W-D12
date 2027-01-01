@@ -700,3 +700,19 @@ its `@location`; its `state` is the ADIF `STATE`, else `uPOTAReference.SharedSta
 most 7 activities per side go out; the rest are counted in the payload's `activitiesLeftOut`,
 which `uWRLClient.Deliver` removes and turns into the delivery notice
 (`SWRLActivitiesLeftOut`, shown only on a confirmed delivery). Detail: `docs/WRL_API.md`.
+
+## The ADIF import cuts a file by its tags, never by its lines (issue 600, 2027-01-01)
+
+`uADIFRecords.SplitADIFRecords` is the one splitter, for `MainUnit.ImportFromADIF` and
+`uADIF.ImportADIFFromString`: `<EOH>` and `<EOR>` end things wherever they stand, a file may have no
+header, and a value is stepped over by its length unless that length is plainly wrong. A record with no
+`<EOR>` is counted and left out, never joined to the next. An import that brings in nothing FAILS with
+the reason on the screen (`WhyNoADIFRecords`), and `/IMPORT` then exits 2.
+
+**The zone is the contest's own.** `uADIF.ApplyADIFZone`: a contest that counts zones takes the
+received exchange (`SRX_STRING`) first, then `CQZ` or `ITUZ`, whichever list it counts, else no zone.
+In an ITU contest the received text must be the number alone ('59 ARRL' is not zone 59). Any other
+contest takes the tag of its `ZoneMode`. The last zone tag in the record used to win.
+
+**Look for an earlier contact with `TFirstPlaces`, never `TStringList.IndexOfName`**, which reads the
+whole list for each QSO: 8,277 QSOs took minutes.

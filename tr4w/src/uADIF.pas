@@ -392,8 +392,8 @@ function CTYEntityOfADIFDXCC(aDXCC: integer): AnsiString;
 // (MainUnit.ParseADIFRecord, which the operator's import runs, passes the
 // session it really has.)
 //
-// Skips an optional ADIF header section (everything up to the first
-// <EOH>, also case-insensitive).
+// The header is skipped and the records are cut by uADIFRecords, which the
+// operator's import uses too.
 //
 // `records` is resized via SetLength to fit the parsed records.  Returns
 // the count of records successfully parsed (= Length(records)).
@@ -787,6 +787,8 @@ implementation
   wanted for SetCharBuffer, which writes a fixed AnsiChar field through
   its own bounds instead of StrPLCopy plus a hand-passed High(). *)
 uses
+   uADIFRecords,   (* SplitADIFRecords *)
+   uDomesticKey,   (* LastNumberWord *)
    TF,
    (* DefaultBandFrequency -- the band's default frequency for a QSO that
       has none. A leaf, so uADIF still names no TRDOS unit. *)
@@ -1651,6 +1653,8 @@ begin
    temps.MyPOTARef    := '';
    temps.MyIOTA       := '';
    temps.MyDXCC       := '';
+   temps.CQZ          := '';
+   temps.ITUZ         := '';
    temps.MyCQZone     := '';
    temps.MyITUZone    := '';
    temps.MyName       := '';
@@ -1823,7 +1827,10 @@ begin
                exch.ceClass := AnsiUpperCase(fieldValue);
 
             tAdifCQ_Z:
+               begin
                exch.Zone := StrToIntDef(fieldValue, 0);
+               temps.CQZ := fieldValue;
+               end;
 
             tAdifCONTEST_ID:
                begin
@@ -1900,7 +1907,10 @@ begin
                end;
 
             tAdifITUZ:
+               begin
                exch.Zone := StrToIntDef(fieldValue, 0);
+               temps.ITUZ := fieldValue;
+               end;
 
             tAdifMODE:
                if exch.Mode = NoMode then
@@ -2179,10 +2189,60 @@ begin
       end;
 end;
 
+(* THE ZONE THE CONTEST USES (issue 600). A record may carry CQZ and ITUZ, and
+  the last one in the file was taken: an ITU zone in CQ WW RTTY.
+
+  Where the contest counts zones, the one number it receives after the report
+  is the zone, so what was received (SRX_STRING) comes first and the tag of
+  the contest's own list second. Given only the other list's, the QSO has no
+  zone. An ITU contest receives a zone OR a name, so there the number stands
+  alone: '59 ARRL' beside a report of 599 is not zone 59. *)
+procedure ApplyADIFZone(const aContest: TContestBase;
+                        const aTemps: TADIFRecordTemps;
+                        var aExch: ContestExchange);
+var
+   kind: TZoneMultiplierZones;
+   zone, highest: integer;
+   received, tagged: string;
+begin
+   kind := aContest.ZoneMultiplierZones;
+   received := ExchangeFromSRXString(aTemps.SRX_String, aExch.RSTReceived);
+   if (kind = zmzITUZones) or
+      ((kind = zmzNotCQOrITU) and (aContest.ZoneMode = ITUZoneMode)) then
+      begin
+      tagged  := aTemps.ITUZ;
+      highest := 90;
+      end
+   else
+      begin
+      tagged  := aTemps.CQZ;
+      highest := CQ_ZONE_MULTIPLIERS;
+      end;
+   case kind of
+      zmzCQZones:  zone := StrToIntDef(LastNumberWord(received), 0);
+      zmzITUZones: zone := StrToIntDef(received, 0);
+   else
+      zone := 0;
+   end;
+   if not ADIFZoneInRange(zone, highest) then
+      begin
+      zone := StrToIntDef(tagged, 0);
+      end;
+   if ADIFZoneInRange(zone, highest) then
+      begin
+      aExch.Zone := zone;
+      end
+   else if kind <> zmzNotCQOrITU then
+      begin
+      aExch.Zone := DUMMYZONE;
+      end;
+end;
+
 procedure ApplyADIFContestImport(const temps: TADIFRecordTemps;
                                  const session: TADIFImportSession;
                                  var exch: ContestExchange);
 begin
+   ApplyADIFZone(ContestIdentity(exch.ceContest), temps, exch);
    ContestIdentity(exch.ceContest).ApplyADIFImport(temps, session, exch);
    CompleteReceivedContact(ContestIdentity(exch.ceContest), exch);
 end;
@@ -2206,62 +2266,25 @@ end;
 function ImportADIFFromString(const s: string;
                               var records: TContestExchangeArray): Integer;
 var
-   p          : Integer;
-   sLen       : Integer;
-   eorPosUp   : Integer;
-   eohPosUp   : Integer;
-   sUpper     : string;
-   chunk      : string;
+   texts      : TADIFRecordTexts;
+   incomplete : integer;
+   ignored    : string;
+   i          : integer;
    fields     : TADIFFieldList;
    exch       : ContestExchange;
    temps      : TADIFRecordTemps;
-   recordEnd  : Integer;
 begin
-   Result := 0;
-   SetLength(records, 0);
-   sLen := Length(s);
-   if sLen = 0 then
+   texts := SplitADIFRecords(s, incomplete, ignored);
+   Result := Length(texts);
+   SetLength(records, Result);
+   for i := 0 to High(texts) do
       begin
-      Exit;
-      end;
-
-   sUpper := AnsiUpperCase(s);
-
-   // Skip optional ADIF header (everything up to and including <EOH>).
-   eohPosUp := AnsiPos('<EOH>', sUpper);
-   if eohPosUp > 0 then
-      begin
-      p := eohPosUp + 5   // length of '<EOH>'
-      end
-   else
-      begin
-      p := 1;
-      end;
-
-   while p <= sLen do
-      begin
-      // Find the next <EOR> (case-insensitive) starting at p.
-      eorPosUp := PosEx('<EOR>', sUpper, p);
-      if eorPosUp = 0 then
-         begin
-         Break;  // no more complete records
-         end;
-
-      recordEnd := eorPosUp + 5;  // include the '<EOR>' itself
-      chunk := Copy(s, p, recordEnd - p);
-
-      // Lex + apply
-      ParseADIFFieldsList(chunk, fields);
+      ParseADIFFieldsList(texts[i], fields);
       InitContestExchangeForParse(exch);
       InitADIFRecordTemps(temps);
       ApplyADIFFieldsToExchange(fields, exch, temps);
       InterpretADIFRecord(temps, NeutralADIFImportSession, exch);
-
-      SetLength(records, Result + 1);
-      records[Result] := exch;
-      Inc(Result);
-
-      p := recordEnd;
+      records[i] := exch;
       end;
 end;
 

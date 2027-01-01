@@ -126,6 +126,7 @@ uses
    uTestUtilsText       in 'uTestUtilsText.pas',
    uTestLog4DFileAppender in 'uTestLog4DFileAppender.pas',
    uTestDXLabPathfinder in 'uTestDXLabPathfinder.pas',
+   uADIFRecords         in '..\..\src\uADIFRecords.pas',
    uADIF                in '..\..\src\uADIF.pas',
    uTestADIF            in 'uTestADIF.pas',
    uTestADIFFixtures    in 'uTestADIFFixtures.pas',
@@ -1049,6 +1050,7 @@ uTestContestFileKind       in 'uTestContestFileKind.pas',
       adopting it, and the caption fitted to the button. *)
    uLogFileFacts        in '..\..\src\domain\uLogFileFacts.pas',
    uLatestContest       in '..\..\src\uLatestContest.pas',
+   uProgressForm        in '..\..\src\ui\lcl\uProgressForm.pas',
    uTestLatestContest   in 'uTestLatestContest.pas',
    (* Issue #461: program messages from a prior contest log, read-only. *)
    uTestMessageImportDatabase in 'uTestMessageImportDatabase.pas',

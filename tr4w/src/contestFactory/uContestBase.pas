@@ -638,6 +638,11 @@ type
       DOK: string;
       IOTA: string;
 
+      (* The two zones, each by its own tag: both are read into the one Zone,
+         and uADIF.ApplyADIFZone takes the one the contest uses. *)
+      CQZ: string;
+      ITUZ: string;
+
       (* APP_N1MM_EXCHANGE1, the tag N1MM writes the contest's own exchange
          item into: a class for the Field Days, a membership number for the
          FOC Marathon. WHICH, is the contest's to say -- and the tag can arrive
@@ -940,6 +945,9 @@ const
       seven contests count them, so each is stated once. *)
    CQ_ZONE_MULTIPLIERS = 40;
    ITU_ZONE_MULTIPLIERS = 75;
+
+(* A CQ ZONE, not an unset or a mistyped one. *)
+function IsCQZone(aZone: integer): boolean;
 
 type
    (* Declared below; the session record names it. *)
@@ -10427,6 +10435,12 @@ begin
          end;
       word := NextBlankSeparatedWord(aText, position);
       end;
+end;
+
+function IsCQZone(aZone: integer): boolean;
+begin
+   Result := (aZone >= 1) and
+             (aZone <= CQ_ZONE_MULTIPLIERS);
 end;
 
 procedure TContestBase.ApplyADIFImport(const aTemps: TADIFRecordTemps;

@@ -96,7 +96,7 @@ procedure Interpret(aContest: ContestType; const aTemps: TADIFRecordTemps;
                     var aExch: ContestExchange);
 begin
    aExch.ceContest := ContestHandleOf(aContest);
-   ContestIdentity(aContest).ApplyADIFImport(aTemps, NeutralADIFImportSession, aExch);
+   ApplyADIFContestImport(aTemps, NeutralADIFImportSession, aExch);
 end;
 
 (* THE ADIF CONTEST_ID A CONTEST ANSWERS TO -- asked of the contest, so a rename
@@ -819,6 +819,28 @@ begin
       before the contest is asked. CQ WW then reads the zone from what is left. *)
    x := Import(Head + Tag('CONTEST_ID', IdOf(CQWWCW)) + Tag('SRX_STRING', '599 8'), s);
    CheckEquals(8, x.Zone, 'CQ WW: the zone is what follows the RST');
+   x := Import(Head + Tag('CONTEST_ID', IdOf(CQWWCW)) + Tag('CQZ', '12'), s);
+   CheckEquals(12, x.Zone, 'CQ WW: with no SRX_STRING the zone is CQZ');
+   x := Import(Head + Tag('CONTEST_ID', IdOf(CQWWCW)) + Tag('CQZ', '14') + Tag('ITUZ', '28'), s);
+   CheckEquals(14, x.Zone, 'CQ WW: CQZ and not the ITU zone after it');
+   x := Import(Head + Tag('CONTEST_ID', IdOf(CQWWCW)) + Tag('CQZ', '5') + Tag('SRX_STRING', '599 8'), s);
+   CheckEquals(8, x.Zone, 'CQ WW: what was received comes before CQZ');
+
+   (* Issue 600: the contest's own zone, whichever tag is last. *)
+   x := Import(Head + Tag('CONTEST_ID', IdOf(CQWWRTTY)) + Tag('CQZ', '14') + Tag('ITUZ', '28'), s);
+   CheckEquals(14, x.Zone, 'CQ WW RTTY: CQZ and not the ITU zone after it');
+   x := Import(Head + Tag('CONTEST_ID', IdOf(IARU)) + Tag('ITUZ', '28') + Tag('CQZ', '14'), s);
+   CheckEquals(28, x.Zone, 'IARU: ITUZ and not the CQ zone after it');
+   x := Import(Head + Tag('CONTEST_ID', IdOf(IARU)) + Tag('CQZ', '14'), s);
+   CheckEquals(DUMMYZONE, x.Zone, 'IARU: a CQ zone is not an ITU zone');
+   x := Import(Head + Tag('CONTEST_ID', IdOf(IARU)) + Tag('CQZ', '14') + Tag('SRX_STRING', '599 28'), s);
+   CheckEquals(28, x.Zone, 'IARU: the zone received, with no ITUZ');
+   x := Import(Head + Tag('CONTEST_ID', IdOf(IARU)) + Tag('RST_RCVD', '599') + Tag('SRX_STRING', '59 ARRL'), s);
+   CheckEquals(DUMMYZONE, x.Zone, 'IARU: a report beside a society is no zone 59');
+   x := Import(Head + Tag('CONTEST_ID', IdOf(CQWWRTTY)) + Tag('SRX_STRING', '599 05 CT'), s);
+   CheckEquals(5, x.Zone, 'CQ WW RTTY: the zone received, before the state');
+   x := Import(Head + Tag('CONTEST_ID', IdOf(CQ160CW)) + Tag('CQZ', '14') + Tag('ITUZ', '28'), s);
+   CheckEquals(14, x.Zone, 'CQ 160: no zone multiplier, still the CQ zone');
    x := Import(Head + Tag('CONTEST_ID', IdOf(ARRL10)) + Tag('SRX_STRING', '599 CT'), s);
    CheckEquals('599 CT', string(x.ExchString), 'a classless contest takes the raw SRX_STRING, as the default always has');
 end;

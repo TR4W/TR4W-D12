@@ -221,9 +221,7 @@ end;
 
 (* THE RST COMES OFF FIRST. SRX_STRING is '59 8' -- the received RST and the
    zone -- because the exporter prepends the RST to make the field symmetric
-   with STX_STRING. The old code stored the whole thing as the QTH and then
-   asked StrToIntDef for a zone, which answered 0 because '59 8' is not a
-   number.
+   with STX_STRING. uADIF.ApplyADIFZone takes the zone out of it.
 
    AND A ZONE IS NOT A LOCATION. D7 emits no QTH for these QSOs at all;
    filling QTHString put a <QTH>59 8 into every re-exported record. The zone
@@ -232,8 +230,10 @@ procedure TContestCQWWBase.ApplyADIFImport(const aTemps: TADIFRecordTemps;
                                            const aSession: TADIFImportSession;
                                            var aExch: ContestExchange);
 begin
-   aExch.Zone := StrToIntDef(ExchangeFromSRXString(aTemps.SRX_String,
-                                                   aExch.RSTReceived), 0);
+   if not IsCQZone(aExch.Zone) then
+      begin
+      aExch.Zone := 0;
+      end;
 end;
 
 (* THE CANONICAL RECEIVED EXCHANGE -- uExchangeBuilder's arm for this

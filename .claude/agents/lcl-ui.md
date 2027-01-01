@@ -1486,6 +1486,14 @@ The Alt-P list and the message editor say which set and mode they show
 (`uAltP.MessageWindowTitle`, pinned in `uTestAltPRows`). `uAltPForm` still knows nothing about
 messages: `uAltP.DisplaymessagesList` hands it the title through `AltPSetTitle`, on every fill.
 
+## A long job on the main thread shows `uProgressForm` (issue 600, 2027-01-01)
+
+`ShowProgress(title, text, total)`, `StepProgress(format, done)`, `HideProgress`; total 0 leaves the
+bar as it is. No message is processed while it shows, on purpose: a timer or a network QSO would run
+over the same globals. It paints itself and only LOOKS at the queue, so Windows does not call the
+program "not responding". Call `HideProgress` before every question and message, and never
+show it in a headless run (`tSilentExport`).
+
 ## Ctrl+Alt+digit is skipped for the right Alt key (issue 599, 2027-01-01)
 
 Windows reports AltGr as Ctrl plus the right Alt key, and AltGr+digit types a character on many
