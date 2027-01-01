@@ -615,6 +615,14 @@ procedure TContestPOTA.ApplyADIFImport(const aTemps: TADIFRecordTemps;
 var
    parkRef: string;
 begin
+   (* THE SRX_STRING WHOLE, a leading report included: FormatADIFReceivedExchange
+      writes what was typed, and this is its inverse. The common import took the
+      report off, so a second export lost it (issue 593). *)
+   if Trim(aTemps.SRX_String) <> '' then
+      begin
+      aExch.ExchString := ShortString(Trim(aTemps.SRX_String));
+      end;
+
    parkRef := ResolvePOTAParkFromADIF(aTemps.POTARef, aTemps.SIG, aTemps.SIG_Info);
    if parkRef <> '' then
       begin

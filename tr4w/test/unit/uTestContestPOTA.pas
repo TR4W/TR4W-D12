@@ -59,6 +59,7 @@ type
       procedure Test_POTAScoresOnePointEveryMode;
       procedure Test_POTASessionIsFoundContestsArm;
       procedure Test_POTAExportsItsActivation;
+      procedure Test_TheTypedExchangeSurvivesAnImport;
       procedure Test_POTAWorkedStationDXCCIsItsCallsigns;
       procedure Test_POTAMyDXCCAndStateComeFromMyPark;
       procedure Test_AnActivationFromSeveralParks;
@@ -87,6 +88,8 @@ type
 implementation
 
 uses
+   LogDupe,         (* ClearContestExchange *)
+   MainUnit,        (* ParseADIFRecord -- the file import's own reader *)
    uAppStrings,     (* SParkNotInState -- the refusal's exact words *)
    SysUtils,
    VC,
@@ -267,6 +270,37 @@ begin
    finally
       session.Free;
       obj.Free;
+      end;
+end;
+
+(* EXPORT, IMPORT, EXPORT: the second is the first (issue 593). The import took the
+   report off the SRX_STRING, so what was typed changed on the way round. *)
+procedure TContestPOTATests.Test_TheTypedExchangeSurvivesAnImport;
+const
+   TYPED: array[0..5] of string = ('599 us1234 nice view', '599 us1234', 'us1234 nice view',
+                                   '599', '599 599 us1234', 'US-1234');
+var
+   sent: string;
+   rx: ContestExchange;
+   i: integer;
+begin
+   BeginTest('Test_TheTypedExchangeSurvivesAnImport');
+   LoadParkFixture;
+   for i := 0 to High(TYPED) do
+      begin
+      sent := ExchangeBlock(MyPark('US-0663'), POTAQso('US-1234', TYPED[i]));
+      rx := Default(ContestExchange);
+      ClearContestExchange(rx);
+      rx.ceContest := ContestHandleOf(POTA);
+      CheckTrue(MainUnit.ParseADIFRecord('<CALL:5>K1ABC <BAND:3>20m <MODE:2>CW ' +
+                '<QSO_DATE:8>20261231 <TIME_ON:6>120000 <RST_SENT:3>599 <RST_RCVD:3>599 ' +
+                sent + '<SIG:4>POTA <SIG_INFO:7>US-1234 <EOR>', rx), 'read: ' + TYPED[i]);
+      CheckEquals(TYPED[i], string(rx.ExchString), 'the exchange as typed');
+      CheckEquals('US-1234', ReceivedParkList(rx), 'and the park');
+      CheckEquals(EmitADIFField('SRX_STRING', TYPED[i]),
+                  EmitADIFField('SRX_STRING',
+                     ContestIdentity(POTA).FormatADIFReceivedExchange(rx, True)),
+                  'exported again');
       end;
 end;
 
@@ -1250,6 +1284,7 @@ begin
    Test_POTAScoresOnePointEveryMode;
    Test_POTASessionIsFoundContestsArm;
    Test_POTAExportsItsActivation;
+   Test_TheTypedExchangeSurvivesAnImport;
    Test_POTAWorkedStationDXCCIsItsCallsigns;
    Test_POTAMyDXCCAndStateComeFromMyPark;
    Test_AnActivationFromSeveralParks;
