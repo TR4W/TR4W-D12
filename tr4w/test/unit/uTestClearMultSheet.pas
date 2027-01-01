@@ -73,7 +73,8 @@ type
       (* One QSO with a Ukrainian station on 40 m CW from oblast aKey,
          scored by the contest and flagged by the sheet as live entry does,
          added to the sheet, and written to the log. *)
-      procedure LogUkrainianQSO(const aCall: string; const aKey: string);
+      procedure LogUkrainianQSO(const aCall: string; const aKey: string;
+                                aDupe: boolean = False);
       (* LoadinLog's scoring half -- see the header. *)
       procedure ReloadSheetsFromTheLog;
       (* The final score, as TotalScore asks it. *)
@@ -83,6 +84,7 @@ type
                                 out aFlagged: integer; out aPoints: integer);
    protected
       procedure Test_ClearingTheMultSheetDropsTheEarnedMultiplierPoints;
+      procedure Test_ADupeIsNeverAMultiplier;
    public
       procedure RunAllTests; override;
    end;
@@ -113,7 +115,8 @@ uses
 const
    UKRAINIAN_COUNTRIES: array[0..0] of string = ('UR');
 
-procedure TClearMultSheetTests.LogUkrainianQSO(const aCall: string; const aKey: string);
+procedure TClearMultSheetTests.LogUkrainianQSO(const aCall: string; const aKey: string;
+                                               aDupe: boolean);
 var
    rx: ContestExchange;
 begin
@@ -141,11 +144,16 @@ begin
    rx.QTHString := UpperCase(aKey);
    rx.DomesticQTH := aKey;
    rx.DomMultQTH := aKey;
+   rx.ceDupe := aDupe;
 
    (* LIVE ENTRY'S ORDER (LogContact): the sheet decides NEW, the contest
       scores, the QSO goes on the sheet and into the totals, then the log. *)
    Sheet.SetMultFlags(rx);
    ActiveContest(Contest).ScoreQSO(rx);
+   if aDupe then
+      begin
+      rx.QSOPoints := 0;
+      end;
    Sheet.AddQSOToSheets(@rx, True);
    CheckTrue(LogStoreAppendQSO(rx), aCall + ' is logged');
 end;
@@ -210,6 +218,73 @@ begin
          end;
    finally
       LogSourceClose;
+   end;
+end;
+
+(* ISSUE 601. The dupe is the only QSO with Ch until UR1BBB: a repeat with a
+   mistyped exchange is what showed the fault. *)
+procedure TClearMultSheetTests.Test_ADupeIsNeverAMultiplier;
+
+   procedure Check(const aWhen: string; aFlagged, aOblasts, aPoints: integer);
+   var
+      rows, cleared, flagged, points: integer;
+   begin
+      ReloadSheetsFromTheLog;
+      CountStoredRows(rows, cleared, flagged, points);
+      CheckEquals(aFlagged, flagged, aWhen + ': rows with the new-oblast flag');
+      CheckEquals(aOblasts, mo.MTotals[AllBands, Both, rmDomestic], aWhen + ': oblasts on the sheet');
+      CheckEquals(aPoints, TotalQSOPoints, aWhen + ': points');
+   end;
+
+   procedure Change(const aSQL: string);
+   begin
+      LogStoreRepository.Database.Connection.ExecuteDirect(aSQL);
+      LogStoreRepository.Commit;
+   end;
+
+begin
+   BeginTest('Test_ADupeIsNeverAMultiplier');
+   SetUpSession(UKRAINECHAMPIONSHIP, UKRAINIAN_COUNTRIES, 'ukraine.dom');
+   FSavedByBand := Settings.Mult.ByBand;
+   FSavedByMode := Settings.Mult.ByMode;
+   FSavedSingleBand := SingleBand;
+   Settings.Mult.ByBand := True;
+   Settings.Mult.ByMode := False;
+   SingleBand := AllBands;
+   FNextSeed := 0;
+   StartScratchLog;
+   try
+      CheckTrue(LogStoreEnsureOpen, 'an empty scratch log opens');
+      Sheet.DisposeOfMemoryAndZeroTotals;
+      LogUkrainianQSO('UR1AAA', 'Ki');
+      LogUkrainianQSO('UR1AAA', 'Ch', True);
+      Check('a dupe logged', 1, 1, 2);
+      LogUkrainianQSO('UR1BBB', 'Ch');
+      Check('Ch from a QSO that counts', 2, 2, 4);
+
+      CheckTrue(tUpdateLog(actRescore), 'the rescore runs');
+      Check('rescored', 2, 2, 4);
+
+      (* A log written before the rule: the dupe holds the flag. *)
+      Change('UPDATE qso SET mult_domestic = 1 WHERE is_dupe = 1');
+      Change('UPDATE qso SET mult_domestic = 0 WHERE callsign = ''UR1BBB''');
+      CheckTrue(tUpdateLog(actRescore), 'an older log is rescored');
+      Check('the multiplier moves to the QSO that counts', 2, 2, 4);
+
+      (* THE FIRST CONTACT DELETED: the second is no dupe any more, and earns
+         its points and its oblast although the row still says dupe. *)
+      Change('UPDATE qso SET deleted = 1 WHERE callsign = ''UR1AAA'' AND is_dupe = 0');
+      CheckTrue(tUpdateLog(actRescore), 'rescored without the first contact');
+      ReloadSheetsFromTheLog;
+      CheckEquals(1, mo.MTotals[AllBands, Both, rmDomestic], 'the former dupe earns Ch, UR1BBB repeats it');
+      CheckEquals(4, TotalQSOPoints, 'and both score');
+   finally
+      StopScratchLog;
+      Settings.Mult.ByBand := FSavedByBand;
+      Settings.Mult.ByMode := FSavedByMode;
+      SingleBand := FSavedSingleBand;
+      Sheet.DisposeOfMemoryAndZeroTotals;
+      RestoreSession;
    end;
 end;
 
@@ -311,6 +386,7 @@ end;
 procedure TClearMultSheetTests.RunAllTests;
 begin
    Test_ClearingTheMultSheetDropsTheEarnedMultiplierPoints;
+   Test_ADupeIsNeverAMultiplier;
 end;
 
 end.

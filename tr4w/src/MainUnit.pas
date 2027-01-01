@@ -11144,16 +11144,17 @@ begin
                  begin
                  Inc(NotRecordedCount);
                  end;
+              (* THE STORED MARK IS FROM AN EARLIER PASS: this row may be no dupe
+                 now, and a dupe is credited no multiplier (issue 601). Marked
+                 again below, where the flags are taken away. *)
+              RescoredRXData.ceDupe := False;
               RecomputeQSOScoring(RescoredRXData, RescoredMyFacts);
               if (not tAllowDupeQSOs) and (RescoredRXData.ceClearDupeSheet = False)
                 and VisibleLog.QSOIsADupe(RescoredRXData) then
                  begin
                  RescoredRXData.QSOPoints := 0;
                  RescoredRXData.ceDupe := True;
-                 end
-              else
-                 begin
-                 RescoredRXData.ceDupe := False;
+                 ClearMultiplierFlags(RescoredRXData);
                  end;
 
               // Report whenever actRescore actually mutated a record.  One line

@@ -84,9 +84,11 @@ two characters, not XXX, known to the table). `LOGDUPE.AddQSOToSheets` asks
 `AdditionalDomesticMultiplierCredited` only when `rmDomestic` is in the QSO's
 `MultiplierKindsCredited` (one credit chain per QSO, shared with
 `CountWorkedMultipliers`), marks the key with `IsDmMult` / `SetDmMult` in the
-DOMESTIC scope, and counts it as worked (not for a dupe). A dupe still MARKS
-it, because `SetMultFlags` does not ask `ceDupe` and can credit a county the
-earlier QSO did not earn. **THE SCOPE IS THE
+DOMESTIC scope, and counts it as worked. **A DUPE IS NEVER A MULTIPLIER, IN ANY
+CONTEST (NY4I, issue 601):** `MultiplierKindsCredited` answers `[]` for
+`ceDupe`, so the mark must be set before the flags are asked; the rescore
+(`MainUnit.tUpdateLog`) clears the old mark, decides again and clears a dupe's
+flags, which is how an older log is corrected. **THE SCOPE IS THE
 COUNTY'S, AND THAT IS LOAD-BEARING**: the key is reached only through a
 credited county, so it is new exactly on the first credited county QSO of each
 scope (`uTestAdditionalDomesticMultiplier.Test_EqualScopeInvariant`). The

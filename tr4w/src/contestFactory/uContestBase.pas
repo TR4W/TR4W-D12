@@ -2897,8 +2897,7 @@ type
          DOMESTIC MULTIPLIER (LOGDUPE.AdditionalDomesticMultiplierCredited,
          from AddQSOToSheets): the X-QSO, band, host-area and
          CountsAsMultiplier exclusions are the county's, inherited, never
-         restated (a dupe marks the key only where its county is new, which
-         is the county flag's own behaviour; it never counts as worked).
+         restated (a dupe earns no multiplier, so it marks no key).
          aQso.DomMultQTH is filled (from DomesticQTH where empty) before this
          is asked. aKey must be a key of the session's domestic file -- the
          party's .dom names it with an alias nobody can type (`Ky = ^Kentucky`),

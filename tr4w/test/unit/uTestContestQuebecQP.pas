@@ -1537,7 +1537,8 @@ begin
       CheckTrue(accepted, '599 ON is taken: ' + string(ExchangeErrorMessage));
       CheckTrue(rx.DomesticMult, 'Ontario is a province multiplier');
 
-      dupe := EnterPartyQSO('VE2MTL', '599 MTL', Band20, CW, eCW, accepted, rx);
+      (* Not VE2MTL: the dupe sheet still holds it, and a dupe is no multiplier. *)
+      dupe := EnterPartyQSO('VE2MTM', '599 MTL', Band20, CW, eCW, accepted, rx);
       CheckTrue(accepted, 'in Quebec, 599 MTL is taken: ' + string(ExchangeErrorMessage));
       CheckEquals('MTL', UpperCase(string(rx.DomMultQTH)), 'Montreal counts as Montreal, not QC');
       CheckTrue(rx.DomesticMult, 'and is a new multiplier ("For all stations")');

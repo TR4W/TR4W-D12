@@ -1235,11 +1235,9 @@ begin
      credited := CreditedSheetCopy(RXData^);
      kinds := MultiplierKindsCredited(contestRules, credited);
 
-     (* A DUPE IS NOT EXCLUDED HERE, on purpose: SetMultFlags does not ask
-        ceDupe, so a dupe whose county was never credited before still marks
-        its county above -- and the
-        state rides on the county exactly. For every other dupe the county,
-        so the state, is already on the sheet and this marks nothing. *)
+     (* A DUPE HAS NO KIND CREDITED (MultiplierKindsCredited), so it marks no
+        second key here. The stored flags above are trusted: a log written
+        before issue 601 loses a dupe's flag when it is rescored. *)
      (* NEW in the county's scope -> marked and totalled, exactly as a
         stored DomesticMult flag is above. additionalKey is written whenever
         the key is credited, new or not: the worked count below needs it. *)
@@ -1672,6 +1670,14 @@ var
   zoneKey: integer;
 begin
   Result := [];
+  (* A DUPE NEVER COUNTS AS A MULTIPLIER (NY4I, 2027-01-01, issue 601), in any
+     contest: a repeat with a mistyped zone counted that zone. A station worked
+     again from another county is no dupe where the contest's DupeKeyQualifier
+     says so, and is not stopped here. *)
+  if aRX.ceDupe then
+     begin
+     Exit;
+     end;
   (* NO MULTIPLIER CREDIT FOR ANY X-QSO -- off-band, off-mode or flagged by
      the operator: the ONE predicate ScoreQSO asks too (Q98 S1, design 8.2v). *)
   if QSOIsXQSO(aContest, aRX) then
