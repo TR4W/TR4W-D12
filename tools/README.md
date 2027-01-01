@@ -100,6 +100,13 @@ before or instead of trusting the in-app driver.
 - **public-logs/fetch_arrl_public_logs.py** -- downloads sample ARRL public
   Cabrillo logs as reference ground-truth for header/column questions.
   Output is gitignored (other operators' logs, never committed).
+- **public-logs/compare_claimed_scores.py** -- imports one public log per country
+  and compares the score with the claimed one (CQ WW, CQ WPX). Give it the country
+  file released last before the contest (`--cty`). Output is gitignored.
+- **public-logs/frozen_scores.py** -- freezes those logs, each with its country file
+  and score, and checks TR4W against them without a network. Run `check` after a
+  change to scoring, multipliers or the country lookup. The set holds other
+  operators' logs, so it is never committed.
 - **urc/make_urc_dom.py** -- generates `tr4w/target/dom/urc.dom` (the URC DX
   RTTY Contest's territory-code list) from a saved sponsor markdown table.
 - **contest-schedules/** -- `convert_sponsor_times.py` rewrites sponsor-phrased
