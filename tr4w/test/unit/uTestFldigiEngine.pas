@@ -56,6 +56,7 @@ type
       procedure Test_TheMessageTextIsEscapedAndEndsWithCaretR;
       procedure Test_EndMessageCommitsOneMessageAndItCompletesOnce;
       procedure Test_TheCallAndTheExchangeAreOneTransmission;
+      procedure Test_TwoKeypressesAreTwoTransmissions;
       procedure Test_AbortSendsAbortDropsTheQueueAndFiresNoCompletion;
       procedure Test_TheEngineNeverTouchesPTT;
       procedure Test_ThreeFailedProbesTakeTheLinkDownAndItRecovers;
@@ -702,15 +703,20 @@ var
    fake: TFakeFldigi;
    engine: TFldigiEngine;
 begin
-   BeginTest('ENGINE: messages committed together go out as one transmission');
+   BeginTest('ENGINE: the messages of one keypress are one transmission');
    InstallRecorders;
    fake := TFakeFldigi.Create;
    engine := NewEngine(fake);
    try
+      engine.BeginGroup;
       engine.SendText('W1AW');
       engine.EndMessage;
+      Sleep(150);   (* a slow second message changes nothing *)
+      CheckEquals(0, fake.CountOf(FLDIGI_METHOD_ADD_TX), 'nothing goes out before the keypress is done');
       engine.SendText(' 599 FL FL W1AW ');
       engine.EndMessage;
+      engine.EndGroup;
+      engine.EndGroup;   (* again, as the finally does: nothing more *)
       CheckTrue(WaitForCount(fake, FLDIGI_METHOD_MAIN_TX, 1), 'main.tx was called');
       CheckTrue(WaitForIdle(engine), 'the engine returns to idle');
       CheckEquals(1, fake.CountOf(FLDIGI_METHOD_ADD_TX), 'one text.add_tx');
@@ -725,6 +731,52 @@ begin
       CheckTrue(WaitForCount(fake, FLDIGI_METHOD_MAIN_TX, 2), 'the next message transmits');
       CheckTrue(WaitForIdle(engine), 'idle again');
       CheckTrue(fake.IndexOfBodyHolding('TU^r') >= 0, 'with its own text');
+
+      (* Withdrawn in the middle of a keypress: what was gathered is gone. *)
+      engine.BeginGroup;
+      engine.SendText('WITHDRAWN');
+      engine.Abort;
+      engine.EndGroup;
+      engine.SendText('AFTER');
+      engine.EndMessage;
+      CheckTrue(WaitForCount(fake, FLDIGI_METHOD_MAIN_TX, 3), 'the message after it transmits');
+      CheckTrue(WaitForIdle(engine), 'idle at the end');
+      CheckEquals(-1, fake.IndexOfBodyHolding('WITHDRAWN'), 'the withdrawn text never went out');
+   finally
+      engine.Free;
+      fake.Free;
+      RestoreHooks;
+   end;
+end;
+
+(* Issue 464: two keypresses are two transmissions, queued behind a third. *)
+procedure TFldigiEngineTests.Test_TwoKeypressesAreTwoTransmissions;
+var
+   fake: TFakeFldigi;
+   engine: TFldigiEngine;
+begin
+   BeginTest('ENGINE: keypresses queued while it transmits each go out alone');
+   InstallRecorders;
+   fake := TFakeFldigi.Create;
+   engine := NewEngine(fake);
+   try
+      engine.SendText('CQ TEST');
+      engine.EndMessage;
+      CheckTrue(WaitForCount(fake, FLDIGI_METHOD_MAIN_TX, 1), 'the first is on the air');
+      engine.SendText('ONE');
+      engine.EndMessage;
+      engine.BeginGroup;
+      engine.SendText('TWO');
+      engine.EndMessage;
+      engine.EndGroup;
+      CheckTrue(WaitForCount(fake, FLDIGI_METHOD_MAIN_TX, 3), 'three transmissions');
+      CheckTrue(WaitForIdle(engine), 'the engine returns to idle');
+      CheckEquals(3, fake.CountOf(FLDIGI_METHOD_ADD_TX), 'three texts');
+      CheckTrue(fake.IndexOfBodyHolding('ONE^r') >= 0, 'the second alone, with its own ^r');
+      CheckTrue(fake.IndexOfBodyHolding('TWO^r') > fake.IndexOfBodyHolding('ONE^r'), 'then the third');
+      CheckEquals(-1, fake.IndexOfBodyHolding('ONETWO'), 'and never the two together');
+      engine.DrainNotes(0);
+      CheckEquals(3, SeenDone, 'each completes');
    finally
       engine.Free;
       fake.Free;
@@ -1238,6 +1290,7 @@ begin
    Test_TheMessageTextIsEscapedAndEndsWithCaretR;
    Test_EndMessageCommitsOneMessageAndItCompletesOnce;
    Test_TheCallAndTheExchangeAreOneTransmission;
+   Test_TwoKeypressesAreTwoTransmissions;
    Test_AbortSendsAbortDropsTheQueueAndFiresNoCompletion;
    Test_TheEngineNeverTouchesPTT;
    Test_ThreeFailedProbesTakeTheLinkDownAndItRecovers;

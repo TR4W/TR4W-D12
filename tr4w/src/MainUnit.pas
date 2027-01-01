@@ -952,6 +952,7 @@ uses
    (* FIRST, so every unit after it wins a name they share. Used QUALIFIED. *)
    jwawinuser,       // AllowSetForegroundWindow -- FPC's Windows unit lacks it
 {$ENDIF}
+   uDigitalEngine,   (* BeginDigitalGroup, EndDigitalGroup -- issue 464 *)
    uDrawnColors,     (* DrawnElement, DrawnFill -- light or dark, issue 408 *)
 {$IFDEF LINUX}
    uDrawingDark,     (* DrawingDark *)
@@ -2588,7 +2589,7 @@ begin
   CheckQuestionMark;
 end;
 
-procedure ReturnInCQOpMode;
+procedure EnterInCQOpMode;
 var
   (* THIS ENTER IS A SECOND ONE (issue 292): an earlier Enter for this QSO
      already sent the call AND the exchange.  Taken before anything below
@@ -2799,6 +2800,9 @@ begin
      (* NOT SAVED (2026-11-18, a full disk): the call and the exchange
         stay as typed, and the status line keeps the reason TryLogContact
         left on it -- nothing below runs. *)
+     (* The messages are complete: they do not wait for a box that logging
+       may show. *)
+     EndDigitalGroup;
      TryLogContact;
      if QSOSaveRefused then
         begin
@@ -2856,6 +2860,19 @@ begin
         QuickDisplayError(TC_NOTENOUGHINFOINEXCHANGE);
         end;
      end;
+end;
+
+(* One Enter is one transmission (issue 464): in Digital the call, the exchange
+  and the closing message are messages of their own, and the modem would unkey
+  the radio between them. *)
+procedure ReturnInCQOpMode;
+begin
+  BeginDigitalGroup;
+  try
+     EnterInCQOpMode;
+  finally
+     EndDigitalGroup;
+  end;
 end;
 
 procedure ReturnInSAPOpMode;

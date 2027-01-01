@@ -38,11 +38,12 @@ http://www.gnu.org/licenses/gpl-3.0.txt
   SendText, EndMessage and Abort are for the CALLER's thread, the main thread.
 
   ONE KEYPRESS IS ONE TRANSMISSION.  TR4W answers a caller with two messages,
-  the call and then the exchange, committed in the same instant.  Sent one by
-  one, fldigi went back to receive between them: the radio unkeyed in the
-  middle of the answer (seen with a real fldigi, 2027-01-01, issue 464).  So
-  the worker waits FLDIGI_JOIN_MS after the first and sends everything waiting
-  as one text with one ^r.
+  the call and then the exchange.  Sent one by one, fldigi went back to receive
+  between them: the radio unkeyed in the middle of the answer (seen with a real
+  fldigi, 2027-01-01, issue 464).  The producer says what belongs together
+  (TDigitalEngine.BeginGroup / EndGroup): inside a group EndMessage commits
+  nothing and EndGroup commits it all as one text with one ^r.  Two keypresses
+  are two entries in the queue and two transmissions, however close together.
 
   PTT IS NOT TR4W'S (NY4I, 2026-12-12): fldigi keys the radio through its own
   PTT setting, as MMTTY does.  This unit does not call PTTOn or PTTOff and
@@ -118,6 +119,7 @@ type
       (* The caller's thread only: *)
       FAccum:     AnsiString;
       FRefusing:  boolean;
+      FInGroup:   boolean;
 
       procedure PostNote(aKind: TFldigiNoteKind; const aText: string; aFlag: boolean);
       procedure Enqueue(aNote: TFldigiNote);
@@ -125,7 +127,6 @@ type
       procedure PollText(aClient: TFldigiXmlRpcClient; aResult: TFldigiResult);
       function  LinkIsDown: boolean;
       procedure Refuse;
-      procedure LetMessagesGather;
       function  TakeNext(out aMessage: string; out aSeq: integer): boolean;
       function  Aborted(aSeq: integer): boolean;
       function  AbortPending(var aSeen: integer): boolean;
@@ -145,6 +146,8 @@ type
 
       procedure SendText(const aText: AnsiString); override;
       procedure EndMessage; override;
+      procedure BeginGroup; override;
+      procedure EndGroup; override;
       procedure Abort; override;
       function IsBusy: boolean; override;
       function RequestTransmit(aTransmit: boolean): boolean; override;
@@ -176,10 +179,6 @@ const
      rx.get_data and tx.get_data are asked once per turn of either.  While the
      link is Down nothing is polled: only the 2 s version probe runs. *)
    FLDIGI_POLL_INTERVAL_MS = 200;
-
-   (* How long a committed message waits for one committed with it. Both come
-     from one keypress, well under a millisecond apart. *)
-   FLDIGI_JOIN_MS = 30;
 
    (* The token that ends a transmission: see the unit header, step 1. *)
    FLDIGI_END_OF_TX = '^r';
@@ -429,6 +428,10 @@ procedure TFldigiEngine.EndMessage;
 var
    committed: string;
 begin
+   if FInGroup then
+      begin
+      Exit;   (* EndGroup commits it, with the rest of the keypress *)
+      end;
    if FRefusing then
       begin
       FRefusing := False;
@@ -458,6 +461,20 @@ begin
       LeaveCriticalSection(FLock);
    end;
    RTLEventSetEvent(FWake);
+end;
+
+procedure TFldigiEngine.BeginGroup;
+begin
+   FInGroup := True;
+end;
+
+procedure TFldigiEngine.EndGroup;
+begin
+   if FInGroup then
+      begin
+      FInGroup := False;
+      EndMessage;
+      end;
 end;
 
 procedure TFldigiEngine.Abort;
@@ -529,28 +546,7 @@ end;
 
 (* ---- the worker's side ------------------------------------------------- *)
 
-procedure TFldigiEngine.LetMessagesGather;
-var
-   waiting: boolean;
-begin
-   EnterCriticalSection(FLock);
-   try
-      waiting := (not FStopping) and (FQueue.Count > 0);
-   finally
-      LeaveCriticalSection(FLock);
-   end;
-   (* Outside the lock: the main thread commits the second message meanwhile. *)
-   if waiting then
-      begin
-      Sleep(FLDIGI_JOIN_MS);
-      end;
-end;
-
-(* EVERYTHING WAITING, as one text: only the last message keeps its ^r. *)
 function TFldigiEngine.TakeNext(out aMessage: string; out aSeq: integer): boolean;
-var
-   i: integer;
-   part: string;
 begin
    aMessage := '';
    EnterCriticalSection(FLock);
@@ -559,16 +555,8 @@ begin
       Result := (not FStopping) and (FQueue.Count > 0);
       if Result then
          begin
-         for i := 0 to FQueue.Count - 1 do
-            begin
-            part := string(FQueue[i]);
-            if i < FQueue.Count - 1 then
-               begin
-               SetLength(part, Length(part) - Length(FLDIGI_END_OF_TX));
-               end;
-            aMessage := aMessage + part;
-            end;
-         FQueue.Clear;
+         aMessage := string(FQueue[0]);
+         FQueue.Delete(0);
          FInFlight := True;
          end;
    finally
@@ -920,7 +908,6 @@ begin
             DoTrxRequest(client, res, trxRequest);
             end;
 
-         LetMessagesGather;
          if TakeNext(msg, seq) then
             begin
             try

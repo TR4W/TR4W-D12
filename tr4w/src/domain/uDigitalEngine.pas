@@ -85,6 +85,13 @@ type
         every message).  An engine that gathers text before sending commits it
         here.  The default does nothing: MMTTY sends each SendText at once. *)
       procedure EndMessage; virtual;
+      (* ONE KEYPRESS, ONE TRANSMISSION (issue 464).  The messages that end
+        between BeginGroup and EndGroup go out as one; a message outside a
+        group goes out alone.  EndGroup without a group open does nothing, so
+        a producer may end its group early and again in a finally.  The
+        default does nothing: MMTTY sends each SendText at once. *)
+      procedure BeginGroup; virtual;
+      procedure EndGroup; virtual;
       property OnMessageDone: TDigitalMessageDoneEvent
          read FOnMessageDone write FOnMessageDone;
       (* Nil (the default) ignores received text. *)
@@ -139,6 +146,10 @@ type
 (* The engine a Digital message goes to, or nil when none is installed. *)
 function ActiveDigitalEngine: TDigitalEngine;
 
+(* BeginGroup and EndGroup on the active engine; nothing when there is none. *)
+procedure BeginDigitalGroup;
+procedure EndDigitalGroup;
+
 (* Install aEngine as the active engine and return the one it replaces.  The
   caller keeps ownership of both: the slot never frees an engine.  A test
   installs a recording engine and puts the returned one back in a finally. *)
@@ -169,6 +180,32 @@ var
 procedure TDigitalEngine.EndMessage;
 begin
    (* nothing to commit: see the declaration *)
+end;
+
+procedure TDigitalEngine.BeginGroup;
+begin
+   (* nothing to hold: see the declaration *)
+end;
+
+procedure TDigitalEngine.EndGroup;
+begin
+   (* nothing was held *)
+end;
+
+procedure BeginDigitalGroup;
+begin
+   if DigitalEngineSlot <> nil then
+      begin
+      DigitalEngineSlot.BeginGroup;
+      end;
+end;
+
+procedure EndDigitalGroup;
+begin
+   if DigitalEngineSlot <> nil then
+      begin
+      DigitalEngineSlot.EndGroup;
+      end;
 end;
 
 function TDigitalEngine.RequestTransmit(aTransmit: boolean): boolean;

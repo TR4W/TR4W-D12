@@ -120,8 +120,12 @@ the Digital window, and the exchange. No radio and no PTT, and PSK31 not run. Wh
 
 **ONE KEYPRESS IS ONE TRANSMISSION** (issue 464, found by that run, invisible to the fake).
 Enter queues the call and the exchange as two messages; sent one by one, each with its own
-`^r`, fldigi dropped to receive between them. `LetMessagesGather` waits 30 ms outside the
-lock and `TakeNext` joins everything queued under one `^r`.
+`^r`, fldigi dropped to receive between them. **The producer marks the keypress**
+(`BeginDigitalGroup` / `EndDigitalGroup`, in `MainUnit.ReturnInCQOpMode`): inside it
+`EndMessage` commits nothing, `EndGroup` commits it all under one `^r`. The queue is never
+joined: two keypresses are two transmissions. Never end a group after something that can
+open a box (`TryLogContact`): the text would wait for the operator. A first version joined
+whatever was queued within 30 ms, and merged separate keypresses while fldigi was busy.
 
 **BUILT, 2026-12-12 (issue 460, stages 1 to 7).** The
 first research pass in `docs/FLDIGI_CONTROL_RESEARCH.md` was written before fldigi's
