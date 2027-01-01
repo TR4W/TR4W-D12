@@ -997,6 +997,7 @@ uTestContestFileKind       in 'uTestContestFileKind.pas',
    uContestValues       in '..\..\src\uContestValues.pas',
    uMessagePreview      in '..\..\src\uMessagePreview.pas',
    uStationZones       in '..\..\src\uStationZones.pas',
+   uCallStation        in '..\..\src\uCallStation.pas',
    uTestContestValues   in 'uTestContestValues.pas',
    uTestKeptBroadcasts  in 'uTestKeptBroadcasts.pas',
    (* A contact whose submode nobody stated (issue 582). *)
@@ -1043,6 +1044,7 @@ uTestContestFileKind       in 'uTestContestFileKind.pas',
    uTestNewContestHome  in 'uTestNewContestHome.pas',
    (* Design 7.12: a station fact is a default a contest may override. *)
    uTestStationFactOverrides in 'uTestStationFactOverrides.pas',
+   uTestCallStation in 'uTestCallStation.pas',
    uTestStationValueKept in 'uTestStationValueKept.pas',
    (* M9b: the New Contest drop-down's list, and a CATEGORY-POWER change. *)
    uContestChoices      in '..\..\src\uContestChoices.pas',
@@ -1935,6 +1937,7 @@ begin
    RegisterSuite(TNetPassTests.Create('NetPass'));
    RegisterSuite(TNewContestHomeTests.Create('NewContestHome'));
    RegisterSuite(TStationFactOverrideTests.Create('StationFactOverrides'));
+   RegisterSuite(TCallStationTests.Create('CallStation'));
    RegisterSuite(TStationValueKeptTests.Create('StationValueKept'));
    RegisterSuite(TSettingsFreshInstallTests.Create('SettingsFreshInstall'));
    RegisterSuite(TInboundADIFRecordTests.Create('InboundADIFRecord'));

@@ -112,6 +112,7 @@ uses
    uAppLogger,         // logger
    uCFG,             // ApplyContestStatement, NoteCommandFromContestCFG, ClearContestCFGCommands
    uSettingsModel,   // Settings.My.MainCallsign
+   uCallStation,     // StateStationOfNewLog (issue 604)
    uTR4WConfigFile;  // SaveSettings
 
 var
@@ -225,6 +226,13 @@ begin
 
       for i := 0 to Commands.Count - 1 do
          begin
+         (* A CALLSIGN OF ANOTHER COUNTRY (issue 604): its country, continent and
+           zones are this log's own. After the rows, so that what was typed
+           there stays, and before CONTEST, which decides with them. *)
+         if UnicodeSameText(string(Commands.Names[i]), 'CONTEST') then
+            begin
+            StateStationOfNewLog;
+            end;
          if ApplyOne(string(Commands.Names[i]),
                      string(Commands.ValueFromIndex[i])) then
             begin

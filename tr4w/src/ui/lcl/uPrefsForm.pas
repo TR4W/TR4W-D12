@@ -11750,7 +11750,7 @@ begin
    end;
    cbxMyContinent.ItemIndex :=
       cbxMyContinent.Items.IndexOf(UpperCase(Trim(
-         StationCommandValue(FStore, 'MY CONTINENT'))));
+         CommandText('MY CONTINENT'))));
 end;
 
 (* A license year as the two license-year questions show it: trimmed, or

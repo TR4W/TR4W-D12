@@ -693,6 +693,29 @@ asks the setting; the profile remembers it.
 - **One radio with the mode on is allowed:** `SwapRadios` is safe with an empty
   slot, and a second radio without CAT is a real station.
 
+## A log under a callsign of another country states its own station (issue 604, 2027-01-01)
+
+`uCallStation` is the one rule, asked by New Contest's note, `ApplyNewContestChoices`
+(just before CONTEST) and the ADIF import: the log's call is not the station's own,
+CTY.DAT knows both countries, and they differ. Then country, continent, CQ zone and
+ITU zone are the callsign's, and state, section and grid are blank, all stated through
+`ApplyContestStatement`; a fact already typed stays.
+
+- **The station's own callsign is MAIN CALLSIGN**, else the station's MY CALL.
+- **The log keeps MY COUNTRY as `contest`** when `StationValueIsKept` says the contest
+  stated it, and the reopen applies MY COUNTRY and MY CONTINENT before CONTEST.
+- **MY CONTINENT is a station value filed with the contest's settings.** From
+  Preferences it is the default of every log (`ApplyAndStoreCommand`: unstated), never
+  the open log's statement. The Station page used to write it at every Save. NONE and
+  '' state nothing (`MyContinentIsSet`).
+- **The country and continent a QSO is SCORED with are the session's, not the row's**;
+  only the grid and the ITU zone are the row's. So
+  `uLogStore.LogStoreCorrectStationOfCall` must be followed by `RecordOpenLogExchange`
+  (else the opening values are held) and `RescoreLog`.
+- **No change by opening**: an old log with wrong values keeps them until an import asks.
+- `uTestCallStation` walks station x callsign x origin x four rule families; its
+  expected answers are written by hand.
+
 ## Connect-at-startup is the PROFILE's (issue 286, 2026-11-11)
 
 `TStationProfile.ConnectAtStartup` (profile JSON `connectAtStartup`, absent =

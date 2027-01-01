@@ -198,6 +198,7 @@ uses
     file. See PrepareForm. *)
   uTR4WConfigFile,
   uNewContestCommands, // the dialog's choices, applied at startup after the station load
+  uCallStation,        (* a callsign of another country (issue 604) *)
   (* The log file name and its rule -- one artifact, one directory. *)
   uLogNaming,                // SetCFGCommandValue -- the one route to a [COMMANDS] value
   (* ContestIdentity -- the chosen contest, asked what to prompt for (M9a). *)
@@ -576,6 +577,46 @@ begin
       end;
 end;
 
+(* "CN8ZZ IS IN MOROCCO..." WHEN THE CALL IN THE DIALOG IS OF ANOTHER COUNTRY
+  THAN THE STATION (issue 604), else ''. The rule is uCallStation's, asked of the
+  settings FILE: this dialog can run before the settings are loaded. *)
+function AwayNotice: string;
+var
+   call, own: TCallStation;
+   ownCall, country, zone: string;
+begin
+   Result := '';
+   if NewContestCallCountry = '' then
+      begin
+      Exit;
+      end;
+   ownCall := OwnCallsign(StartupMyValue(TR4WConfigFileName, 'MainCallsign', 'MAIN CALLSIGN'),
+                          StartupMyValue(TR4WConfigFileName, 'Call', 'MY CALL'));
+   country := StartupMyValue(TR4WConfigFileName, 'Country', 'MY COUNTRY');
+   call := TCallStation.Create(frmNewContest.MyCall);
+   own := TCallStation.Create(ownCall);
+   try
+      if CallIsAwayFromStation(call, ownCall, country) then
+         begin
+         if country = '' then
+            begin
+            country := own.Country;
+            end;
+         zone := StartupMyValue(TR4WConfigFileName, 'Zone', 'MY ZONE');
+         if zone = '' then
+            begin
+            zone := IntToStr(own.CQZone);
+            end;
+         Result := UnicodeFormat(SNewContestCallAway,
+                      [call.Call, call.CountryName, call.ContinentText,
+                       IntToStr(call.CQZone), country, zone]);
+         end;
+   finally
+      own.Free;
+      call.Free;
+   end;
+end;
+
 (* Which rows a contest asks on being chosen, as one comparable text. *)
 function ChoiceFieldsText(aPrompts: TNewContestPrompts): string;
 var
@@ -712,7 +753,12 @@ end;
   settings are loaded (see the MY CALL prefill in ShowNewContest). *)
 function StationSection: string;
 begin
-   Result := StartupMySection(TR4WConfigFileName);
+   Result := '';
+   (* Another country's callsign is not in the station's section (issue 604). *)
+   if AwayNotice = '' then
+      begin
+      Result := StartupMySection(TR4WConfigFileName);
+      end;
 end;
 
 (* The governed row as the box says: its label, list or box, and notice. *)
@@ -1028,7 +1074,12 @@ begin
      end
   else
      begin
-     frmNewContest.SetComment(NewContestPromptComment);
+     notice := AwayNotice;
+     if (notice <> '') and (NewContestPromptComment <> '') then
+        begin
+        notice := sLineBreak + notice;
+        end;
+     frmNewContest.SetComment(NewContestPromptComment + notice);
      end;
 
   frmNewContest.EnableOK(res);

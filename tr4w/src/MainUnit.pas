@@ -987,6 +987,8 @@ uses
                         one-shot relaunch tr4w_ShutDown starts (issue 218) *)
   uNewContestForm,    (* TNewContestChoice, ncmSwitchContest -- Open Log's dialog (issue 228) *)
   uNewContest,        (* RunNewContestDialog -- the startup dialog, reused (issue 228) *)
+  uCallStation,        (* the station of an imported file's callsign (issue 604) *)
+  uOpenLogExchange,    (* ReceivedExchangeChoiceNow, RecordOpenLogExchange *)
   uNewContestCommands, (* Save/ClearNewContestChoices -- a new contest's hand-off *)
   uRoverForm,         (* ShowRoverDialog -- the ROVER command, issues 133 and 87 *)
   uRoverState,        (* RovingCall -- the call on the air while roving *)
@@ -12507,6 +12509,11 @@ var
   // longer read here).
   seenCallBandMode    : TFirstPlaces;
   cbmKey              : string;
+  (* StationOfFileSettled (issue 604): was it asked, was the answer Yes, and what
+    the report then says. *)
+  stationAsked: boolean;
+  stationTaken: boolean;
+  stationNote: string;
 
   (* PROGRESS, NOT IN A HEADLESS RUN. Hidden before every question and message. *)
   procedure Busy(const aWhat: string; aTotal: integer = 0);
@@ -12637,7 +12644,11 @@ var
     (* SAID ONLY WHEN IT IS TRUE. A rolled-back batch leaves the log as it
       was and the store running; a rollback that itself failed disables the
       store, and then "unchanged" is a claim nobody checked. *)
-    if LogStoreIsUsable then
+    if LogStoreIsUsable and (stationNote <> '') then
+      begin
+      logNow := ' ' + stationNote;
+      end
+    else if LogStoreIsUsable then
       begin
       logNow := ' The contest log is unchanged.';
       end
@@ -12686,10 +12697,109 @@ var
               Trim(BandStringsArrayWithOutSpaces[aRec.Band]) + ' ' +
               ModeStringArray[aRec.Mode] + ', ' + recWhen;
   end;
+  (* A FILE FROM ANOTHER COUNTRY'S CALLSIGN, AND A CONTEST THAT HOLDS OTHER
+    VALUES (issue 604, NY4I 2027-01-01: "we ask if we want to update those
+    values in the station for this contest"). A file that names no callsign, or
+    several, is the log's. Asked before anything is read into the log or scored;
+    a headless run is never asked and changes nothing.
+
+    AND THE ONLY QUESTION ABOUT OUR STATION THIS IMPORT ASKS: after Yes the MY_
+    values the file names stay as the file has them, after No every QSO is given
+    the contest's.
+
+    False: the import cannot go on. aReport says why, and it has been shown. *)
+  function StationOfFileSettled: boolean;
+  var
+    call: TCallStation;
+    fileCall, question, reason: string;
+    received, sent: string;
+    changed: integer;
+  begin
+    Result := True;
+    fileCall := StationCallsignOfADIF(recordTexts);
+    if fileCall = '' then
+      begin
+      fileCall := Settings.My.Call;
+      end;
+    call := TCallStation.Create(fileCall);
+    try
+      if (not CallIsAwayFromStation(call, StationsOwnCallsign(Settings),
+                                    StationsStatedCountry(Settings))) or
+         (not OpenContestDiffersFrom(call)) then
+        begin
+        Exit;
+        end;
+      if tSilentExport then
+        begin
+        logger.Warn('[Import] this file is from %s (%s, %s, CQ zone %d), and this contest has ' +
+           'country %s, zone %d; a headless import changes neither',
+           [call.Call, call.Country, call.ContinentText, call.CQZone,
+            Settings.My.Country, SessionMyCQZone(nil)]);
+        Exit;
+        end;
+
+      question := UnicodeFormat(SImportCallQuestion,
+         [call.Call, call.CountryName, call.ContinentText,
+          IntToStr(call.CQZone), IntToStr(call.ITUZone),
+          Settings.My.Country, ContinentTypeSA[MyContinent],
+          IntToStr(SessionMyCQZone(nil)), IntToStr(SessionMyITUZone)]);
+      if not UnicodeSameText(Trim(Settings.My.Call), call.Call) then
+        begin
+        question := question + sLineBreak + sLineBreak +
+                    UnicodeFormat(SImportCallOtherLog, [Settings.My.Call]);
+        end;
+      HideProgress;
+      stationAsked := True;
+      if YesOrNo(question) <> IDYES then
+        begin
+        logger.Info('[Import] the values of %s were declined for this contest', [call.Call]);
+        Exit;
+        end;
+
+      stationTaken := True;
+      received := ReceivedExchangeChoiceNow;
+      sent := ExchangeChoiceNow;
+      if not LogStoreCorrectStationOfCall(call, BackupDir, changed, reason) then
+        begin
+        ReportNothingImported(UnicodeFormat(SImportCallNotCorrected, [reason]));
+        Result := False;
+        Exit;
+        end;
+      stationNote := UnicodeFormat(SImportCallCorrected, [call.Call, changed]);
+      if ReceivedExchangeChoiceNow <> received then
+        begin
+        (* THE CONTEST IS SET UP ONCE, AT THE START: read now, the file would be
+          read, and the log scored, with the old exchange. *)
+        aReport := stationNote + ' ' + SImportCallImportAgain;
+        logger.Warn('[Import] %s', [aReport]);
+        showwarning(aReport);
+        Result := False;
+        Exit;
+        end;
+      if ExchangeChoiceNow <> sent then
+        begin
+        stationNote := stationNote + ' ' + SImportCallRestart;
+        end;
+      (* In force now: this log is not held to the values it was opened with. *)
+      RecordOpenLogExchange;
+      (* Here, and not only at the end: the import can still refuse the file. *)
+      if changed > 0 then
+        begin
+        Busy(SImportProgressScoring);
+        RescoreLog;
+        end;
+    finally
+      call.Free;
+    end;
+  end;
+
 begin
   { This is a total rewrite of the ADIF import processing. - NY4I 2020 Jul 2
   }
   Result := True;
+  stationAsked := False;
+  stationTaken := False;
+  stationNote := '';
   aReport := '';
   UnmatchedContestIdCount := 0;
   FirstUnmatchedContestId := '';
@@ -12749,10 +12859,6 @@ begin
 
   (* AN IMPORT WRITES TO THE CONTEST DATABASE ONLY (LogStoreAppendQSOs, below);
     no .TRW is opened, read or needed. *)
-  (* THIS CONTEST'S STATION, AS A QSO LOGGED NOW WOULD RECORD IT -- what an
-    imported record that names none is given (NY4I, 2026-10-18). Taken once:
-    nothing in the import changes it. *)
-  contestMyFacts := LogStoreCurrentMyFacts;
   namedCount := 0;
   stampedCount := 0;
   fieldsNamed := [];
@@ -12777,6 +12883,16 @@ begin
         Exit;
         end;
   end;
+  if not StationOfFileSettled then
+     begin
+     Result := False;
+     ClearThread(ImportFromADIFThreadID);
+     Exit;
+     end;
+  (* THIS CONTEST'S STATION, AS A QSO LOGGED NOW WOULD RECORD IT -- what an
+    imported record that names none is given (NY4I, 2026-10-18). Taken once,
+    after the question above: nothing later in the import changes it. *)
+  contestMyFacts := LogStoreCurrentMyFacts;
   Pending := TLogQsoAppends.Create;
   seenCallBandMode := TFirstPlaces.Create;
   refusedRecord := '';
@@ -12997,8 +13113,15 @@ begin
           else
              begin
              HideProgress;
-             useFileMyFacts := YesOrNo(SysUtils.Format(SImportMyFactsQuestion,
-                [namedCount, QSOCounter, myFactsNote, ImportMyFactsDifferences])) = IDYES;
+             if stationAsked then
+                begin
+                useFileMyFacts := stationTaken;
+                end
+             else
+                begin
+                useFileMyFacts := YesOrNo(SysUtils.Format(SImportMyFactsQuestion,
+                   [namedCount, QSOCounter, myFactsNote, ImportMyFactsDifferences])) = IDYES;
+                end;
              end;
 
           if useFileMyFacts then
@@ -13084,12 +13207,16 @@ begin
      begin
      aReport := aReport + ' ' + myFactsNote;
      end;
+  if stationNote <> '' then
+     begin
+     aReport := aReport + ' ' + stationNote;
+     end;
   logger.Info('[Import] %s', [aReport]);
   (* SKIPPED RECORDS ARE SAID TO THE OPERATOR TOO. They are not a failure --
     they never were -- but each one is something in the file that is not in
     the log, and the count above does not show it. *)
   if (RecordsSkipped > 0) or (UnmatchedContestIdCount > 0) or
-     (CountyProblemCount > 0) or (RefusedSkipped > 0) then
+     (CountyProblemCount > 0) or (RefusedSkipped > 0) or (stationNote <> '') then
      begin
      showwarning(aReport);
      end;

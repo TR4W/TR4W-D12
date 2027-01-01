@@ -61,6 +61,7 @@ uses
      schema 9): LogStoreCurrentMyFacts captures by it, and
      TStationFactCorrections is the station-value correction's argument. *)
    uStationFactRecord,
+   uCallStation,        (* TCallStation (issue 604) *)
    uExternalDelivery, (* TDeliveryStatusList -- LogStoreReadDeliveriesAtIndex *)
    uExternalLoggerActions, (* TResendMode, TResendTally -- LogStoreResendToExternalLogger *)
    uLogRestore,      (* TLogRestoreResult -- LogStoreRestoreLog *)
@@ -563,6 +564,17 @@ type
 function LogStorePlanLoggedValues(const aItems: TLoggedValueCorrections): TLoggedValuesCorrectionResult;
 function LogStoreCorrectLoggedValues(const aItems: TLoggedValueCorrections;
                                      const aBackupDir: string): TLoggedValuesCorrectionResult;
+
+(* THE OPEN CONTEST TAKES THE VALUES OF aCall (issue 604): it states them
+  (uCallStation.StateStationOfCall), the log records them, and the QSOs already
+  in it under that callsign are corrected with them
+  (TLogRepository.RowsOfAnotherStation), in one transaction. The backup of
+  LogStoreCorrectLoggedValues is taken first when a QSO is to change; without
+  it nothing is done. True: aRowsChanged says how many. False: aReason says
+  why, and the log is as it was. The rescore is the caller's. *)
+function LogStoreCorrectStationOfCall(aCall: TCallStation; const aBackupDir: string;
+                                      out aRowsChanged: integer;
+                                      out aReason: string): boolean;
 
 (* WHAT THE LOGGED CONTACTS HOLD for one value of the window (plan 2.4's
   "Logged contacts" column): a station fact's column (every fact, the park
@@ -2967,8 +2979,11 @@ begin
            row already stores it -- and without it here, a log opened with an
            empty .cfg halts on "No callsign specified" while its own callsign
            sits in the config table unread. *)
+         (* AND A COUNTRY THE CONTEST STATED (issue 604): after a reopen no .cfg
+           named it, and as 'station' it would not be applied again. *)
          if CommandCameFromContestCFG(cmd)
-            or (cmd = 'MY CALL') then
+            or (cmd = 'MY CALL')
+            or ((cmd = 'MY COUNTRY') and Settings.StationValueIsKept(cmd)) then
             begin
             src := AnsiString('contest');
             end
@@ -6695,6 +6710,109 @@ begin
    end;
 end;
 
+function LogStoreCorrectStationOfCall(aCall: TCallStation; const aBackupDir: string;
+                                      out aRowsChanged: integer;
+                                      out aReason: string): boolean;
+const
+   WHAT = 'correcting the station of this log';
+var
+   rebuilt: boolean;
+   old, new: TQsoMyFacts;
+   rows: TInt64Array;
+   backupPath, backupReport, country: string;
+   renderable: boolean;
+   fact: TStationFact;
+   i: integer;
+begin
+   (* See the declaration. *)
+   Result := False;
+   aRowsChanged := 0;
+   aReason := SStationCorrectionFailed;
+   if GDisabled then
+      begin
+      Exit;
+      end;
+   try
+      if not EnsureOpen(rebuilt) then
+         begin
+         Exit;
+         end;
+      if RefuseReadOnly(WHAT) then
+         begin
+         aReason := SStationCorrectionReadOnly;
+         Exit;
+         end;
+      BeginMainWrite;
+
+      (* WHICH ROWS, before anything is stated: a failed backup must leave the
+         contest as it was. The zones are the callsign's unless the contest
+         states its own, as StateStationOfCall leaves them. *)
+      old := LogStoreCurrentMyFacts;
+      new := old;
+      new.Call := AnsiString(aCall.Call);
+      new.Country := AnsiString(aCall.Country);
+      new.Continent := AnsiString(aCall.ContinentText);
+      if not Settings.My.HasContestOverride(sfZone) then
+         begin
+         new.CQZone := aCall.CQZone;
+         end;
+      if not Settings.My.HasContestOverride(sfItuZone) then
+         begin
+         new.ITUZone := aCall.ITUZone;
+         end;
+      rows := GRepository.RowsOfAnotherStation(new);
+      if (Length(rows) > 0) and
+         (not LogStoreBackupBefore(CORRECTION_BACKUP_INFIX, aBackupDir,
+                                   backupPath, backupReport)) then
+         begin
+         aReason := UnicodeFormat(SStationCorrectionBackupFailed, [backupReport]);
+         Exit;
+         end;
+
+      StateStationOfCall(aCall);
+      new.State := UTF8Encode(Settings.My.ResolvedAtNextStart(sfState));
+      new.Section := UTF8Encode(Settings.My.ResolvedAtNextStart(sfSection));
+      new.Grid := UTF8Encode(Settings.My.ResolvedAtNextStart(sfGrid));
+
+      country := CFGCommandValueAsString('MY COUNTRY', renderable);
+      GRepository.SaveConfigValue('MY COUNTRY', UTF8Encode(country), 'contest');
+      CaptureContestStatement(Settings, GRepository, 'MY CONTINENT');
+      for fact in [sfZone, sfItuZone] + BLANK_AWAY_FROM_STATION do
+         begin
+         CaptureStationFactRowsFor(Settings, GRepository, StationFactCommand(fact));
+         end;
+      aRowsChanged := GRepository.CorrectRowsOfAnotherStation(rows, old, new);
+      if externalLogger <> nil then
+         begin
+         for i := 0 to High(rows) do
+            begin
+            externalLogger.CaptureSavedQso(GDatabase, GRepository, rows[i], False);
+            end;
+         end;
+      GRepository.Commit;
+      aReason := '';
+      Result := True;
+      if logger <> nil then
+         begin
+         logger.Info('[LogStore] STATION CORRECTION: this log has the country, continent ' +
+                     'and zones of %s; %d QSO(s) changed; backup %s',
+                     [aCall.Call, aRowsChanged, backupPath]);
+         end;
+      if aRowsChanged > 0 then
+         begin
+         LogStoreStartExternalDelivery;
+         end;
+   except
+      on E: Exception do
+         begin
+         Result := False;
+         aRowsChanged := 0;
+         aReason := SStationCorrectionFailed;
+         Disable(WHAT, E);
+         end;
+   end;
+end;
+
 function LogStoreTallyLoggedValues(const aValue: TLoggedValueKey): TLoggedValueTally;
 var
    rebuilt: boolean;
@@ -7009,6 +7127,9 @@ begin
    Result := LogStoreApplyContestConfigWith(@SetUpContestByCommand);
 end;
 
+const
+   LOG_STATION_COMMANDS: array[0..1] of string = ('MY COUNTRY', 'MY CONTINENT');
+
 function LogStoreApplyContestConfigWith(aSetUpContest: TLogContestSetUp): integer;
 var
    rebuilt: boolean;
@@ -7153,6 +7274,18 @@ begin
                               'from it are settled before FCONTEST reads them',
                               [rows.ValueFromIndex[idx]]);
                   end;
+               end;
+            end;
+
+         (* A COUNTRY AND A CONTINENT THE LOG STATES, BEFORE THE CONTEST TOO
+           (issue 604): ARRL DX and others choose the exchange by country. The
+           loop below finds them in force and counts them. *)
+         for cmd in LOG_STATION_COMMANDS do
+            begin
+            idx := rows.IndexOfName(AnsiString(cmd));
+            if idx >= 0 then
+               begin
+               ApplyContestStatement(cmd, string(rows.ValueFromIndex[idx]));
                end;
             end;
 

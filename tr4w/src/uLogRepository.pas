@@ -865,6 +865,18 @@ type
       function CountQSOsSentStationValue(const aColumn, aOld: AnsiString): integer;
       function CorrectSentStationValue(const aColumn, aOld, aNew: AnsiString): integer;
 
+      (* A LOG WHOSE STATION WAS ANOTHER COUNTRY'S (issue 604). The QSOs made
+        here, or imported and given this contest's station, that are under
+        aNew.Call and hold another country, continent or zone than aNew.
+        Never a peer's, nor one that the file itself gave a station.
+
+        Correct writes those four on each such row, and aNew's state, section
+        and grid where the row holds aOld's. Answers how many. DOES NOT
+        COMMIT. *)
+      function RowsOfAnotherStation(const aNew: TQsoMyFacts): TInt64Array;
+      function CorrectRowsOfAnotherStation(const aRowIds: TInt64Array;
+                                           const aOld, aNew: TQsoMyFacts): integer;
+
       (* TOOLS > CORRECT STATION FACTS (issue 223) -- see
          TStationValueCorrectionPlan for which rows.
 
@@ -3682,6 +3694,84 @@ begin
          end;
       q.ExecSQL;
       Result := q.RowsAffected;
+   finally
+      q.Free;
+   end;
+end;
+
+function TLogRepository.RowsOfAnotherStation(const aNew: TQsoMyFacts): TInt64Array;
+var
+   q: TSQLQuery;
+   count: integer;
+begin
+   (* See the declaration. *)
+   Result := nil;
+   count := 0;
+   q := NewReadQuery;
+   try
+      q.SQL.Text := 'SELECT id FROM qso WHERE record_kind = ''QSO'' ' +
+                    'AND my_source IN (''logged'', ''edited'', ''stamped'') ' +
+                    'AND upper(my_call) = :call ' +
+                    'AND (my_country IS NOT :country OR my_continent IS NOT :continent ' +
+                    'OR my_cq_zone IS NOT :cqzone OR my_itu_zone IS NOT :ituzone) ' +
+                    'ORDER BY id';
+      BindText(q.ParamByName('call'), aNew.Call);
+      BindText(q.ParamByName('country'), aNew.Country);
+      BindText(q.ParamByName('continent'), aNew.Continent);
+      q.ParamByName('cqzone').AsInteger := aNew.CQZone;
+      q.ParamByName('ituzone').AsInteger := aNew.ITUZone;
+      q.Open;
+      while not q.EOF do
+         begin
+         if count = Length(Result) then
+            begin
+            SetLength(Result, count * 2 + 256);
+            end;
+         Result[count] := q.Fields[0].AsLargeInt;
+         Inc(count);
+         q.Next;
+         end;
+      q.Close;
+      SetLength(Result, count);
+   finally
+      q.Free;
+   end;
+end;
+
+function TLogRepository.CorrectRowsOfAnotherStation(const aRowIds: TInt64Array;
+                                                    const aOld, aNew: TQsoMyFacts): integer;
+var
+   q: TSQLQuery;
+   i: integer;
+begin
+   (* See the declaration. *)
+   Result := 0;
+   q := TSQLQuery.Create(nil);
+   try
+      q.DataBase := FDatabase.Connection;
+      q.SQL.Text := 'UPDATE qso SET my_country = :country, my_continent = :continent, ' +
+                    'my_cq_zone = :cqzone, my_itu_zone = :ituzone, ' +
+                    'my_state = CASE WHEN my_state = :oldstate THEN :state ELSE my_state END, ' +
+                    'my_section = CASE WHEN my_section = :oldsection THEN :section ELSE my_section END, ' +
+                    'my_grid = CASE WHEN my_grid = :oldgrid THEN :grid ELSE my_grid END, ' +
+                    'my_source = CASE WHEN my_source = ''logged'' THEN ''edited'' ELSE my_source END, ' +
+                    'server_dirty = 1 WHERE id = :id';
+      BindText(q.ParamByName('country'), aNew.Country);
+      BindText(q.ParamByName('continent'), aNew.Continent);
+      q.ParamByName('cqzone').AsInteger := aNew.CQZone;
+      q.ParamByName('ituzone').AsInteger := aNew.ITUZone;
+      BindText(q.ParamByName('oldstate'), aOld.State);
+      BindText(q.ParamByName('state'), aNew.State);
+      BindText(q.ParamByName('oldsection'), aOld.Section);
+      BindText(q.ParamByName('section'), aNew.Section);
+      BindText(q.ParamByName('oldgrid'), aOld.Grid);
+      BindText(q.ParamByName('grid'), aNew.Grid);
+      for i := 0 to High(aRowIds) do
+         begin
+         q.ParamByName('id').AsLargeInt := aRowIds[i];
+         q.ExecSQL;
+         Result := Result + q.RowsAffected;
+         end;
    finally
       q.Free;
    end;

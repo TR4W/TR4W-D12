@@ -1368,6 +1368,9 @@ begin
       end;
 end;
 
+const
+   MY_CONTINENT_COMMAND = 'MY CONTINENT';
+
 function ApplyAndStoreCommand(const aStore: TRadioConfigStore;
                               const aCommand, aValue: string): boolean;
 var
@@ -1416,6 +1419,24 @@ begin
          begin
          logger.Warn('[Config] "%s" = "%s" refused by the settings object',
                      [aCommand, Settings.ValueForLog(aCommand, aValue)]);
+         end;
+      Exit;
+      end;
+
+   (* MY CONTINENT IS THE STATION'S, FILED WITH THE CONTEST'S SETTINGS (issue
+     604). From here it is the default of every log, as ApplyStoredCommands
+     applies it, and never this log's own statement: as one it was written into
+     the log. Where the log states its own, only the default changes. *)
+   if UnicodeSameText(aCommand, MY_CONTINENT_COMMAND) then
+      begin
+      Result := True;
+      if not Settings.CommandIsStated(aCommand) then
+         begin
+         Result := Settings.TrySetUnstated(aCommand, aValue);
+         end;
+      if Result and (aStore <> nil) then
+         begin
+         aStore.SetCommand(aCommand, aValue);
          end;
       Exit;
       end;
@@ -1535,6 +1556,12 @@ begin
            Settings.TryGetStationValue(aCommand, live)) then
       begin
       live := CFGCommandValueAsString(aCommand);
+      (* The open log's own continent is not the station's (issue 604). *)
+      if UnicodeSameText(aCommand, MY_CONTINENT_COMMAND) and
+         Settings.CommandIsStated(aCommand) then
+         begin
+         live := ContinentTypeSA[UnknownContinent];
+         end;
       end;
    if aStore = nil then
       begin

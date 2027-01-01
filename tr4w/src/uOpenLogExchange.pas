@@ -85,6 +85,10 @@ procedure HoldOrReleaseStation;
   whatever has changed: that is what holding is for. *)
 function ExchangeChoiceInForce: string;
 
+(* THE PART OF IT A RECEIVED EXCHANGE IS READ WITH: the shape, the domestic file
+  and the countries, without the messages. For the station as it is now. *)
+function ReceivedExchangeChoiceNow: string;
+
 (* ARE WE A DX ENTRANT WHOSE QSO PARTY SENDS SOMETHING ELSE THAN A STATE -- the
   prefix, or DX? Then an empty MY STATE is no gap (issue 559: the New England
   party warned of a serial number and sent 5NN DX). A party that gives a DX
@@ -301,7 +305,7 @@ begin
    end;
 end;
 
-function ExchangeChoiceInForce: string;
+function ChoiceOfExchange(aReceivedOnly: boolean): string;
 var
    cls: TContestClass;
    obj: TContestBase;
@@ -368,6 +372,10 @@ begin
          begin
          Result := Result + ' ' + session.DomesticCountry(i);
          end;
+      if aReceivedOnly then
+         begin
+         Exit;
+         end;
       if session.IsStated(svSentState) then
          begin
          Result := Result + sLineBreak + 'sends ' + session.SentState;
@@ -380,6 +388,21 @@ begin
    finally
       session.Free;
       obj.Free;
+   end;
+end;
+
+function ExchangeChoiceInForce: string;
+begin
+   Result := ChoiceOfExchange(False);
+end;
+
+function ReceivedExchangeChoiceNow: string;
+begin
+   Settings.My.BeginLookingPastHolds;
+   try
+      Result := ChoiceOfExchange(True);
+   finally
+      Settings.My.EndLookingPastHolds;
    end;
 end;
 

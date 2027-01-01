@@ -1533,6 +1533,14 @@ resourcestring
       'in New Brunswick, Nova Scotia, Prince Edward Island or Newfoundland and ' +
       'Labrador. Enter your state or Canadian province if outside Atlantic ' +
       'Canada, or DX:';
+   (* A CALLSIGN OF ANOTHER COUNTRY THAN THE STATION'S (issue 604), e.g.
+     "CN8ZZ is in Morocco (AF, zone 33). This log uses those, not your
+     station's K, zone 5." %0:s the callsign, %1:s its country, %2:s its
+     continent, %3:s its CQ zone, %4:s the station's country, %5:s the
+     station's CQ zone. *)
+   SNewContestCallAway =
+      '%0:s is in %1:s (%2:s, zone %3:s). This log uses those, not your ' +
+      'station''s %4:s, zone %5:s.';
    SNewContestHostAreaOutsideNotice =
       'You are outside %0:s: enter your US state or Canadian province ' +
       '(two letters, e.g. GA or ON), or DX. Tick the box if you are in %0:s.';
@@ -1779,6 +1787,41 @@ resourcestring
    (* One line of SImportMyFactsQuestion: the tag, how many QSOs differ, one
      of the file's values and this contest's. *)
    SImportMyFactsDifference = '%s: %d QSO(s), e.g. %s (this contest: %s)';
+
+   (* AN IMPORTED FILE WAS MADE UNDER A CALLSIGN OF ANOTHER COUNTRY, AND THIS
+     CONTEST HOLDS OTHER VALUES (issue 604, NY4I 2027-01-01: "we ask if we want
+     to update those values in the station for this contest"). %0:s the
+     callsign, %1:s its country, %2:s its continent, %3:s its CQ zone, %4:s its
+     ITU zone; %5:s to %8:s the same four as this contest has them. *)
+   SImportCallQuestion =
+      'This file is from %0:s, which is in %1:s (%2:s, CQ zone %3:s, ITU zone ' +
+      '%4:s). This contest has %5:s (%6:s, CQ zone %7:s, ITU zone %8:s).' +
+      sLineBreak + sLineBreak +
+      'Change this contest to the values of %0:s?' + sLineBreak +
+      'Yes changes this contest only, including the QSOs already logged as %0:s. ' +
+      'Your station''s settings do not change. Your state, section and grid ' +
+      'are left blank in this contest unless you entered them for it. Station ' +
+      'values that the file itself names are kept.' + sLineBreak +
+      'No imports the file with the values this contest has.';
+   (* Added to it when the log is under another callsign. %0:s the log's. *)
+   SImportCallOtherLog =
+      'This log is under %0:s and keeps that callsign.';
+   (* What the import's report says after Yes. %0:s the callsign, %1:d the QSOs
+     already in the log that were changed. *)
+   SImportCallCorrected =
+      'This contest now has the values of %0:s; %1:d QSO(s) already in the log ' +
+      'were changed.';
+   (* And when what is sent changes with them. *)
+   SImportCallRestart =
+      'Start TR4W again before you make a QSO in this log, so that it sends the ' +
+      'right exchange.';
+   (* The contest exchanges something else from there, so the file cannot be
+     read until the contest is set up again. *)
+   SImportCallImportAgain =
+      'This contest has another exchange for that station. Start TR4W again, ' +
+      'open this log, and import the file again.';
+   (* The correction failed; %s is the reason. *)
+   SImportCallNotCorrected = 'this contest could not be changed: %s';
 
    (* WHAT THE IMPORT DID WITH OUR STATION -- the end of its report. *)
    SImportMyFactsSame =

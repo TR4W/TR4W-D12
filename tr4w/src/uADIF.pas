@@ -52,6 +52,7 @@ uses
       importer hands to a contest -- see below. *)
    uContestBase,
    utils_text,
+   uADIFRecords,   (* SplitADIFRecords, TADIFRecordTexts *)
    (* TQsoMyFacts -- our station for one QSO, the row's my_* columns (log
       schema 3): what an import reads from the MY_* tags and an export
       writes back. A leaf; it declares nothing the units above do. *)
@@ -399,6 +400,10 @@ function CTYEntityOfADIFDXCC(aDXCC: integer): AnsiString;
 // the count of records successfully parsed (= Length(records)).
 function ImportADIFFromString(const s: string;
                               var records: TContestExchangeArray): Integer;
+
+(* THE ONE STATION_CALLSIGN A FILE'S RECORDS NAME (issue 604); '' when none
+  names one, or they name several. Upper case. *)
+function StationCallsignOfADIF(const aTexts: TADIFRecordTexts): string;
 
 // =========================================================================
 // Export side
@@ -787,7 +792,6 @@ implementation
   wanted for SetCharBuffer, which writes a fixed AnsiChar field through
   its own bounds instead of StrPLCopy plus a hand-passed High(). *)
 uses
-   uADIFRecords,   (* SplitADIFRecords *)
    uDomesticKey,   (* LastNumberWord *)
    TF,
    (* DefaultBandFrequency -- the band's default frequency for a QSO that
@@ -2261,6 +2265,36 @@ begin
    Result.ReceivesGridSquare := False;
    Result.CountsGridSquares := False;
    Result.DoingDomesticMults := False;
+end;
+
+function StationCallsignOfADIF(const aTexts: TADIFRecordTexts): string;
+var
+   fields: TADIFFieldList;
+   i, j: integer;
+   call: string;
+begin
+   Result := '';
+   for i := 0 to High(aTexts) do
+      begin
+      ParseADIFFieldsList(aTexts[i], fields);
+      for j := 0 to High(fields) do
+         begin
+         if not UnicodeSameText(fields[j].Name, 'STATION_CALLSIGN') then
+            begin
+            Continue;
+            end;
+         call := UpperCase(Trim(fields[j].Value));
+         if Result = '' then
+            begin
+            Result := call;
+            end
+         else if (call <> '') and (call <> Result) then
+            begin
+            Result := '';
+            Exit;
+            end;
+         end;
+      end;
 end;
 
 function ImportADIFFromString(const s: string;

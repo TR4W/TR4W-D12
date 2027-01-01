@@ -573,13 +573,27 @@ begin
 
    if UnicodeSameText(aPath, MY_CONTINENT) then
       begin
-      ApplyMultiplierToken(Settings.Contest.MyContinent, ContinentTypeSA,
-                           @MyContinent);
-      (* THE ROW'S crA: 22 HOOK, F_MY_CONTINENT. It raises the flag that says
-        the operator STATED a continent, which is what stops
-        RecalculateMyCountryContinentAndZone from deriving one from the
-        callsign and overwriting it. *)
-      MyContinentIsSet := True;
+      (* MyContinentIsSet says that a continent was STATED, which is what stops
+        RecalculateMyCountryContinentAndZone from deriving one. NONE and ''
+        state nothing (issue 604): a stated continent goes back to the
+        callsign's, as the country and the zone do (issues 533, 530); one that
+        was derived stays. *)
+      if (Trim(Settings.Contest.MyContinent) = '') or
+         UnicodeSameText(Trim(Settings.Contest.MyContinent),
+                         ContinentTypeSA[UnknownContinent]) then
+         begin
+         if MyContinentIsSet then
+            begin
+            MyContinentIsSet := False;
+            MyContinent := UnknownContinent;
+            end;
+         end
+      else
+         begin
+         ApplyMultiplierToken(Settings.Contest.MyContinent, ContinentTypeSA,
+                              @MyContinent);
+         MyContinentIsSet := True;
+         end;
       end;
 
    if UnicodeSameText(aPath, QSL_MODE) then
@@ -641,7 +655,8 @@ begin
       end;
 
    if UnicodeSameText(aPath, MY_COUNTRY) or UnicodeSameText(aPath, MY_ZONE)
-      or UnicodeSameText(aPath, MY_CALL) then
+      or UnicodeSameText(aPath, MY_CALL)
+      or (UnicodeSameText(aPath, MY_CONTINENT) and (not MyContinentIsSet)) then
       begin
       (* The routine reads the WasSet flags itself, so a stated value is
         looked up and an unstated one is derived. Passing the callsign is

@@ -291,6 +291,10 @@ function StartupBackupDestination(const aFileName: string): string;
   legacy bucket's MY SECTION; '' when neither holds one. Upper case. *)
 function StartupMySection(const aFileName: string): string;
 
+(* ANY MY value as stored: settings/My/<aProperty>, else the legacy bucket's
+  aCommand; '' when neither holds it. Upper case. The same contract. *)
+function StartupMyValue(const aFileName, aProperty, aCommand: string): string;
+
 // The window layout on its own -- what ExitProgram calls.
 //
 // It exists as a NAMED routine rather than as SaveConfig(fn, nil, nil, nil, w)
@@ -1351,8 +1355,6 @@ begin
       end;
 end;
 
-(* A MY value of the settings file: settings/My/<aProperty>, else the legacy
-  bucket's aCommand. *)
 function StartupMyValue(const aFileName, aProperty, aCommand: string): string;
 var
    root: TJSONObject;

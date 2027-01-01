@@ -3439,7 +3439,11 @@ begin
     (above, near ShowNewContest), where a new station's callsign is asked; a
     start that skips New Contest -- a contest file named on the command line --
     has its callsign from that contest, so there is nothing left to offer. *)
-  if (not tSilentExport) and (Trim(Settings.My.ResolvedGrid) = '') then
+  (* THE STATION'S GRID TOO: a log under a callsign of another country has a
+    blank one of its own (issue 604), and the station is not to be asked. *)
+  if (not tSilentExport)                       and
+     (Trim(Settings.My.ResolvedGrid) = '')     and
+     (Trim(Settings.My.StationValue(sfGrid)) = '') then
      begin
      if GridPromptAlreadyShown then
         begin

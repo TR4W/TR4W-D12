@@ -382,6 +382,12 @@ begin
       begin
       Exit;
       end;
+   (* A LOG THAT STATES ITS COUNTRY STATES ITS ZONE WITH IT (issue 604,
+      uCallStation): that zone is a zone. An old log stated no country. *)
+   if Settings.StationValueIsKept('MY COUNTRY') then
+      begin
+      Exit;
+      end;
    stated := Trim(Settings.My.ContestOverride(sfZone));
    if (stated = '') or (not aCheck(stated)) then
       begin

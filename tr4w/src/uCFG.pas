@@ -2037,6 +2037,7 @@ end;
 function MyCountryIsAKnownPrefix(const aValue: string): boolean;
 var
    TempQTH: QTHRecord;
+   i: integer;
 begin
    (* An empty value is not a claim about a country, so it is accepted and
      leaves the derivation to the callsign -- CountryWasSet stays False. *)
@@ -2048,6 +2049,20 @@ begin
 
    ctyLocateCall(ShortString(AnsiString(aValue)), TempQTH);
    Result := UnicodeSameText(aValue, string(TempQTH.CountryID));
+   if Result then
+      begin
+      Exit;
+      end;
+   (* AN ID THAT IS NO CALLSIGN ('3D2/c', '*IT9') is what the callsign's own
+     derivation gives such a station, so it can be stated too (issue 604). *)
+   for i := 0 to ctyGetTotalCountries - 1 do
+      begin
+      if UnicodeSameText(aValue, ctyGetCountryIdByIndex(i)) then
+         begin
+         Result := True;
+         Exit;
+         end;
+      end;
 end;
 
 

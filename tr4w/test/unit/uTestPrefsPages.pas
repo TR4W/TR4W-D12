@@ -31,6 +31,7 @@ type
       procedure Test_BothZonesAreTheStations;
       procedure Test_ARefusedEntryIsNamedOnEveryPage;
       procedure Test_AClearedCountryIsTheCallsigns;
+      procedure Test_ASaveStatesNoContinent;
       procedure Test_ASaveSaysTheOpenLogKeepsItsExchange;
       procedure Test_WhichContestsKeepAnExchange;
       procedure Test_592_WhatIsRecordedIsWhatIsSent;
@@ -1431,6 +1432,34 @@ begin
    end;
 end;
 
+(* ISSUE 604. Every Save wrote the Station page's continent, changed or not, as the
+  open log's own; a log under a callsign of another continent then kept it. *)
+procedure TPrefsPagesTests.Test_ASaveStatesNoContinent;
+var
+   bench: TPrefsBench;
+   live: TLiveSnapshot;
+begin
+   BeginTest('Test_ASaveStatesNoContinent');
+   ClearContestCFGCommands;
+   live := TLiveSnapshot.Create;
+   bench := nil;
+   try
+      Settings.SetCommandStated('MY CONTINENT', False);
+      CheckTrue(Settings.TrySetUnstated('MY CONTINENT', 'NA'), 'the station''s continent');
+      bench := TPrefsBench.Create;
+      CheckEquals('NA', string(bench.Form.cbxMyContinent.Text), 'on the page');
+      bench.Form.edtMyName.Text := 'FOUR';
+      bench.Form.btnApply.Click;
+      CheckEquals('FOUR', Settings.My.Name, 'another edit is saved');
+      CheckFalse(Settings.CommandIsStated('MY CONTINENT'), 'the log states no continent');
+   finally
+      bench.Free;
+      Settings.SetCommandStated('MY CONTINENT', False);
+      live.Restore;
+      live.Free;
+   end;
+end;
+
 (* ISSUE 535. The open log keeps the exchange it was set up with; Save says so
   when, and only when, the next start would choose another. *)
 procedure TPrefsPagesTests.Test_ASaveSaysTheOpenLogKeepsItsExchange;
@@ -2299,6 +2328,7 @@ begin
    Test_BothZonesAreTheStations;
    Test_ARefusedEntryIsNamedOnEveryPage;
    Test_AClearedCountryIsTheCallsigns;
+   Test_ASaveStatesNoContinent;
    Test_ASaveSaysTheOpenLogKeepsItsExchange;
    Test_WhichContestsKeepAnExchange;
    Test_592_WhatIsRecordedIsWhatIsSent;
