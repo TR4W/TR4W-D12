@@ -16520,3 +16520,8 @@ msgstr "Знайдено також у папці налаштувань, але
 #, fuzzy
 msgid "Commands file in use: %s"
 msgstr "Файл команд, що використовується: %s"
+
+#: uappstrings.sclustercommandtoolong
+#, fuzzy
+msgid "Not sent: the command is %0:d characters long, and the limit is %1:d. Use a shorter distance or fewer conditions."
+msgstr "Не надіслано: довжина команди %0:d символів, а межа — %1:d. Використайте меншу відстань або менше умов."

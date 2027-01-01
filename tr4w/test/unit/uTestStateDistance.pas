@@ -113,6 +113,15 @@ begin
    CheckFalse(ComposeClusterCommand('spotterstate=[{MY_STATE_DISTANCE:far}]', Lookup, wire, blocking),
               'a distance that is no number stops the command');
    CheckEquals('MY_STATE_DISTANCE:FAR', blocking, 'and is named');
+
+   (* EVERY STATE THERE IS, in the shipped sample's own filter: too long to send, and
+      half of it would be another filter. *)
+   CheckFalse(ComposeClusterCommand('set/dx/filter call=NY4I or (not skimmer and spottercont=NA) or ' +
+                 '((skimmer and unique>2) and  not skimbusted and ' +
+                 '(spotterstate=[{MY_STATE_DISTANCE:10000}]))', Lookup, wire, blocking),
+              'a list of every state is refused');
+   CheckEquals('', blocking, 'for its length');
+   CheckEquals(']))', Copy(string(wire), Length(wire) - 2, 3), 'and is not cut');
 end;
 
 procedure TStateDistanceTests.RunAllTests;

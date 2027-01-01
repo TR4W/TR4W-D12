@@ -16999,3 +16999,8 @@ msgstr "Găsit și în folderul de setări, dar nefolosit: %s"
 #, fuzzy
 msgid "Commands file in use: %s"
 msgstr "Fișierul de comenzi folosit: %s"
+
+#: uappstrings.sclustercommandtoolong
+#, fuzzy
+msgid "Not sent: the command is %0:d characters long, and the limit is %1:d. Use a shorter distance or fewer conditions."
+msgstr "Netrimis: comanda are %0:d caractere, iar limita este %1:d. Folosiți o distanță mai mică sau mai puține condiții."

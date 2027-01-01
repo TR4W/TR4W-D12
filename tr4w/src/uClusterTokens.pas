@@ -24,8 +24,8 @@ unit uClusterTokens;
 interface
 
 const
-   (* The longest command sent.  SendViaTelnetSocket appends CRLF inside a
-     256-byte buffer, and expansion can GROW a line.  Counted in BYTES. *)
+   (* The longest command sent, in BYTES.  Expansion can GROW a line, and a longer
+     one is refused, never cut: half a filter is another filter. *)
    CLUSTER_COMMAND_MAX_LENGTH = 250;
 
 type
@@ -59,10 +59,11 @@ function ExpandClusterSegments(const Src: string;
 function SegmentsToText(const Segments: TClusterSegments): string;
 
 (* WHAT A COMMAND LINE WOULD SEND NOW -- the one answer for both the Commands
-  menu caption and the send.  aWire is the expanded template, cut to
-  CLUSTER_COMMAND_MAX_LENGTH.  Returns False when it must NOT be sent: a known
-  token has no value.  aBlockingToken then names the first such token, and every
-  such token is still in braces in aWire. *)
+  menu caption and the send.  aWire is the expanded template, always whole.
+  Returns False when it must NOT be sent:
+   - a known token has no value: aBlockingToken names the first such token, and
+     every such token is still in braces in aWire;
+   - it is longer than CLUSTER_COMMAND_MAX_LENGTH: aBlockingToken is ''. *)
 function ComposeClusterCommand(const aTemplate: string;
                                aLookup: TClusterTokenLookup;
                                out aWire: AnsiString;
@@ -243,11 +244,8 @@ function ComposeClusterCommand(const aTemplate: string;
 begin
    aWire := AnsiString(SegmentsToText(
                ParseClusterTemplate(aTemplate, aLookup, aBlockingToken)));
-   if Length(aWire) > CLUSTER_COMMAND_MAX_LENGTH then
-      begin
-      SetLength(aWire, CLUSTER_COMMAND_MAX_LENGTH);
-      end;
-   Result := aBlockingToken = '';
+   Result := (aBlockingToken = '') and
+             (Length(aWire) <= CLUSTER_COMMAND_MAX_LENGTH);
 end;
 
 function SegmentsToText(const Segments: TClusterSegments): string;

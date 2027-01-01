@@ -126,7 +126,7 @@ procedure TelnetRefreshClusterList;
 procedure ShowClusterHosts(const aServers, aNames: array of string;
                            const aActiveName, aChosen: string);
 procedure EmunDXCLUSTERALERTLISTTXT(var FileString: ShortString);
-procedure EnumCLUSTERCOMMANDSTXT(var FileString: ShortString);
+procedure EnumCLUSTERCOMMANDSTXT(var FileString: string);
 
 const
   MAXITEMSINTELNETPOPUPMENU = 70;
@@ -936,8 +936,9 @@ begin
    path := ClusterCommandsFileInUse(tier);
    if path <> '' then
       begin
-      // A qualified path, which EnumerateLinesInFile uses as given.
-      EnumerateLinesInFile(path, EnumCLUSTERCOMMANDSTXT, True);
+      // A qualified path, which EnumerateTextLinesInFile uses as given.
+      // Whole lines: a filter cut at 255 bytes is another filter (issue 426).
+      EnumerateTextLinesInFile(path, EnumCLUSTERCOMMANDSTXT, True);
       end
    else
       begin
@@ -1182,7 +1183,16 @@ begin
   if not ComposeClusterCommand(Template, TelnetClusterTokenValue,
                                Wire, BlockingToken) then
      begin
-     // Send NOTHING and tell the operator which token had no value.
+     // Send NOTHING, and tell the operator why.
+     if BlockingToken = '' then
+        begin
+        logger.Warn('[Telnet] Not sent, %d characters (limit %d): %s',
+                    [Length(Wire), CLUSTER_COMMAND_MAX_LENGTH, string(Wire)]);
+        AddStringToTelnetConsole(UnicodeFormat(SClusterCommandTooLong,
+                                               [Length(Wire), CLUSTER_COMMAND_MAX_LENGTH]),
+                                 tstError);
+        Exit;
+        end;
      logger.Warn('[Telnet] Not sent, {%s} has no value: %s',
                  [BlockingToken, Template]);
      AddStringToTelnetConsole(UnicodeFormat(SClusterCommandNotSent,
@@ -2789,7 +2799,7 @@ var
   Text: string;
   Enabled: boolean;
   Offset: integer;
-  Template, BlockingToken: string;
+  Template, BlockingToken, Caption: string;
   Wire: AnsiString;
 begin
   if ItemsInTelnetPopupMenu > MAXITEMSINTELNETPOPUPMENU - 1 then
@@ -2842,7 +2852,13 @@ begin
     in braces.  The menu is rebuilt before every popup. *)
   Template := Copy(Text, Offset, MaxInt);
   ComposeClusterCommand(Template, TelnetClusterTokenValue, Wire, BlockingToken);
-  TelnetMenuAddCommand(TelLastMenuParent, Template, string(Wire),
+  Caption := string(Wire);
+  if Length(Caption) > CLUSTER_COMMAND_MAX_LENGTH then
+     begin
+     // Too long to send; the menu shows the start of it.
+     Caption := Copy(Caption, 1, CLUSTER_COMMAND_MAX_LENGTH) + '...';
+     end;
+  TelnetMenuAddCommand(TelLastMenuParent, Template, Caption,
                        1000 + ItemsInTelnetPopupMenu, Enabled);
   Inc(ItemsInTelnetPopupMenu);
 end;
@@ -2870,15 +2886,13 @@ begin
   telnet_callsign_alert_list_loaded := True;
 end;
 
-procedure EnumCLUSTERCOMMANDSTXT(var FileString: ShortString);
+procedure EnumCLUSTERCOMMANDSTXT(var FileString: string);
 begin
   if FileString[1] = ';' then
      begin
      Exit;
      end;
-  (* THE LINE, BOUNDED BY ITS LENGTH. @FileString^[1] handed on the address
-    of the text, to be read as far as the next NUL. *)
-  AppendTelnetPopupMenu(string(FileString));
+  AppendTelnetPopupMenu(FileString);
 end;
 
 initialization

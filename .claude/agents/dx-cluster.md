@@ -303,8 +303,10 @@ You own how spots reach TR4W and how they are shown.
   would go out now (`&` doubled). The file's line is `TClusterCommandMenuItem.Template`,
   and the click expands THAT again; never send a caption.
   `uClusterTokens.ComposeClusterCommand` is the one answer for caption and send,
-  including the 250-byte cap: **any KNOWN token with a blank value** stays in braces,
-  blocks the send and is named on the console; an unknown token is sent as typed.
+  including the 250-byte limit: a longer command is REFUSED with its length on the console,
+  never cut (issue 426), and the file is read by whole lines (`EnumerateTextLinesInFile`).
+  **Any KNOWN token with a blank value** stays in braces, blocks the send and is named on
+  the console; an unknown token is sent as typed.
   **`{MY_STATE_DISTANCE:200}`** (issue 426, `uStateDistance`) lists the US states within that
   many miles or km (`Log.DistanceMode`; anything but MILES is km) of the resolved grid,
   nearest first, measured to each state's bounding box: a near miss can be listed, a state in

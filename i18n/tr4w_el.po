@@ -16726,3 +16726,8 @@ msgstr "Βρέθηκε και στον φάκελο ρυθμίσεων, αλλά
 #, fuzzy
 msgid "Commands file in use: %s"
 msgstr "Αρχείο εντολών σε χρήση: %s"
+
+#: uappstrings.sclustercommandtoolong
+#, fuzzy
+msgid "Not sent: the command is %0:d characters long, and the limit is %1:d. Use a shorter distance or fewer conditions."
+msgstr "Δεν στάλθηκε: η εντολή έχει %0:d χαρακτήρες και το όριο είναι %1:d. Χρησιμοποιήστε μικρότερη απόσταση ή λιγότερες συνθήκες."

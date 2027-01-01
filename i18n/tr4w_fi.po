@@ -16726,3 +16726,8 @@ msgstr "Löytyi myös asetuskansiosta, mutta ei ole käytössä: %s"
 #, fuzzy
 msgid "Commands file in use: %s"
 msgstr "Käytössä oleva komentotiedosto: %s"
+
+#: uappstrings.sclustercommandtoolong
+#, fuzzy
+msgid "Not sent: the command is %0:d characters long, and the limit is %1:d. Use a shorter distance or fewer conditions."
+msgstr "Ei lähetetty: komennon pituus on %0:d merkkiä ja raja on %1:d. Käytä lyhyempää etäisyyttä tai vähemmän ehtoja."

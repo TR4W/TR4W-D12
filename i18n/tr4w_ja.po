@@ -17486,3 +17486,8 @@ msgstr "設定フォルダーにもありますが、使用されていません
 #, fuzzy
 msgid "Commands file in use: %s"
 msgstr "使用中のコマンドファイル: %s"
+
+#: uappstrings.sclustercommandtoolong
+#, fuzzy
+msgid "Not sent: the command is %0:d characters long, and the limit is %1:d. Use a shorter distance or fewer conditions."
+msgstr "送信されませんでした: コマンドは %0:d 文字で、上限は %1:d 文字です。距離を短くするか、条件を減らしてください。"

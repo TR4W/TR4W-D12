@@ -14834,3 +14834,8 @@ msgstr "Finns även i inställningsmappen, men används inte: %s"
 #, fuzzy
 msgid "Commands file in use: %s"
 msgstr "Kommandofil som används: %s"
+
+#: uappstrings.sclustercommandtoolong
+#, fuzzy
+msgid "Not sent: the command is %0:d characters long, and the limit is %1:d. Use a shorter distance or fewer conditions."
+msgstr "Inte skickat: kommandot är %0:d tecken långt och gränsen är %1:d. Använd ett kortare avstånd eller färre villkor."

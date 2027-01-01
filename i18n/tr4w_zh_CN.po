@@ -16260,3 +16260,8 @@ msgstr "在设置文件夹中也找到，但未使用：%s"
 #, fuzzy
 msgid "Commands file in use: %s"
 msgstr "正在使用的命令文件：%s"
+
+#: uappstrings.sclustercommandtoolong
+#, fuzzy
+msgid "Not sent: the command is %0:d characters long, and the limit is %1:d. Use a shorter distance or fewer conditions."
+msgstr "未发送：命令长度为 %0:d 个字符，上限为 %1:d。请使用更短的距离或更少的条件。"

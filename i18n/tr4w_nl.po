@@ -17441,3 +17441,8 @@ msgstr "Ook gevonden in de instellingenmap, maar niet gebruikt: %s"
 #, fuzzy
 msgid "Commands file in use: %s"
 msgstr "Opdrachtenbestand in gebruik: %s"
+
+#: uappstrings.sclustercommandtoolong
+#, fuzzy
+msgid "Not sent: the command is %0:d characters long, and the limit is %1:d. Use a shorter distance or fewer conditions."
+msgstr "Niet verzonden: de opdracht is %0:d tekens lang en de limiet is %1:d. Gebruik een kortere afstand of minder voorwaarden."

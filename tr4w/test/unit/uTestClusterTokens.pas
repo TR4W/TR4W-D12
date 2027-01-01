@@ -396,12 +396,13 @@ var
    blocking: string;
 begin
    BeginTest('TestComposeCapsTheLength');
-   ComposeClusterCommand(StringOfChar('A', CLUSTER_COMMAND_MAX_LENGTH), TestLookup,
-                         wire, blocking);
-   CheckEquals(CLUSTER_COMMAND_MAX_LENGTH, Length(wire), 'at the limit nothing is cut');
-   ComposeClusterCommand(StringOfChar('A', CLUSTER_COMMAND_MAX_LENGTH - 1) + '{MY_CALL}',
-                         TestLookup, wire, blocking);
-   CheckEquals(CLUSTER_COMMAND_MAX_LENGTH, Length(wire), 'expansion past the limit is cut');
+   CheckTrue(ComposeClusterCommand(StringOfChar('A', 250), TestLookup, wire, blocking),
+             'at the limit it is sent');
+   CheckEquals(250, Length(wire), 'whole');
+   CheckFalse(ComposeClusterCommand(StringOfChar('A', 249) + '{MY_CALL}', TestLookup,
+                                    wire, blocking), 'grown past the limit it is refused');
+   CheckEquals('', blocking, 'and no token is blamed');
+   CheckEquals(253, Length(wire), 'the text is not cut');
 end;
 
 procedure TClusterTokensTests.RunAllTests;

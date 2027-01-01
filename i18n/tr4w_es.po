@@ -16539,3 +16539,8 @@ msgstr "También encontrado en la carpeta de ajustes, pero no se usa: %s"
 #, fuzzy
 msgid "Commands file in use: %s"
 msgstr "Archivo de comandos en uso: %s"
+
+#: uappstrings.sclustercommandtoolong
+#, fuzzy
+msgid "Not sent: the command is %0:d characters long, and the limit is %1:d. Use a shorter distance or fewer conditions."
+msgstr "No enviado: el comando tiene %0:d caracteres y el límite es %1:d. Use una distancia menor o menos condiciones."

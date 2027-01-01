@@ -3517,6 +3517,8 @@ resourcestring
    SClusterCommandsFileNoCopy    = 'Could not make an editable copy of the cluster commands file: %s';
    SClusterCommandsFileNotOpened = 'Could not open %s';
    SClusterCommandNotSent        = 'Not sent: {%s} has no value right now, and the command would be wrong without it. Give it a value and try again.';
+   (* %0:d is this command's length, %1:d the longest one. *)
+   SClusterCommandTooLong        = 'Not sent: the command is %0:d characters long, and the limit is %1:d. Use a shorter distance or fewer conditions.';
    (* INITIAL EXCHANGE SOURCE (issue 391). The caption of the setting's row in
      Preferences (Contest > Initial exchange), and the note shown as the
      heading above it: NY4I asked for a note beside the setting saying the

@@ -16688,3 +16688,8 @@ msgstr ""
 #, fuzzy
 msgid "Commands file in use: %s"
 msgstr ""
+
+#: uappstrings.sclustercommandtoolong
+#, fuzzy
+msgid "Not sent: the command is %0:d characters long, and the limit is %1:d. Use a shorter distance or fewer conditions."
+msgstr ""
