@@ -3280,27 +3280,27 @@ msgstr "Kapitola"
 #: uappstrings.sclusternametaken
 #, fuzzy
 msgid "Another cluster is already named \"%s\". Type a different name."
-msgstr ""
+msgstr "Další cluster se již jmenuje \"%s\". Napište jiné jméno."
 
 #: uappstrings.sparknotinparklist
 #, fuzzy
 msgid "%s is not in the park list."
-msgstr ""
+msgstr "%s není na seznamu."
 
 #: uappstrings.ssearchlisthint
 #, fuzzy
 msgid "Type to search"
-msgstr ""
+msgstr "Pište pro hledání"
 
 #: uappstrings.ssearchlistnone
 #, fuzzy
 msgid "Nothing in the list matches."
-msgstr ""
+msgstr "Na seznamu nebyl nalezen žádný záznam."
 
 #: uappstrings.ssearchlistnonefree
 #, fuzzy
 msgid "No match. You can type your own."
-msgstr ""
+msgstr "Nic jsme nenašli. Můžete psát vlastní text."
 
 #: tfrmeditqso.lblcheck.caption
 #: uappstrings.sverifycolumncheck
@@ -3564,7 +3564,7 @@ msgstr "Sideton on"
 #: tfrmkeyeredit.grpwinkeyer.caption
 #, fuzzy
 msgid "Keyer settings"
-msgstr ""
+msgstr "Nastavení klíčovače"
 
 #: tfrmkeyeredit.lblport.caption
 #: tfrmudpdestinationedit.lblport.caption
@@ -4979,13 +4979,13 @@ msgstr "Písmo:"
 #, fuzzy
 #| msgid "Engine:"
 msgid "Digital program:"
-msgstr ""
+msgstr "Digitální program:"
 
 #: tprefsform.lblmmttyhint.caption
 #, fuzzy
 #| msgid "The full path to MMTTY.EXE.  TR4W starts it for RTTY and talks to it directly."
 msgid "The full path to the program of the selected digital engine: MMTTY (Windows) or fldigi.  TR4W starts it when the Digital window opens."
-msgstr ""
+msgstr "Plnou cestu k programu vybraného digitálního motoru: MMTTY (Windows) nebo fldigi. TR4W spustí program, když se otevře okno Digital."
 
 #: tprefsform.lblmp3heading.caption
 #, fuzzy
@@ -5461,7 +5461,7 @@ msgstr "Vysílací port:"
 #: tprefsform.lblwsjtxrestart.caption
 #, fuzzy
 msgid "Radio control takes effect when TR4W next starts; turning WSJT-X on or off, the broadcast port, highlights and the multicast group apply when you save.  Leave the multicast group blank unless WSJT-X is configured to use one."
-msgstr ""
+msgstr "Radio control nabude účinnosti při příštím spuštění TR4W; zapnutí nebo vypnutí WSJT-X, vysílací port, zvýraznění a multicast skupina se použije při ukládání. Zanechte multicast skupinu prázdnou, pokud není nastaveno WSJT-X pro použití."
 
 #: tprefsform.lblwsjtxtcihint.caption
 #, fuzzy
@@ -9084,6 +9084,10 @@ msgid ""
 "Keep the file's values for those QSOs?\n"
 "Yes keeps the file's. No gives them this contest's, as a new QSO would get."
 msgstr ""
+"Tento soubor uvádí naši stanici u %d ze svých %d QSO (%s) a nesouhlasí to s tímto závodem:%s\n"
+"\n"
+"Ponechat u těchto QSO hodnoty ze souboru?\n"
+"Ano ponechá hodnoty ze souboru. Ne jim dá hodnoty tohoto závodu, jaké by dostalo nové QSO."
 
 #: uappstrings.simportmyfactsreplaced
 #, fuzzy
@@ -9185,6 +9189,12 @@ msgid ""
 "\n"
 "The rest of the file was loaded; the entries in the missing file were not."
 msgstr ""
+"Domácí soubor %s pojmenuje soubor TR4W nemohl číst, na řádku \"%s\".\n"
+"\n"
+"Hledali ho tady:\n"
+"%s\n"
+"\n"
+"Zbytek souboru byl načtený, záznamy v chybějícím souboru nebyly."
 
 #: uappstrings.sdomincludetoodeep
 #, fuzzy
@@ -9255,22 +9265,22 @@ msgstr "Systém výchozí"
 #: usettingscaptions.rs_appearance_mac
 #, fuzzy
 msgid "Light or dark mode"
-msgstr ""
+msgstr "Světlý nebo tmavý režim"
 
 #: usettingscaptions.rs_appearance_mac_dark
 #, fuzzy
 msgid "Dark"
-msgstr ""
+msgstr "Tmavý"
 
 #: usettingscaptions.rs_appearance_mac_light
 #, fuzzy
 msgid "Light"
-msgstr ""
+msgstr "Světlý"
 
 #: usettingscaptions.rs_appearance_mac_system
 #, fuzzy
 msgid "System"
-msgstr ""
+msgstr "Systém"
 
 #: usettingscaptions.rs_cluster_ctrlj_consolelines
 #, fuzzy
@@ -9503,27 +9513,27 @@ msgstr "Zakázáno"
 #: uappstrings.sloggerstatekeptkey
 #, fuzzy
 msgid "Still using the old key: the saved key is empty or could not be read"
-msgstr ""
+msgstr "Starý klíč je stále v provozu: uložený klíč je prázdný nebo nelze číst"
 
 #: uappstrings.sloggerstatekeptold
 #, fuzzy
 msgid "Still using its old settings: it cannot take the new ones while it runs"
-msgstr ""
+msgstr "Staré nastavení je stále v provozu: při práci nelze použít nové nastavení"
 
 #: uappstrings.sloggerstatenotsending
 #, fuzzy
 msgid "Not sending: %s"
-msgstr ""
+msgstr "Neodesílá se: %s"
 
 #: uappstrings.sloggernotstarted
 #, fuzzy
 msgid "it could not be started (%s)"
-msgstr ""
+msgstr "nebylo možné jej spustit (%s)"
 
 #: uappstrings.sloggernoservice
 #, fuzzy
 msgid "the external logger service did not start (see tr4w.log); fix the settings file and restart TR4W"
-msgstr ""
+msgstr "externí logger služba nebyla spuštěna (viz tr4w.log); opravit soubor nastavení a spustit TR4W znovu"
 
 #: uappstrings.sloggerstateidle
 #, fuzzy
@@ -10036,12 +10046,12 @@ msgstr "Keyerův režim, Sideton, Váha, Dit / Dah poměr, Switchpoint, Lead- in
 #: uappstrings.sprefssearchradioeditor
 #, fuzzy
 msgid "Radio editor: Poll this radio, poll rate, keyer port, DTR, RTS"
-msgstr ""
+msgstr "Radiový editor: dotaz na toto rádio, dotaz interval, keyer port, DTR, RTS"
 
 #: uappstrings.sprefssearchradioeditorsettings
 #, fuzzy
 msgid "Poll this radio, Keyer output port, Keyer RTS line, Keyer DTR line, CAT RTS, CAT DTR"
-msgstr ""
+msgstr "Dotaz na toto rádio, Keyer výstupní port, Keyer RTS linka, Keyer DTR linka, CAT RTS, CAT DTR"
 
 #: tprefsform.chkbandmapfilterdigital.caption
 #, fuzzy
@@ -10055,8 +10065,28 @@ msgstr "Tahle soutěž už má záznam."
 
 #: uappstrings.snewlognametakenbody
 #, fuzzy
-msgid "A log for this contest, date and callsign already exists:\n%s\n\nCreate new log: start a separate, empty log named\n%s\nThe existing log is kept unchanged.\n\nOpen existing log: continue logging in the existing log.\n\nCancel: go back to the New Contest window. Nothing is created."
+msgid ""
+"A log for this contest, date and callsign already exists:\n"
+"%s\n"
+"\n"
+"Create new log: start a separate, empty log named\n"
+"%s\n"
+"The existing log is kept unchanged.\n"
+"\n"
+"Open existing log: continue logging in the existing log.\n"
+"\n"
+"Cancel: go back to the New Contest window. Nothing is created."
 msgstr ""
+"Záznam pro tuto soutěž, datum a volací znak již existuje:\n"
+"%s\n"
+"\n"
+"Vytvořit nový záznam: spustit samostatný, prázdný záznam s názvem\n"
+"%s\n"
+"Stávající logaritmus je nezměněn.\n"
+"\n"
+"Otevřít existující záznam: pokračovat v logování do stávajícího záznamu.\n"
+"\n"
+"Zrušit: vrátit se do nového soutěžního okna. Nic není vytvořeno."
 
 #: uappstrings.snewlogcreatenumbered
 #, fuzzy
@@ -10120,8 +10150,24 @@ msgstr "Volání"
 
 #: uappstrings.snewlognametakenopenbody
 #, fuzzy
-msgid "The log for this contest, date and callsign is the log you have open:\n%s\n\nCreate new log: start a separate, empty log named\n%s\nThe open log is kept unchanged.\n\nCancel: go back to the New Contest window. Nothing is created."
+msgid ""
+"The log for this contest, date and callsign is the log you have open:\n"
+"%s\n"
+"\n"
+"Create new log: start a separate, empty log named\n"
+"%s\n"
+"The open log is kept unchanged.\n"
+"\n"
+"Cancel: go back to the New Contest window. Nothing is created."
 msgstr ""
+"Záznamem pro tuto soutěž, datum a volací znak je záznam, který máte otevřený:\n"
+"%s\n"
+"\n"
+"Vytvořit nový záznam: spustit samostatný, prázdný záznam s názvem\n"
+"%s\n"
+"Otevřený logaritmus se nemění.\n"
+"\n"
+"Zrušit: vrátit se do nového soutěžního okna. Nic není vytvořeno."
 
 #: uappstrings.sexchangenolicenseyear
 #, fuzzy
@@ -10332,7 +10378,7 @@ msgstr "Žádný záznam není otevřený."
 #: uappstrings.sloggereditornote
 #, fuzzy
 msgid "Save to Preferences returns this logger to the Preferences window. Click Save there to store it; Active, a new key and the check boxes take effect then, with no restart. A changed host, address or logbook starts a new queue: contacts waiting for the old one stay with it and are never sent to the new one. Each logger sends independently."
-msgstr ""
+msgstr "Uložit do Preferences vrací tento logger do okna Preferences. Kliknutím na Uložit tam uložit; Aktivní, nový klíč a zaškrtávací políčka nabudou účinku pak, bez restartování. Změněný hostitel, adresa nebo lodní deník začíná novou frontu: kontakty čekají na starý pobyt s ním a nejsou nikdy poslány do nového. Každý logger posílá samostatně."
 
 #: uappstrings.sloggerfieldcloudlogkey
 #, fuzzy
@@ -10359,7 +10405,7 @@ msgstr "Přidat..."
 #: uappstrings.sloggergridchanged
 #, fuzzy
 msgid "Logger definitions changed. Save Preferences to apply them."
-msgstr ""
+msgstr "Definice loggerů se změnily. Uložit preference pro jejich použití."
 
 #: uappstrings.sloggergridedit
 #, fuzzy
@@ -10370,7 +10416,7 @@ msgstr "Upravit..."
 #: uappstrings.sloggergridhint
 #, fuzzy
 msgid "Right-click a logger to edit it, change Send new QSOs, move or remove it; drag the Order cell to reorder. Active loggers send in Order. Save Preferences to apply changes, with no restart. A changed host, address, account or logbook starts a new queue: contacts waiting for the old one stay with it and are never sent to the new one."
-msgstr ""
+msgstr "Pravým tlačítkem myši na logger ji upravit, změnit Odeslat nové QSO, přesunout nebo odstranit; přetáhněte Objednat buňku přeobjednat. Aktivní loggery posílají rozkaz. Uložit preference pro použití změn, bez restartu. Změněný hostitel, adresa, účet nebo lodní deník spustí novou frontu: kontakty čekající na starý pobyt s ním a nikdy nejsou odeslány do nového."
 
 #: uappstrings.sloggergridlogger
 #: uappstrings.sdeliverycollogger
@@ -10422,7 +10468,7 @@ msgstr "Odstranit definici loggeru? Do doby, než dodávky zůstanou v záznamu 
 #: uappstrings.sloggergridsavednotapplied
 #, fuzzy
 msgid "Saved, but %d logger(s) are not working as saved. The Connection column on the External Logger page says why."
-msgstr ""
+msgstr "Uloženo, ale %d logger (y) nefunguje s uloženým nastavením. Sloupec Připojení na záložce Externí logger ukazuje důvod."
 
 #: uappstrings.sloggergridsend
 #, fuzzy
@@ -10451,6 +10497,14 @@ msgid ""
 "\n"
 "Open read-only lets you view and export the log, but NO QSO CAN BE LOGGED until TR4W is restarted with the log unlocked."
 msgstr ""
+"TR4W nemůže otevřít záznam soutěže pro zápis:\n"
+"%s\n"
+"\n"
+"%s\n"
+"\n"
+"Chcete-li jej opravit: zavřete druhý TR4W (podívejte se na jeden zastavil v dialogovém okně chyb, nebo ho ukončete v Task Manager), nebo zastavte záložní, synchronizační nebo antivirový nástroj, který má soubor, pak zvolte Retry.\n"
+"\n"
+"Otevřít read- pouze vám umožní zobrazit a exportovat log, ale NO QSO může být uložen, dokud TR4W je restartován s logem odemčen."
 
 #: uappstrings.sloglockedheldelsewhere
 #, fuzzy
@@ -10490,6 +10544,10 @@ msgid ""
 "\n"
 "Nothing can be saved to it -- NO QSO IS BEING LOGGED. Close what holds the log and restart TR4W to log again."
 msgstr ""
+"Tento deník závodu byl otevřen JEN PRO ČTENÍ, protože byl uzamčen:\n"
+"%s\n"
+"\n"
+"Nic do něj nelze uložit -- ŽÁDNÉ QSO SE NEZAPISUJE. Zavřete program, který deník drží, a spusťte TR4W znovu."
 
 #: uappstrings.snettailcatfailed
 #, fuzzy
@@ -11221,7 +11279,7 @@ msgstr "Některé detaily byly vyplněny z telefonní knihy (HamDB.org). Prosím
 #: uappstrings.swizlookupcredit
 #, fuzzy
 msgid "Online lookup provided by HamDB.org"
-msgstr ""
+msgstr "Online vyhledávání poskytované HamDB.org"
 
 #: uappstrings.sincompleteinstallhint
 #, fuzzy
@@ -11279,17 +11337,17 @@ msgstr "%0:s (%1:d deg)"
 #: uappstrings.sbandmapdoubleclickinactive
 #, fuzzy
 msgid "Double-click tunes the inactive radio"
-msgstr ""
+msgstr "Dvojklik ladí neaktivní rádio"
 
 #: uappstrings.sbandmaptuneinactive
 #, fuzzy
 msgid "Tune inactive radio to %s"
-msgstr ""
+msgstr "Naladit neaktivní rádio na %s"
 
 #: uappstrings.sbandmaptuneinactivenospot
 #, fuzzy
 msgid "Tune inactive radio to the selected spot"
-msgstr ""
+msgstr "Naladit neaktivní rádio na vybraný spot"
 
 # 2026-11-16 issue 175: English reworded from "Exchange in comment" (the tick sends only the section/state/county); this text translates the old wording -- review it
 #: uappstrings.ssendspotlocationincomment
@@ -11639,6 +11697,13 @@ msgid ""
 "\n"
 "Answer Yes only if the old values were a mistake. A QSO sent what it sent on the air, and its log should say so."
 msgstr ""
+"QSO již zapsaná v tomto závodě vyslala staré hodnoty:\n"
+"\n"
+"%0:s\n"
+"\n"
+"Změnit je na nové hodnoty?\n"
+"\n"
+"Odpovězte Ano, jen pokud byly staré hodnoty chybné. QSO vyslalo to, co vyslalo na pásmu, a deník to má uvádět."
 
 #: uappstrings.sstationcorrectline
 #, fuzzy
@@ -11662,6 +11727,13 @@ msgid ""
 "\n"
 "QSOs already logged keep what they sent."
 msgstr ""
+"Změnili jste výchozí hodnoty stanice:\n"
+"\n"
+"%0:s\n"
+"\n"
+"Používá je %1:s. Má nové hodnoty používat i tento závod?\n"
+"\n"
+"QSO již zapsaná si ponechají to, co vyslala."
 
 #: uappstrings.sstationscopeline
 #, fuzzy
@@ -11677,16 +11749,21 @@ msgid ""
 "\n"
 "Contacts already logged do not change."
 msgstr ""
+"Změnili jste: %0:s.\n"
+"\n"
+"Otevřený deník (%1:s) stále používá svůj původní exchange. Chcete-li použít nový, zavřete TR4W a spusťte jej znovu s tímto deníkem.\n"
+"\n"
+"Spojení již zapsaná v deníku se nemění."
 
 #: uappstrings.sstationcountry
 #, fuzzy
 msgid "Country"
-msgstr ""
+msgstr "Země"
 
 #: uappstrings.sstationcontinent
 #, fuzzy
 msgid "Continent"
-msgstr ""
+msgstr "Kontinent"
 
 #: uappstrings.sstationscopetitle
 #, fuzzy
@@ -11828,12 +11905,12 @@ msgstr "Externí záznamník \"%0:s\"(%1:s) je uložen, ale není zapnut. Zapně
 #: uappstrings.swizresloggeron
 #, fuzzy
 msgid "The external logger is on: it sends the contacts you log from now on."
-msgstr ""
+msgstr "Externí logger je zapnutý: od nynějška posílá kontakty, které zaznamenáváte."
 
 #: uappstrings.swizresloggernotstarted
 #, fuzzy
 msgid "The external logger could not be started; the Connection column in Preferences says why."
-msgstr ""
+msgstr "Nelze spustit externí logger; důvod je uveden ve sloupci Připojení v Preferencích."
 
 #: uappstrings.swizresrotator
 #, fuzzy
@@ -11953,6 +12030,11 @@ msgid ""
 "\n"
 "The log written so far is in %s."
 msgstr ""
+"Záznamy soutěže nejsou uloženy (%s).\n"
+"\n"
+"QSO lze stále prohlížet, ale nelze uložit ani editovat. %s\n"
+"\n"
+"Zatím napsaný záznam je v %s."
 
 #: uappstrings.slogreadonlyfixdiskfull
 #, fuzzy
@@ -12273,7 +12355,7 @@ msgstr "Self- spot odmítl: VFO se nepohnulo %d Hz od posledního self-bodu. Nic
 #: uappstrings.sselfspotsearchandpounce
 #, fuzzy
 msgid "Self-spot refused: not in Search & Pounce mode. Nothing sent."
-msgstr ""
+msgstr "Self-spot odmítnut: v režimu Search and Pounce není povolen. Nic nebylo odesláno."
 
 #: uappstrings.sselfspotsent
 #, fuzzy
@@ -12414,6 +12496,16 @@ msgid ""
 "\n"
 "TR4W will keep running and keep trying to open tr4w.log. Until it can, no troubleshooting details from this session are recorded."
 msgstr ""
+"TR4W nemohl otevřít svůj diagnostický deník, tr4w.log.\n"
+"\n"
+"%s\n"
+"\n"
+"Toto je záznam problémů, který má TR4W pro hlášení problémů. Není to Váš záznam soutěže: vaše QSP jsou vedeny v samostatném souboru záznamu soutěže, a TR4W vám řekne samostatně, pokud to nemůže uložit na to.\n"
+"\n"
+"TR4W píše své vlastní soubory v:\n"
+"    %s\n"
+"\n"
+"TR4W bude pokračovat a bude se snažit otevřít Tr4w.log. Dokud to nebude možné, nejsou zaznamenány žádné podrobnosti o potížích z tohoto sezení."
 
 #: uappstrings.ssettingsnotsaved
 #, fuzzy
@@ -12427,6 +12519,14 @@ msgid ""
 "\n"
 "Check that the folder exists, that you can write to it, and that the disk is not full. This message is shown once per session; later failures are written to tr4w.log."
 msgstr ""
+"TR4W nemohla uložit nastavení na:\n"
+"    %0:s\n"
+"\n"
+"%1:s\n"
+"\n"
+"Soubor nastavení na disku nebyl změněn. TR4W stále běží s nastavením, jak je máte nyní, ale změny provedené v této relaci se ztratí, když TR4W zavře, pokud později uložit práce.\n"
+"\n"
+"Zkontrolujte, zda složka existuje, zda na ni můžete psát a zda disk není plný. Tato zpráva je zobrazena jednou za relaci, později jsou chyby zapsány do tr4w.log. Name"
 
 #: uappstrings.swritablerootcopied
 #, fuzzy
@@ -12444,6 +12544,13 @@ msgid ""
 "\n"
 "Nothing is lost. To keep everything in one folder, install TR4W in a folder you can write to, such as C:\\tr4w."
 msgstr ""
+"TR4W nemůže uložit soubory ve složce, do které je nainstalován:\n"
+"    %0:s\n"
+"\n"
+"Takže vaše nastavení, záznamy o soutěžích, zálohy a záznamy o odstraňování problémů (tr4w.log) jsou zde uloženy:\n"
+"    %1:s\n"
+"\n"
+"Nic se neztratilo. Chcete-li udržet vše v jedné složce, nainstalujte TR4W do složky, do které můžete psát, jako je C:\\ tr4w."
 
 #: uappstrings.swritablerootoldlogs
 #, fuzzy
@@ -12461,6 +12568,13 @@ msgid ""
 "\n"
 "Nothing is lost. To keep everything in one folder, install TR4W outside Program Files, in a folder you can write to such as C:\\tr4w."
 msgstr ""
+"TR4W je instalován v programových souborech, které Windows chrání:\n"
+"    %0:s\n"
+"\n"
+"Takže vaše nastavení, záznamy soutěží, zálohy a záznamy o odstraňování problémů (tr4w.log) jsou uloženy zde, nicméně TR4W je spuštěn (včetně Run jako administrátor):\n"
+"    %1:s\n"
+"\n"
+"Nic se neztratilo. Chcete-li udržet vše v jedné složce, nainstalujte TR4W mimo Programové soubory, do složky můžete psát jako C:\\ tr4w."
 
 #: uappstrings.smessageeditunknownword
 #, fuzzy
@@ -12475,12 +12589,12 @@ msgstr "Jména zpráv {%0:sKterý TR4W neví. Přeskočili ho a neposlali."
 #: uappstrings.smessageradiowordnotfirst
 #, fuzzy
 msgid "{%0:s} chooses the radio for the whole message, so it must be at the start, before any text."
-msgstr ""
+msgstr "Slovo {%0:s} vybere rádio pro celou zprávu, takže to musí být na začátku, před jakýmkoliv textem."
 
 #: uappstrings.smessageneedstworadiomode
 #, fuzzy
 msgid "Message not sent: the inactive radio needs two radio mode: Preferences > Operating > Two Radio Mode"
-msgstr ""
+msgstr "Zpráva nebyla odeslána: pro neaktivní rádio je potřeba nastavení dvou rádiových režimů: preference > Provozní > Dvourádiový režim"
 
 #: uappstrings.snewcontesthostareaentrynotasection
 #, fuzzy
@@ -12515,7 +12629,7 @@ msgstr "nebyla aplikována na běžeckou soutěž (viz tr4w.log); jakákoli hist
 #: uappstrings.scallhistoryuseit
 #, fuzzy
 msgid "The call history file is downloaded, but \"Use Call History File\" is off for this contest, so nothing reads it. Turn it on now?"
-msgstr ""
+msgstr "Soubor historie hovorů byl stažen, ale nastavení \"Use Call History File\" je pro tuto soutěž zakázáno, takže soubor není použit. Povolit to teď?"
 
 #: utr4wstrings.tc_trmasterdtadownloadedinuse
 #, fuzzy
@@ -12651,22 +12765,22 @@ msgstr "Nic nebylo ve frontě. %s: %s"
 #: uappstrings.sloggerresendwhynotrunning
 #, fuzzy
 msgid "it is not running: it has not been saved yet, or it could not be started (the Connection column says which)."
-msgstr ""
+msgstr "není spuštěn: nebyl ještě uložen, nebo nemohl být spuštěn (sloupec Connection říká který)."
 
 #: uappstrings.sloggerresyncunavailable
 #, fuzzy
 msgid "Resync is not available: %s"
-msgstr ""
+msgstr "Resync není k dispozici: %s"
 
 #: uappstrings.sloggerresyncwhynotsaved
 #, fuzzy
 msgid "Resync is not available: this logger has a change that is not saved yet. Save Preferences first."
-msgstr ""
+msgstr "Resync není k dispozici: tento logger má změnu, která není dosud uložena. Uložit preference jako první."
 
 #: uappstrings.sloggerresyncwhyoldsettings
 #, fuzzy
 msgid "Resync is not available: this logger is still using its old settings because the saved key could not be read (see the Connection column)."
-msgstr ""
+msgstr "Resync není k dispozici: tento logger stále používá svá stará nastavení, protože uložený klíč nelze přečíst (viz sloupec Připojení)."
 
 #: uappstrings.sloggerresendwhynotactive
 #, fuzzy
@@ -12963,7 +13077,7 @@ msgstr "Vytvořit světový deník Radio League"
 #: uappstrings.swrlcreatedone
 #, fuzzy
 msgid "Created logbook \"%s\" (id %s) at World Radio League and chose it for %s. Save Preferences to keep it and start using it. Contacts already queued for the old logbook stay with it and are never sent to the new one."
-msgstr ""
+msgstr "Vytvořeno deník \"%s\" (id %s) v World Radio League a vybral ji pro %s. Uložit preference, aby se to a začít používat. Kontakty již fronty pro starý deník pobyt s ním a nikdy poslán do nového."
 
 #: uappstrings.swrlcreatefailed
 #, fuzzy
@@ -13255,392 +13369,392 @@ msgstr "Web Server"
 #: uappstrings.slanguagefileoverrides
 #, fuzzy
 msgid "Language file %s overrides the built-in translations (dated %s)"
-msgstr ""
+msgstr "Jazykový soubor %s překrývá built- in překlady (datováno %s)"
 
 #: uappstrings.sdeliverynotsentnotqueued
 #, fuzzy
 msgid "not sent: not queued for this QSO"
-msgstr ""
+msgstr "není zaslán: není fronta pro tento QSO"
 
 #: uappstrings.sdeliverynotsentoff
 #, fuzzy
 msgid "not sent: switched off"
-msgstr ""
+msgstr "není odeslán: vypnut"
 
 #: uappstrings.sdeliverynotsentpaused
 #, fuzzy
 msgid "not sent: paused (review needed)"
-msgstr ""
+msgstr "neposílané: pozastavené (nutné přezkoumání)"
 
 #: uappstrings.sdeliverynotsentnotrunning
 #, fuzzy
 msgid "not sent: not running (see the Connection column in Preferences)"
-msgstr ""
+msgstr "není odeslán: není spuštěn (viz sloupec Připojení v preferencích)"
 
 #: uappstrings.sdeliverynotsentsetup
 #, fuzzy
 msgid "not sent: setup incomplete"
-msgstr ""
+msgstr "nezasláno: nastavení neúplné"
 
 #: uappstrings.seditqsodeliveryfailedbecause
 #, fuzzy
 msgid "failed: %s"
-msgstr ""
+msgstr "selhalo: %s"
 
 #: uappstrings.sloggerqsonotsent
 #, fuzzy
 msgid "%s: QSO %s not sent (%s). See Edit QSO > External loggers."
-msgstr ""
+msgstr "%s: QSO %s nebyla odeslána (%s). Viz Upravit QSO > Externí loggery."
 
 #: uappstrings.sloggerqsosnotsent
 #, fuzzy
 msgid "%s: %d QSOs not sent, the latest %s (%s). See Edit QSO > External loggers."
-msgstr ""
+msgstr "%s: %d QSO nebylo zasláno, nejnovější %s (%s). Viz Upravit QSO > Externí loggery."
 
 #: uappstrings.sloggerresendduplicatenote
 #, fuzzy
 msgid "A QSO that already has a delivery row at this logger is never created a second time. If this logger's delivery was paused after a failure, answering Not yet delivered or Resend all also resumes it."
-msgstr ""
+msgstr "QSO, který již má doručovací řádek na tomto loggeru není nikdy vytvořen podruhé. Pokud tento logger doručení bylo pozastaveno po selhání, odpověď Ne ještě dodal nebo Resend vše také pokračuje."
 
 #: uappstrings.sloggerresendnotdeliverable
 #, fuzzy
 msgid "%d QSOs cannot be sent in their present form (see Edit QSO > External loggers for each reason); correct them and resync again."
-msgstr ""
+msgstr "%d QSO nemůže být zasláno v jejich současné podobě (viz Upravit QSO > Externí loggery z každého důvodu); opravit je a Reync znovu."
 
 #: uappstrings.sloggerresendresumed
 #, fuzzy
 msgid "Delivery, which was paused after a failure, is resumed."
-msgstr ""
+msgstr "Dodávka, která byla zastavena po selhání, je obnovena."
 
 #: uappstrings.sloggerresynccolumn
 #, fuzzy
 msgid "Resync"
-msgstr ""
+msgstr "Synchronizace"
 
 #: uappstrings.sloggerresyncwhyswitchedoff
 #, fuzzy
 msgid "Resync is not available: this logger is switched off, and this kind of logger gives no reply that lets a one-off resync be counted and ended. Switch it on and save Preferences first."
-msgstr ""
+msgstr "Resync není k dispozici: tento logger je vypnut, a tento druh logger nedává žádnou odpověď, která umožňuje jeden-off erync se počítá a končí. Zapněte to a nejprve uložte preference."
 
 #: uappstrings.sloggerresyncwhybatchrunning
 #, fuzzy
 msgid "Resync is not available: a one-off resync of this logger is still running. Wait until the Connection column says it has ended."
-msgstr ""
+msgstr "Resync není k dispozici: jeden-off resync tohoto loggeru stále běží. Počkej, až sloupek Spojení řekne, že je konec."
 
 #: uappstrings.sloggerresendwhybatchrunning
 #, fuzzy
 msgid "a one-off resync of it is still running."
-msgstr ""
+msgstr "jednorázový resync stále běží."
 
 #: uappstrings.sloggerstateresyncing
 #, fuzzy
 msgid "Resyncing (logger stays off)"
-msgstr ""
+msgstr "Znovu odesílání kontaktů (logger zůstává vypnutý)"
 
 #: uappstrings.sloggerstatedisabledresyncstopped
 #, fuzzy
 msgid "Disabled (resync stopped: %s)"
-msgstr ""
+msgstr "Zakázáno (odeslání bylo zastaveno: %s)"
 
 #: uappstrings.sloggerresendoffconfirm
 #, fuzzy
 msgid "Contest log: %sDestination: %sContacts to send: %d%s is switched off. This sends those contacts now, and the changes and deletions of earlier contacts already waiting for this destination, and then stops. The logger stays off, and contacts logged meanwhile are not sent."
-msgstr ""
+msgstr "Soutěž: %sMísto určení: %sKontakty k odeslání: %d%s je vypnutý. To vysílá tyto kontakty nyní, a změny a vymazání dřívějších kontaktů již čeká na tuto destinaci, a pak zastaví. logger zůstává vypnutý, a kontakty zatím nejsou odeslány."
 
 #: uappstrings.sloggerresendoffnone
 #, fuzzy
 msgid "%s: no contact of this contest log needs sending."
-msgstr ""
+msgstr "%s: není nutný žádný kontakt s tímto záznamem."
 
 #: uappstrings.sloggerresendoffstarted
 #, fuzzy
 msgid "%s: sending %d contacts now. The logger stays switched off and the Connection column returns to Disabled when the batch ends or stops on an error."
-msgstr ""
+msgstr "%s: posílám %d kontaktů. logger zůstává vypnutý a sloupec Connection se vrací do Disabled, když dávka končí nebo zastaví při chybě."
 
 #: uappstrings.sloggerwhynofrequency
 #, fuzzy
 msgid "no frequency"
-msgstr ""
+msgstr "chybí kmitočet"
 
 #: uappstrings.sloggerwhynomode
 #, fuzzy
 msgid "no mode"
-msgstr ""
+msgstr "chybí druh provozu"
 
 #: uappstrings.sloggerwhynostationcall
 #, fuzzy
 msgid "no station call sign"
-msgstr ""
+msgstr "chybí volací znak stanice"
 
 #: uappstrings.sloggerwhynotdeliverable
 #, fuzzy
 msgid "a required field is missing"
-msgstr ""
+msgstr "chybí požadované pole"
 
 #: uappstrings.sloggerwhynotime
 #, fuzzy
 msgid "no date or time"
-msgstr ""
+msgstr "chybí datum nebo čas"
 
 #: uappstrings.sallowinsecurecaption
 #, fuzzy
 msgid "Allow insecure (plain http)"
-msgstr ""
+msgstr "Povolit nejistotu (plain http)"
 
 #: uappstrings.sloggerplainhttpnotice
 #, fuzzy
 msgid "This address is plain http. Everything sent, including your API key, travels unencrypted. Use https if the server offers it. If you must use http, tick Allow insecure."
-msgstr ""
+msgstr "Tato adresa je prostá http. Všechno odeslané, včetně vašeho API klíče, cestuje bez šifrování. Použijte https, pokud ji server nabízí. Pokud musíte použít http, zaškrtněte Povolit nejisté."
 
 #: uappstrings.sloggerplainhttprefusednotice
 #, fuzzy
 msgid "nothing was sent: the address is plain http. Use https, or tick Allow insecure in this logger's settings and save Preferences."
-msgstr ""
+msgstr "Nic nebylo odesláno: adresa je prostá http. Použít https, nebo zaškrtněte Povolit nejisté v nastavení tohoto loggeru a uložit preference."
 
 #: uappstrings.sloggerswindowedit
 #, fuzzy
 msgid "Edit / add..."
-msgstr ""
+msgstr "Upravit / přidat..."
 
 #: uappstrings.sloggerswindowoff
 #, fuzzy
 msgid "Off"
-msgstr ""
+msgstr "Vypnuto"
 
 #: uappstrings.sloggerswindowon
 #, fuzzy
 msgid "On"
-msgstr ""
+msgstr "Zapnuto"
 
 #: uappstrings.sloggerswindowresync
 #, fuzzy
 msgid "Resync..."
-msgstr ""
+msgstr "Synchronizovat znovu..."
 
 #: uappstrings.sloggerswindowtitle
 #, fuzzy
 msgid "External loggers"
-msgstr ""
+msgstr "Externí loggery"
 
 #: uappstrings.sloggerwhyinsecure
 #, fuzzy
 msgid "plain http not allowed (tick Allow insecure or use https)"
-msgstr ""
+msgstr "prosté http není povoleno (zaškrtněte Allow insecure nebo použijte https)"
 
 #: uappstrings.sloggerwhycloudlog404
 #, fuzzy
 msgid "The server answered 404 for the API address. If your Cloudlog runs through index.php, end the address with /index.php."
-msgstr ""
+msgstr "Server odpověděl na 404 na adresu API. Pokud váš Cloudlog prochází index.php, ukončete adresu / index.php"
 
 #: uappstrings.sloggerwhycloudlogkey
 #, fuzzy
 msgid "The server refused the API key, or the key has no write permission (HTTP %d). Check the key, the station profile id and the station call sign."
-msgstr ""
+msgstr "Server odmítl API klíč, nebo nemá žádné oprávnění k zápisu (HTTP %d). Zkontrolujte klíč, profil stanice a volací značku."
 
 #: uappstrings.sloggerwhycloudlogreadonly
 #, fuzzy
 msgid "The API key is read-only. Use a key with write permission."
-msgstr ""
+msgstr "Klíč API je jen pro čtení. Použijte klíč s povolením k zápisu."
 
 #: uappstrings.sloggerwhycloudlog405
 #, fuzzy
 msgid "The server does not accept this request at that address (HTTP 405). Check the address; an instance served through index.php needs it to end with /index.php."
-msgstr ""
+msgstr "Server tuto žádost na této adrese nepřijímá (HTTP 405). Zkontrolujte adresu; instance podávaná přes index.php potřebuje, aby skončil / index.php."
 
 #: uappstrings.sloggerwhycloudlog4xx
 #, fuzzy
 msgid "The server refused the request (HTTP %d). Check the address and the station profile id."
-msgstr ""
+msgstr "Server odmítl požadavek (HTTP %d). Zkontrolujte adresu a profil stanice."
 
 #: uappstrings.sloggerwhycloudlog5xx
 #, fuzzy
 msgid "The server reported an error (HTTP %d). Check that contact in Cloudlog before sending it again."
-msgstr ""
+msgstr "Server nahlásil chybu (HTTP %d). Než ho pošlete znovu, zkontrolujte ten kontakt v Cloudlog."
 
 #: uappstrings.sloggerwhycloudlogrejected
 #, fuzzy
 msgid "The server did not take this contact (for example, it already has it)."
-msgstr ""
+msgstr "Server nepřijal tento kontakt (například už ho má)."
 
 #: uappstrings.sloggerwhycloudlogurl
 #, fuzzy
 msgid "The address must start with https:// (or http://)."
-msgstr ""
+msgstr "Adresa musí začít na adrese https://(nebo http://)."
 
 #: uappstrings.sloggerwhycloudlogredirect
 #, fuzzy
 msgid "The address redirects somewhere the program will not follow. Check the address (try https://, and /index.php at the end)."
-msgstr ""
+msgstr "Adresa přesměruje někam, kam program nepůjde. Zkontrolujte adresu (zkuste https://, a / index.php na konci)."
 
 #: uappstrings.sloggerwhycloudlogsetup
 #, fuzzy
 msgid "The address, station profile id or API key is empty."
-msgstr ""
+msgstr "Adresa, profil stanice ID nebo API klíč je prázdný."
 
 #: uappstrings.sloggerwhycloudlogbadrequest
 #, fuzzy
 msgid "The server said the request was malformed."
-msgstr ""
+msgstr "Server říkal, že žádost byla chybná."
 
 #: uappstrings.sloggerwhycloudlogunreadable
 #, fuzzy
 msgid "The server's answer was not understood. Check that contact in Cloudlog before sending it again."
-msgstr ""
+msgstr "Odpověď serveru nebyla pochopena. Než ho pošlete znovu, zkontrolujte ten kontakt v Cloudlog."
 
 #: uappstrings.sloggerwhycloudlognochange
 #, fuzzy
 msgid "Cloudlog and Wavelog cannot change or delete a contact that was already sent."
-msgstr ""
+msgstr "Cloudlog a Wavelog nemohou změnit ani smazat již odeslaný kontakt."
 
 #: uappstrings.sloggerwhycloudlog401
 #, fuzzy
 msgid "The server answered 401. One of three things is wrong: the API key (wrong, or read-only); the station profile id (it is the NUMBER of the station location, not its name); or the call sign does not match the one set on that station profile."
-msgstr ""
+msgstr "Server odpověděl na 401. Jedna ze tří věcí je špatná: API klíč (špatně, nebo pouze read- only); profil stanice ID (je to číslo umístění stanice, ne její jméno); nebo volací znak neodpovídá jedné sadě na profilu stanice."
 
 #: uappstrings.sloggercloudlogprofilenote
 #, fuzzy
 msgid "The station profile is normally a number: the station location's number in Cloudlog's Station Locations list, not its name."
-msgstr ""
+msgstr "Profil stanice je obvykle číslo: číslo umístění stanice v seznamu stanic Cloudlog, ne jeho jméno."
 
 #: uappstrings.sloggerwhycloudlogkeyrejected
 #, fuzzy
 msgid "The server rejected the API key (missing or wrong). Check the key."
-msgstr ""
+msgstr "Server odmítl API klíč (chybí nebo není správný). Zkontrolujte klíč."
 
 #: uappstrings.sloggerwhycloudlogstationnotowned
 #, fuzzy
 msgid "The station profile id does not belong to the owner of the API key. Use the station location's NUMBER from Cloudlog's Station Locations list, not its name."
-msgstr ""
+msgstr "Profil stanice není vlastníkem klíče API. Použijte číslo stanice ze seznamu stanic Cloudlog, ne její jméno."
 
 #: uappstrings.sloggerwhycloudlogcallmismatch
 #, fuzzy
 msgid "The call sign does not match the call sign set on that station profile in Cloudlog."
-msgstr ""
+msgstr "Volací znak neodpovídá volací značce na profilu stanice v Cloudlog."
 
 #: uappstrings.sloggerfind401
 #, fuzzy
 msgid "The server refused the key (HTTP 401): it is wrong, or it is not allowed to read station locations."
-msgstr ""
+msgstr "Server odmítl klíč (HTTP 401): je chybný, nebo není povoleno číst umístění stanice."
 
 #: uappstrings.sloggerfind404
 #, fuzzy
 msgid "The server answered 404: the address is probably wrong. If the site has no URL rewriting, end the address with /index.php."
-msgstr ""
+msgstr "Server odpověděl 404: adresa je pravděpodobně špatná. Pokud web nemá žádné přepisování URL, ukončete adresu / index.php."
 
 #: uappstrings.sloggerfindbadaddress
 #, fuzzy
 msgid "Nothing was sent: the address must start with https:// (or http:// with Allow insecure ticked)."
-msgstr ""
+msgstr "Nic nebylo odesláno: adresa musí začínat https:// (nebo http:// při zaškrtnutém Allow insecure)."
 
 #: uappstrings.sloggerfindcaption
 #, fuzzy
 msgid "Find..."
-msgstr ""
+msgstr "Najít..."
 
 #: uappstrings.sloggerfindempty
 #, fuzzy
 msgid "No station locations were found for this key."
-msgstr ""
+msgstr "Pro tento klíč nebyly nalezeny žádné stanice."
 
 #: uappstrings.sloggerfindhttp
 #, fuzzy
 msgid "The server answered HTTP %d, not a list of station locations. Check the address."
-msgstr ""
+msgstr "Server odpověděl na HTTP %d, ne seznam míst stanice. Zkontrolujte adresu."
 
 #: uappstrings.sloggerfindinactive
 #, fuzzy
 msgid "inactive"
-msgstr ""
+msgstr "neaktivní"
 
 #: uappstrings.sloggerfindloading
 #, fuzzy
 msgid "Looking up the station locations..."
-msgstr ""
+msgstr "Hledají se polohy stanice..."
 
 #: uappstrings.sloggerfindnoaddress
 #, fuzzy
 msgid "Enter the Cloudlog / Wavelog address first."
-msgstr ""
+msgstr "Nejprve zadejte adresu Cloudlog / Wavelog."
 
 #: uappstrings.sloggerfindnoanswer
 #, fuzzy
 msgid "There was no answer from the server. Check the address and that the server is reachable."
-msgstr ""
+msgstr "Ze serveru nebyla žádná odpověď. Zkontrolujte adresu a že server je dosažitelný."
 
 #: uappstrings.sloggerfindnokey
 #, fuzzy
 msgid "Enter the API key first."
-msgstr ""
+msgstr "Nejdřív zadejte API klíč."
 
 #: uappstrings.sloggerfindnotlist
 #, fuzzy
 msgid "The server's answer was not a list of station locations. Check the address."
-msgstr ""
+msgstr "Odpověď serveru nebyla seznam míst stanice. Zkontrolujte adresu."
 
 #: uappstrings.sloggerfindpickcaption
 #, fuzzy
 msgid "Station location"
-msgstr ""
+msgstr "Poloha stanice"
 
 #: uappstrings.sloggerfindpickprompt
 #, fuzzy
 msgid "Pick the station location this logger sends to:"
-msgstr ""
+msgstr "Vyberte polohu stanice, kterou tento logger posílá:"
 
 #: uappstrings.sloggerfindplainhttp
 #, fuzzy
 msgid "Nothing was sent: the address is plain http. Use https, or tick Allow insecure (plain http) and try again."
-msgstr ""
+msgstr "Nic nebylo zasláno: adresa je prostá http. Použijte https, nebo zaškrtněte Povolit nejistotu (plain http) a zkuste to znovu."
 
 #: uappstrings.sloggerfindsecure
 #, fuzzy
 msgid "A secure (https) connection could not be set up, so nothing was sent. The certificate was refused, or the TLS library or the certificate file is missing. The log has the detail."
-msgstr ""
+msgstr "Nepodařilo se vytvořit zabezpečené spojení, takže nebylo posláno nic. Certifikát byl odmítnut nebo chybí knihovna TLS nebo soubor certifikátu. Záznamy mají detaily."
 
 #: uappstrings.snetcomputeridheldbyoldsession
 #, fuzzy
 msgid "The server still holds computer ID %s from your last session, retrying..."
-msgstr ""
+msgstr "Server stále drží ID počítače %s z vašeho posledního sezení, znovu se snaží..."
 
 #: uappstrings.sinboundloggedwithout
 #, fuzzy
 msgid "%0:s logged without %1:s: edit it in Edit QSO"
-msgstr ""
+msgstr "%0:s přihlášen bez %1:s: editovat v Edit QSO"
 
 #: uappstrings.sloggerstatecountswhy
 #, fuzzy
 msgid "%s (%d uncertain, %d failed: %s)"
-msgstr ""
+msgstr "%s (%d nejistý, %d selhalo: %s)"
 
 #: uappstrings.sloggerwhydxkeepernotdelivered
 #, fuzzy
 msgid "DXKeeper did not answer: it is not running, or its TCP server is off. The QSO is safe in the TR4W log but was NOT sent. Start DXKeeper and enable its TCP server (default port 52001), then edit and save the QSO to send it."
-msgstr ""
+msgstr "DXKeeper neodpověděl: není spuštěn, nebo je jeho TCP server vypnutý. QSO je v záznamu TR4W v bezpečí, ale nebyl odeslán. Spustit DXKeeper a povolit jeho TCP server (výchozí port 52001), pak upravit a uložit QSO poslat."
 
 #: uappstrings.sloggerwhydxkeeperreplacenotsent
 #, fuzzy
 msgid "DXKeeper did not answer, so the edit was NOT sent and DXKeeper still holds the original QSO. Start DXKeeper with its TCP server on, then save the QSO again in Edit QSO."
-msgstr ""
+msgstr "DXKeeper neodpověděl, takže úprava nebyla odeslána a DXKeeper stále drží původní QSO. Spusťte DXKeeper se zapnutým TCP serverem a poté znovu uložte QSO do Edit QSO."
 
 #: uappstrings.sloggerwhydxkeeperhalfdone
 #, fuzzy
 msgid "DXKeeper deleted the old record but then did not answer for the new one, so the QSO is now missing from DXKeeper (it is safe in the TR4W log). When DXKeeper is back, save the QSO again in Edit QSO."
-msgstr ""
+msgstr "DXKeeper smazal starý záznam, ale pak neodpověděl na nový, takže QSO je nyní chybí z DXKeeper (je to bezpečné v záznamu TR4W). Až se DXKeeper vrátí, zachraňte znovu QSO v Edit QSO."
 
 #: uappstrings.sloggerwhydxkeeperbrief
 #, fuzzy
 msgid "DXKeeper did not answer (not running, or TCP server off)"
-msgstr ""
+msgstr "DXKeeper neodpověděl (není spuštěn, nebo TCP server vypnut)"
 
 #: uappstrings.sloggerdxkeeperunreachable
 #, fuzzy
 msgid "DXKeeper: QSO %s not sent. DXKeeper did not answer at %s:%d (not running, or its TCP server is off). See Edit QSO > External loggers."
-msgstr ""
+msgstr "QSO %s neposlal. DXKeeper neodpověděl na %s: %d (není spuštěn, nebo jeho TCP server je vypnutý). Viz Upravit QSO > Externí loggery."
 
 #: uappstrings.sloggerdxkeeperunreachablemany
 #, fuzzy
 msgid "DXKeeper: %d QSOs not sent, the latest %s. DXKeeper did not answer at %s:%d (not running, or its TCP server is off). See Edit QSO > External loggers."
-msgstr ""
+msgstr "DXKeeper: %d QSP není zaslán, nejnovější %s. DXKeeper neodpověděl na %s: %d (není spuštěn, nebo jeho TCP server je vypnutý). Viz Upravit QSO > Externí loggery."
 
 #: uappstrings.sloggerresendhandoffbody
 #, fuzzy
@@ -13649,161 +13763,164 @@ msgid ""
 "\n"
 "DXKeeper cannot tell TR4W what it already holds, so only QSOs whose earlier send FAILED (DXKeeper did not answer) are sent again. QSOs that were sent are not sent a second time, so nothing is duplicated."
 msgstr ""
+"Pošlete %s QSP této soutěže, kterou nikdy nedostal.\n"
+"\n"
+"DXKeeper nemůže říct TR4W, co již drží, takže pouze QSP, jejichž předchozí odeslání FAILED (DXKeeper neodpověděl) jsou zaslány znovu. QSP, které byly poslány, nejsou poslány podruhé, takže nic není duplikováno."
 
 #: uappstrings.sloggerresendhandoffbutton
 #, fuzzy
 msgid "Send failed QSOs"
-msgstr ""
+msgstr "Odeslat neúspěšné QSO"
 
 #: uappstrings.sloggerresendhandoffnone
 #, fuzzy
 msgid "%s: no QSO is waiting to be sent again."
-msgstr ""
+msgstr "%s: žádný QSO nečeká na další odeslání."
 
 #: uappstrings.sloggerresendhandoffdone
 #, fuzzy
 msgid "%s: %d QSO(s) are being sent now, one attempt each. If DXKeeper does not answer, a line at the bottom says so and the QSO stays failed (see the Connection column); start DXKeeper with its TCP server on and press Resync again."
-msgstr ""
+msgstr "%s: %d QSO jsou posílány nyní, jeden pokus každý. Pokud DXKeeper neodpoví, řádek dole to říká a QSO zůstává neúspěšný (viz Sloupec Připojení); spusťte DXKeeper se zapnutým TCP serverem a stiskněte znovu Resync."
 
 #: uappstrings.sloggerresendhandoffhalfdone
 #, fuzzy
 msgid "%d of them were edits whose old record was already deleted in DXKeeper; they are sent as new QSOs."
-msgstr ""
+msgstr "%d z nich byly edity, jejichž staré záznamy již byly smazány v DXKeeper; jsou zaslány jako nové QSP."
 
 #: uappstrings.sloggerswindowresyncnamed
 #, fuzzy
 msgid "Resync %s..."
-msgstr ""
+msgstr "Synchronizovat znovu %s..."
 
 #: uappstrings.sloggerswindowresyncnone
 #, fuzzy
 msgid "Select a logger to resync"
-msgstr ""
+msgstr "Vyberte logger pro resync"
 
 #: uappstrings.sloggerswindowresynchint
 #, fuzzy
 msgid "Re-sends the QSOs of this contest that %s has not received. Other loggers are not touched."
-msgstr ""
+msgstr "Znovu odešle QSO tohoto závodu, která %s neobdržel. Ostatních loggerů se to netýká."
 
 #: uappstrings.sqtcreportsourownqso
 #, fuzzy
 msgid "That QSO is with us: a QTC may not report it back"
-msgstr ""
+msgstr "To je QSO s naší vlastní stanicí: QTC nám to nemůže nahlásit"
 
 #: uappstrings.sexchangedxsendsprefix
 #, fuzzy
 msgid "A DX station sends its country prefix: %s"
-msgstr ""
+msgstr "DX stanice posílá svou zemi prefix: %s"
 
 #: uappstrings.sexchangedxsendsdxorprefix
 #, fuzzy
 msgid "A DX station sends DX or its country prefix, not %s"
-msgstr ""
+msgstr "DX stanice posílá DX nebo její přednastavenou zemi, ne %s"
 
 #: uappstrings.snewcontestenterpowersent
 #, fuzzy
 msgid "Enter the power you send: a number, or an abbreviation such as K or KW:"
-msgstr ""
+msgstr "Zadejte vysílací výkon, který posíláte: číslo, nebo zkratku jako K nebo KW:"
 
 #: uappstrings.snewcontestenterstatesent
 #, fuzzy
 msgid "Enter the state or province you send:"
-msgstr ""
+msgstr "Zadejte stát nebo provincii, kterou vysíláte:"
 
 #: uappstrings.sstationfieldpower
 #, fuzzy
 msgid "The power is up to eight letters, digits or decimal points: 100, KW, H."
-msgstr ""
+msgstr "Výkon je až osm písmen, číslic nebo desetinných míst: 100, KW, H."
 
 #: uappstrings.smessageslistbraceshint
 #, fuzzy
 msgid "Double-click inserts a command with its braces. If you type one instead, put it in braces, like {SPOTME}."
-msgstr ""
+msgstr "Double- click vloží příkaz s rovnátky. Pokud místo toho napíšete jeden, dejte ho do rovnátek, jako {SPOTME}."
 
 #: uappstrings.sclublogtestmodenotice
 #, fuzzy
 msgid "TEST MODE: Club Log accepted the QSO but saved nothing. If you did not mean to test, replace the test API key and save Preferences."
-msgstr ""
+msgstr "TEST MODE: Club Log přijal QSO, ale nic neušetřil. Pokud jste nechtěli testovat, vyměňte testovací API klíč a uložte preference."
 
 #: uappstrings.stworadioothernotconnected
 #, fuzzy, object-pascal-format
 msgid "Radio %d is not connected: its band is not skipped or locked out"
-msgstr ""
+msgstr "Rádio %d není připojeno: jeho pásmo není přeskočeno a není zamčeno"
 
 #: utr4wstrings.tc_scoreposttimeout
 #, fuzzy
 msgid "Timeout"
-msgstr ""
+msgstr "Časový limit vypršel"
 
 #: utr4wstrings.tc_messagesetexchange
 #, fuzzy
 msgid "Search and pounce / Exchange"
-msgstr ""
+msgstr "Hledat a vrhnout / Exchange"
 
 #: utr4wstrings.tc_messagesetother
 #, fuzzy
 msgid "Other messages"
-msgstr ""
+msgstr "Ostatní zprávy"
 
 #: utr4wstrings.tc_scorepostinprogress
 #, fuzzy
 msgid "A score post is already in progress"
-msgstr ""
+msgstr "Skóre příspěvek již probíhá"
 
 #: uappstrings.sloggerwhyclublog422
 #, fuzzy
 msgid "Club Log did not accept this contact (tr4w.log has its reply)"
-msgstr ""
+msgstr "Club Log Nepřijal tento kontakt (tr4w.log má odpověď)"
 
 #: uappstrings.snextbandmapneedstworadiomode
 #, fuzzy
 msgid "NEXTBANDMAP_INACTIVE needs Two Radio Mode"
-msgstr ""
+msgstr "NEXTBANDMAP_INACTIVE vyžaduje nastavení dvou rádiových režimů"
 
 #: uappstrings.snetnotconfirmedcount
 #, fuzzy
 msgid "Not confirmed by the server: %d"
-msgstr ""
+msgstr "Nepotvrdil server: %d"
 
 #: uappstrings.srotatorfind
 #, fuzzy
 msgid "Find RT-21"
-msgstr ""
+msgstr "Najít RT-21"
 
 #: uappstrings.srotatorfindfailed
 #, fuzzy
 msgid "RT-21 discovery failed."
-msgstr ""
+msgstr "Hledání RT-21 selhalo."
 
 #: uappstrings.srotatorfindnone
 #, fuzzy
 msgid "No RT-21 answered."
-msgstr ""
+msgstr "Žádný RT-21 neodpověděl."
 
 #: uappstrings.srotatorfindsearching
 #, fuzzy
 msgid "Searching for an RT-21..."
-msgstr ""
+msgstr "Hledám zařízení RT-21..."
 
 #: uappstrings.srotatorfinduse
 #, fuzzy
 msgid "Use %s:%d (%s)?"
-msgstr ""
+msgstr "Použít %s:%d (%s)?"
 
 #: uappstrings.srotatortcpneedshost
 #, fuzzy
 msgid "Enter the RT-21 host or IP address."
-msgstr ""
+msgstr "Zadejte adresu RT-21."
 
 #: uappstrings.srotatortcpportbad
 #, fuzzy
 msgid "Enter a TCP port from 1 to 65535."
-msgstr ""
+msgstr "Zadejte TCP port od1 do65535."
 
 #: uappstrings.srotatortransportnote
 #, fuzzy
 msgid "Set the serial port and baud rate for serial control. For network control, set the IP address and port."
-msgstr ""
+msgstr "Nastavte rychlost sériového portu a baudu pro sériovou kontrolu. Pro ovládání sítě nastavte IP adresu a port."
 
 #: uappstrings.slogoldlogrefused
 #, fuzzy
@@ -13815,46 +13932,52 @@ msgid ""
 "\n"
 "No new log was made, and the old log was not changed. NO QSO IS BEING LOGGED. Fix the problem above, then restart TR4W."
 msgstr ""
+"TR4W nemohl importovat starý záznam pro tuto soutěž:\n"
+"%s\n"
+"\n"
+"%s\n"
+"\n"
+"Žádný nový záznam nebyl vyroben a starý záznam nebyl změněn. Žádný QSO se nezlobí. Oprava výše uvedeného problému, pak restart TR4W."
 
 #: uappstrings.sclustercommandnotsent
 #, fuzzy
 msgid "Not sent: {%s} has no value right now, and the command would be wrong without it. Give it a value and try again."
-msgstr ""
+msgstr "Neodeslané: slovo {%s} v tuto chvíli nemá žádnou hodnotu a bez ní by byl příkaz špatný. Dej tomu hodnotu a zkus to znovu."
 
 #: uappstrings.sclustercommandsfilemissing
 #, fuzzy
 msgid "No cluster commands file was found (%s)."
-msgstr ""
+msgstr "Nebyl nalezen žádný soubor s příkazy clusteru (%s)."
 
 #: uappstrings.sclustercommandsfilenocopy
 #, fuzzy
 msgid "Could not make an editable copy of the cluster commands file: %s"
-msgstr ""
+msgstr "Nelze provést editovatelnou kopii souboru příkazu clusteru: %s"
 
 #: uappstrings.sclustercommandsfilenotopened
 #, fuzzy
 msgid "Could not open %s"
-msgstr ""
+msgstr "Nelze otevřít %s"
 
 #: uappstrings.sclustereditcommandsfile
 #, fuzzy
 msgid "Edit commands file"
-msgstr ""
+msgstr "Upravit soubor příkazů"
 
 #: uappstrings.sclustershowcommandsfile
 #, fuzzy
 msgid "Show commands file in folder"
-msgstr ""
+msgstr "Zobrazit soubor příkazů ve složce"
 
 #: uappstrings.sprefsinitialexchangesourcecaption
 #, fuzzy
 msgid "Initial Exchange Source"
-msgstr ""
+msgstr "Zdroj počátečního exchange"
 
 #: uappstrings.sprefsinitialexchangesourcenote
 #, fuzzy
 msgid "Normally set automatically by the contest"
-msgstr ""
+msgstr "Normálně nastavené automaticky v soutěži"
 
 # mt-seed: skip -- stop list, not a sentence
 #: uappstrings.sprefssearchfillerwords
@@ -13865,58 +13988,58 @@ msgstr ""
 #: uappstrings.sprefssearchrelatedwords
 #, fuzzy
 msgid "speed wpm faster slower; cw code"
-msgstr ""
+msgstr "rychlost wpm rychleji pomaleji; cw kód"
 
 #: uappstrings.showdoiclose
 #, fuzzy
 msgctxt "uappstrings.showdoiclose"
 msgid "Close"
-msgstr ""
+msgstr "Zavřít"
 
 #: uappstrings.showdoicolumncommand
 #, fuzzy
 msgid "Command"
-msgstr ""
+msgstr "Příkaz"
 
 #: uappstrings.showdoicolumnkey
 #, fuzzy
 msgid "Key"
-msgstr ""
+msgstr "Klávesa"
 
 #: uappstrings.showdoicolumnmenu
 #, fuzzy
 msgid "Menu"
-msgstr ""
+msgstr "Nabídka"
 
 #: uappstrings.showdoihint
 #, fuzzy
 msgid "Shows which key runs a menu command and where it is on the menu. Nothing here runs a command. To find a setting, use the search box in Preferences."
-msgstr ""
+msgstr "Zobrazí, který klíč běží příkaz menu a kde je v menu. Nic tady neřídí velení. Chcete-li najít nastavení, použijte vyhledávací pole v preferencích."
 
 #: uappstrings.showdoinomatch
 #, fuzzy
 msgid "No menu command matches. Keys with no menu entry (Enter, the function-key messages, the editing keys) are not listed here."
-msgstr ""
+msgstr "Nebyl nalezen žádný příkaz k menu. Klíče bez položky menu (klávesa Enter, zprávy funktion- key, editační klávesy) zde nejsou uvedeny."
 
 #: uappstrings.showdoiquestion
 #, fuzzy
 msgid "Type a question or a few words, such as \"change my CW speed\":"
-msgstr ""
+msgstr "Napište otázku nebo pár slov, jako \"změna rychlosti CW\":"
 
 #: uappstrings.smenuhowdoi
 #, fuzzy
 msgid "How do I...?"
-msgstr ""
+msgstr "Jak na to...?"
 
 #: uappstrings.srotatorturnnotsent
 #, fuzzy
 msgid "Rotator turn to %d degrees was not sent. Issue the turn again."
-msgstr ""
+msgstr "Příkaz otočit anténu na %d stupňů nebyl odeslán. Zkus to znovu."
 
 #: uappstrings.scontestvaluesapplybutton
 #, fuzzy
 msgid "Apply"
-msgstr ""
+msgstr "Použít"
 
 #: uappstrings.scontestvaluesaskcorrect
 #, fuzzy
@@ -13936,78 +14059,78 @@ msgstr ""
 #: uappstrings.scontestvaluesback
 #, fuzzy
 msgid "Back"
-msgstr ""
+msgstr "Zpět"
 
 #: uappstrings.scontestvaluescancel
 #, fuzzy
 msgctxt "uappstrings.scontestvaluescancel"
 msgid "Cancel"
-msgstr ""
+msgstr "Zrušit"
 
 #: uappstrings.scontestvaluescategories
 #, fuzzy
 msgid "Categories: %s"
-msgstr ""
+msgstr "Kategorie: %s"
 
 #: uappstrings.scontestvaluescategoriesnone
 #, fuzzy
 msgid "Categories: none stated"
-msgstr ""
+msgstr "Kategorie: není uvedeno"
 
 #: uappstrings.scontestvaluescolcorrect
 #, fuzzy
 msgid "Correct"
-msgstr ""
+msgstr "Opravit"
 
 #: uappstrings.scontestvaluescolcorrectto
 #, fuzzy
 msgid "Correct to"
-msgstr ""
+msgstr "Opravit na"
 
 #: uappstrings.scontestvaluescoleffect
 #, fuzzy
 msgid "Takes effect"
-msgstr ""
+msgstr "Platí od"
 
 #: uappstrings.scontestvaluescolfollow
 #, fuzzy
 msgid "Follow the station"
-msgstr ""
+msgstr "Použít hodnotu stanice"
 
 #: uappstrings.scontestvaluescolfromrecord
 #, fuzzy
 msgid "From log record"
-msgstr ""
+msgstr "Ze záznamu v deníku"
 
 #: uappstrings.scontestvaluescollogged
 #, fuzzy
 msgid "Logged contacts"
-msgstr ""
+msgstr "Spojení v deníku"
 
 #: uappstrings.scontestvaluescolonlyholding
 #, fuzzy
 msgid "Only contacts holding"
-msgstr ""
+msgstr "Jen spojení s hodnotou"
 
 #: uappstrings.scontestvaluescolsends
 #, fuzzy
 msgid "Sends from the next contact"
-msgstr ""
+msgstr "Odesláno z dalšího kontaktu"
 
 #: uappstrings.scontestvaluescolsource
 #, fuzzy
 msgid "Source"
-msgstr ""
+msgstr "Zdroj"
 
 #: uappstrings.scontestvaluescolstation
 #, fuzzy
 msgid "Station default"
-msgstr ""
+msgstr "Výchozí hodnota stanice"
 
 #: uappstrings.scontestvaluescolvalue
 #, fuzzy
 msgid "Value"
-msgstr ""
+msgstr "Hodnota"
 
 #: uappstrings.scontestvaluesconfirm
 #, fuzzy
@@ -14016,6 +14139,9 @@ msgid ""
 "\n"
 "%s"
 msgstr ""
+"Aplikovat tyto hodnoty na nové kontakty?\n"
+"\n"
+"%s"
 
 #: uappstrings.scontestvaluesconfirmline
 #, fuzzy
@@ -14025,7 +14151,7 @@ msgstr ""
 #: uappstrings.scontestvaluescorrectbutton
 #, fuzzy
 msgid "Correct logged contacts..."
-msgstr ""
+msgstr "Opravit spojení v deníku..."
 
 #: uappstrings.scontestvaluescorrectconfirm
 #, fuzzy
@@ -14035,6 +14161,10 @@ msgid ""
 "\n"
 "The log is BACKED UP FIRST. Each changed contact is then sent again as an edit -- to Club Log, WRL and any other external logger, to the multi-op server and as a UDP replace -- and the log is rescored where a value scores."
 msgstr ""
+"Tímto se ZMĚNÍ spojení v deníku: %0:d\n"
+"%1:s\n"
+"\n"
+"Deník se NEJPRVE ZÁLOHUJE. Každé změněné spojení se pak znovu odešle jako úprava -- do Club Log, WRL a dalších externích loggerů, na multi-op server a jako UDP replace -- a deník se přepočítá tam, kde hodnota ovlivňuje skóre."
 
 #: uappstrings.scontestvaluescorrectdone
 #, fuzzy
@@ -14042,51 +14172,53 @@ msgid ""
 "%0:d logged contact(s) corrected.\n"
 "The log as it was is in %1:s"
 msgstr ""
+"Opraveno spojení v deníku: %0:d\n"
+"Původní deník je v %1:s"
 
 #: uappstrings.scontestvaluescorrectintro
 #, fuzzy
 msgid "Tick each value to correct on contacts already logged. The log is backed up first, and each changed contact is sent again as an edit. Operator changes only contacts logged at this position that hold the chosen call."
-msgstr ""
+msgstr "Zaškrtněte každou hodnotu pro opravu již přihlášených kontaktů. Log je zálohován jako první a každý změněný kontakt je odeslán znovu jako editace. Operátor změní pouze kontakty zaznamenané na této pozici, která drží zvolený hovor."
 
 #: uappstrings.scontestvaluescorrectline
 #, fuzzy
 msgid "%0:s -> \"%1:s\": %2:d (now %3:s). Not changed: %4:d imported, %5:d never recorded, %6:d per place, %7:d another value, %8:d other stations'. %9:d a peer's."
-msgstr ""
+msgstr "%0:s -> \"%1:s\": %2:d (nyní %3:s). Beze změny: %4:d importovaných, %5:d nezaznamenaných, %6:d podle místa, %7:d jiná hodnota, %8:d jiných stanic. %9:d z jiné stanice v síti."
 
 #: uappstrings.scontestvalueseditcabrillo
 #, fuzzy
 msgid "Edit Cabrillo Summary..."
-msgstr ""
+msgstr "Upravit shrnutí Cabrillo..."
 
 #: uappstrings.scontestvalueseverycontact
 #, fuzzy
 msgid "(every contact)"
-msgstr ""
+msgstr "(každé spojení)"
 
 #: uappstrings.scontestvaluesfixfirst
 #, fuzzy
 msgid "Correct the value marked in red first."
-msgstr ""
+msgstr "Nejprve opravte hodnotu označenou červeně."
 
 #: uappstrings.scontestvaluesfollowtext
 #, fuzzy
 msgid "follow the station (%s)"
-msgstr ""
+msgstr "použít hodnotu stanice (%s)"
 
 #: uappstrings.scontestvaluesfrommycall
 #, fuzzy
 msgid "%s (from MY CALL)"
-msgstr ""
+msgstr "%s (z MY CALL)"
 
 #: uappstrings.scontestvaluesintro
 #, fuzzy
 msgid "What this contest sends from the next contact. Change a value, or tick \"Follow the station\" to use your station default again. Contacts already logged keep what they sent unless you correct them."
-msgstr ""
+msgstr "Co tahle soutěž posílá z dalšího kontaktu. Změňte hodnotu, nebo zaškrtněte \"Postupujte podle stanice\" a použijte opět výchozí hodnotu stanice. Kontakty již zaznamenané ponechat to, co poslali, pokud je neopravíte."
 
 #: uappstrings.scontestvaluesloggednone
 #, fuzzy
 msgid "(no contacts)"
-msgstr ""
+msgstr "(žádná spojení)"
 
 #: uappstrings.scontestvaluesmessagesatopen
 #, fuzzy
@@ -14096,22 +14228,22 @@ msgstr "další spojení; mění-li výměnu, až při příštím spuštění"
 #: uappstrings.scontestvaluesmycall
 #, fuzzy
 msgid "MY CALL: %s (not changed here)"
-msgstr ""
+msgstr "Hodnota MY CALL: %s (zde se nemění)"
 
 #: uappstrings.scontestvaluesmycalldiffers
 #, fuzzy
 msgid "MY CALL: %0:s for this contest; the station's call is %1:s (not changed here)"
-msgstr ""
+msgstr "Hodnota MY CALL: %0:s v této soutěži; volací znak stanice je %1:s (zde se nemění)"
 
 #: uappstrings.scontestvaluesmycallfallback
 #, fuzzy
 msgid "%s (MY CALL)"
-msgstr ""
+msgstr "%s (MY CALL)"
 
 #: uappstrings.scontestvaluesnextcontact
 #, fuzzy
 msgid "next contact"
-msgstr ""
+msgstr "příští spojení"
 
 #: uappstrings.scontestvaluesnothere
 #, fuzzy
@@ -14121,17 +14253,17 @@ msgstr ""
 #: uappstrings.scontestvaluesnotrecorded
 #, fuzzy
 msgid "%d not recorded"
-msgstr ""
+msgstr "%d nezaznamenáno"
 
 #: uappstrings.scontestvaluesoperatorproblem
 #, fuzzy
 msgid "This does not look like a callsign."
-msgstr ""
+msgstr "To nevypadá jako platná volací značka."
 
 #: uappstrings.scontestvaluesotherstations
 #, fuzzy
 msgid "%d logged at other stations"
-msgstr ""
+msgstr "%d zapsáno na jiných stanicích"
 
 #: uappstrings.scontestvaluesproblem
 #, fuzzy
@@ -14146,32 +14278,32 @@ msgstr "další spojení; nastavení závodu, a výměna, pokud se mění, při 
 #: uappstrings.scontestvaluesseveral
 #, fuzzy
 msgid "several values (%s)"
-msgstr ""
+msgstr "několik hodnot (%s)"
 
 #: uappstrings.scontestvaluessourcefollows
 #, fuzzy
 msgid "follows the station"
-msgstr ""
+msgstr "používá hodnotu stanice"
 
 #: uappstrings.scontestvaluessourceoperator
 #, fuzzy
 msgid "this position (Login)"
-msgstr ""
+msgstr "toto stanoviště (Login)"
 
 #: uappstrings.scontestvaluessourcesame
 #, fuzzy
 msgid "this contest (same as the station)"
-msgstr ""
+msgstr "tento závod (stejně jako stanice)"
 
 #: uappstrings.scontestvaluessourcestated
 #, fuzzy
 msgid "this contest"
-msgstr ""
+msgstr "tento závod"
 
 #: uappstrings.scontestvaluestitle
 #, fuzzy
 msgid "This contest's values"
-msgstr ""
+msgstr "Hodnoty tohoto závodu"
 
 #: uappstrings.scontestvaluesvaluecount
 #, fuzzy
@@ -14183,234 +14315,234 @@ msgstr ""
 #, fuzzy
 msgctxt "uappstrings.scontestvaluesvaluenone"
 msgid "(none)"
-msgstr ""
+msgstr "(žádné)"
 
 #: uappstrings.seditqsochangeoperatorall
 #, fuzzy
 msgid "Change in all records..."
-msgstr ""
+msgstr "Změnit ve všech záznamech..."
 
 #: uappstrings.seditqsochangeoperatorsavefirst
 #, fuzzy
 msgid "Save or cancel this QSO's changes first: a correction of logged contacts can change this QSO too."
-msgstr ""
+msgstr "Nejprve uložte nebo zrušte tyto změny QSO: korekce přihlášených kontaktů může změnit i QSO."
 
 #: uappstrings.smenucontestvalues
 #, fuzzy
 msgid "This Contest's Values..."
-msgstr ""
+msgstr "Hodnoty tohoto závodu..."
 
 #: uappstrings.sprefscontestvaluesbutton
 #, fuzzy
 msgid "This contest's values..."
-msgstr ""
+msgstr "Hodnoty tohoto závodu..."
 
 #: uappstrings.scommonvalueschange
 #, fuzzy
 msgid "Change..."
-msgstr ""
+msgstr "Změnit..."
 
 #: uappstrings.scommonvaluesholding
 #, fuzzy
 msgid "Change contacts holding:"
-msgstr ""
+msgstr "Změnit spojení, která obsahují:"
 
 #: uappstrings.scommonvalueslogged
 #, fuzzy
 msgid "Logged contacts now hold:"
-msgstr ""
+msgstr "Spojení v deníku nyní obsahují:"
 
 #: uappstrings.scommonvaluesnew
 #, fuzzy
 msgid "New value:"
-msgstr ""
+msgstr "Nová hodnota:"
 
 #: uappstrings.scommonvaluesnote
 #, fuzzy
 msgid "This changes contacts already logged. It does not change what the next contact sends."
-msgstr ""
+msgstr "Toto mění kontakty již přihlášené. To nemění to, co pošle další kontakt."
 
 #: uappstrings.scommonvaluesoperatornote
 #, fuzzy
 msgid "This changes contacts already logged. For new contacts, use Login."
-msgstr ""
+msgstr "Toto mění kontakty již přihlášené. Pro nové kontakty použijte Login."
 
 #: uappstrings.scommonvaluestitle
 #, fuzzy
 msgid "Change common values"
-msgstr ""
+msgstr "Změnit společné hodnoty"
 
 #: uappstrings.scommonvalueswhich
 #, fuzzy
 msgid "Value to change:"
-msgstr ""
+msgstr "Hodnota ke změně:"
 
 #: uappstrings.slogeditcommonvaluesbutton
 #, fuzzy
 msgid "Change Common Values..."
-msgstr ""
+msgstr "Změnit společné hodnoty..."
 
 #: uappstrings.srotatoractiveband
 #, fuzzy
 msgid "Active band %s"
-msgstr ""
+msgstr "Aktivní pásmo %s"
 
 #: uappstrings.srotatordestination
 #, fuzzy
 msgid "Callsign, prefix or azimuth"
-msgstr ""
+msgstr "Volací znak, prefix nebo azimut"
 
 #: uappstrings.srotatoreditpresets
 #, fuzzy
 msgid "Edit presets..."
-msgstr ""
+msgstr "Upravit předvolby..."
 
 #: uappstrings.srotatorinvaliddestination
 #, fuzzy
 msgid "Enter a known callsign or prefix, or an azimuth from 0 to 360."
-msgstr ""
+msgstr "Zadejte známý volací znak nebo předponu, nebo azimut od0 do360."
 
 #: uappstrings.srotatorinvalidpreset
 #, fuzzy
 msgid "Preset %d needs a known callsign or prefix, an azimuth from 0 to 360, or a blank value."
-msgstr ""
+msgstr "Uložená pozice %d potřebuje známou volací značku nebo prefix, azimut od 0 do 360, nebo prázdnou hodnotu."
 
 #: uappstrings.srotatorlastcommanded
 #, fuzzy
 msgid "Last commanded heading %s"
-msgstr ""
+msgstr "Poslední zadaný azimut %s"
 
 #: uappstrings.srotatormissinggrid
 #, fuzzy
 msgid "Set your station grid to calculate a heading."
-msgstr ""
+msgstr "Nastavte lokátor sítě vaší stanice pro výpočet azimutu."
 
 #: uappstrings.srotatornoroute
 #, fuzzy
 msgid "No rotator is configured for the active band."
-msgstr ""
+msgstr "Pro aktivní pásmo není konfigurován žádný anténní rotátor."
 
 #: uappstrings.srotatorpark
 #, fuzzy
 msgid "Park at 0 degrees"
-msgstr ""
+msgstr "Zaparkovat na 0 stupňů"
 
 #: uappstrings.srotatorpathpreview
 #, fuzzy
 msgid "Short path %0:d degrees   Long path %1:d degrees"
-msgstr ""
+msgstr "Krátká cesta %0:d stupňů Dlouhá cesta %1:d stupňů"
 
 #: uappstrings.srotatorpreset
 #, fuzzy
 msgid "Preset %d"
-msgstr ""
+msgstr "Předvolba %d"
 
 #: uappstrings.srotatorpresetsavefailed
 #, fuzzy
 msgid "Could not save the rotator presets."
-msgstr ""
+msgstr "Uložené polohy rotátoru nelze uložit."
 
 #: uappstrings.srotatorturnlong
 #, fuzzy
 msgid "Turn long path"
-msgstr ""
+msgstr "Otočit dlouhou cestou"
 
 #: uappstrings.srotatorturnshort
 #, fuzzy
 msgid "Turn short path"
-msgstr ""
+msgstr "Otočit krátkou cestou"
 
 #: uappstrings.srotatorwindowtitle
 #, fuzzy
 msgctxt "uappstrings.srotatorwindowtitle"
 msgid "Rotator"
-msgstr ""
+msgstr "Rotátor"
 
 #: uappstrings.smessageeditnameneedssayhi
 #, fuzzy
 msgid "This message uses $ or %, which send the other station's name. Say Hi is off, so the name will not be sent until you turn Say Hi on. The message was saved."
-msgstr ""
+msgstr "Tato zpráva používá $or%, které posílají jméno druhé stanice. Řekni ahoj je vypnutý, takže jméno nebude posláno, dokud ho nezapneš. Zpráva byla zachráněna."
 
 #: uappstrings.smessagenamenotsentsayhioff
 #, fuzzy
 msgid "The name was not sent: Say Hi is off."
-msgstr ""
+msgstr "Jméno nebylo odesláno: Say Hi je vypnuto."
 
 #: uappstrings.srotatorcurrentheading
 #, fuzzy
 msgid "Current heading %s"
-msgstr ""
+msgstr "Aktuální azimut %s"
 
 #: uappstrings.srotatorstop
 #, fuzzy
 msgid "Stop turning"
-msgstr ""
+msgstr "Zastavit otáčení"
 
 #: uappstrings.srotatorstopnotsent
 #, fuzzy
 msgid "Rotator stop was not sent. Press Stop again."
-msgstr ""
+msgstr "Příkaz zastavení nebyl poslán do rotátoru. Zmáčkni znovu."
 
 #: uappstrings.swizdiscardquestion
 #, fuzzy
 msgid "Discard this setup? Nothing you have entered will be saved."
-msgstr ""
+msgstr "Zahodit toto nastavení? Nic, co jste zadali, se neuloží."
 
 #: uappstrings.swizdiscard
 #, fuzzy
 msgid "Discard setup"
-msgstr ""
+msgstr "Zahodit nastavení"
 
 #: uappstrings.swizkeepgoing
 #, fuzzy
 msgid "Keep going"
-msgstr ""
+msgstr "Pokračovat"
 
 #: uappstrings.snewcontestboxinnorthamerica
 #, fuzzy
 msgid "&I am in North America (+ AK and HI)"
-msgstr ""
+msgstr "Jsem v Severní Amer&ice (+ AK a HI)"
 
 #: uappstrings.snewconteststateprovincelabel
 #, fuzzy
 msgid "MY STATE/PROV"
-msgstr ""
+msgstr "MY STATE/PROV"
 
 #: uappstrings.scontesttimeleft
 #, fuzzy
 msgid "%s left"
-msgstr ""
+msgstr "Zbývá %s"
 
 #: uappstrings.scontesttimestartsin
 #, fuzzy
 msgid "Starts in %s"
-msgstr ""
+msgstr "Začátek za %s"
 
 #: tprefsform.chkshowcontesttimeleft.caption
 #: usettingscaptions.rs_appearance_showcontesttimeleft
 #, fuzzy
 msgid "Show time left in contest"
-msgstr ""
+msgstr "Zobrazit zbývající čas závodu"
 
 #: uappstrings.scontesttimeover
 #, fuzzy
 msgid "Contest over"
-msgstr ""
+msgstr "Závod skončil"
 
 #: uappstrings.scontesttimestartsathint
 #, fuzzy
 msgid "Starts %s"
-msgstr ""
+msgstr "Začátek %s"
 
 #: uappstrings.scontesttimeendsathint
 #, fuzzy
 msgid "Ends %s"
-msgstr ""
+msgstr "Konec %s"
 
 #: uappstrings.sclusterusesamplequestion
 #, fuzzy
 msgid "You have no cluster commands file yet. Use the sample one? A copy is made in your settings folder, which you can edit."
-msgstr ""
+msgstr "Ještě nemáte žádný soubor s příkazy. Použít vzorek? Kopie je vyrobena ve složce nastavení, kterou můžete editovat."
 
 #: uappstrings.santennaallbands
 #, fuzzy
@@ -14561,7 +14693,7 @@ msgstr "CW: není"
 #: uappstrings.scwnotsentradiocannotbekeyed
 #, fuzzy
 msgid "CW not sent: %s cannot be keyed"
-msgstr ""
+msgstr "Neodeslané CW: rádio %s nemůže odeslat CW"
 
 # mt-seed: skip -- 2026-12-07, hand draft, not the engine: format specifiers, the line breaks, the .cfg literal and the accelerator checked by hand; fuzzy until a native reader checks it
 #: uappstrings.simportmessagesallfiles
@@ -14866,7 +14998,7 @@ msgstr "Rádio \"%s\" není připojeno: pro typ \"%s\" přes %s připojení nelz
 #: tprefsform.lblmymemberno.caption
 #, fuzzy
 msgid "Member number:"
-msgstr ""
+msgstr "Členské číslo:"
 
 #: uappstrings.seditqsomembernumber
 #: uappstrings.seditqsomymemberno
@@ -14877,12 +15009,12 @@ msgstr "Členské číslo"
 #: uappstrings.stotalsmembermults
 #, fuzzy
 msgid "Members"
-msgstr ""
+msgstr "Členové"
 
 #: uappstrings.slogcolumnmembernumber
 #, fuzzy
 msgid "Mem #"
-msgstr ""
+msgstr "Čl. č."
 
 #: uappstrings.ssettingsreadonly
 #, fuzzy, object-pascal-format
@@ -14892,438 +15024,442 @@ msgid ""
 "\n"
 "TR4W cannot save any change to it. Make it writable, or continue and your changes will be lost when TR4W closes."
 msgstr ""
+"Váš soubor s nastavením je pouze pro čtení:\n"
+"    %0:s\n"
+"\n"
+"TR4W nemůže uložit žádné změny na to. Zapište to, nebo pokračujte a vaše změny budou ztraceny, až se TR4W zavře."
 
 #: uappstrings.ssettingsmakewritable
 #, fuzzy
 msgid "Make it writable"
-msgstr ""
+msgstr "Povolit zápis"
 
 #: uappstrings.ssettingscontinuewithoutsaving
 #, fuzzy
 msgid "Continue without saving"
-msgstr ""
+msgstr "Pokračovat bez uložení"
 
 #: usettingscaptions.rs_digital_engine
 #, fuzzy
 msgid "Program that sends digital messages (MMTTY or FLDIGI)"
-msgstr ""
+msgstr "Program, který vysílá digitální zprávy (MMTTY nebo FLDIGI)"
 
 #: usettingscaptions.rs_digital_cutnumbers
 #, fuzzy
 msgid "Send cut numbers in digital modes"
-msgstr ""
+msgstr "Poslat zkrácená čísla v digitálních režimech"
 
 #: usettingscaptions.rs_digital_leadingzerocharacter
 #, fuzzy
 msgid "Leading zero character in digital modes"
-msgstr ""
+msgstr "Znak pro přední nuly v digitálních režimech"
 
 #: usettingscaptions.rs_digital_fldigihost
 #, fuzzy
 msgid "fldigi address"
-msgstr ""
+msgstr "Adresa fldigi"
 
 #: usettingscaptions.rs_digital_fldigiport
 #, fuzzy
 msgid "fldigi XML-RPC port"
-msgstr ""
+msgstr "Port XML-RPC programu fldigi"
 
 #: uappstrings.sprefsgroupdigitalmessages
 #, fuzzy
 msgid "Digital messages (MMTTY or fldigi)"
-msgstr ""
+msgstr "Digitální zprávy (MMTTY nebo fldigi)"
 
 #: uappstrings.sfldigilinkdown
 #, fuzzy
 msgid "fldigi is not answering: digital messages are not sent"
-msgstr ""
+msgstr "Program fldigi neodpovídá: digitální zprávy nejsou odesílány"
 
 #: uappstrings.sfldigilinkup
 #, fuzzy
 msgid "fldigi is answering again"
-msgstr ""
+msgstr "Program fldigi Odpovědi znovu"
 
 #: uappstrings.sfldigirefused
 #, fuzzy
 msgid "Message not sent: fldigi is not answering"
-msgstr ""
+msgstr "Zpráva nebyla odeslána: program fldigi neodpovídá"
 
 #: uappstrings.sfldigisendfailed
 #, fuzzy
 msgid "The message did not go to fldigi"
-msgstr ""
+msgstr "Zpráva nemohla být odeslána do programu fldigi"
 
 #: uappstrings.sdigitalwindowtitle
 #, fuzzy
 msgid "Digital"
-msgstr ""
+msgstr "Digitální"
 
 #: uappstrings.sdigitalnotfldigi
 #, fuzzy
 msgid "Received text is shown when the digital engine is fldigi (Preferences, DIGITAL ENGINE)."
-msgstr ""
+msgstr "Přijatý text se zobrazí, když je digitální motor fldigi (preference, DIGITAL ENGINE)."
 
 #: uappstrings.sdigitalclickhint
 #, fuzzy
 msgid "Click a call: call window.  Click a word, or Ctrl+click a call: exchange.  Escape: stop sending.  Shift+right-click: menu."
-msgstr ""
+msgstr "Kliknutí na značku: okno značky.  Kliknutí na slovo nebo Ctrl+klik na značku: exchange.  Escape: zastavit vysílání.  Shift+pravé tlačítko: nabídka."
 
 #: uappstrings.sdigitalrightclickenter
 #, fuzzy
 msgid "Right-click sends Enter to the main window"
-msgstr ""
+msgstr "Pravým tlačítkem myši vyšle klávesu Enter do hlavního okna"
 
 #: usettingscaptions.rs_digital_rightclicksendsenter
 #, fuzzy
 msgid "Right-click in the Digital window sends Enter"
-msgstr ""
+msgstr "Pravým tlačítkem myši v okně Digital odešle klíč Enter"
 
 #: uappstrings.simportpreviewintrolog
 #, fuzzy
 msgid "Tick the messages to import. These are the messages you changed in that contest. A message you leave unticked, and every message that log does not hold, is kept as it is."
-msgstr ""
+msgstr "Zaškrtněte zprávy k importu. Tohle jsou zprávy, které jsi změnil v té soutěži. Zpráva, kterou zanecháváte neškrtnutou, a každá zpráva, která se nezaznamenává, je ponechána tak, jak je."
 
 #: uappstrings.simportgroupcqdigital
 #, fuzzy
 msgid "CQ digital"
-msgstr ""
+msgstr "CQ digitální"
 
 #: uappstrings.simportgroupexdigital
 #, fuzzy
 msgid "EX digital"
-msgstr ""
+msgstr "EX digitální"
 
 #: uappstrings.simportfromlogbutton
 #, fuzzy
 msgid "Import messages from an earlier contest &log..."
-msgstr ""
+msgstr "Importovat zprávy z dřívějšího &deníku závodu..."
 
 #: uappstrings.simportfromlogtitle
 #, fuzzy
 msgid "Import messages from an earlier contest log"
-msgstr ""
+msgstr "Importovat zprávy z dřívějšího záznamu soutěže"
 
 #: uappstrings.simportfromlogintro
 #, fuzzy
 msgid "Choose the contest log to take your messages from. Logs of this contest under your call are listed first."
-msgstr ""
+msgstr "Vyberte si záznam soutěže, ze kterého budete dostávat zprávy. Záznamy z této soutěže pod vaším voláním jsou uvedeny jako první."
 
 #: uappstrings.simportfromlognone
 #, fuzzy
 msgid "No other contest log was found in the contest folder. Use Browse to choose one."
-msgstr ""
+msgstr "Ve složce soutěže nebyl nalezen žádný jiný záznam. Pomocí tlačítka Procházet si vyberte jednu."
 
 #: uappstrings.simportfromlogbrowse
 #, fuzzy
 msgid "&Browse..."
-msgstr ""
+msgstr "&Procházet..."
 
 #: uappstrings.simportfromlognext
 #, fuzzy
 msgid "&Next"
-msgstr ""
+msgstr "&Další"
 
 #: uappstrings.simportfromlogfilter
 #, fuzzy
 msgid "TR4W contest log (*.db)"
-msgstr ""
+msgstr "Deník závodu TR4W (*.db)"
 
 #: uappstrings.simportfromlogunreadable
 #, fuzzy
 msgid "Could not read the messages of %0:s: %1:s"
-msgstr ""
+msgstr "Nelze přečíst zprávy %0:s: %1:s"
 
 #: uappstrings.simportfromlogisopen
 #, fuzzy
 msgid "%0:s is the contest that is open now. Choose an earlier log."
-msgstr ""
+msgstr "%0:s je soutěž, která je nyní otevřena. Vyberte dřívější záznam."
 
 #: uappstrings.simportfromlognothing
 #, fuzzy
 msgid "%0:s holds no messages you changed in that contest. Choose another log."
-msgstr ""
+msgstr "%0:s nemá žádné zprávy, které jste v té soutěži změnil. Vyberte si jiný deník."
 
 #: uappstrings.sexchangenoutctime
 #, fuzzy
 msgid "The exchange ends with the four-figure UTC time (e.g. 599 156 1749)"
-msgstr ""
+msgstr "Exchange končí čtyřmístným časem UTC (např. 599 156 1749)"
 
 #: uappstrings.sdigitalenablenowquestion
 #, fuzzy
 msgid "Digital mode is not enabled (DIGITAL MODE ENABLE), so the Digital window cannot send. Enable it now?"
-msgstr ""
+msgstr "Digitální režim není povolen (DIGITAL MODE ENABLE), takže okno Digital nemůže odeslat. Povolit to teď?"
 
 #: uappstrings.sdigitalclearrxcaption
 #, fuzzy
 msgid "Clear RX"
-msgstr ""
+msgstr "Smazat přijatý text"
 
 #: uappstrings.sdigitalrxcaption
 #, fuzzy
 msgid "RX"
-msgstr ""
+msgstr "RX"
 
 #: uappstrings.sdigitaltxcaption
 #: ttr4wmainform.pnlpttstatus.caption
 #, fuzzy
 msgid "TX"
-msgstr ""
+msgstr "TX"
 
 #: uappstrings.sdigitalsendrefusedmodeoff
 #, fuzzy
 msgid "Not sent: DIGITAL MODE ENABLE is off."
-msgstr ""
+msgstr "Neodeslané: DIGITAL MODE ENABLE je vypnutý."
 
 #: uappstrings.sdigitalsendrefusednoengine
 #, fuzzy
 msgid "Not sent: no digital program is linked."
-msgstr ""
+msgstr "Neodeslané: není připojen žádný digitální program."
 
 #: uappstrings.sdigitaltrxrefused
 #, fuzzy
 msgid "The digital program did not take the RX/TX request."
-msgstr ""
+msgstr "Digitální program nepřijal požadavek na přepínání mezi RX a TX."
 
 #: uappstrings.sdigitalnoprogrampath
 #, fuzzy
 msgid "No digital program is set (Preferences, DIGITAL PROGRAM PATH), so none was started."
-msgstr ""
+msgstr "Není nastaven žádný digitální program (preference, DIGITAL PROGRAM PATH), takže nebyl spuštěn žádný program."
 
 #: usettingscaptions.rs_cw_timinglog
 #, fuzzy
 msgid "Record CW element timing (DTR/RTS keying) to a file beside tr4w.log"
-msgstr ""
+msgstr "Zaznamenejte načasování prvků CW (DTR / RTS keying) v souboru vedle tr4w.log"
 
 #: uappstrings.smenusupportfiles
 #, fuzzy
 msgid "Send support files..."
-msgstr ""
+msgstr "Poslat podpůrné soubory..."
 
 #: uappstrings.ssupportcancel
 #, fuzzy
 msgctxt "uappstrings.ssupportcancel"
 msgid "Cancel"
-msgstr ""
+msgstr "Zrušit"
 
 #: uappstrings.ssupportcreate
 #, fuzzy
 msgid "Create zip and open email"
-msgstr ""
+msgstr "Vytvořit zip a otevřít email"
 
 #: uappstrings.ssupportdone
 #, fuzzy
 msgid "The support zip is ready:%s%s%sIt is selected in your file manager. In the new email, attach it and press Send."
-msgstr ""
+msgstr "Soubor zip pro podporu je připraven:%s%s%sJe vybrán ve správci souborů. Přiložte jej k novému e-mailu a stiskněte Odeslat."
 
 #: uappstrings.ssupportfailed
 #, fuzzy
 msgid "The zip file could not be made: %s"
-msgstr ""
+msgstr "Nelze vytvořit zip soubor: %s"
 
 #: uappstrings.ssupportintro
 #, fuzzy
 msgid "This gathers the files you tick into one zip file on your Desktop, shows you where it is, and opens a new email addressed to support. TR4W sends nothing itself: you attach the zip and press Send."
-msgstr ""
+msgstr "To shromažďuje soubory zaškrtnete do jednoho zip souboru na vašem Desktop, zobrazí vám, kde je, a otevře nový e-mail adresovaný na podporu. TR4W neposílá nic sám: připojíte zip a stiskněte odeslat."
 
 #: uappstrings.ssupportnodatabase
 #, fuzzy
 msgid "The contest log was not included: %s"
-msgstr ""
+msgstr "Záznamy soutěže nebyly zahrnuty: %s"
 
 #: uappstrings.ssupportnomailclient
 #, fuzzy
 msgid "TR4W could not open an email program. Please email the zip file to %s yourself."
-msgstr ""
+msgstr "TR4W nemohl otevřít emailový program. Prosím, e-mailem zip soubor do %s sám."
 
 #: uappstrings.ssupportnothingchosen
 #, fuzzy
 msgid "Tick at least one file to include."
-msgstr ""
+msgstr "Zaškrtněte alespoň jeden soubor."
 
 #: uappstrings.ssupportpartdatabase
 #, fuzzy
 msgid "Contest log database (a safe copy of the open log)"
-msgstr ""
+msgstr "Databáze deníku závodu (bezpečná kopie otevřeného deníku)"
 
 #: uappstrings.ssupportpartlog
 #, fuzzy
 msgid "Debug log (tr4w.log)"
-msgstr ""
+msgstr "Diagnostický záznam (tr4w.log)"
 
 #: uappstrings.ssupportpartsettings
 #, fuzzy
 msgid "Settings (tr4w.json)"
-msgstr ""
+msgstr "Nastavení (tr4w.json)"
 
 #: uappstrings.ssupportparttiming
 #, fuzzy
 msgid "CW timing files from this session (%d)"
-msgstr ""
+msgstr "Časové soubory CW z tohoto sezení (%d)"
 
 #: uappstrings.ssupportskipped
 #, fuzzy
 msgid "These files could not be read and were not included:"
-msgstr ""
+msgstr "Tyto soubory nelze přečíst a nebyly zahrnuty:"
 
 #: uappstrings.ssupporttitle
 #, fuzzy
 msgid "Send support files"
-msgstr ""
+msgstr "Poslat podpůrné soubory"
 
 #: uappstrings.sexchangeimproperituregion
 #, fuzzy
 msgid "Improper ITU region -- a maritime mobile sends 1, 2 or 3!!"
-msgstr ""
+msgstr "Neplatná oblast ITU -- námořní mobilní stanice vysílá 1, 2 nebo 3!!"
 
 #: uappstrings.sexchangeimproperdokorserial
 #, fuzzy
 msgid "Improper DOK or serial: send a serial number, NM, or a DOK such as P03!!"
-msgstr ""
+msgstr "Neplatné DOK nebo sériové: odeslat sériové číslo, NM, nebo DOK jako P03!!"
 
 #: uappstrings.sexchangegermanstationsendsdokornm
 #, fuzzy
 msgid "A German station sends its DOK, or NM when it has none!!"
-msgstr ""
+msgstr "Německá stanice posílá své DOK, nebo NM, když nemá žádné!!"
 
 #: uappstrings.sexchangeimproperarktikamember
 #, fuzzy
 msgid "Improper member or serial: send a serial number, or a member number such as AC123!!"
-msgstr ""
+msgstr "Neplatný člen nebo sériový člen: zašlete sériové číslo, nebo číslo člena jako AC123!!"
 
 #: uappstrings.sexchangeimproperpccserial
 #, fuzzy
 msgid "Improper serial: send a serial number, with M or /M after it for a member, such as 123M!!"
-msgstr ""
+msgstr "Neplatné sériové číslo: zašlete sériové číslo s M nebo / M za ním pro člena, např. 123M!!!"
 
 #: uappstrings.sexchangecwtneedslocationormember
 #, fuzzy
 msgid "CWT: a name and a state, province or CWops member number are needed!!"
-msgstr ""
+msgstr "CWT: název a stát, provincie nebo CWops Je potřeba číslo člena!!"
 
 #: uappstrings.sexchangeimpropercwtword
 #, fuzzy
 msgid "%s is not a state, province, DX prefix or CWops member number!!"
-msgstr ""
+msgstr "%s není stát, provincie, DX prefix ani členské číslo CWops!!"
 
 #: uappstrings.sexchangecwtmemberorlocation
 #, fuzzy
 msgid "CWT: send one member number or one state, province or DX prefix, not both!!"
-msgstr ""
+msgstr "CWT: pošlete jeden člen číslo nebo jeden stát, provincie nebo DX prefix, ne obojí!!"
 
 #: uappstrings.sexchangeimproperarrldxpower
 #, fuzzy
 msgid "Improper power: send digits or the cut letters T A U N, K or KW at the end, such as 100, NN or 1K!!"
-msgstr ""
+msgstr "Neplatný výkon: odeslat číslice nebo řezaná písmena T A U N, K nebo KW na konci, jako je 100, NN nebo 1K!!"
 
 #: uappstrings.sexchangeimproperlabrestateorcontinent
 #, fuzzy
 msgid "Improper state or continent: send a Brazilian state such as SP, HQ, or a continent AF AN AS EU OC NA SA!!"
-msgstr ""
+msgstr "Neplatný stát nebo kontinent: vyšlete brazilský stát, např. SP, HQ, nebo kontinent AF AN AS EU OC NA SA!!"
 
 #: uappstrings.sexchangeimpropervaqplocation
 #, fuzzy
 msgid "Improper County/City, State, Province or DX: send a Virginia county or city, a state other than VA, a province, or DX!!"
-msgstr ""
+msgstr "Neplatný kraj / město, stát, provincie nebo DX: poslat okres Virginia nebo město, jiný stát než VA, provincie, nebo DX!!"
 
 #: uappstrings.sexchangecosmonautcodefromothercall
 #, fuzzy
 msgid "Code %s is the cosmonaut station %s only: another call cannot send it!!"
-msgstr ""
+msgstr "Kód %s patří pouze ke stanici kosmonaut %s: žádná jiná stanice jej nemůže poslat!!"
 
 #: uappstrings.sexchangeoutofstateworksvirginiacountiesonly
 #, fuzzy
 msgid "Out of state: work Virginia counties and cities only!!"
-msgstr ""
+msgstr "Stanice mimo Virginii: kontaktujte pouze okresy a města Virginie!!"
 
 #: uappstrings.slogcolumnituregion
 #, fuzzy
 msgid "REG"
-msgstr ""
+msgstr "REG"
 
 #: uappstrings.seditqsocontestspecific
 #, fuzzy
 msgid "Contest Specific"
-msgstr ""
+msgstr "Podle závodu"
 
 #: uappstrings.seditqsoituregion
 #, fuzzy
 msgid "Region"
-msgstr ""
+msgstr "Region"
 
 #: uappstrings.seditqsoimproperituregion
 #, fuzzy
 msgid "Improper ITU region: 1, 2 or 3, or empty for none!!"
-msgstr ""
+msgstr "Neplatná oblast ITU: napište 1, 2 nebo 3, nebo nechte prázdné!!"
 
 #: uappstrings.stotalsregionmults
 #, fuzzy
 msgid "Regions"
-msgstr ""
+msgstr "Regiony"
 
 #: usettingscaptions.rs_cw_ctspacing
 #, fuzzy
 msgid "CT spacing: a 6-dit word space instead of 7 (DTR/RTS keying)"
-msgstr ""
+msgstr "Rozchod CT: slovo prostor 6 ditů místo 7 (DTR / RTS keying)"
 
 #: uappstrings.sdigitalsetupcaption
 #, fuzzy
 msgid "Digital program setup..."
-msgstr ""
+msgstr "Digitální nastavení programu..."
 
 #: uappstrings.smmttyinputtoohigh
 #, fuzzy
 msgid "MMTTY input level is too high."
-msgstr ""
+msgstr "MMTTY vstupní úroveň je příliš vysoká."
 
 #: uappstrings.smmttylinknoanswer
 #, fuzzy
 msgid "MMTTY did not answer: it is not linked, so nothing is sent to it."
-msgstr ""
+msgstr "Společnost MMTTY neodpověděla: není propojena, takže na ni není nic posláno."
 
 #: uappstrings.smmttylinkwaiting
 #, fuzzy
 msgid "Waiting for MMTTY to answer..."
-msgstr ""
+msgstr "Čekám, až MMTTY odpoví..."
 
 #: uappstrings.smmttynoshareddata
 #, fuzzy
 msgid "MMTTY shared data is unavailable (another program owns it)."
-msgstr ""
+msgstr "Sdílená data MMTTY nejsou k dispozici (vlastní je jiný program)."
 
 #: uappstrings.smmttysoundlost
 #, fuzzy
 msgid "MMTTY lost the sound (CPU overload)."
-msgstr ""
+msgstr "MMTTY ztratil audio signál (CPU je přetížen)."
 
 #: uappstrings.smmttytxbuffer
 #, fuzzy
 msgid "MMTTY has %d characters waiting to send."
-msgstr ""
+msgstr "MMTTY má %d znaků čekajících na odeslání."
 
 #: usettingscaptions.rs_digital_mmttyownspttport
 #, fuzzy
 msgid "MMTTY opens and keys its own PTT port"
-msgstr ""
+msgstr "MMTTY otevírá vlastní PTT port a ovládá ho"
 
 #: uappstrings.sdigitalmmttyforeignrunning
 #, fuzzy
 msgid "MMTTY is already running, and TR4W did not start it, so TR4W cannot connect to it. Close that MMTTY, then open the Digital window again."
-msgstr ""
+msgstr "MMTTY je již aktivní, ale TR4W ho nezačal a nemůže se k němu připojit. Zavřít MMTTY, pak znovu otevřít okno Digital."
 
 #: tprefsform.lblmmttyheading.caption
 #, fuzzy
 msgid "Digital interface"
-msgstr ""
+msgstr "Digitální rozhraní"
 
 #: uappstrings.sprefssearchmorematches
 #, fuzzy
 msgid "%d settings match -- type more letters to narrow"
-msgstr ""
+msgstr "Nalezeno %d nastavení -- pro snížení seznamu napište více písmen"
 
 #: uappstrings.sprefssearchnomatch
 #, fuzzy
 msgid "No setting matches. Try another word, or the setting's command name."
-msgstr ""
+msgstr "Nebylo nalezeno žádné nastavení. Zkuste jiné slovo, nebo název příkazu nastavení."
 
 #: uappstrings.sprefssearchgroupcallsign
 #, fuzzy
@@ -15651,12 +15787,12 @@ msgstr "Přidáno, ale ne v seznamu parků: %sZkontrolujte číslo."
 #: uappstrings.sparklistpressadd
 #, fuzzy
 msgid "Press Add to add what is in the box."
-msgstr ""
+msgstr "Stiskněte Přidat přidat, co je v poli."
 
 #: uappstrings.sparklistprompt
 #, fuzzy
 msgid "Add every park you are activating. Type part of a park's name, or its reference (e.g. US-1234), choose it from the list, then press Add. You can also type or paste several references, separated by commas or spaces, and press Add."
-msgstr ""
+msgstr "Přidejte každý park, který aktivujete. Napište část názvu parku nebo jeho odkaz (např. US-1234), vyberte jej ze seznamu a pak stiskněte Přidat. Můžete také napsat nebo vložit několik referencí oddělených čárkami nebo mezerami a stiskněte Add."
 
 #: uappstrings.sparklistreading
 #, fuzzy
@@ -15768,17 +15904,17 @@ msgstr "Park"
 #: uappstrings.sparkpickertitle
 #, fuzzy
 msgid "Parks of this log"
-msgstr ""
+msgstr "Parky tohoto deníku"
 
 #: uappstrings.sparkpickernewcontactsonly
 #, fuzzy
 msgid "New contacts only. Contacts already logged keep the parks they were logged with."
-msgstr ""
+msgstr "Jen nová spojení. Spojení, která už jsou v deníku, si ponechají parky, se kterými byla zapsána."
 
 #: uappstrings.sparkpickeropenhint
 #, fuzzy
 msgid "Choose the parks and the state from the park list"
-msgstr ""
+msgstr "Vyberte parky a stát ze seznamu parků"
 
 #: uappstrings.sparklistoffer
 #, fuzzy
@@ -15799,7 +15935,7 @@ msgstr "Tyto parky leží ve více státech. Vyberte stát, ve kterém jste."
 #: uappstrings.sparkstatechooseonepark
 #, fuzzy
 msgid "This park is in more than one state. Choose the state you are in."
-msgstr ""
+msgstr "Tento park leží ve více než jednom státě. Vyberte stát, ve kterém jste."
 
 #: uappstrings.sparkstatelabel
 #, fuzzy
@@ -15865,362 +16001,368 @@ msgid ""
 "\n"
 "%2:s"
 msgstr ""
+"Vaše nastavení nebylo uloženo.\n"
+"\n"
+"Soubor: %0:s\n"
+"Složka: %1:s\n"
+"\n"
+"%2:s"
 
 #: uappstrings.sfileviewcopypath
 #, fuzzy
 msgid "Copy file &path"
-msgstr ""
+msgstr "Kopírovat &cestu k souboru"
 
 #: uappstrings.sverifybackuplocalonly
 #, fuzzy
 msgid "No backup destination is set: backups are kept on this computer only."
-msgstr ""
+msgstr "Není nastavena žádná záloha: zálohování jsou vedena pouze na tomto počítači."
 
 #: uappstrings.sverifycheckbackupdestination
 #, fuzzy
 msgid "Backup destination can be written"
-msgstr ""
+msgstr "Program může napsat do záložního cíle"
 
 #: uappstrings.sbackuplocalwhiledestinationfails
 #, fuzzy
 msgid "Log backed up on this computer. %s Will retry."
-msgstr ""
+msgstr "Deník zálohován v tomto počítači. %s Zkusí se znovu."
 
 #: uappstrings.sentrystatuslogunavailable
 #, fuzzy
 msgid "Log unavailable"
-msgstr ""
+msgstr "Deník není dostupný"
 
 #: uappstrings.slogreadonlyfixunavailable
 #, fuzzy
 msgid "Reconnect the drive the log is on, then press Enter again. Details are in tr4w.log."
-msgstr ""
+msgstr "Připojte disk, který obsahuje záznam znovu a pak stiskněte klávesu Enter. Podrobnosti jsou v souboru tr4w.log."
 
 #: uappstrings.slogreadonlyreasonunavailable
 #, fuzzy
 msgid "drive or folder not found"
-msgstr ""
+msgstr "disk nebo složka nenalezena"
 
 #: uappstrings.slogunavailablenotsaved
 #, fuzzy
 msgid "Log unavailable (drive or folder not found): not saved."
-msgstr ""
+msgstr "Záznam není k dispozici (disk nebo složka nenalezena): kontakt nebyl uložen."
 
 #: uappstrings.sparknotinstate
 #, fuzzy
 msgid "%s is in %s, not %s. Remove the park or correct the state you are in."
-msgstr ""
+msgstr "%s je v %s, ne v %s. Odeberte park nebo opravte stát, ve kterém jste."
 
 #: uappstrings.slogcolumnrstsent
 #, fuzzy
 msgid "RST S"
-msgstr ""
+msgstr "RST S"
 
 #: uappstrings.slogcolumnrstreceived
 #, fuzzy
 msgid "RST R"
-msgstr ""
+msgstr "RST R"
 
 #: uappstrings.srepeatparksnone
 #, fuzzy
 msgid "The last contact logged gave no park and no state: nothing to repeat."
-msgstr ""
+msgstr "Poslední zapsané spojení neobsahovalo park ani stát: není co opakovat."
 
 #: uappstrings.srepeatparksdeleted
 #, fuzzy
 msgid "The last contact logged has been deleted: nothing to repeat."
-msgstr ""
+msgstr "Poslední zaznamenaný kontakt byl smazán: není co opakovat."
 
 #: uappstrings.srepeatparksfilled
 #, fuzzy
 msgid "2nd op: type the call and the report, then Enter - %s"
-msgstr ""
+msgstr "2. operátor: zadejte volací značku a zprávu, pak stiskněte Enter - %s"
 
 #: uappstrings.smenuswapoperator
 #, fuzzy
 msgid "Swap operator"
-msgstr ""
+msgstr "Vyměnit operátora"
 
 #: uappstrings.sparkrepeatreminder
 #, fuzzy
 msgid "Ctrl-T: repeat the last contact's location (2nd op)"
-msgstr ""
+msgstr "Ctrl-T: zopakujte polohu posledního kontaktu (2. operátor)"
 
 #: uappstrings.smenurepeatlastlocation
 #, fuzzy
 msgid "Repeat Last Location (2nd Op)"
-msgstr ""
+msgstr "Zopakujte poslední místo (2. provozovatel)"
 
 #: uappstrings.spotatworeports
 #, fuzzy
 msgid "Two reports. Type the report sent first, with a slash: 559/549 (sent 559, received 549)."
-msgstr ""
+msgstr "Dva signály. Napište zprávu, kterou jste poslal první, pak lomítko: 559 / 549 (559 posláno, 549 přijato)."
 
 #: uappstrings.sparksworked
 #, fuzzy
 msgid "Parks"
-msgstr ""
+msgstr "Parky"
 
 #: uappstrings.swrlapioverridenote
 #, fuzzy
 msgid "%s [API address: %s]"
-msgstr ""
+msgstr "%s [API adresa: %s]"
 
 #: uappstrings.swrlactivitiesleftout
 #, fuzzy
 msgid "WRL takes at most 7 parks per side: %d left out of the contact with %s."
-msgstr ""
+msgstr "WRL přijímá maximálně 7 parků na stanici: %d parků nebylo posláno s kontaktem s %s."
 
 #: uappstrings.sexchangenoserial
 #, fuzzy
 msgid "Missing serial number"
-msgstr ""
+msgstr "Chybějící pořadové číslo"
 
 #: uappstrings.sexchangenotunderstood
 #, fuzzy
 msgid "Exchange not understood: %s"
-msgstr ""
+msgstr "Exchange nerozpoznán: %s"
 
 #: uappstrings.scolorsfunctionkeysmiddle
 #, fuzzy
 msgid "Function keys F5 to F8"
-msgstr ""
+msgstr "Funkční klávesy F5 až F8"
 
 #: uappstrings.scolorsindark
 #, fuzzy
 msgid "In Dark (macOS/Linux)"
-msgstr ""
+msgstr "V tmavém režimu (macos / Linux)"
 
 #: uappstrings.sradiolinkclosedbyserver
 #, fuzzy
 msgid "Closed by server"
-msgstr ""
+msgstr "Zavřeno serverem"
 
 #: uappstrings.sradiolinkclosedbyserverwhy
 #, fuzzy
 msgid "the server closed the connection: %s"
-msgstr ""
+msgstr "server ukončil spojení: %s"
 
 #: uappstrings.shinttransmit
 #, fuzzy
 msgid "Red: radio 1 is keyed. Yellow: radio 2 is keyed. INH: that radio is set not to transmit."
-msgstr ""
+msgstr "Červená: rádio 1 vysílá. Žlutá: rádio 2 vysílá. INH: toto rádio je nastaveno k nepřenosu."
 
 #: uappstrings.shintradiotransmit
 #, fuzzy
 msgid "Red: this radio transmits. INH: it is set not to transmit."
-msgstr ""
+msgstr "Tohle rádio vysílá. INH: toto rádio je nastaveno k nepřenosu."
 
 #: uappstrings.shintcwmethod
 #, fuzzy
 msgid "How CW is keyed"
-msgstr ""
+msgstr "Způsob klíčování CW"
 
 #: uappstrings.shintcqqsos
 #, fuzzy
 msgid "QSOs made in CQ mode"
-msgstr ""
+msgstr "QSP vyrobeno v CQ režimu"
 
 #: uappstrings.shintspqsos
 #, fuzzy
 msgid "QSOs made in search and pounce mode"
-msgstr ""
+msgstr "QSO navázaná v režimu S a P"
 
 #: uappstrings.shintrate
 #, fuzzy
 msgid "Rate over the last 10 minutes"
-msgstr ""
+msgstr "Tempo za posledních 10 minut"
 
 #: uappstrings.shintsincefirstentry
 #, fuzzy
 msgid "Time since your first entry"
-msgstr ""
+msgstr "Čas od prvního zápisu do deníku"
 
 #: uappstrings.shintsincelastqso
 #, fuzzy
 msgid "Time since the last QSO"
-msgstr ""
+msgstr "Čas od posledního QSO"
 
 #: uappstrings.shintlocaltime
 #, fuzzy
 msgid "Local time at the station you are working"
-msgstr ""
+msgstr "Místní čas u protistanice"
 
 #: uappstrings.shintqsoswithstation
 #, fuzzy
 msgid "QSOs with this station"
-msgstr ""
+msgstr "QSO s touto stanicí"
 
 #: uappstrings.shintmaster
 #, fuzzy
 msgid "The call is in the Super Check Partial file"
-msgstr ""
+msgstr "Volací znak je v souboru Super Check Partial"
 
 #: uappstrings.shintnewmult
 #, fuzzy
 msgid "A new multiplier"
-msgstr ""
+msgstr "Nový násobič"
 
 #: uappstrings.shintworkedbefore
 #, fuzzy
 msgid "Worked before: a dupe"
-msgstr ""
+msgstr "Už uděláno: duplicitní"
 
 #: uappstrings.shintcurrentoperator
 #, fuzzy
 msgid "Current Operator - Click to change"
-msgstr ""
+msgstr "Aktuální operátor - Klikněte pro změnu"
 
 #: uappstrings.shintwsjtx
 #, fuzzy
 msgid "Green: WSJT-X is connected. Red: TR4W hears nothing from WSJT-X."
-msgstr ""
+msgstr "Zelená: WSJT-X je připojen. Červená: TR4W neobdrží žádná data z WSJT-X."
 
 #: uappstrings.shintsentexchange
 #, fuzzy
 msgid "The exchange you send to the other station"
-msgstr ""
+msgstr "Exchange, který posíláte protistanici"
 
 #: uappstrings.sselfspotnotincategory
 #, fuzzy
 msgid "Self-spot refused: this contest allows it only for assisted and multi-operator entries, and this log's category is neither. Nothing sent."
-msgstr ""
+msgstr "Self-spot odmítl: tato soutěž umožňuje pouze v podporovaných a multioperátorských kategoriích a kategorie tohoto záznamu je jiná. Nic nebylo posláno."
 
 #: uappstrings.skeyerownsidetone
 #, fuzzy
 msgid "Keyer's own setting"
-msgstr ""
+msgstr "Nastavení uložené v keyeru"
 
 #: uappstrings.skeyerownsidetoneread
 #, fuzzy
 msgid "Keyer's own: %s Hz"
-msgstr ""
+msgstr "Skladováno v keyeru: %s Hz"
 
 #: uappstrings.sportusedby
 #, fuzzy
 msgid "(used by %s)"
-msgstr ""
+msgstr "(používá %s)"
 
 #: uappstrings.sportusedbyandmore
 #, fuzzy
 msgid "(used by %0:s and %1:d more)"
-msgstr ""
+msgstr "(používá %0:s a %1:d dalších)"
 
 #: uappstrings.sprofiletwowinkeyers
 #, fuzzy
 msgid "Profile \"%0:s\": radio 1 is keyed by \"%1:s\" and radio 2 by \"%2:s\". TR4W uses one WinKeyer for both radios. Choose the same one for both."
-msgstr ""
+msgstr "Profil \"%0:s\": keyer rádia 1 je \"%1:s\" a keyer rádia 2 je \"%2:s\". TR4W používá jeden WinKeyer pro obě rádia. Vyberte si stejný keyer pro oba."
 
 #: uappstrings.swinkeyerdisconnected
 #, fuzzy
 msgid "WinKeyer on %s disconnected. TR4W connects again when it is back."
-msgstr ""
+msgstr "WinKeyer na portu %s je odpojen. TR4W se opět připojí, když je zařízení k dispozici."
 
 #: uappstrings.swinkeyerconnected
 #, fuzzy
 msgid "WinKeyer on %s connected."
-msgstr ""
+msgstr "WinKeyer na portu %s je připojen."
 
 #: uappstrings.syccckeyerdidnotopen
 #, fuzzy
 msgid "The YCCC keyer did not open (see tr4w.log)"
-msgstr ""
+msgstr "Připojení k keyeru YCCC nebylo možné otevřít (viz tr4w.log)"
 
 #: uappstrings.syccckeyernotresponding
 #, fuzzy
 msgid "The YCCC keyer is not responding. The CW may not have been sent."
-msgstr ""
+msgstr "YCCC keyer neodpovídá. Zpráva CW možná nebyla zaslána."
 
 #: uappstrings.syccckeyerdisconnected
 #, fuzzy
 msgid "YCCC keyer disconnected. TR4W connects again when it is back."
-msgstr ""
+msgstr "YCCC keyer je odpojen. TR4W se opět připojí, když je zařízení k dispozici."
 
 #: uappstrings.syccckeyerconnected
 #, fuzzy
 msgid "YCCC keyer connected."
-msgstr ""
+msgstr "YCCC keyer je připojen."
 
 #: uappstrings.syccctransmitswitch
 #, fuzzy
 msgid "CW not sent: the TX switch on the YCCC box selects radio %d."
-msgstr ""
+msgstr "CW není odeslán: TX spínač na YCCC box vybere rádio %d."
 
 #: uappstrings.syccckeyerhasnosetting
 #, fuzzy
 msgid "The YCCC keyer does not have this setting."
-msgstr ""
+msgstr "YCCC keyer nemá toto nastavení."
 
 #: uappstrings.swinkeyerportnumber
 #, fuzzy
 msgid "Port %d"
-msgstr ""
+msgstr "Port %d"
 
 #: tfrmkeyeredit.lblwkradio1keyport.caption
 #, fuzzy
 msgid "Radio 1 key port"
-msgstr ""
+msgstr "Klíčovací výstup rádia 1"
 
 #: tfrmkeyeredit.lblwkradio2keyport.caption
 #, fuzzy
 msgid "Radio 2 key port"
-msgstr ""
+msgstr "Klíčovací výstup rádia 2"
 
 #: uappstrings.swinkeyernotresponding
 #, fuzzy
 msgid "The WinKeyer is not responding. The CW may not have been sent."
-msgstr ""
+msgstr "WinKeyer neodpovídá. Zpráva CW možná nebyla zaslána."
 
 #: uappstrings.sinbandlockoutrefused
 #, fuzzy
 msgid "Not tuned: radio %0:d would move to %1:s, where radio %2:d is. In Band Lockout is on."
-msgstr ""
+msgstr "Frekvence nebyla změněna: rádio %0:d by šlo na %1:s, kde je rádio %2:d. Př In Band Lockout Nastavuji."
 
 #: uappstrings.sreadinessmysectionmissing
 #, fuzzy
 msgid "MY SECTION is empty and this contest sends your section."
-msgstr ""
+msgstr "MY SECTION je prázdný, ale v této soutěži musíte poslat svou sekci."
 
 #: uappstrings.shelppressf1
 #, fuzzy
 msgid "Press F1 for more."
-msgstr ""
+msgstr "Více po stisku F1."
 
 #: uappstrings.skeyerblankown
 #, fuzzy
 msgid "The number in gray italics is the keyer's own. It is used while this box is empty, and it is not saved."
-msgstr ""
+msgstr "Číslo šedé kurzívy je hodnota uložená v keyeru. Používá se, když je toto pole prázdné a není uloženo."
 
 #: uappstrings.skeyerblankstandard
 #, fuzzy
 msgid "The number in gray italics is the standard value TR4W gives the keyer while this box is empty. It is not saved. Press Test to read the keyer's own from a WinKeyer 3."
-msgstr ""
+msgstr "Číslo šedé kurzívy je standardní hodnota, kterou TR4W posílá keyeru, zatímco toto pole je prázdné. Není zachráněn. Tisk Otestujte si hodnotu uloženou v WinKeyer3."
 
 #: uappstrings.skeyernumberrange
 #, fuzzy
 msgid "%0:s: type a number from %1:d to %2:d, or leave it empty."
-msgstr ""
+msgstr "%0:s: napište číslo od %1:d do %2:d, nebo nechte pole prázdné."
 
 #: uappstrings.skeyertest
 #, fuzzy
 msgctxt "uappstrings.skeyertest"
 msgid "Test"
-msgstr ""
+msgstr "Test"
 
 #: uappstrings.skeyertestanswered
 #, fuzzy
 msgid "WinKeyer %0:d, version %1:d, answered on %2:s."
-msgstr ""
+msgstr "WinKeyer %0:d, verze %1:d, odpověděl na %2:s."
 
 #: uappstrings.skeyertesting
 #, fuzzy
 msgid "Testing..."
-msgstr ""
+msgstr "Testuje se..."
 
 #: uappstrings.skeyertestinuse
 #, fuzzy
 msgid "WinKeyer %0:d, version %1:d, on %2:s is connected and in use by TR4W."
-msgstr ""
+msgstr "WinKeyer %0:d, verze %1:d, na %2:s je připojen a používán TR4W."
 
 #: uappstrings.skeyertestnotopened
 #, fuzzy
@@ -16228,151 +16370,153 @@ msgid ""
 "%0:s could not be opened. It may be missing, or another program may have it.\n"
 "(%1:s)"
 msgstr ""
+"Přístav %0:s nelze otevřít. Možná chybí, nebo ho používá jiný program.\n"
+"(%1:s)"
 
 #: uappstrings.skeyertestnowinkeyer
 #, fuzzy
 msgid "Something answered on %s, but it is not a WinKeyer."
-msgstr ""
+msgstr "Zařízení odpovědělo na %s, ale není to WinKeyer."
 
 #: uappstrings.skeyertestopening
 #, fuzzy
 msgid "TR4W is connecting to the keyer on %s now. Try again in a few seconds."
-msgstr ""
+msgstr "TR4W se teď připojuje k keyeru na %s. Zkus to za pár vteřin."
 
 #: uappstrings.skeyertestsilent
 #, fuzzy
 msgid "Nothing answered on %s. Check that the keyer has power and that this is its port."
-msgstr ""
+msgstr "Žádné zařízení neodpovídá na %s. Zkontrolujte, zda je keyer zapnutý a že je to správný port."
 
 #: uappstrings.seditqsoimproperworkedstate
 #, fuzzy
 msgid "Improper state or province: two letters, such as WI or ON, or empty for none!!"
-msgstr ""
+msgstr "Neplatný stát nebo provincie: dvě písmena, např. WI nebo ON, nebo nechte prázdné!!"
 
 #: uappstrings.seditqsoworkedsection
 #, fuzzy
 msgid "ARRL Section"
-msgstr ""
+msgstr "Sekce ARRL"
 
 #: uappstrings.seditqsoworkedstate
 #, fuzzy
 msgid "State/Prov"
-msgstr ""
+msgstr "Stát/prov."
 
 #: uappstrings.sprefsgroupqsorder
 #, fuzzy
 msgid "Playing QSO recordings (qsorder)"
-msgstr ""
+msgstr "Přehrávání záznamů QSO (qsorder)"
 
 #: uappstrings.srecordingasking
 #, fuzzy
 msgid "Asking qsorder for the recording of %s..."
-msgstr ""
+msgstr "Požaduji záznam %s z qsorder..."
 
 #: uappstrings.srecordingbadanswer
 #, fuzzy
 msgid "The program on port %d cannot find recordings. A newer qsorder may be needed."
-msgstr ""
+msgstr "Program na portu %d nemůže najít nahrávky. Může být zapotřebí novější verze qsorder."
 
 #: uappstrings.srecordingmissing
 #, fuzzy
 msgid "The recording of %s is no longer on this computer."
-msgstr ""
+msgstr "Záznam %s už není na tomto počítači."
 
 #: uappstrings.srecordingnoanswer
 #, fuzzy
 msgid "qsorder does not answer on port %d. Is it running?"
-msgstr ""
+msgstr "Program qsorder neodpovídá na portu %d. Je aktivní?"
 
 #: uappstrings.srecordingnoplayer
 #, fuzzy
 msgid "No program could be started to play the recording of %s."
-msgstr ""
+msgstr "Nebylo možné spustit program pro přehrávání záznamu %s."
 
 #: uappstrings.srecordingnotsaved
 #, fuzzy
 msgid "qsorder did not save a recording of %s."
-msgstr ""
+msgstr "qsorder neuložil záznam %s."
 
 #: uappstrings.srecordingnotsavedwhy
 #, fuzzy
 msgid "qsorder did not save a recording of %s: %s"
-msgstr ""
+msgstr "qsorder neuložil záznam %s: %s"
 
 #: uappstrings.srecordingontheair
 #, fuzzy
 msgid "The recording is not played while transmitting."
-msgstr ""
+msgstr "Nahrávání se při vysílání nehraje."
 
 #: uappstrings.srecordingplaying
 #, fuzzy
 msgid "Playing the recording of %s."
-msgstr ""
+msgstr "Přehrává se nahrávka %s."
 
 #: uappstrings.srecordingsilent
 #, fuzzy
 msgid "Playing the recording of %s. qsorder heard no sound in it."
-msgstr ""
+msgstr "Přehrávání záznamu %s. Program qsorder nezaznamenal žádný zvuk."
 
 #: uappstrings.srecordingstillasking
 #, fuzzy
 msgid "qsorder is still looking for the last recording."
-msgstr ""
+msgstr "qsorder Pořád hledá poslední nahrávku."
 
 #: uappstrings.srecordingtimedout
 #, fuzzy
 msgid "qsorder took too long to find the recording of %s. Try again."
-msgstr ""
+msgstr "qsorder Trvalo dlouho najít záznam %s. Zkus to znovu."
 
 #: uappstrings.srecordingunknown
 #, fuzzy
 msgid "qsorder has no recording of %s."
-msgstr ""
+msgstr "qsorder nemá žádný záznam %s."
 
 #: uappstrings.srecordingunusable
 #, fuzzy
 msgid "The recording of %s is not an MP3 file, so it was not opened."
-msgstr ""
+msgstr "Záznam %s není MP3 soubor, takže nebyl otevřen."
 
 #: uappstrings.srecordingwaiting
 #, fuzzy
 msgid "The recording of %s is not finished yet. Try again in a few seconds."
-msgstr ""
+msgstr "Záznam %s ještě není dokončen. Zkus to za pár vteřin."
 
 #: usettingscaptions.rs_qsorder_port
 #, fuzzy
 msgid "qsorder port"
-msgstr ""
+msgstr "Port qsorder"
 
 #: uappstrings.smessagewordhasnovalue
 #, fuzzy
 msgid "The message names {%0:s}, which has no value in this log. Nothing was sent for it."
-msgstr ""
+msgstr "Zpráva obsahuje {%0:s}, který nemá v tomto záznamu žádnou hodnotu. Nic pro to nebylo posláno."
 
 #: uappstrings.smenuplayoriginalrecording
 #, fuzzy
 msgid "Play &original recording"
-msgstr ""
+msgstr "Přehrát &původní nahrávku"
 
 #: uappstrings.smenuplayqso
 #, fuzzy
 msgid "&Play QSO"
-msgstr ""
+msgstr "Pře&hrát QSO"
 
 #: uappstrings.scwsplittransmitvfonotcw
 #, fuzzy
 msgid "Split is on and VFO %0:s is in %1:s, not CW: the radio may not send this message."
-msgstr ""
+msgstr "Rádio je v režimu split a VFO %0:s je nastaveno na %1:s, ne na CW: rádio nesmí tuto zprávu vysílat."
 
 #: uappstrings.seditqsoexchangenamesmore
 #, fuzzy
 msgid "One contact holds one place, and this exchange names more of them: %s"
-msgstr ""
+msgstr "Jeden kontakt může držet jen jedno místo, a toto exchange obsahuje více z nich: %s"
 
 #: ulclformhelpers.tc_radioedit_searchfailed
 #, fuzzy
 msgid "The search for radios could not be run: %s"
-msgstr ""
+msgstr "Hledání rádia nebylo možné spustit: %s"
 
 #: uappstrings.sradiolinknotready
 #, fuzzy
@@ -17105,144 +17249,179 @@ msgid "Preset %d has a label but no value. Enter a callsign, a prefix or an azim
 msgstr "Předvolba %d má popisek, ale nemá hodnotu. Zadejte volací značku, prefix nebo azimut, nebo popisek smažte."
 
 #: uappstrings.srestorebutton
+#, fuzzy
 msgid "Restore..."
-msgstr ""
+msgstr "Obnovit..."
 
 #: uappstrings.srestoretitle
+#, fuzzy
 msgid "Restore a contest log from a backup"
-msgstr ""
+msgstr "Obnovit deník závodu ze zálohy"
 
 #: uappstrings.srestorewhichlog
+#, fuzzy
 msgid "Log:"
-msgstr ""
+msgstr "Deník:"
 
 #: uappstrings.srestorecolbackup
+#, fuzzy
 msgid "Backup"
-msgstr ""
+msgstr "Záloha"
 
 #: uappstrings.srestorecolplace
+#, fuzzy
 msgid "Location"
-msgstr ""
+msgstr "Umístění"
 
 #: uappstrings.srestorecolstatus
+#, fuzzy
 msgid "Status"
-msgstr ""
+msgstr "Stav"
 
 #: uappstrings.srestorekindperiodic
+#, fuzzy
 msgid "Automatic"
-msgstr ""
+msgstr "Automatická"
 
 #: uappstrings.srestorekindbeforeclear
+#, fuzzy
 msgid "Before the log was cleared"
-msgstr ""
+msgstr "Před vymazáním deníku"
 
 #: uappstrings.srestorekindbeforecatchup
+#, fuzzy
 msgid "Before the catch-up from the server"
-msgstr ""
+msgstr "Před doplněním ze serveru"
 
 #: uappstrings.srestorekindbeforeupgrade
+#, fuzzy
 msgid "Before the log was upgraded"
-msgstr ""
+msgstr "Před převodem deníku na novou verzi"
 
 #: uappstrings.srestorekindbeforecorrection
+#, fuzzy
 msgid "Before the station facts were corrected"
-msgstr ""
+msgstr "Před opravou údajů o stanici"
 
 #: uappstrings.srestorekindbeforerestore
+#, fuzzy
 msgid "Kept when the log was restored"
-msgstr ""
+msgstr "Uchováno při obnovení deníku"
 
 #: uappstrings.srestorekindolder
+#, fuzzy
 msgid "%s (older)"
-msgstr ""
+msgstr "%s (starší)"
 
 #: uappstrings.srestoreplacebackup
+#, fuzzy
 msgid "Backup folder"
-msgstr ""
+msgstr "Složka záloh"
 
 #: uappstrings.srestoreplacecopy
+#, fuzzy
 msgid "Backup copy folder"
-msgstr ""
+msgstr "Složka kopií záloh"
 
 #: uappstrings.srestoreplacepicked
+#, fuzzy
 msgid "Chosen file"
-msgstr ""
+msgstr "Vybraný soubor"
 
 #: uappstrings.srestorestatusgood
+#, fuzzy
 msgid "Good"
-msgstr ""
+msgstr "V pořádku"
 
 #: uappstrings.srestorestatusolder
+#, fuzzy
 msgid "Good, will be upgraded"
-msgstr ""
+msgstr "V pořádku, bude převedena na novou verzi"
 
 #: uappstrings.srestorestatusbad
+#, fuzzy
 msgid "Cannot be used"
-msgstr ""
+msgstr "Nelze použít"
 
 #: uappstrings.srestorelooking
+#, fuzzy
 msgid "Looking for backups..."
-msgstr ""
+msgstr "Hledají se zálohy..."
 
 #: uappstrings.srestorenone
+#, fuzzy
 msgid "No backup of this log was found. Press Browse to choose a file."
-msgstr ""
+msgstr "Žádná záloha tohoto deníku nebyla nalezena. Stiskněte Procházet a vyberte soubor."
 
 #: uappstrings.srestorenologs
+#, fuzzy
 msgid "No contest log or backup was found. Press Browse to choose a file."
-msgstr ""
+msgstr "Žádný deník závodu ani záloha nebyly nalezeny. Stiskněte Procházet a vyberte soubor."
 
 #: uappstrings.srestorecomparecounts
+#, fuzzy
 msgid "QSOs in this backup: %d. QSOs in the log now: %d."
-msgstr ""
+msgstr "QSO v této záloze: %d. QSO v deníku nyní: %d."
 
 #: uappstrings.srestorecomparenolog
+#, fuzzy
 msgid "The log itself is missing."
-msgstr ""
+msgstr "Samotný deník chybí."
 
 #: uappstrings.srestorecompareunread
+#, fuzzy
 msgid "The log itself cannot be read."
-msgstr ""
+msgstr "Samotný deník nelze přečíst."
 
 #: uappstrings.srestorelogkept
+#, fuzzy
 msgid "The present log is renamed and kept in the same folder."
-msgstr ""
+msgstr "Současný deník se přejmenuje a zůstane ve stejné složce."
 
 #: uappstrings.srestorelogopen
+#, fuzzy
 msgid "This log is open now. To restore it, exit TR4W, start it again, and press Restore before you open a log."
-msgstr ""
+msgstr "Tento deník je nyní otevřený. Chcete-li jej obnovit, ukončete TR4W, spusťte jej znovu a stiskněte Obnovit dříve, než otevřete deník."
 
 #: uappstrings.srestoreothercontest
+#, fuzzy
 msgid "The backup is a log of %s, and this log is %s, so it was not restored. To use the backup as a log of its own, open it with Browse on the New Contest window."
-msgstr ""
+msgstr "Záloha je deník %s a tento deník je %s, proto nebyl obnoven. Chcete-li zálohu použít jako samostatný deník, otevřete ji tlačítkem Procházet v okně Nový závod."
 
 #: uappstrings.srestoreothercall
+#, fuzzy
 msgid "The backup is a log of %s, and this log is %s, so it was not restored. To use the backup as a log of its own, open it with Browse on the New Contest window."
-msgstr ""
+msgstr "Záloha je deník %s a tento deník je %s, proto nebyl obnoven. Chcete-li zálohu použít jako samostatný deník, otevřete ji tlačítkem Procházet v okně Nový závod."
 
 #: uappstrings.srestoredoit
+#, fuzzy
 msgid "Restore This Backup"
-msgstr ""
+msgstr "Obnovit tuto zálohu"
 
 #: uappstrings.srestoredone
+#, fuzzy
 msgid "The log was restored. QSOs: %d."
-msgstr ""
+msgstr "Deník byl obnoven. QSO: %d."
 
 #: uappstrings.srestoredonekept
+#, fuzzy
 msgid "The log it replaced was kept as %s."
-msgstr ""
+msgstr "Nahrazený deník byl uchován jako %s."
 
 #: uappstrings.srestorenotkept
+#, fuzzy
 msgid "These backups could not be renamed, and the next automatic backups will replace them. Copy them elsewhere if you may need them:"
-msgstr ""
+msgstr "Tyto zálohy nebylo možné přejmenovat a další automatické zálohy je nahradí. Pokud je můžete potřebovat, zkopírujte je jinam:"
 
 #: uappstrings.srestorefileslogs
+#, fuzzy
 msgid "Contest logs and backups"
-msgstr ""
+msgstr "Deníky závodů a zálohy"
 
 #: uappstrings.srestorefilesall
+#, fuzzy
 msgid "All files"
-msgstr ""
+msgstr "Všechny soubory"
 
 #: uappstrings.simportprogresstitle
 #, fuzzy
@@ -17268,3 +17447,48 @@ msgstr "Zápis QSO do deníku..."
 #, fuzzy
 msgid "Scoring the log..."
 msgstr "Výpočet skóre deníku..."
+
+#: uappstrings.snewcontestcallaway
+#, fuzzy
+msgid "%0:s is in %1:s (%2:s, zone %3:s). This log uses those, not your station's %4:s, zone %5:s."
+msgstr "%0:s je v zemi %1:s (%2:s, zóna %3:s). Tento log použije tyto hodnoty, ne hodnoty vaší stanice %4:s, zóna %5:s."
+
+#: uappstrings.simportcallquestion
+#, fuzzy
+msgid ""
+"This file is from %0:s, which is in %1:s (%2:s, CQ zone %3:s, ITU zone %4:s). This contest has %5:s (%6:s, CQ zone %7:s, ITU zone %8:s).\n"
+"\n"
+"Change this contest to the values of %0:s?\n"
+"Yes changes this contest only, including the QSOs already logged as %0:s. Your station's settings do not change. Your state, section and grid are left blank in this contest unless you entered them for it. Station values that the file itself names are kept.\n"
+"No imports the file with the values this contest has."
+msgstr ""
+"Tento soubor je od stanice %0:s, která je v zemi %1:s (%2:s, CQ zóna %3:s, ITU zóna %4:s). Tento závod má %5:s (%6:s, CQ zóna %7:s, ITU zóna %8:s).\n"
+"\n"
+"Změnit tento závod na hodnoty stanice %0:s?\n"
+"Ano: změní se jen tento závod, včetně QSO již zapsaných jako %0:s. Nastavení vaší stanice se nezmění. Stát, sekce a lokátor zůstanou v tomto závodě prázdné, pokud jste je pro něj nezadali. Hodnoty stanice uvedené přímo v souboru se zachovají.\n"
+"Ne: soubor se importuje s hodnotami, které má tento závod."
+
+#: uappstrings.simportcallotherlog
+#, fuzzy
+msgid "This log is under %0:s and keeps that callsign."
+msgstr "Tento log je veden pod značkou %0:s a tu si ponechá."
+
+#: uappstrings.simportcallcorrected
+#, fuzzy
+msgid "This contest now has the values of %0:s; %1:d QSO(s) already in the log were changed."
+msgstr "Tento závod má nyní hodnoty stanice %0:s; změněno QSO již zapsaných v logu: %1:d."
+
+#: uappstrings.simportcallrestart
+#, fuzzy
+msgid "Start TR4W again before you make a QSO in this log, so that it sends the right exchange."
+msgstr "Než v tomto logu navážete QSO, spusťte TR4W znovu, aby vysílal správný Exchange."
+
+#: uappstrings.simportcallimportagain
+#, fuzzy
+msgid "This contest has another exchange for that station. Start TR4W again, open this log, and import the file again."
+msgstr "Pro tuto stanici má závod jiný Exchange. Spusťte TR4W znovu, otevřete tento log a importujte soubor znovu."
+
+#: uappstrings.simportcallnotcorrected
+#, fuzzy
+msgid "this contest could not be changed: %s"
+msgstr "tento závod se nepodařilo změnit: %s"

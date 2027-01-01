@@ -3312,27 +3312,27 @@ msgstr "Capitolul"
 #: uappstrings.sclusternametaken
 #, fuzzy
 msgid "Another cluster is already named \"%s\". Type a different name."
-msgstr ""
+msgstr "Un alt grup este deja numit \"%s.\" Scrie alt nume."
 
 #: uappstrings.sparknotinparklist
 #, fuzzy
 msgid "%s is not in the park list."
-msgstr ""
+msgstr "Parcul %s nu este pe lista parcurilor."
 
 #: uappstrings.ssearchlisthint
 #, fuzzy
 msgid "Type to search"
-msgstr ""
+msgstr "Tastați pentru a căuta"
 
 #: uappstrings.ssearchlistnone
 #, fuzzy
 msgid "Nothing in the list matches."
-msgstr ""
+msgstr "Nu s-a găsit nicio intrare pe listă."
 
 #: uappstrings.ssearchlistnonefree
 #, fuzzy
 msgid "No match. You can type your own."
-msgstr ""
+msgstr "Nu s-a găsit nimic. Îţi poţi scrie propriul text."
 
 #: tfrmeditqso.lblcheck.caption
 #: uappstrings.sverifycolumncheck
@@ -3598,7 +3598,7 @@ msgstr "Sidetone on"
 #: tfrmkeyeredit.grpwinkeyer.caption
 #, fuzzy
 msgid "Keyer settings"
-msgstr ""
+msgstr "Setări keyer"
 
 #: tfrmkeyeredit.lblport.caption
 #: tfrmudpdestinationedit.lblport.caption
@@ -5012,13 +5012,13 @@ msgstr "Font:"
 #, fuzzy
 #| msgid "Engine:"
 msgid "Digital program:"
-msgstr ""
+msgstr "Program digital:"
 
 #: tprefsform.lblmmttyhint.caption
 #, fuzzy
 #| msgid "The full path to MMTTY.EXE.  TR4W starts it for RTTY and talks to it directly."
 msgid "The full path to the program of the selected digital engine: MMTTY (Windows) or fldigi.  TR4W starts it when the Digital window opens."
-msgstr ""
+msgstr "Calea completă către programul motorului digital selectat: MMTTY (Windows) sau fldigi. TR4W începe programul atunci când fereastra digitală se deschide."
 
 #: tprefsform.lblmp3heading.caption
 #, fuzzy
@@ -5494,7 +5494,7 @@ msgstr "Port de difuzare:"
 #: tprefsform.lblwsjtxrestart.caption
 #, fuzzy
 msgid "Radio control takes effect when TR4W next starts; turning WSJT-X on or off, the broadcast port, highlights and the multicast group apply when you save.  Leave the multicast group blank unless WSJT-X is configured to use one."
-msgstr ""
+msgstr "Controlul radio are efect atunci când TR4W începe următorul; de cotitură WSJT-X on sau off, portul de emisie, scoate în evidență și grupul multicast se aplică atunci când salvați. Lăsați grupul multicast gol, cu excepția cazului în care WSJT-X este configurat să utilizeze unul."
 
 #: tprefsform.lblwsjtxtcihint.caption
 #, fuzzy
@@ -9125,6 +9125,10 @@ msgid ""
 "Keep the file's values for those QSOs?\n"
 "Yes keeps the file's. No gives them this contest's, as a new QSO would get."
 msgstr ""
+"Acest fișier numește stația noastră pentru %d din cele %d QSO-uri (%s), și nu este ceea ce are acest concurs:%s\n"
+"\n"
+"Păstrați valorile din fișier pentru acele QSO-uri?\n"
+"Da păstrează valorile din fișier. Nu le dă valorile acestui concurs, ca unui QSO nou."
 
 #: uappstrings.simportmyfactsreplaced
 #, fuzzy
@@ -9226,6 +9230,12 @@ msgid ""
 "\n"
 "The rest of the file was loaded; the entries in the missing file were not."
 msgstr ""
+"Fișierul intern %s numește un fișier TR4W pe linia \"%s.\"\n"
+"\n"
+"S-a căutat aici:\n"
+"%s\n"
+"\n"
+"Restul fișierului a fost încărcat; intrările din fișierul lipsă nu au fost."
 
 #: uappstrings.sdomincludetoodeep
 #, fuzzy
@@ -9296,22 +9306,22 @@ msgstr "Implicit sistem"
 #: usettingscaptions.rs_appearance_mac
 #, fuzzy
 msgid "Light or dark mode"
-msgstr ""
+msgstr "Mod luminos sau întunecat"
 
 #: usettingscaptions.rs_appearance_mac_dark
 #, fuzzy
 msgid "Dark"
-msgstr ""
+msgstr "Întunecat"
 
 #: usettingscaptions.rs_appearance_mac_light
 #, fuzzy
 msgid "Light"
-msgstr ""
+msgstr "Luminos"
 
 #: usettingscaptions.rs_appearance_mac_system
 #, fuzzy
 msgid "System"
-msgstr ""
+msgstr "Sistem"
 
 #: usettingscaptions.rs_cluster_ctrlj_consolelines
 #, fuzzy
@@ -9544,27 +9554,27 @@ msgstr "Dezactivat"
 #: uappstrings.sloggerstatekeptkey
 #, fuzzy
 msgid "Still using the old key: the saved key is empty or could not be read"
-msgstr ""
+msgstr "Vechea cheie este încă în uz: cheia salvată este goală sau nu poate fi citită"
 
 #: uappstrings.sloggerstatekeptold
 #, fuzzy
 msgid "Still using its old settings: it cannot take the new ones while it runs"
-msgstr ""
+msgstr "Configurările vechi sunt încă în uz: setări noi nu pot fi aplicate în timp ce funcționează"
 
 #: uappstrings.sloggerstatenotsending
 #, fuzzy
 msgid "Not sending: %s"
-msgstr ""
+msgstr "Nu trimite: %s"
 
 #: uappstrings.sloggernotstarted
 #, fuzzy
 msgid "it could not be started (%s)"
-msgstr ""
+msgstr "nu a fost posibil să-l înceapă (%s)"
 
 #: uappstrings.sloggernoservice
 #, fuzzy
 msgid "the external logger service did not start (see tr4w.log); fix the settings file and restart TR4W"
-msgstr ""
+msgstr "serviciul de logger extern nu a pornit (vezi tr4w.log); reparați fișierul de setări și porniți din nou TR4W"
 
 #: uappstrings.sloggerstateidle
 #, fuzzy
@@ -10077,12 +10087,12 @@ msgstr "Modul Keyer, Sidetone, Greutate, Dit/dah raport, Switchpoint, Lead-in, C
 #: uappstrings.sprefssearchradioeditor
 #, fuzzy
 msgid "Radio editor: Poll this radio, poll rate, keyer port, DTR, RTS"
-msgstr ""
+msgstr "Editor radio: interogare acest radio, interval de interogare, port keyer, DTR, RTS"
 
 #: uappstrings.sprefssearchradioeditorsettings
 #, fuzzy
 msgid "Poll this radio, Keyer output port, Keyer RTS line, Keyer DTR line, CAT RTS, CAT DTR"
-msgstr ""
+msgstr "Interogatoriu radio, Keyer port de ieșire, Keyer RTS linie, Keyer DTR linie, CAT RTS, CAT DTR"
 
 #: tprefsform.chkbandmapfilterdigital.caption
 #, fuzzy
@@ -10096,8 +10106,28 @@ msgstr "Acest concurs are deja un jurnal"
 
 #: uappstrings.snewlognametakenbody
 #, fuzzy
-msgid "A log for this contest, date and callsign already exists:\n%s\n\nCreate new log: start a separate, empty log named\n%s\nThe existing log is kept unchanged.\n\nOpen existing log: continue logging in the existing log.\n\nCancel: go back to the New Contest window. Nothing is created."
+msgid ""
+"A log for this contest, date and callsign already exists:\n"
+"%s\n"
+"\n"
+"Create new log: start a separate, empty log named\n"
+"%s\n"
+"The existing log is kept unchanged.\n"
+"\n"
+"Open existing log: continue logging in the existing log.\n"
+"\n"
+"Cancel: go back to the New Contest window. Nothing is created."
 msgstr ""
+"Un jurnal pentru acest concurs, data și indicativul de apel există deja:\n"
+"%s\n"
+"\n"
+"Creează un jurnal nou: începe un jurnal separat, gol numit\n"
+"%s\n"
+"Jurnalul existent este păstrat neschimbat.\n"
+"\n"
+"Deschide jurnalul existent: continuă logarea în jurnalul existent.\n"
+"\n"
+"Anulează: întoarce-te la fereastra noului concurs. Nimic nu este creat."
 
 #: uappstrings.snewlogcreatenumbered
 #, fuzzy
@@ -10161,8 +10191,24 @@ msgstr "Apeluri"
 
 #: uappstrings.snewlognametakenopenbody
 #, fuzzy
-msgid "The log for this contest, date and callsign is the log you have open:\n%s\n\nCreate new log: start a separate, empty log named\n%s\nThe open log is kept unchanged.\n\nCancel: go back to the New Contest window. Nothing is created."
+msgid ""
+"The log for this contest, date and callsign is the log you have open:\n"
+"%s\n"
+"\n"
+"Create new log: start a separate, empty log named\n"
+"%s\n"
+"The open log is kept unchanged.\n"
+"\n"
+"Cancel: go back to the New Contest window. Nothing is created."
 msgstr ""
+"Jurnalul pentru acest concurs, data și indicativul este jurnalul pe care îl aveți deschis:\n"
+"%s\n"
+"\n"
+"Creează un jurnal nou: începe un jurnal separat, gol numit\n"
+"%s\n"
+"Jurnalul deschis este păstrat neschimbat.\n"
+"\n"
+"Anulează: întoarce-te la fereastra noului concurs. Nimic nu este creat."
 
 #: uappstrings.sexchangenolicenseyear
 #, fuzzy
@@ -10373,7 +10419,7 @@ msgstr "Nici un jurnal de concurs nu este deschis."
 #: uappstrings.sloggereditornote
 #, fuzzy
 msgid "Save to Preferences returns this logger to the Preferences window. Click Save there to store it; Active, a new key and the check boxes take effect then, with no restart. A changed host, address or logbook starts a new queue: contacts waiting for the old one stay with it and are never sent to the new one. Each logger sends independently."
-msgstr ""
+msgstr "Salvează la Preferințe întoarce acest logger la fereastra Preferințe. Faceți clic pe Save there to store it; Activ, o nouă cheie și casetele de verificare intră în vigoare atunci, fără repornire. O gazdă, o adresă sau un jurnal de bord schimbat începe o nouă coadă: contactele care îl aşteaptă pe cel vechi rămân cu el şi nu sunt trimise niciodată celui nou. Fiecare logger trimite independent."
 
 #: uappstrings.sloggerfieldcloudlogkey
 #, fuzzy
@@ -10400,7 +10446,7 @@ msgstr "Adaugă..."
 #: uappstrings.sloggergridchanged
 #, fuzzy
 msgid "Logger definitions changed. Save Preferences to apply them."
-msgstr ""
+msgstr "Definiţiile logger s-au schimbat. Salvează preferințele pentru a le aplica."
 
 #: uappstrings.sloggergridedit
 #, fuzzy
@@ -10411,7 +10457,7 @@ msgstr "Editează..."
 #: uappstrings.sloggergridhint
 #, fuzzy
 msgid "Right-click a logger to edit it, change Send new QSOs, move or remove it; drag the Order cell to reorder. Active loggers send in Order. Save Preferences to apply changes, with no restart. A changed host, address, account or logbook starts a new queue: contacts waiting for the old one stay with it and are never sent to the new one."
-msgstr ""
+msgstr "Faceți clic dreapta pe un logger pentru a o edita, modifica Trimiteți noi QSO-uri, mutați-l sau scoateți-l; trageți celula de comandă pentru a reordona. Loggerele active trimit în ordine. Salvează preferințele pentru a aplica modificări, fără repornire. O gazdă, o adresă, un cont sau un jurnal de bord schimbat începe o nouă coadă: contactele care îl aşteaptă pe cel vechi rămân cu el şi nu sunt trimise niciodată celui nou."
 
 #: uappstrings.sloggergridlogger
 #: uappstrings.sdeliverycollogger
@@ -10463,7 +10509,7 @@ msgstr "Elimină definiția logger? Livrările rămân în jurnalul de concurs �
 #: uappstrings.sloggergridsavednotapplied
 #, fuzzy
 msgid "Saved, but %d logger(s) are not working as saved. The Connection column on the External Logger page says why."
-msgstr ""
+msgstr "Salvat, dar %d logger (s) nu funcționează cu setările salvate. Coloana Conexiune de pe pagina Jurnal extern arată motivul."
 
 #: uappstrings.sloggergridsend
 #, fuzzy
@@ -10492,6 +10538,14 @@ msgid ""
 "\n"
 "Open read-only lets you view and export the log, but NO QSO CAN BE LOGGED until TR4W is restarted with the log unlocked."
 msgstr ""
+"TR4W nu poate deschide jurnalul de concurs pentru scriere:\n"
+"%s\n"
+"\n"
+"%s\n"
+"\n"
+"Pentru a remedia problema: închideți celălalt TR4W (priviți pentru unul oprit la un dialog de eroare, sau terminați-l în Task Manager), sau opriți de rezervă, sincronizare sau instrument antivirus care are fișierul, apoi alegeți Retry.\n"
+"\n"
+"Deschideți numai citire permite vizualizarea și exportul jurnalului, dar nici un QSO nu poate fi logat până când TR4W este repornit cu jurnalul deblocat."
 
 #: uappstrings.sloglockedheldelsewhere
 #, fuzzy
@@ -10531,6 +10585,10 @@ msgid ""
 "\n"
 "Nothing can be saved to it -- NO QSO IS BEING LOGGED. Close what holds the log and restart TR4W to log again."
 msgstr ""
+"Acest log de concurs a fost deschis DOAR PENTRU CITIRE deoarece era blocat:\n"
+"%s\n"
+"\n"
+"Nu se poate salva nimic în el -- NICIUN QSO NU ESTE ÎNREGISTRAT. Închideți programul care ține logul și reporniți TR4W."
 
 #: uappstrings.snettailcatfailed
 #, fuzzy
@@ -11262,7 +11320,7 @@ msgstr "Unele detalii au fost completate din cartea de apeluri (HamDB.org). Te r
 #: uappstrings.swizlookupcredit
 #, fuzzy
 msgid "Online lookup provided by HamDB.org"
-msgstr ""
+msgstr "Căutare online oferită de HamDB.org"
 
 #: uappstrings.sincompleteinstallhint
 #, fuzzy
@@ -11320,17 +11378,17 @@ msgstr "%0:s (%1:d deg)"
 #: uappstrings.sbandmapdoubleclickinactive
 #, fuzzy
 msgid "Double-click tunes the inactive radio"
-msgstr ""
+msgstr "Dublu clic acordează radioul inactiv"
 
 #: uappstrings.sbandmaptuneinactive
 #, fuzzy
 msgid "Tune inactive radio to %s"
-msgstr ""
+msgstr "Acordează radioul inactiv pe %s"
 
 #: uappstrings.sbandmaptuneinactivenospot
 #, fuzzy
 msgid "Tune inactive radio to the selected spot"
-msgstr ""
+msgstr "Acordează radioul inactiv pe spotul selectat"
 
 # 2026-11-16 issue 175: English reworded from "Exchange in comment" (the tick sends only the section/state/county); this text translates the old wording -- review it
 #: uappstrings.ssendspotlocationincomment
@@ -11680,6 +11738,13 @@ msgid ""
 "\n"
 "Answer Yes only if the old values were a mistake. A QSO sent what it sent on the air, and its log should say so."
 msgstr ""
+"QSO-urile deja înregistrate în acest concurs au trimis valorile vechi:\n"
+"\n"
+"%0:s\n"
+"\n"
+"Le schimbați cu valorile noi?\n"
+"\n"
+"Răspundeți Da numai dacă valorile vechi au fost o greșeală. Un QSO a trimis ce a trimis în eter, iar logul trebuie să arate asta."
 
 #: uappstrings.sstationcorrectline
 #, fuzzy
@@ -11703,6 +11768,13 @@ msgid ""
 "\n"
 "QSOs already logged keep what they sent."
 msgstr ""
+"Ați modificat valoarea implicită a stației:\n"
+"\n"
+"%0:s\n"
+"\n"
+"%1:s le folosește. Să folosească și acest concurs valorile noi?\n"
+"\n"
+"QSO-urile deja înregistrate păstrează ce au trimis."
 
 #: uappstrings.sstationscopeline
 #, fuzzy
@@ -11718,16 +11790,21 @@ msgid ""
 "\n"
 "Contacts already logged do not change."
 msgstr ""
+"Ați modificat: %0:s.\n"
+"\n"
+"Logul deschis (%1:s) folosește încă exchange-ul inițial. Pentru a-l folosi pe cel nou, închideți TR4W și porniți-l din nou cu acest log.\n"
+"\n"
+"Contactele deja înregistrate nu se schimbă."
 
 #: uappstrings.sstationcountry
 #, fuzzy
 msgid "Country"
-msgstr ""
+msgstr "Țară"
 
 #: uappstrings.sstationcontinent
 #, fuzzy
 msgid "Continent"
-msgstr ""
+msgstr "Continent"
 
 #: uappstrings.sstationscopetitle
 #, fuzzy
@@ -11869,12 +11946,12 @@ msgstr "Jurnal extern \"%0:s\" (%1:s) este salvat, dar nu este pornit. Porneşte
 #: uappstrings.swizresloggeron
 #, fuzzy
 msgid "The external logger is on: it sends the contacts you log from now on."
-msgstr ""
+msgstr "Autentificatorul extern este pornit: trimite contactele pe care le loghezi de acum încolo."
 
 #: uappstrings.swizresloggernotstarted
 #, fuzzy
 msgid "The external logger could not be started; the Connection column in Preferences says why."
-msgstr ""
+msgstr "Jurnalul extern nu a putut fi pornit; coloana Conexiune în Preferințe arată motivul."
 
 #: uappstrings.swizresrotator
 #, fuzzy
@@ -11994,6 +12071,11 @@ msgid ""
 "\n"
 "The log written so far is in %s."
 msgstr ""
+"Jurnalul concursului nu este salvat (%s).\n"
+"\n"
+"QSO pot fi încă vizualizate, dar nu salvate sau editate. %s\n"
+"\n"
+"Jurnalul scris până acum este în %s."
 
 #: uappstrings.slogreadonlyfixdiskfull
 #, fuzzy
@@ -12314,7 +12396,7 @@ msgstr "Autospot refuzat: VFO nu s-a mişcat %d Hz de la ultimul punct. Nimic tr
 #: uappstrings.sselfspotsearchandpounce
 #, fuzzy
 msgid "Self-spot refused: not in Search & Pounce mode. Nothing sent."
-msgstr ""
+msgstr "Self-spot refuzat: nu este permis în modul Search and Pounce. Nu s-a trimis nimic."
 
 #: uappstrings.sselfspotsent
 #, fuzzy
@@ -12455,6 +12537,16 @@ msgid ""
 "\n"
 "TR4W will keep running and keep trying to open tr4w.log. Until it can, no troubleshooting details from this session are recorded."
 msgstr ""
+"TR4W nu a putut deschide jurnalul de diagnostic, tr4w.log.\n"
+"\n"
+"%s\n"
+"\n"
+"Acesta este jurnalul de depanare TR4W păstrează pentru rapoartele de probleme. NU este jurnalul de concurs: QSO-urile dvs. sunt păstrate într-un fișier de jurnal de concurs separat, iar TR4W vă spune separat dacă nu poate salva acest lucru.\n"
+"\n"
+"TR4W își scrie propriile fișiere în:\n"
+"    %s\n"
+"\n"
+"TR4W va continua să ruleze și să păstreze încercarea de a deschide tr4w.log. Până când va putea, nu sunt înregistrate detalii de depanare din această sesiune."
 
 #: uappstrings.ssettingsnotsaved
 #, fuzzy
@@ -12468,6 +12560,14 @@ msgid ""
 "\n"
 "Check that the folder exists, that you can write to it, and that the disk is not full. This message is shown once per session; later failures are written to tr4w.log."
 msgstr ""
+"TR4W nu a putut salva setările pentru:\n"
+"    %0:s\n"
+"\n"
+"%1:s\n"
+"\n"
+"Fișierul setărilor de pe disc nu a fost schimbat. TR4W continuă să ruleze cu setările așa cum le aveți acum, dar modificările făcute în această sesiune vor fi pierdute atunci când TR4W se închide, cu excepția cazului în care o mai târziu salva lucrări.\n"
+"\n"
+"Verificați dacă dosarul există, că puteți scrie la el, și că discul nu este plin. Acest mesaj este afișat o dată pe sesiune; eșecurile ulterioare sunt scrise la tr4w.log."
 
 #: uappstrings.swritablerootcopied
 #, fuzzy
@@ -12485,6 +12585,13 @@ msgid ""
 "\n"
 "Nothing is lost. To keep everything in one folder, install TR4W in a folder you can write to, such as C:\\tr4w."
 msgstr ""
+"TR4W nu poate salva fișiere în dosarul în care este instalat:\n"
+"    %0:s\n"
+"\n"
+"Deci setările, jurnalele de concurs, backup-urile și jurnalul de depanare (tr4w.log) sunt păstrate aici:\n"
+"    %1:s\n"
+"\n"
+"Nimic nu este pierdut. Pentru a păstra totul într-un singur dosar, instalați TR4W într-un dosar puteți scrie la, cum ar fi C:\\tr4w."
 
 #: uappstrings.swritablerootoldlogs
 #, fuzzy
@@ -12502,6 +12609,13 @@ msgid ""
 "\n"
 "Nothing is lost. To keep everything in one folder, install TR4W outside Program Files, in a folder you can write to such as C:\\tr4w."
 msgstr ""
+"TR4W este instalat sub Programul Fişiere, pe care Windows îl protejează:\n"
+"    %0:s\n"
+"\n"
+"Deci setările, jurnalele de concurs, backup-urile și jurnalul de depanare (tr4w.log) sunt păstrate aici în schimb, cu toate acestea TR4W este pornit (inclusiv Run ca administrator):\n"
+"    %1:s\n"
+"\n"
+"Nimic nu este pierdut. Pentru a păstra totul într-un dosar, instalați TR4W în afara Fișierelor Program, într-un dosar puteți scrie la:\\tr4w."
 
 #: uappstrings.smessageeditunknownword
 #, fuzzy
@@ -12516,12 +12630,12 @@ msgstr "Numele mesajului {%0:sCare TR4W nu ştie. A fost sarit si netrimis."
 #: uappstrings.smessageradiowordnotfirst
 #, fuzzy
 msgid "{%0:s} chooses the radio for the whole message, so it must be at the start, before any text."
-msgstr ""
+msgstr "Cuvântul {%0:s} selectează radioul pentru întregul mesaj, deci trebuie să fie la început, înainte de orice text."
 
 #: uappstrings.smessageneedstworadiomode
 #, fuzzy
 msgid "Message not sent: the inactive radio needs two radio mode: Preferences > Operating > Two Radio Mode"
-msgstr ""
+msgstr "Mesajul nu este trimis: setarea a două moduri radio este necesară pentru radio inactiv: Preferințe > Operare > Două moduri radio"
 
 #: uappstrings.snewcontesthostareaentrynotasection
 #, fuzzy
@@ -12556,7 +12670,7 @@ msgstr "nu a fost aplicat concursului de funcționare (a se vedea tr4w.log); ori
 #: uappstrings.scallhistoryuseit
 #, fuzzy
 msgid "The call history file is downloaded, but \"Use Call History File\" is off for this contest, so nothing reads it. Turn it on now?"
-msgstr ""
+msgstr "Fișierul de istorie a apelurilor a fost descărcat, dar setarea \"Use Call History File\" este dezactivată pentru acest concurs, astfel încât fișierul nu este utilizat. Activează-l acum?"
 
 #: utr4wstrings.tc_trmasterdtadownloadedinuse
 #, fuzzy
@@ -12692,22 +12806,22 @@ msgstr "Nimic nu a fost coadă pentru %s: %s"
 #: uappstrings.sloggerresendwhynotrunning
 #, fuzzy
 msgid "it is not running: it has not been saved yet, or it could not be started (the Connection column says which)."
-msgstr ""
+msgstr "nu rulează: nu a fost salvată încă, sau nu a putut fi pornită ( coloana Conexiune spune care)."
 
 #: uappstrings.sloggerresyncunavailable
 #, fuzzy
 msgid "Resync is not available: %s"
-msgstr ""
+msgstr "Resync nu este disponibil: %s"
 
 #: uappstrings.sloggerresyncwhynotsaved
 #, fuzzy
 msgid "Resync is not available: this logger has a change that is not saved yet. Save Preferences first."
-msgstr ""
+msgstr "Resync nu este disponibil: acest logger are o schimbare care nu este încă salvată. Salvează preferinţele mai întâi."
 
 #: uappstrings.sloggerresyncwhyoldsettings
 #, fuzzy
 msgid "Resync is not available: this logger is still using its old settings because the saved key could not be read (see the Connection column)."
-msgstr ""
+msgstr "Resync nu este disponibil: acest logger utilizează încă setările sale vechi, deoarece cheia salvată nu a putut fi citită (vezi coloana Conexiune)."
 
 #: uappstrings.sloggerresendwhynotactive
 #, fuzzy
@@ -13004,7 +13118,7 @@ msgstr "Creează jurnalul Ligii Mondiale a Radiourilor"
 #: uappstrings.swrlcreatedone
 #, fuzzy
 msgid "Created logbook \"%s\" (id %s) at World Radio League and chose it for %s. Save Preferences to keep it and start using it. Contacts already queued for the old logbook stay with it and are never sent to the new one."
-msgstr ""
+msgstr "Creat jurnal de bord \"%s\" (id %s) la World Radio League și a ales pentru %s. Salvează preferințele pentru a o păstra și începe să o folosești. Contactele deja la coada pentru vechiul jurnal de bord stau cu ea și nu sunt niciodată trimise la cel nou."
 
 #: uappstrings.swrlcreatefailed
 #, fuzzy
@@ -13296,392 +13410,392 @@ msgstr "Server webComment"
 #: uappstrings.slanguagefileoverrides
 #, fuzzy
 msgid "Language file %s overrides the built-in translations (dated %s)"
-msgstr ""
+msgstr "Fișierul lingvistic %s suprascrie traducerile încorporate (datate %s)"
 
 #: uappstrings.sdeliverynotsentnotqueued
 #, fuzzy
 msgid "not sent: not queued for this QSO"
-msgstr ""
+msgstr "netrimis: necoborât pentru acest QSO"
 
 #: uappstrings.sdeliverynotsentoff
 #, fuzzy
 msgid "not sent: switched off"
-msgstr ""
+msgstr "netrimis: închis"
 
 #: uappstrings.sdeliverynotsentpaused
 #, fuzzy
 msgid "not sent: paused (review needed)"
-msgstr ""
+msgstr "netrimis: oprit (revizuire necesară)"
 
 #: uappstrings.sdeliverynotsentnotrunning
 #, fuzzy
 msgid "not sent: not running (see the Connection column in Preferences)"
-msgstr ""
+msgstr "netrimisă: nu rulează (a se vedea coloana de conexiuni în preferințe)"
 
 #: uappstrings.sdeliverynotsentsetup
 #, fuzzy
 msgid "not sent: setup incomplete"
-msgstr ""
+msgstr "netrimis: configurare incompletă"
 
 #: uappstrings.seditqsodeliveryfailedbecause
 #, fuzzy
 msgid "failed: %s"
-msgstr ""
+msgstr "eșuat: %s"
 
 #: uappstrings.sloggerqsonotsent
 #, fuzzy
 msgid "%s: QSO %s not sent (%s). See Edit QSO > External loggers."
-msgstr ""
+msgstr "%s: QSO %s nu a fost trimis (%s). A se vedea Edit QSO > Loggere externe."
 
 #: uappstrings.sloggerqsosnotsent
 #, fuzzy
 msgid "%s: %d QSOs not sent, the latest %s (%s). See Edit QSO > External loggers."
-msgstr ""
+msgstr "%s: %d QSO nu a fost trimis, cel mai recent %s (%s). A se vedea Edit QSO > Loggere externe."
 
 #: uappstrings.sloggerresendduplicatenote
 #, fuzzy
 msgid "A QSO that already has a delivery row at this logger is never created a second time. If this logger's delivery was paused after a failure, answering Not yet delivered or Resend all also resumes it."
-msgstr ""
+msgstr "Un QSO care are deja un rând de livrare la acest logger nu este creat a doua oară. Dacă livrarea acestui logger a fost întreruptă după un eșec, răspunsul nu a fost încă livrat sau Resend toate, de asemenea, o reia."
 
 #: uappstrings.sloggerresendnotdeliverable
 #, fuzzy
 msgid "%d QSOs cannot be sent in their present form (see Edit QSO > External loggers for each reason); correct them and resync again."
-msgstr ""
+msgstr "%d QSO nu pot fi trimise în forma lor actuală (a se vedea Edit QSO > Loggere externe pentru fiecare motiv); corectați-le și resync din nou."
 
 #: uappstrings.sloggerresendresumed
 #, fuzzy
 msgid "Delivery, which was paused after a failure, is resumed."
-msgstr ""
+msgstr "Livrarea, care a fost întreruptă după un eşec, este reluată."
 
 #: uappstrings.sloggerresynccolumn
 #, fuzzy
 msgid "Resync"
-msgstr ""
+msgstr "Resincronizare"
 
 #: uappstrings.sloggerresyncwhyswitchedoff
 #, fuzzy
 msgid "Resync is not available: this logger is switched off, and this kind of logger gives no reply that lets a one-off resync be counted and ended. Switch it on and save Preferences first."
-msgstr ""
+msgstr "Resync nu este disponibil: acest logger este oprit, și acest tip de logger nu oferă nici un răspuns care permite o resincronizare one-off să fie numărate și încheiate. Porneşte-l şi salvează preferinţele mai întâi."
 
 #: uappstrings.sloggerresyncwhybatchrunning
 #, fuzzy
 msgid "Resync is not available: a one-off resync of this logger is still running. Wait until the Connection column says it has ended."
-msgstr ""
+msgstr "Resync nu este disponibil: un resync unic al acestui logger încă rulează. Aşteaptă până când coloana Connection spune că s-a terminat."
 
 #: uappstrings.sloggerresendwhybatchrunning
 #, fuzzy
 msgid "a one-off resync of it is still running."
-msgstr ""
+msgstr "un resync unic este încă în curs."
 
 #: uappstrings.sloggerstateresyncing
 #, fuzzy
 msgid "Resyncing (logger stays off)"
-msgstr ""
+msgstr "Trimiterea contactelor din nou (loggerul rămâne dezactivat)"
 
 #: uappstrings.sloggerstatedisabledresyncstopped
 #, fuzzy
 msgid "Disabled (resync stopped: %s)"
-msgstr ""
+msgstr "Dezactivează (sendierea din nou a fost oprită: %s)"
 
 #: uappstrings.sloggerresendoffconfirm
 #, fuzzy
 msgid "Contest log: %sDestination: %sContacts to send: %d%s is switched off. This sends those contacts now, and the changes and deletions of earlier contacts already waiting for this destination, and then stops. The logger stays off, and contacts logged meanwhile are not sent."
-msgstr ""
+msgstr "Jurnal concurs: %sDestinație: %sContacte de trimis: %d%s este oprit. Acest lucru trimite aceste contacte acum, și modificările și ștergerile contactelor anterioare deja în așteptare pentru această destinație, și apoi se oprește. Buşteanul rămâne oprit, iar contactele înregistrate între timp nu sunt trimise."
 
 #: uappstrings.sloggerresendoffnone
 #, fuzzy
 msgid "%s: no contact of this contest log needs sending."
-msgstr ""
+msgstr "%s: nici un contact cu acest jurnal al concursului nu trebuie trimis."
 
 #: uappstrings.sloggerresendoffstarted
 #, fuzzy
 msgid "%s: sending %d contacts now. The logger stays switched off and the Connection column returns to Disabled when the batch ends or stops on an error."
-msgstr ""
+msgstr "%s: trimiterea %d Contacte acum. Logger rămâne oprit și coloana Conexiune revine la dezactivat atunci când lotul se termină sau se oprește pe o eroare."
 
 #: uappstrings.sloggerwhynofrequency
 #, fuzzy
 msgid "no frequency"
-msgstr ""
+msgstr "lipsește frecvența"
 
 #: uappstrings.sloggerwhynomode
 #, fuzzy
 msgid "no mode"
-msgstr ""
+msgstr "lipsește modul"
 
 #: uappstrings.sloggerwhynostationcall
 #, fuzzy
 msgid "no station call sign"
-msgstr ""
+msgstr "lipsește indicativul stației"
 
 #: uappstrings.sloggerwhynotdeliverable
 #, fuzzy
 msgid "a required field is missing"
-msgstr ""
+msgstr "lipsește un câmp necesar"
 
 #: uappstrings.sloggerwhynotime
 #, fuzzy
 msgid "no date or time"
-msgstr ""
+msgstr "lipsește data sau ora"
 
 #: uappstrings.sallowinsecurecaption
 #, fuzzy
 msgid "Allow insecure (plain http)"
-msgstr ""
+msgstr "Permite nesiguranța (aplică http)"
 
 #: uappstrings.sloggerplainhttpnotice
 #, fuzzy
 msgid "This address is plain http. Everything sent, including your API key, travels unencrypted. Use https if the server offers it. If you must use http, tick Allow insecure."
-msgstr ""
+msgstr "Această adresă este simplă http. Totul trimis, inclusiv cheia API, călătorește necriptat. Utilizați https dacă serverul oferă. Dacă trebuie să utilizaţi http, bifaţi Permiteţi nesiguranţa."
 
 #: uappstrings.sloggerplainhttprefusednotice
 #, fuzzy
 msgid "nothing was sent: the address is plain http. Use https, or tick Allow insecure in this logger's settings and save Preferences."
-msgstr ""
+msgstr "nu a fost trimis nimic: adresa este simplă http. Utilizați https, sau bifați Permiteți nesigure în setările acestui logger și salvați preferințele."
 
 #: uappstrings.sloggerswindowedit
 #, fuzzy
 msgid "Edit / add..."
-msgstr ""
+msgstr "Editare / adăugare..."
 
 #: uappstrings.sloggerswindowoff
 #, fuzzy
 msgid "Off"
-msgstr ""
+msgstr "Oprit"
 
 #: uappstrings.sloggerswindowon
 #, fuzzy
 msgid "On"
-msgstr ""
+msgstr "Pornit"
 
 #: uappstrings.sloggerswindowresync
 #, fuzzy
 msgid "Resync..."
-msgstr ""
+msgstr "Resincronizare..."
 
 #: uappstrings.sloggerswindowtitle
 #, fuzzy
 msgid "External loggers"
-msgstr ""
+msgstr "Loggere externe"
 
 #: uappstrings.sloggerwhyinsecure
 #, fuzzy
 msgid "plain http not allowed (tick Allow insecure or use https)"
-msgstr ""
+msgstr "http simplu nu este permis (bifați Allow insecure sau folosiți https)"
 
 #: uappstrings.sloggerwhycloudlog404
 #, fuzzy
 msgid "The server answered 404 for the API address. If your Cloudlog runs through index.php, end the address with /index.php."
-msgstr ""
+msgstr "Serverul a răspuns la 404 pentru adresa API. Dacă Cloudlog ruleaza prin index.php, termina adresa cu /index.php."
 
 #: uappstrings.sloggerwhycloudlogkey
 #, fuzzy
 msgid "The server refused the API key, or the key has no write permission (HTTP %d). Check the key, the station profile id and the station call sign."
-msgstr ""
+msgstr "Serverul a refuzat tasta API sau cheia nu are permisiune de scriere (HTTP %d). Verifică cheia, profilul staţiei şi indicativul."
 
 #: uappstrings.sloggerwhycloudlogreadonly
 #, fuzzy
 msgid "The API key is read-only. Use a key with write permission."
-msgstr ""
+msgstr "Cheia API este doar citită. Utilizați o cheie cu permisiunea de a scrie."
 
 #: uappstrings.sloggerwhycloudlog405
 #, fuzzy
 msgid "The server does not accept this request at that address (HTTP 405). Check the address; an instance served through index.php needs it to end with /index.php."
-msgstr ""
+msgstr "Serverul nu acceptă această cerere la adresa respectivă (HTTP 405). Verificați adresa; o instanță servită prin index.php are nevoie să se termine cu /index.php."
 
 #: uappstrings.sloggerwhycloudlog4xx
 #, fuzzy
 msgid "The server refused the request (HTTP %d). Check the address and the station profile id."
-msgstr ""
+msgstr "Serverul a refuzat cererea (HTTP %d). Verifică adresa şi profilul staţiei."
 
 #: uappstrings.sloggerwhycloudlog5xx
 #, fuzzy
 msgid "The server reported an error (HTTP %d). Check that contact in Cloudlog before sending it again."
-msgstr ""
+msgstr "Serverul a raportat o eroare (HTTP %d). Verificaţi contactul din Cloudlog înainte de a-l trimite din nou."
 
 #: uappstrings.sloggerwhycloudlogrejected
 #, fuzzy
 msgid "The server did not take this contact (for example, it already has it)."
-msgstr ""
+msgstr "Serverul nu a luat acest contact (de exemplu, îl are deja)."
 
 #: uappstrings.sloggerwhycloudlogurl
 #, fuzzy
 msgid "The address must start with https:// (or http://)."
-msgstr ""
+msgstr "Adresa trebuie să înceapă cu https://(sau http://)."
 
 #: uappstrings.sloggerwhycloudlogredirect
 #, fuzzy
 msgid "The address redirects somewhere the program will not follow. Check the address (try https://, and /index.php at the end)."
-msgstr ""
+msgstr "Adresa redirecționează undeva programul nu va urma. Verificați adresa (try https://, and /index.php at the end)."
 
 #: uappstrings.sloggerwhycloudlogsetup
 #, fuzzy
 msgid "The address, station profile id or API key is empty."
-msgstr ""
+msgstr "Adresa, profilul staţiei sau cheia API sunt goale."
 
 #: uappstrings.sloggerwhycloudlogbadrequest
 #, fuzzy
 msgid "The server said the request was malformed."
-msgstr ""
+msgstr "Serverul a spus că cererea a fost malformată."
 
 #: uappstrings.sloggerwhycloudlogunreadable
 #, fuzzy
 msgid "The server's answer was not understood. Check that contact in Cloudlog before sending it again."
-msgstr ""
+msgstr "Răspunsul serverului nu a fost înţeles. Verificaţi contactul din Cloudlog înainte de a-l trimite din nou."
 
 #: uappstrings.sloggerwhycloudlognochange
 #, fuzzy
 msgid "Cloudlog and Wavelog cannot change or delete a contact that was already sent."
-msgstr ""
+msgstr "Cloudlog și Wavelog nu pot modifica sau șterge un contact care a fost deja trimis."
 
 #: uappstrings.sloggerwhycloudlog401
 #, fuzzy
 msgid "The server answered 401. One of three things is wrong: the API key (wrong, or read-only); the station profile id (it is the NUMBER of the station location, not its name); or the call sign does not match the one set on that station profile."
-msgstr ""
+msgstr "Serverul a răspuns la 401. Unul din trei lucruri este gresit: cheia API (reusita, sau doar citita); profilul statiei (este numarul locatiei, nu numele acesteia); sau semnul de apel nu se potriveste cu cel de pe profilul statiei."
 
 #: uappstrings.sloggercloudlogprofilenote
 #, fuzzy
 msgid "The station profile is normally a number: the station location's number in Cloudlog's Station Locations list, not its name."
-msgstr ""
+msgstr "Profilul staţiei este în mod normal un număr: numărul locaţiei staţiei din lista locaţiilor staţiei Cloudlog, nu numele acesteia."
 
 #: uappstrings.sloggerwhycloudlogkeyrejected
 #, fuzzy
 msgid "The server rejected the API key (missing or wrong). Check the key."
-msgstr ""
+msgstr "Serverul a respins tasta API (lipseste sau nu). Verifică cheia."
 
 #: uappstrings.sloggerwhycloudlogstationnotowned
 #, fuzzy
 msgid "The station profile id does not belong to the owner of the API key. Use the station location's NUMBER from Cloudlog's Station Locations list, not its name."
-msgstr ""
+msgstr "Profilul postului nu aparţine proprietarului cheii API. Utilizaţi numărul locaţiei staţiei din lista locaţiilor staţiei Cloudlog, nu numele acesteia."
 
 #: uappstrings.sloggerwhycloudlogcallmismatch
 #, fuzzy
 msgid "The call sign does not match the call sign set on that station profile in Cloudlog."
-msgstr ""
+msgstr "Semnul de apel nu se potrivește cu semnul de apel setat pe acel profil stație în Cloudlog."
 
 #: uappstrings.sloggerfind401
 #, fuzzy
 msgid "The server refused the key (HTTP 401): it is wrong, or it is not allowed to read station locations."
-msgstr ""
+msgstr "Serverul a refuzat cheia (HTTP 401): este greșit, sau nu este permis să citească locațiile stațiilor."
 
 #: uappstrings.sloggerfind404
 #, fuzzy
 msgid "The server answered 404: the address is probably wrong. If the site has no URL rewriting, end the address with /index.php."
-msgstr ""
+msgstr "Serverul a răspuns la 404: adresa este probabil greșită. Dacă site-ul nu are nici o rescriere URL, se termină adresa cu /index.php."
 
 #: uappstrings.sloggerfindbadaddress
 #, fuzzy
 msgid "Nothing was sent: the address must start with https:// (or http:// with Allow insecure ticked)."
-msgstr ""
+msgstr "Nu s-a trimis nimic: adresa trebuie să înceapă cu https://(sau http://cu Permiterea bifării nesigure)."
 
 #: uappstrings.sloggerfindcaption
 #, fuzzy
 msgid "Find..."
-msgstr ""
+msgstr "Caută..."
 
 #: uappstrings.sloggerfindempty
 #, fuzzy
 msgid "No station locations were found for this key."
-msgstr ""
+msgstr "Nu s-au găsit locaţii pentru această cheie."
 
 #: uappstrings.sloggerfindhttp
 #, fuzzy
 msgid "The server answered HTTP %d, not a list of station locations. Check the address."
-msgstr ""
+msgstr "Serverul a răspuns HTTP %d, nu o listă de locații stație. Verifică adresa."
 
 #: uappstrings.sloggerfindinactive
 #, fuzzy
 msgid "inactive"
-msgstr ""
+msgstr "inactivă"
 
 #: uappstrings.sloggerfindloading
 #, fuzzy
 msgid "Looking up the station locations..."
-msgstr ""
+msgstr "Se caută locațiile stației..."
 
 #: uappstrings.sloggerfindnoaddress
 #, fuzzy
 msgid "Enter the Cloudlog / Wavelog address first."
-msgstr ""
+msgstr "Introduceți mai întâi adresa Cloudlog / Wavelog."
 
 #: uappstrings.sloggerfindnoanswer
 #, fuzzy
 msgid "There was no answer from the server. Check the address and that the server is reachable."
-msgstr ""
+msgstr "Nu a fost nici un răspuns de la server. Verificați adresa și că serverul este accesibil."
 
 #: uappstrings.sloggerfindnokey
 #, fuzzy
 msgid "Enter the API key first."
-msgstr ""
+msgstr "Introduceți mai întâi tasta API."
 
 #: uappstrings.sloggerfindnotlist
 #, fuzzy
 msgid "The server's answer was not a list of station locations. Check the address."
-msgstr ""
+msgstr "Răspunsul serverului nu a fost o listă cu locaţiile staţiei. Verifică adresa."
 
 #: uappstrings.sloggerfindpickcaption
 #, fuzzy
 msgid "Station location"
-msgstr ""
+msgstr "Locația stației"
 
 #: uappstrings.sloggerfindpickprompt
 #, fuzzy
 msgid "Pick the station location this logger sends to:"
-msgstr ""
+msgstr "Alegeţi locaţia staţiei pe care acest logger o trimite:"
 
 #: uappstrings.sloggerfindplainhttp
 #, fuzzy
 msgid "Nothing was sent: the address is plain http. Use https, or tick Allow insecure (plain http) and try again."
-msgstr ""
+msgstr "Nu a fost trimis nimic: adresa este simplă http. Utilizați https, sau bifați Permiteți nesigură (aplică http) și încercați din nou."
 
 #: uappstrings.sloggerfindsecure
 #, fuzzy
 msgid "A secure (https) connection could not be set up, so nothing was sent. The certificate was refused, or the TLS library or the certificate file is missing. The log has the detail."
-msgstr ""
+msgstr "O conexiune sigură (https) nu a putut fi creată, așa că nu a fost trimis nimic. Certificatul a fost refuzat sau biblioteca TLS sau dosarul certificatului lipseşte. Jurnalul are detaliile."
 
 #: uappstrings.snetcomputeridheldbyoldsession
 #, fuzzy
 msgid "The server still holds computer ID %s from your last session, retrying..."
-msgstr ""
+msgstr "Serverul încă mai deține ID-ul de calculator %s de la ultima sesiune, rejudecarea..."
 
 #: uappstrings.sinboundloggedwithout
 #, fuzzy
 msgid "%0:s logged without %1:s: edit it in Edit QSO"
-msgstr ""
+msgstr "%0:s logat fără %1:s: editează în Editare QSO"
 
 #: uappstrings.sloggerstatecountswhy
 #, fuzzy
 msgid "%s (%d uncertain, %d failed: %s)"
-msgstr ""
+msgstr "%s (%d incert, %d a eșuat: %s)"
 
 #: uappstrings.sloggerwhydxkeepernotdelivered
 #, fuzzy
 msgid "DXKeeper did not answer: it is not running, or its TCP server is off. The QSO is safe in the TR4W log but was NOT sent. Start DXKeeper and enable its TCP server (default port 52001), then edit and save the QSO to send it."
-msgstr ""
+msgstr "DXKeeper nu a răspuns: nu rulează, sau serverul său TCP este oprit. QSO este sigur în jurnalul TR4W, dar NU a fost trimis. Pornește DXKeeper și permite serverului său TCP (port implicit 52001), apoi editează și salvează QSO pentru a-l trimite."
 
 #: uappstrings.sloggerwhydxkeeperreplacenotsent
 #, fuzzy
 msgid "DXKeeper did not answer, so the edit was NOT sent and DXKeeper still holds the original QSO. Start DXKeeper with its TCP server on, then save the QSO again in Edit QSO."
-msgstr ""
+msgstr "DXKeeper nu a răspuns, așa că editarea NU a fost trimisă și DXKeeper deține încă QSO original. Start DXKeeper cu serverul său TCP pornit, apoi salvați QSO din nou în Edit QSO."
 
 #: uappstrings.sloggerwhydxkeeperhalfdone
 #, fuzzy
 msgid "DXKeeper deleted the old record but then did not answer for the new one, so the QSO is now missing from DXKeeper (it is safe in the TR4W log). When DXKeeper is back, save the QSO again in Edit QSO."
-msgstr ""
+msgstr "DXKeeper a șters vechea înregistrare, dar apoi nu a răspuns pentru cel nou, astfel încât QSO lipsește acum din DXKeeper (este sigur în jurnalul TR4W). Când DXKeeper este din nou, salvați QSO din nou în Edit QSO."
 
 #: uappstrings.sloggerwhydxkeeperbrief
 #, fuzzy
 msgid "DXKeeper did not answer (not running, or TCP server off)"
-msgstr ""
+msgstr "DXKeeper nu a răspuns (nu rulează, sau server TCP oprit)"
 
 #: uappstrings.sloggerdxkeeperunreachable
 #, fuzzy
 msgid "DXKeeper: QSO %s not sent. DXKeeper did not answer at %s:%d (not running, or its TCP server is off). See Edit QSO > External loggers."
-msgstr ""
+msgstr "QSO %s nu a fost trimis. DXKeeper nu a răspuns la %s:%d (nu rulează, sau serverul său TCP este oprit). A se vedea Edit QSO > Loggere externe."
 
 #: uappstrings.sloggerdxkeeperunreachablemany
 #, fuzzy
 msgid "DXKeeper: %d QSOs not sent, the latest %s. DXKeeper did not answer at %s:%d (not running, or its TCP server is off). See Edit QSO > External loggers."
-msgstr ""
+msgstr "DXKeeper: %d QSO nu a fost trimis, ultimul %s. DXKeeper nu a răspuns la %s:%d (nu rulează, sau serverul TCP este oprit). A se vedea Edit QSO > Loggere externe."
 
 #: uappstrings.sloggerresendhandoffbody
 #, fuzzy
@@ -13690,161 +13804,164 @@ msgid ""
 "\n"
 "DXKeeper cannot tell TR4W what it already holds, so only QSOs whose earlier send FAILED (DXKeeper did not answer) are sent again. QSOs that were sent are not sent a second time, so nothing is duplicated."
 msgstr ""
+"Trimite %s QSO-urile acestui concurs pe care nu l-a primit niciodată.\n"
+"\n"
+"DXKeeper nu poate spune TR4W ce deține deja, astfel încât numai QSO a căror trimitere anterioară a eșuat (DXKeeper nu a răspuns) sunt trimise din nou. QSO care au fost trimise nu sunt trimise a doua oară, astfel încât nimic nu este duplicat."
 
 #: uappstrings.sloggerresendhandoffbutton
 #, fuzzy
 msgid "Send failed QSOs"
-msgstr ""
+msgstr "Trimite QSO eșuate"
 
 #: uappstrings.sloggerresendhandoffnone
 #, fuzzy
 msgid "%s: no QSO is waiting to be sent again."
-msgstr ""
+msgstr "%s: nici un QSO nu aşteaptă să fie trimis din nou."
 
 #: uappstrings.sloggerresendhandoffdone
 #, fuzzy
 msgid "%s: %d QSO(s) are being sent now, one attempt each. If DXKeeper does not answer, a line at the bottom says so and the QSO stays failed (see the Connection column); start DXKeeper with its TCP server on and press Resync again."
-msgstr ""
+msgstr "%s: %d QSO (s) sunt trimise acum, o încercare fiecare. Dacă DXKeeper nu răspunde, o linie de jos spune acest lucru și QSO rămâne eșuat (vezi coloana Conexiune); începeți DXKeeper cu serverul său TCP pe și apăsați Resync din nou."
 
 #: uappstrings.sloggerresendhandoffhalfdone
 #, fuzzy
 msgid "%d of them were edits whose old record was already deleted in DXKeeper; they are sent as new QSOs."
-msgstr ""
+msgstr "%d dintre ei au fost editați ale căror înregistrări vechi au fost deja șterse în DXKeeper; acestea sunt trimise ca noi QSO."
 
 #: uappstrings.sloggerswindowresyncnamed
 #, fuzzy
 msgid "Resync %s..."
-msgstr ""
+msgstr "Resincronizare %s..."
 
 #: uappstrings.sloggerswindowresyncnone
 #, fuzzy
 msgid "Select a logger to resync"
-msgstr ""
+msgstr "Alegeți un logger pentru a resincroniza"
 
 #: uappstrings.sloggerswindowresynchint
 #, fuzzy
 msgid "Re-sends the QSOs of this contest that %s has not received. Other loggers are not touched."
-msgstr ""
+msgstr "Retrimite QSO-urile acestui concurs pe care %s nu le-a primit. Celelalte loggere nu sunt afectate."
 
 #: uappstrings.sqtcreportsourownqso
 #, fuzzy
 msgid "That QSO is with us: a QTC may not report it back"
-msgstr ""
+msgstr "Acesta este un QSO cu propria noastră stație: un QTC nu poate raporta înapoi la noi"
 
 #: uappstrings.sexchangedxsendsprefix
 #, fuzzy
 msgid "A DX station sends its country prefix: %s"
-msgstr ""
+msgstr "O stație DX trimite prefixul său de țară: %s"
 
 #: uappstrings.sexchangedxsendsdxorprefix
 #, fuzzy
 msgid "A DX station sends DX or its country prefix, not %s"
-msgstr ""
+msgstr "O stație DX trimite DX sau prefixul său de țară, nu %s"
 
 #: uappstrings.snewcontestenterpowersent
 #, fuzzy
 msgid "Enter the power you send: a number, or an abbreviation such as K or KW:"
-msgstr ""
+msgstr "Introduceți puterea de transmisie pe care o trimiteți: un număr, sau o abreviere, cum ar fi K sau KW:"
 
 #: uappstrings.snewcontestenterstatesent
 #, fuzzy
 msgid "Enter the state or province you send:"
-msgstr ""
+msgstr "Introduceți statul sau provincia pe care o trimiteți:"
 
 #: uappstrings.sstationfieldpower
 #, fuzzy
 msgid "The power is up to eight letters, digits or decimal points: 100, KW, H."
-msgstr ""
+msgstr "Puterea este de până la opt litere, cifre sau zecimale: 100, KW, H."
 
 #: uappstrings.smessageslistbraceshint
 #, fuzzy
 msgid "Double-click inserts a command with its braces. If you type one instead, put it in braces, like {SPOTME}."
-msgstr ""
+msgstr "Dublu clic introduce o comandă cu aparatul dentar. Dacă tastaţi unul, puneţi-l în aparat dentar. {SPOTME}."
 
 #: uappstrings.sclublogtestmodenotice
 #, fuzzy
 msgid "TEST MODE: Club Log accepted the QSO but saved nothing. If you did not mean to test, replace the test API key and save Preferences."
-msgstr ""
+msgstr "TEST MODE: Club Log a acceptat QSO, dar nu a salvat nimic. Dacă nu ați vrut să testați, înlocuiți tasta API test și salvați preferințele."
 
 #: uappstrings.stworadioothernotconnected
 #, fuzzy, object-pascal-format
 msgid "Radio %d is not connected: its band is not skipped or locked out"
-msgstr ""
+msgstr "Radio %d nu este conectat: banda sa nu este sarit si nu este blocat"
 
 #: utr4wstrings.tc_scoreposttimeout
 #, fuzzy
 msgid "Timeout"
-msgstr ""
+msgstr "Timp expirat"
 
 #: utr4wstrings.tc_messagesetexchange
 #, fuzzy
 msgid "Search and pounce / Exchange"
-msgstr ""
+msgstr "Căutaţi şi năvăliţi Exchange"
 
 #: utr4wstrings.tc_messagesetother
 #, fuzzy
 msgid "Other messages"
-msgstr ""
+msgstr "Alte mesaje"
 
 #: utr4wstrings.tc_scorepostinprogress
 #, fuzzy
 msgid "A score post is already in progress"
-msgstr ""
+msgstr "Un punctaj este deja în curs de desfășurare"
 
 #: uappstrings.sloggerwhyclublog422
 #, fuzzy
 msgid "Club Log did not accept this contact (tr4w.log has its reply)"
-msgstr ""
+msgstr "Club Log nu a acceptat acest contact (tr4w.log isi are raspunsul)"
 
 #: uappstrings.snextbandmapneedstworadiomode
 #, fuzzy
 msgid "NEXTBANDMAP_INACTIVE needs Two Radio Mode"
-msgstr ""
+msgstr "NEXTBANDMAP_INACTIVE necesită setarea a două moduri radio"
 
 #: uappstrings.snetnotconfirmedcount
 #, fuzzy
 msgid "Not confirmed by the server: %d"
-msgstr ""
+msgstr "Neconfirmat de server: %d"
 
 #: uappstrings.srotatorfind
 #, fuzzy
 msgid "Find RT-21"
-msgstr ""
+msgstr "Caută RT-21"
 
 #: uappstrings.srotatorfindfailed
 #, fuzzy
 msgid "RT-21 discovery failed."
-msgstr ""
+msgstr "Căutarea RT-21 a eşuat."
 
 #: uappstrings.srotatorfindnone
 #, fuzzy
 msgid "No RT-21 answered."
-msgstr ""
+msgstr "Niciun RT-21 nu a răspuns."
 
 #: uappstrings.srotatorfindsearching
 #, fuzzy
 msgid "Searching for an RT-21..."
-msgstr ""
+msgstr "Caut un dispozitiv RT-21..."
 
 #: uappstrings.srotatorfinduse
 #, fuzzy
 msgid "Use %s:%d (%s)?"
-msgstr ""
+msgstr "Se folosește %s:%d (%s)?"
 
 #: uappstrings.srotatortcpneedshost
 #, fuzzy
 msgid "Enter the RT-21 host or IP address."
-msgstr ""
+msgstr "Introduceți gazda RT-21 sau adresa IP."
 
 #: uappstrings.srotatortcpportbad
 #, fuzzy
 msgid "Enter a TCP port from 1 to 65535."
-msgstr ""
+msgstr "Introduceți un port TCP între 1 și 65535."
 
 #: uappstrings.srotatortransportnote
 #, fuzzy
 msgid "Set the serial port and baud rate for serial control. For network control, set the IP address and port."
-msgstr ""
+msgstr "Setați portul în serie și rata de baud pentru control în serie. Pentru controlul rețelei, setați adresa IP și portul."
 
 #: uappstrings.slogoldlogrefused
 #, fuzzy
@@ -13856,46 +13973,52 @@ msgid ""
 "\n"
 "No new log was made, and the old log was not changed. NO QSO IS BEING LOGGED. Fix the problem above, then restart TR4W."
 msgstr ""
+"TR4W nu a putut importa vechiul jurnal pentru acest concurs:\n"
+"%s\n"
+"\n"
+"%s\n"
+"\n"
+"Nu s-a făcut niciun jurnal nou, iar vechiul jurnal nu a fost schimbat. Nici un QSO nu e încărcat. Repara problema de mai sus, apoi reporniți TR4W."
 
 #: uappstrings.sclustercommandnotsent
 #, fuzzy
 msgid "Not sent: {%s} has no value right now, and the command would be wrong without it. Give it a value and try again."
-msgstr ""
+msgstr "Netrimis: cuvântul {%s} Nu are nici o valoare în acest moment, și comanda ar fi greșit fără ea. Dă-i o valoare şi încearcă din nou."
 
 #: uappstrings.sclustercommandsfilemissing
 #, fuzzy
 msgid "No cluster commands file was found (%s)."
-msgstr ""
+msgstr "Nu a fost găsit niciun fișier comenzi cluster (%s)."
 
 #: uappstrings.sclustercommandsfilenocopy
 #, fuzzy
 msgid "Could not make an editable copy of the cluster commands file: %s"
-msgstr ""
+msgstr "Nu s-a putut face o copie editabilă a fișierului de comenzi cluster: %s"
 
 #: uappstrings.sclustercommandsfilenotopened
 #, fuzzy
 msgid "Could not open %s"
-msgstr ""
+msgstr "Nu s-a putut deschide %s"
 
 #: uappstrings.sclustereditcommandsfile
 #, fuzzy
 msgid "Edit commands file"
-msgstr ""
+msgstr "Editează fișierul de comenzi"
 
 #: uappstrings.sclustershowcommandsfile
 #, fuzzy
 msgid "Show commands file in folder"
-msgstr ""
+msgstr "Afișează fișierul de comenzi în dosar"
 
 #: uappstrings.sprefsinitialexchangesourcecaption
 #, fuzzy
 msgid "Initial Exchange Source"
-msgstr ""
+msgstr "Sursa exchange-ului inițial"
 
 #: uappstrings.sprefsinitialexchangesourcenote
 #, fuzzy
 msgid "Normally set automatically by the contest"
-msgstr ""
+msgstr "Setat în mod normal automat de concurs"
 
 # mt-seed: skip -- stop list, not a sentence
 #: uappstrings.sprefssearchfillerwords
@@ -13906,58 +14029,58 @@ msgstr ""
 #: uappstrings.sprefssearchrelatedwords
 #, fuzzy
 msgid "speed wpm faster slower; cw code"
-msgstr ""
+msgstr "viteza wpm mai lent; codul cw"
 
 #: uappstrings.showdoiclose
 #, fuzzy
 msgctxt "uappstrings.showdoiclose"
 msgid "Close"
-msgstr ""
+msgstr "Închide"
 
 #: uappstrings.showdoicolumncommand
 #, fuzzy
 msgid "Command"
-msgstr ""
+msgstr "Comandă"
 
 #: uappstrings.showdoicolumnkey
 #, fuzzy
 msgid "Key"
-msgstr ""
+msgstr "Tastă"
 
 #: uappstrings.showdoicolumnmenu
 #, fuzzy
 msgid "Menu"
-msgstr ""
+msgstr "Meniu"
 
 #: uappstrings.showdoihint
 #, fuzzy
 msgid "Shows which key runs a menu command and where it is on the menu. Nothing here runs a command. To find a setting, use the search box in Preferences."
-msgstr ""
+msgstr "Arată care cheie conduce o comandă de meniu și unde este în meniu. Nimic de aici nu conduce o comandă. Pentru a găsi un set, utilizați caseta de căutare în preferințe."
 
 #: uappstrings.showdoinomatch
 #, fuzzy
 msgid "No menu command matches. Keys with no menu entry (Enter, the function-key messages, the editing keys) are not listed here."
-msgstr ""
+msgstr "Nu s-a găsit nicio comandă de meniu. Cheile fără meniu (cheia Enter, mesajele de funcție-cheie, tastele de editare) nu sunt enumerate aici."
 
 #: uappstrings.showdoiquestion
 #, fuzzy
 msgid "Type a question or a few words, such as \"change my CW speed\":"
-msgstr ""
+msgstr "Tastați o întrebare sau câteva cuvinte, cum ar fi \"schimbați viteza mea CW\":"
 
 #: uappstrings.smenuhowdoi
 #, fuzzy
 msgid "How do I...?"
-msgstr ""
+msgstr "Cum fac...?"
 
 #: uappstrings.srotatorturnnotsent
 #, fuzzy
 msgid "Rotator turn to %d degrees was not sent. Issue the turn again."
-msgstr ""
+msgstr "Comanda de a transforma antena la %d de grade nu a fost trimisă. Încearcă din nou."
 
 #: uappstrings.scontestvaluesapplybutton
 #, fuzzy
 msgid "Apply"
-msgstr ""
+msgstr "Aplică"
 
 #: uappstrings.scontestvaluesaskcorrect
 #, fuzzy
@@ -13977,78 +14100,78 @@ msgstr ""
 #: uappstrings.scontestvaluesback
 #, fuzzy
 msgid "Back"
-msgstr ""
+msgstr "Înapoi"
 
 #: uappstrings.scontestvaluescancel
 #, fuzzy
 msgctxt "uappstrings.scontestvaluescancel"
 msgid "Cancel"
-msgstr ""
+msgstr "Renunță"
 
 #: uappstrings.scontestvaluescategories
 #, fuzzy
 msgid "Categories: %s"
-msgstr ""
+msgstr "Categorii: %s"
 
 #: uappstrings.scontestvaluescategoriesnone
 #, fuzzy
 msgid "Categories: none stated"
-msgstr ""
+msgstr "Categorii: Nu s-a menționat niciuna"
 
 #: uappstrings.scontestvaluescolcorrect
 #, fuzzy
 msgid "Correct"
-msgstr ""
+msgstr "Corectează"
 
 #: uappstrings.scontestvaluescolcorrectto
 #, fuzzy
 msgid "Correct to"
-msgstr ""
+msgstr "Corectează în"
 
 #: uappstrings.scontestvaluescoleffect
 #, fuzzy
 msgid "Takes effect"
-msgstr ""
+msgstr "Se aplică"
 
 #: uappstrings.scontestvaluescolfollow
 #, fuzzy
 msgid "Follow the station"
-msgstr ""
+msgstr "Utilizaţi valoarea staţiei"
 
 #: uappstrings.scontestvaluescolfromrecord
 #, fuzzy
 msgid "From log record"
-msgstr ""
+msgstr "Din înregistrarea din log"
 
 #: uappstrings.scontestvaluescollogged
 #, fuzzy
 msgid "Logged contacts"
-msgstr ""
+msgstr "Contacte înregistrate"
 
 #: uappstrings.scontestvaluescolonlyholding
 #, fuzzy
 msgid "Only contacts holding"
-msgstr ""
+msgstr "Numai contactele cu"
 
 #: uappstrings.scontestvaluescolsends
 #, fuzzy
 msgid "Sends from the next contact"
-msgstr ""
+msgstr "Trimis de la următorul contact"
 
 #: uappstrings.scontestvaluescolsource
 #, fuzzy
 msgid "Source"
-msgstr ""
+msgstr "Sursă"
 
 #: uappstrings.scontestvaluescolstation
 #, fuzzy
 msgid "Station default"
-msgstr ""
+msgstr "Implicit pentru stație"
 
 #: uappstrings.scontestvaluescolvalue
 #, fuzzy
 msgid "Value"
-msgstr ""
+msgstr "Valoare"
 
 #: uappstrings.scontestvaluesconfirm
 #, fuzzy
@@ -14057,6 +14180,9 @@ msgid ""
 "\n"
 "%s"
 msgstr ""
+"Să aplicăm aceste valori noilor contacte?\n"
+"\n"
+"%s"
 
 #: uappstrings.scontestvaluesconfirmline
 #, fuzzy
@@ -14066,7 +14192,7 @@ msgstr ""
 #: uappstrings.scontestvaluescorrectbutton
 #, fuzzy
 msgid "Correct logged contacts..."
-msgstr ""
+msgstr "Corectează contactele înregistrate..."
 
 #: uappstrings.scontestvaluescorrectconfirm
 #, fuzzy
@@ -14076,6 +14202,10 @@ msgid ""
 "\n"
 "The log is BACKED UP FIRST. Each changed contact is then sent again as an edit -- to Club Log, WRL and any other external logger, to the multi-op server and as a UDP replace -- and the log is rescored where a value scores."
 msgstr ""
+"Aceasta MODIFICĂ %0:d contact(e) înregistrat(e):\n"
+"%1:s\n"
+"\n"
+"MAI ÎNTÂI se face un BACKUP al logului. Fiecare contact modificat este apoi trimis din nou ca editare -- către Club Log, WRL și orice alt logger extern, către serverul multi-op și ca UDP replace -- iar scorul este recalculat acolo unde o valoare contează."
 
 #: uappstrings.scontestvaluescorrectdone
 #, fuzzy
@@ -14083,51 +14213,53 @@ msgid ""
 "%0:d logged contact(s) corrected.\n"
 "The log as it was is in %1:s"
 msgstr ""
+"Contacte corectate: %0:d\n"
+"Logul anterior este în %1:s"
 
 #: uappstrings.scontestvaluescorrectintro
 #, fuzzy
 msgid "Tick each value to correct on contacts already logged. The log is backed up first, and each changed contact is sent again as an edit. Operator changes only contacts logged at this position that hold the chosen call."
-msgstr ""
+msgstr "Tick fiecare valoare pentru a corecta pe contacte deja autentificate. Jurnalul este backup primul, și fiecare contact schimbat este trimis din nou ca o editare. Operatorul schimbă doar contactele înregistrate la această poziție care dețin apelul ales."
 
 #: uappstrings.scontestvaluescorrectline
 #, fuzzy
 msgid "%0:s -> \"%1:s\": %2:d (now %3:s). Not changed: %4:d imported, %5:d never recorded, %6:d per place, %7:d another value, %8:d other stations'. %9:d a peer's."
-msgstr ""
+msgstr "%0:s -> \"%1:s\": %2:d (acum %3:s). Nemodificate: %4:d importate, %5:d neînregistrate, %6:d după loc, %7:d altă valoare, %8:d de la alte stații. %9:d de la alt post din rețea."
 
 #: uappstrings.scontestvalueseditcabrillo
 #, fuzzy
 msgid "Edit Cabrillo Summary..."
-msgstr ""
+msgstr "Editează rezumatul Cabrillo..."
 
 #: uappstrings.scontestvalueseverycontact
 #, fuzzy
 msgid "(every contact)"
-msgstr ""
+msgstr "(toate contactele)"
 
 #: uappstrings.scontestvaluesfixfirst
 #, fuzzy
 msgid "Correct the value marked in red first."
-msgstr ""
+msgstr "Mai întâi corectează valoarea marcată cu roşu."
 
 #: uappstrings.scontestvaluesfollowtext
 #, fuzzy
 msgid "follow the station (%s)"
-msgstr ""
+msgstr "utilizează valoarea staţiei (%s)"
 
 #: uappstrings.scontestvaluesfrommycall
 #, fuzzy
 msgid "%s (from MY CALL)"
-msgstr ""
+msgstr "%s (din MY CALL)"
 
 #: uappstrings.scontestvaluesintro
 #, fuzzy
 msgid "What this contest sends from the next contact. Change a value, or tick \"Follow the station\" to use your station default again. Contacts already logged keep what they sent unless you correct them."
-msgstr ""
+msgstr "Ce trimite acest concurs de la următorul contact. Schimbați o valoare, sau bifați \"Urmează stația\" pentru a utiliza stația implicit din nou. Contactele deja înregistrate păstrează ce au trimis dacă nu le corectezi."
 
 #: uappstrings.scontestvaluesloggednone
 #, fuzzy
 msgid "(no contacts)"
-msgstr ""
+msgstr "(fără contacte)"
 
 #: uappstrings.scontestvaluesmessagesatopen
 #, fuzzy
@@ -14137,22 +14269,22 @@ msgstr "următoarea legătură; dacă schimbă controlul, la următoarea pornire
 #: uappstrings.scontestvaluesmycall
 #, fuzzy
 msgid "MY CALL: %s (not changed here)"
-msgstr ""
+msgstr "Valoarea MY CALL: %s (neschimbat aici)"
 
 #: uappstrings.scontestvaluesmycalldiffers
 #, fuzzy
 msgid "MY CALL: %0:s for this contest; the station's call is %1:s (not changed here)"
-msgstr ""
+msgstr "Valoarea MY CALL: %0:s în acest concurs; indicativul postului este %1:s (neschimbat aici)"
 
 #: uappstrings.scontestvaluesmycallfallback
 #, fuzzy
 msgid "%s (MY CALL)"
-msgstr ""
+msgstr "%s (MY CALL)"
 
 #: uappstrings.scontestvaluesnextcontact
 #, fuzzy
 msgid "next contact"
-msgstr ""
+msgstr "următorul contact"
 
 #: uappstrings.scontestvaluesnothere
 #, fuzzy
@@ -14162,17 +14294,17 @@ msgstr ""
 #: uappstrings.scontestvaluesnotrecorded
 #, fuzzy
 msgid "%d not recorded"
-msgstr ""
+msgstr "%d neînregistrate"
 
 #: uappstrings.scontestvaluesoperatorproblem
 #, fuzzy
 msgid "This does not look like a callsign."
-msgstr ""
+msgstr "Nu pare un indicativ valid."
 
 #: uappstrings.scontestvaluesotherstations
 #, fuzzy
 msgid "%d logged at other stations"
-msgstr ""
+msgstr "%d înregistrate la alte stații"
 
 #: uappstrings.scontestvaluesproblem
 #, fuzzy
@@ -14187,32 +14319,32 @@ msgstr "următoarea legătură; configurarea concursului, și controlul dacă se
 #: uappstrings.scontestvaluesseveral
 #, fuzzy
 msgid "several values (%s)"
-msgstr ""
+msgstr "mai multe valori (%s)"
 
 #: uappstrings.scontestvaluessourcefollows
 #, fuzzy
 msgid "follows the station"
-msgstr ""
+msgstr "utilizează valoarea staţiei"
 
 #: uappstrings.scontestvaluessourceoperator
 #, fuzzy
 msgid "this position (Login)"
-msgstr ""
+msgstr "acest post (Login)"
 
 #: uappstrings.scontestvaluessourcesame
 #, fuzzy
 msgid "this contest (same as the station)"
-msgstr ""
+msgstr "acest concurs (la fel ca stația)"
 
 #: uappstrings.scontestvaluessourcestated
 #, fuzzy
 msgid "this contest"
-msgstr ""
+msgstr "acest concurs"
 
 #: uappstrings.scontestvaluestitle
 #, fuzzy
 msgid "This contest's values"
-msgstr ""
+msgstr "Valorile acestui concurs"
 
 #: uappstrings.scontestvaluesvaluecount
 #, fuzzy
@@ -14224,234 +14356,234 @@ msgstr ""
 #, fuzzy
 msgctxt "uappstrings.scontestvaluesvaluenone"
 msgid "(none)"
-msgstr ""
+msgstr "(niciunul)"
 
 #: uappstrings.seditqsochangeoperatorall
 #, fuzzy
 msgid "Change in all records..."
-msgstr ""
+msgstr "Modifică în toate înregistrările..."
 
 #: uappstrings.seditqsochangeoperatorsavefirst
 #, fuzzy
 msgid "Save or cancel this QSO's changes first: a correction of logged contacts can change this QSO too."
-msgstr ""
+msgstr "Salvează sau anulează modificările QSO mai întâi: o corecție a contactelor logate poate modifica și acest QSO."
 
 #: uappstrings.smenucontestvalues
 #, fuzzy
 msgid "This Contest's Values..."
-msgstr ""
+msgstr "Valorile acestui concurs..."
 
 #: uappstrings.sprefscontestvaluesbutton
 #, fuzzy
 msgid "This contest's values..."
-msgstr ""
+msgstr "Valorile acestui concurs..."
 
 #: uappstrings.scommonvalueschange
 #, fuzzy
 msgid "Change..."
-msgstr ""
+msgstr "Modifică..."
 
 #: uappstrings.scommonvaluesholding
 #, fuzzy
 msgid "Change contacts holding:"
-msgstr ""
+msgstr "Modifică contactele care au:"
 
 #: uappstrings.scommonvalueslogged
 #, fuzzy
 msgid "Logged contacts now hold:"
-msgstr ""
+msgstr "Contactele înregistrate au acum:"
 
 #: uappstrings.scommonvaluesnew
 #, fuzzy
 msgid "New value:"
-msgstr ""
+msgstr "Valoare nouă:"
 
 #: uappstrings.scommonvaluesnote
 #, fuzzy
 msgid "This changes contacts already logged. It does not change what the next contact sends."
-msgstr ""
+msgstr "Asta schimbă contactele deja înregistrate. Nu schimbă ce trimite următorul contact."
 
 #: uappstrings.scommonvaluesoperatornote
 #, fuzzy
 msgid "This changes contacts already logged. For new contacts, use Login."
-msgstr ""
+msgstr "Asta schimbă contactele deja înregistrate. Pentru contacte noi, utilizați Login."
 
 #: uappstrings.scommonvaluestitle
 #, fuzzy
 msgid "Change common values"
-msgstr ""
+msgstr "Modifică valorile comune"
 
 #: uappstrings.scommonvalueswhich
 #, fuzzy
 msgid "Value to change:"
-msgstr ""
+msgstr "Valoarea de modificat:"
 
 #: uappstrings.slogeditcommonvaluesbutton
 #, fuzzy
 msgid "Change Common Values..."
-msgstr ""
+msgstr "Modifică valorile comune..."
 
 #: uappstrings.srotatoractiveband
 #, fuzzy
 msgid "Active band %s"
-msgstr ""
+msgstr "Banda activă %s"
 
 #: uappstrings.srotatordestination
 #, fuzzy
 msgid "Callsign, prefix or azimuth"
-msgstr ""
+msgstr "Indicativ, prefix sau azimut"
 
 #: uappstrings.srotatoreditpresets
 #, fuzzy
 msgid "Edit presets..."
-msgstr ""
+msgstr "Editare presetări..."
 
 #: uappstrings.srotatorinvaliddestination
 #, fuzzy
 msgid "Enter a known callsign or prefix, or an azimuth from 0 to 360."
-msgstr ""
+msgstr "Introduceți un semn de apel cunoscut sau prefix, sau un azimut de la 0 la 360."
 
 #: uappstrings.srotatorinvalidpreset
 #, fuzzy
 msgid "Preset %d needs a known callsign or prefix, an azimuth from 0 to 360, or a blank value."
-msgstr ""
+msgstr "Poziţia stocată %d are nevoie de un semn de apel cunoscut sau prefix, un azimut de la 0 la 360, sau o valoare goală."
 
 #: uappstrings.srotatorlastcommanded
 #, fuzzy
 msgid "Last commanded heading %s"
-msgstr ""
+msgstr "Ultimul azimut comandat %s"
 
 #: uappstrings.srotatormissinggrid
 #, fuzzy
 msgid "Set your station grid to calculate a heading."
-msgstr ""
+msgstr "Setați localizatorul grilă de stație pentru a calcula azimut."
 
 #: uappstrings.srotatornoroute
 #, fuzzy
 msgid "No rotator is configured for the active band."
-msgstr ""
+msgstr "Niciun rotator de antene nu este configurat pentru banda activă."
 
 #: uappstrings.srotatorpark
 #, fuzzy
 msgid "Park at 0 degrees"
-msgstr ""
+msgstr "Parchează la 0 grade"
 
 #: uappstrings.srotatorpathpreview
 #, fuzzy
 msgid "Short path %0:d degrees   Long path %1:d degrees"
-msgstr ""
+msgstr "Calea scurtă %0:d de grade Calea lungă %1:d de grade"
 
 #: uappstrings.srotatorpreset
 #, fuzzy
 msgid "Preset %d"
-msgstr ""
+msgstr "Presetare %d"
 
 #: uappstrings.srotatorpresetsavefailed
 #, fuzzy
 msgid "Could not save the rotator presets."
-msgstr ""
+msgstr "Poziţiile stocate ale rotatorului nu au putut fi salvate."
 
 #: uappstrings.srotatorturnlong
 #, fuzzy
 msgid "Turn long path"
-msgstr ""
+msgstr "Rotire pe calea lungă"
 
 #: uappstrings.srotatorturnshort
 #, fuzzy
 msgid "Turn short path"
-msgstr ""
+msgstr "Rotire pe calea scurtă"
 
 #: uappstrings.srotatorwindowtitle
 #, fuzzy
 msgctxt "uappstrings.srotatorwindowtitle"
 msgid "Rotator"
-msgstr ""
+msgstr "Rotor"
 
 #: uappstrings.smessageeditnameneedssayhi
 #, fuzzy
 msgid "This message uses $ or %, which send the other station's name. Say Hi is off, so the name will not be sent until you turn Say Hi on. The message was saved."
-msgstr ""
+msgstr "Acest mesaj foloseste $ sau %, care trimite numele celeilalte statii. Salutaţi-l, căci numele nu va fi trimis până nu-l veţi saluta. Mesajul a fost salvat."
 
 #: uappstrings.smessagenamenotsentsayhioff
 #, fuzzy
 msgid "The name was not sent: Say Hi is off."
-msgstr ""
+msgstr "Numele nu a fost trimis: Say Hi este oprit."
 
 #: uappstrings.srotatorcurrentheading
 #, fuzzy
 msgid "Current heading %s"
-msgstr ""
+msgstr "Azimut curent %s"
 
 #: uappstrings.srotatorstop
 #, fuzzy
 msgid "Stop turning"
-msgstr ""
+msgstr "Oprește rotirea"
 
 #: uappstrings.srotatorstopnotsent
 #, fuzzy
 msgid "Rotator stop was not sent. Press Stop again."
-msgstr ""
+msgstr "Comanda de oprire nu a fost trimisă la rotator. Apasă Stop din nou."
 
 #: uappstrings.swizdiscardquestion
 #, fuzzy
 msgid "Discard this setup? Nothing you have entered will be saved."
-msgstr ""
+msgstr "Renunțați la această configurare? Nimic din ce ați introdus nu va fi salvat."
 
 #: uappstrings.swizdiscard
 #, fuzzy
 msgid "Discard setup"
-msgstr ""
+msgstr "Renunță la configurare"
 
 #: uappstrings.swizkeepgoing
 #, fuzzy
 msgid "Keep going"
-msgstr ""
+msgstr "Continuă"
 
 #: uappstrings.snewcontestboxinnorthamerica
 #, fuzzy
 msgid "&I am in North America (+ AK and HI)"
-msgstr ""
+msgstr "Sunt în Amer&ica de Nord (+ AK și HI)"
 
 #: uappstrings.snewconteststateprovincelabel
 #, fuzzy
 msgid "MY STATE/PROV"
-msgstr ""
+msgstr "MY STATE/PROV"
 
 #: uappstrings.scontesttimeleft
 #, fuzzy
 msgid "%s left"
-msgstr ""
+msgstr "Rămas %s"
 
 #: uappstrings.scontesttimestartsin
 #, fuzzy
 msgid "Starts in %s"
-msgstr ""
+msgstr "Începe în %s"
 
 #: tprefsform.chkshowcontesttimeleft.caption
 #: usettingscaptions.rs_appearance_showcontesttimeleft
 #, fuzzy
 msgid "Show time left in contest"
-msgstr ""
+msgstr "Afișează timpul rămas din concurs"
 
 #: uappstrings.scontesttimeover
 #, fuzzy
 msgid "Contest over"
-msgstr ""
+msgstr "Concurs încheiat"
 
 #: uappstrings.scontesttimestartsathint
 #, fuzzy
 msgid "Starts %s"
-msgstr ""
+msgstr "Începe: %s"
 
 #: uappstrings.scontesttimeendsathint
 #, fuzzy
 msgid "Ends %s"
-msgstr ""
+msgstr "Se încheie: %s"
 
 #: uappstrings.sclusterusesamplequestion
 #, fuzzy
 msgid "You have no cluster commands file yet. Use the sample one? A copy is made in your settings folder, which you can edit."
-msgstr ""
+msgstr "Încă nu ai nici un fişier de comenzi. Folosiţi proba? O copie este făcută în dosarul de setări, pe care îl puteți edita."
 
 #: uappstrings.santennaallbands
 #, fuzzy
@@ -14604,7 +14736,7 @@ msgstr "CW: nu"
 #: uappstrings.scwnotsentradiocannotbekeyed
 #, fuzzy
 msgid "CW not sent: %s cannot be keyed"
-msgstr ""
+msgstr "CW netrimis: radio %s nu poate trimite CW"
 
 # mt-seed: skip -- 2026-12-07, hand draft, not the engine: format specifiers, the line breaks, the .cfg literal and the accelerator checked by hand; fuzzy until a native reader checks it
 #: uappstrings.simportmessagesallfiles
@@ -14909,7 +15041,7 @@ msgstr "Stația \"%s\" nu este conectată: nu s-a putut crea un driver pentru ti
 #: tprefsform.lblmymemberno.caption
 #, fuzzy
 msgid "Member number:"
-msgstr ""
+msgstr "Număr de membru:"
 
 #: uappstrings.seditqsomembernumber
 #: uappstrings.seditqsomymemberno
@@ -14920,12 +15052,12 @@ msgstr "Număr membru"
 #: uappstrings.stotalsmembermults
 #, fuzzy
 msgid "Members"
-msgstr ""
+msgstr "Membri"
 
 #: uappstrings.slogcolumnmembernumber
 #, fuzzy
 msgid "Mem #"
-msgstr ""
+msgstr "Nr. membru"
 
 #: uappstrings.ssettingsreadonly
 #, fuzzy, object-pascal-format
@@ -14935,438 +15067,442 @@ msgid ""
 "\n"
 "TR4W cannot save any change to it. Make it writable, or continue and your changes will be lost when TR4W closes."
 msgstr ""
+"Fișierul dvs. de setări este doar citit:\n"
+"    %0:s\n"
+"\n"
+"TR4W nu poate salva nicio schimbare. Fă-l scris, sau continuă și modificările vor fi pierdute atunci când se închide TR4W."
 
 #: uappstrings.ssettingsmakewritable
 #, fuzzy
 msgid "Make it writable"
-msgstr ""
+msgstr "Permite scrierea"
 
 #: uappstrings.ssettingscontinuewithoutsaving
 #, fuzzy
 msgid "Continue without saving"
-msgstr ""
+msgstr "Continuă fără salvare"
 
 #: usettingscaptions.rs_digital_engine
 #, fuzzy
 msgid "Program that sends digital messages (MMTTY or FLDIGI)"
-msgstr ""
+msgstr "Program care trimite mesaje digitale (MMTTY sau FLDIGI)"
 
 #: usettingscaptions.rs_digital_cutnumbers
 #, fuzzy
 msgid "Send cut numbers in digital modes"
-msgstr ""
+msgstr "Trimite numere prescurtate în moduri digitale"
 
 #: usettingscaptions.rs_digital_leadingzerocharacter
 #, fuzzy
 msgid "Leading zero character in digital modes"
-msgstr ""
+msgstr "Caracter pentru zerouri de conducere în moduri digitale"
 
 #: usettingscaptions.rs_digital_fldigihost
 #, fuzzy
 msgid "fldigi address"
-msgstr ""
+msgstr "Adresa fldigi"
 
 #: usettingscaptions.rs_digital_fldigiport
 #, fuzzy
 msgid "fldigi XML-RPC port"
-msgstr ""
+msgstr "Port XML-RPC fldigi"
 
 #: uappstrings.sprefsgroupdigitalmessages
 #, fuzzy
 msgid "Digital messages (MMTTY or fldigi)"
-msgstr ""
+msgstr "Mesaje digitale (MMTTY sau fldigi)"
 
 #: uappstrings.sfldigilinkdown
 #, fuzzy
 msgid "fldigi is not answering: digital messages are not sent"
-msgstr ""
+msgstr "Programul fldigi nu răspunde: mesajele digitale nu sunt trimise"
 
 #: uappstrings.sfldigilinkup
 #, fuzzy
 msgid "fldigi is answering again"
-msgstr ""
+msgstr "Programul fldigi răspunde din nou."
 
 #: uappstrings.sfldigirefused
 #, fuzzy
 msgid "Message not sent: fldigi is not answering"
-msgstr ""
+msgstr "Mesaj netrimis: programul fldigi nu răspunde"
 
 #: uappstrings.sfldigisendfailed
 #, fuzzy
 msgid "The message did not go to fldigi"
-msgstr ""
+msgstr "Mesajul nu a putut fi trimis programului fldigi"
 
 #: uappstrings.sdigitalwindowtitle
 #, fuzzy
 msgid "Digital"
-msgstr ""
+msgstr "Digital"
 
 #: uappstrings.sdigitalnotfldigi
 #, fuzzy
 msgid "Received text is shown when the digital engine is fldigi (Preferences, DIGITAL ENGINE)."
-msgstr ""
+msgstr "Textul primit este afișat atunci când motorul digital este fldigi (Preferences, DIGITAL ENGINE)."
 
 #: uappstrings.sdigitalclickhint
 #, fuzzy
 msgid "Click a call: call window.  Click a word, or Ctrl+click a call: exchange.  Escape: stop sending.  Shift+right-click: menu."
-msgstr ""
+msgstr "Clic pe un indicativ: fereastra indicativului.  Clic pe un cuvânt sau Ctrl+clic pe un indicativ: exchange.  Escape: oprește emisia.  Shift+clic dreapta: meniu."
 
 #: uappstrings.sdigitalrightclickenter
 #, fuzzy
 msgid "Right-click sends Enter to the main window"
-msgstr ""
+msgstr "Un clic dreapta trimite tasta Enter la fereastra principală"
 
 #: usettingscaptions.rs_digital_rightclicksendsenter
 #, fuzzy
 msgid "Right-click in the Digital window sends Enter"
-msgstr ""
+msgstr "Un clic dreapta în fereastra Digital trimite cheia Enter"
 
 #: uappstrings.simportpreviewintrolog
 #, fuzzy
 msgid "Tick the messages to import. These are the messages you changed in that contest. A message you leave unticked, and every message that log does not hold, is kept as it is."
-msgstr ""
+msgstr "Tick mesajele de import. Astea sunt mesajele pe care le-ai schimbat în concurs. Un mesaj pe care îl laşi neatent, şi fiecare mesaj pe care jurnalul nu-l deţine, este păstrat aşa cum este."
 
 #: uappstrings.simportgroupcqdigital
 #, fuzzy
 msgid "CQ digital"
-msgstr ""
+msgstr "CQ digital"
 
 #: uappstrings.simportgroupexdigital
 #, fuzzy
 msgid "EX digital"
-msgstr ""
+msgstr "EX digital"
 
 #: uappstrings.simportfromlogbutton
 #, fuzzy
 msgid "Import messages from an earlier contest &log..."
-msgstr ""
+msgstr "Importă mesaje dintr-un &log de concurs anterior..."
 
 #: uappstrings.simportfromlogtitle
 #, fuzzy
 msgid "Import messages from an earlier contest log"
-msgstr ""
+msgstr "Importă mesaje dintr-un jurnal de concurs anterior"
 
 #: uappstrings.simportfromlogintro
 #, fuzzy
 msgid "Choose the contest log to take your messages from. Logs of this contest under your call are listed first."
-msgstr ""
+msgstr "Alegeți jurnalul concursului din care să luați mesajele. Jurnalele concursului sunt enumerate mai întâi."
 
 #: uappstrings.simportfromlognone
 #, fuzzy
 msgid "No other contest log was found in the contest folder. Use Browse to choose one."
-msgstr ""
+msgstr "Nu a fost găsit niciun alt jurnal al concursului în dosarul concursului. Utilizați butonul Browse pentru a alege unul."
 
 #: uappstrings.simportfromlogbrowse
 #, fuzzy
 msgid "&Browse..."
-msgstr ""
+msgstr "&Răsfoire..."
 
 #: uappstrings.simportfromlognext
 #, fuzzy
 msgid "&Next"
-msgstr ""
+msgstr "&Înainte"
 
 #: uappstrings.simportfromlogfilter
 #, fuzzy
 msgid "TR4W contest log (*.db)"
-msgstr ""
+msgstr "Log de concurs TR4W (*.db)"
 
 #: uappstrings.simportfromlogunreadable
 #, fuzzy
 msgid "Could not read the messages of %0:s: %1:s"
-msgstr ""
+msgstr "Nu am putut citi mesajele lui %0:s: %1:s"
 
 #: uappstrings.simportfromlogisopen
 #, fuzzy
 msgid "%0:s is the contest that is open now. Choose an earlier log."
-msgstr ""
+msgstr "%0:s este concursul care este deschis acum. Alege un jurnal mai devreme."
 
 #: uappstrings.simportfromlognothing
 #, fuzzy
 msgid "%0:s holds no messages you changed in that contest. Choose another log."
-msgstr ""
+msgstr "%0:s nu deține niciun mesaj pe care l-ai schimbat în acel concurs. Alege alt jurnal."
 
 #: uappstrings.sexchangenoutctime
 #, fuzzy
 msgid "The exchange ends with the four-figure UTC time (e.g. 599 156 1749)"
-msgstr ""
+msgstr "Exchange-ul se termină cu ora UTC din patru cifre (ex. 599 156 1749)"
 
 #: uappstrings.sdigitalenablenowquestion
 #, fuzzy
 msgid "Digital mode is not enabled (DIGITAL MODE ENABLE), so the Digital window cannot send. Enable it now?"
-msgstr ""
+msgstr "Modul digital nu este activat (DIGITAL MODE ENABLE), astfel încât fereastra digitală nu poate trimite. Activează-l acum?"
 
 #: uappstrings.sdigitalclearrxcaption
 #, fuzzy
 msgid "Clear RX"
-msgstr ""
+msgstr "Șterge textul primit"
 
 #: uappstrings.sdigitalrxcaption
 #, fuzzy
 msgid "RX"
-msgstr ""
+msgstr "RX"
 
 #: uappstrings.sdigitaltxcaption
 #: ttr4wmainform.pnlpttstatus.caption
 #, fuzzy
 msgid "TX"
-msgstr ""
+msgstr "TX"
 
 #: uappstrings.sdigitalsendrefusedmodeoff
 #, fuzzy
 msgid "Not sent: DIGITAL MODE ENABLE is off."
-msgstr ""
+msgstr "Netrimis: DIGITAL MODE ENABLE Este oprit."
 
 #: uappstrings.sdigitalsendrefusednoengine
 #, fuzzy
 msgid "Not sent: no digital program is linked."
-msgstr ""
+msgstr "Netrimis: niciun program digital nu este conectat."
 
 #: uappstrings.sdigitaltrxrefused
 #, fuzzy
 msgid "The digital program did not take the RX/TX request."
-msgstr ""
+msgstr "Programul digital nu a acceptat cererea de a comuta între RX și TX."
 
 #: uappstrings.sdigitalnoprogrampath
 #, fuzzy
 msgid "No digital program is set (Preferences, DIGITAL PROGRAM PATH), so none was started."
-msgstr ""
+msgstr "Niciun program digital nu este setat (Preferences, DIGITAL PROGRAM PATH), așa că nu a fost început niciun program."
 
 #: usettingscaptions.rs_cw_timinglog
 #, fuzzy
 msgid "Record CW element timing (DTR/RTS keying) to a file beside tr4w.log"
-msgstr ""
+msgstr "Înregistrați calendarul elementelor CW (DTR/RTS keying) într-un fișier lângă tr4w.log"
 
 #: uappstrings.smenusupportfiles
 #, fuzzy
 msgid "Send support files..."
-msgstr ""
+msgstr "Trimite fișiere de suport..."
 
 #: uappstrings.ssupportcancel
 #, fuzzy
 msgctxt "uappstrings.ssupportcancel"
 msgid "Cancel"
-msgstr ""
+msgstr "Anulare"
 
 #: uappstrings.ssupportcreate
 #, fuzzy
 msgid "Create zip and open email"
-msgstr ""
+msgstr "Creează e-mail zip și deschide"
 
 #: uappstrings.ssupportdone
 #, fuzzy
 msgid "The support zip is ready:%s%s%sIt is selected in your file manager. In the new email, attach it and press Send."
-msgstr ""
+msgstr "Fișierul zip pentru asistență este gata:%s%s%sEste selectat în managerul de fișiere. Atașați-l la noul e-mail și apăsați Trimite."
 
 #: uappstrings.ssupportfailed
 #, fuzzy
 msgid "The zip file could not be made: %s"
-msgstr ""
+msgstr "Fișierul zip nu a putut fi făcut: %s"
 
 #: uappstrings.ssupportintro
 #, fuzzy
 msgid "This gathers the files you tick into one zip file on your Desktop, shows you where it is, and opens a new email addressed to support. TR4W sends nothing itself: you attach the zip and press Send."
-msgstr ""
+msgstr "Acest lucru adună fișierele pe care le bifați într-un fișier zip de pe biroul dvs., vă arată unde este, și deschide un nou e-mail adresat suportului. TR4W nu trimite nimic în sine: ataşaţi fermoarul şi apăsaţi Send."
 
 #: uappstrings.ssupportnodatabase
 #, fuzzy
 msgid "The contest log was not included: %s"
-msgstr ""
+msgstr "Jurnalul concursului nu a fost inclus: %s"
 
 #: uappstrings.ssupportnomailclient
 #, fuzzy
 msgid "TR4W could not open an email program. Please email the zip file to %s yourself."
-msgstr ""
+msgstr "TR4W nu a putut deschide un program de email. Vă rugăm să trimiteți fișierul zip către %s."
 
 #: uappstrings.ssupportnothingchosen
 #, fuzzy
 msgid "Tick at least one file to include."
-msgstr ""
+msgstr "Tick cel puțin un fișier pentru a include."
 
 #: uappstrings.ssupportpartdatabase
 #, fuzzy
 msgid "Contest log database (a safe copy of the open log)"
-msgstr ""
+msgstr "Baza de date a logului de concurs (o copie sigură a logului deschis)"
 
 #: uappstrings.ssupportpartlog
 #, fuzzy
 msgid "Debug log (tr4w.log)"
-msgstr ""
+msgstr "Jurnal de diagnosticare (tr4w.log)"
 
 #: uappstrings.ssupportpartsettings
 #, fuzzy
 msgid "Settings (tr4w.json)"
-msgstr ""
+msgstr "Setări (tr4w.json)"
 
 #: uappstrings.ssupportparttiming
 #, fuzzy
 msgid "CW timing files from this session (%d)"
-msgstr ""
+msgstr "Fișiere de sincronizare CW din această sesiune (%d)"
 
 #: uappstrings.ssupportskipped
 #, fuzzy
 msgid "These files could not be read and were not included:"
-msgstr ""
+msgstr "Aceste fișiere nu au putut fi citite și nu au fost incluse:"
 
 #: uappstrings.ssupporttitle
 #, fuzzy
 msgid "Send support files"
-msgstr ""
+msgstr "Trimite fișiere suport"
 
 #: uappstrings.sexchangeimproperituregion
 #, fuzzy
 msgid "Improper ITU region -- a maritime mobile sends 1, 2 or 3!!"
-msgstr ""
+msgstr "Regiune ITU nevalidă -- o stație maritimă mobilă trimite 1, 2 sau 3!!"
 
 #: uappstrings.sexchangeimproperdokorserial
 #, fuzzy
 msgid "Improper DOK or serial: send a serial number, NM, or a DOK such as P03!!"
-msgstr ""
+msgstr "DOK nevalidă sau serie: trimite un număr de serie, NM, sau un DOK, cum ar fi P03!!"
 
 #: uappstrings.sexchangegermanstationsendsdokornm
 #, fuzzy
 msgid "A German station sends its DOK, or NM when it has none!!"
-msgstr ""
+msgstr "O stație germană trimite DOK său, sau NM atunci când nu are nici unul!!"
 
 #: uappstrings.sexchangeimproperarktikamember
 #, fuzzy
 msgid "Improper member or serial: send a serial number, or a member number such as AC123!!"
-msgstr ""
+msgstr "Membru sau serie invalid: trimite un număr de serie, sau un număr de membru, cum ar fi AC123!!"
 
 #: uappstrings.sexchangeimproperpccserial
 #, fuzzy
 msgid "Improper serial: send a serial number, with M or /M after it for a member, such as 123M!!"
-msgstr ""
+msgstr "Serial nevalabil: trimite un număr de serie, cu M sau /M după un membru, cum ar fi 123M!!"
 
 #: uappstrings.sexchangecwtneedslocationormember
 #, fuzzy
 msgid "CWT: a name and a state, province or CWops member number are needed!!"
-msgstr ""
+msgstr "CWT: este nevoie de un nume si un numar de stat, provincie sau CWops!!"
 
 #: uappstrings.sexchangeimpropercwtword
 #, fuzzy
 msgid "%s is not a state, province, DX prefix or CWops member number!!"
-msgstr ""
+msgstr "%s nu este un stat, o provincie, un prefix DX sau un număr de membru CWops!!"
 
 #: uappstrings.sexchangecwtmemberorlocation
 #, fuzzy
 msgid "CWT: send one member number or one state, province or DX prefix, not both!!"
-msgstr ""
+msgstr "CWT: Trimite un număr de membru sau un stat, provincie sau prefix DX, nu ambele!!"
 
 #: uappstrings.sexchangeimproperarrldxpower
 #, fuzzy
 msgid "Improper power: send digits or the cut letters T A U N, K or KW at the end, such as 100, NN or 1K!!"
-msgstr ""
+msgstr "Putere nevalidă: trimiteți cifre sau literele tăiate T A U N, K sau KW la sfârșit, cum ar fi 100, NN sau 1K!!"
 
 #: uappstrings.sexchangeimproperlabrestateorcontinent
 #, fuzzy
 msgid "Improper state or continent: send a Brazilian state such as SP, HQ, or a continent AF AN AS EU OC NA SA!!"
-msgstr ""
+msgstr "Stat sau continent nevalide: trimiteți un stat brazilian, ca SP, HQ, sau un continent AF AN AS EU OC NA SA!!"
 
 #: uappstrings.sexchangeimpropervaqplocation
 #, fuzzy
 msgid "Improper County/City, State, Province or DX: send a Virginia county or city, a state other than VA, a province, or DX!!"
-msgstr ""
+msgstr "Județ/oraş nevalidă, stat, provincie sau DX: trimite un județ sau oraș Virginia, un alt stat decât VA, o provincie, sau DX!!"
 
 #: uappstrings.sexchangecosmonautcodefromothercall
 #, fuzzy
 msgid "Code %s is the cosmonaut station %s only: another call cannot send it!!"
-msgstr ""
+msgstr "Codul %s aparţine numai staţiei cosmonaut %s: nici o altă staţie nu-l poate trimite!!"
 
 #: uappstrings.sexchangeoutofstateworksvirginiacountiesonly
 #, fuzzy
 msgid "Out of state: work Virginia counties and cities only!!"
-msgstr ""
+msgstr "Statii in afara Virginiei: contactati numai judetele si orasele Virginia!!"
 
 #: uappstrings.slogcolumnituregion
 #, fuzzy
 msgid "REG"
-msgstr ""
+msgstr "REG"
 
 #: uappstrings.seditqsocontestspecific
 #, fuzzy
 msgid "Contest Specific"
-msgstr ""
+msgstr "Specific concursului"
 
 #: uappstrings.seditqsoituregion
 #, fuzzy
 msgid "Region"
-msgstr ""
+msgstr "Regiune"
 
 #: uappstrings.seditqsoimproperituregion
 #, fuzzy
 msgid "Improper ITU region: 1, 2 or 3, or empty for none!!"
-msgstr ""
+msgstr "Regiune ITU nevalidă: scrieți 1, 2 sau 3, sau lăsați gol!!"
 
 #: uappstrings.stotalsregionmults
 #, fuzzy
 msgid "Regions"
-msgstr ""
+msgstr "Regiuni"
 
 #: usettingscaptions.rs_cw_ctspacing
 #, fuzzy
 msgid "CT spacing: a 6-dit word space instead of 7 (DTR/RTS keying)"
-msgstr ""
+msgstr "Spațiere CT: un spațiu de cuvinte de 6 puncte în loc de 7 (DTR/RTS keying)"
 
 #: uappstrings.sdigitalsetupcaption
 #, fuzzy
 msgid "Digital program setup..."
-msgstr ""
+msgstr "Configurare program digital..."
 
 #: uappstrings.smmttyinputtoohigh
 #, fuzzy
 msgid "MMTTY input level is too high."
-msgstr ""
+msgstr "Nivelul de intrare MMTTY este prea mare."
 
 #: uappstrings.smmttylinknoanswer
 #, fuzzy
 msgid "MMTTY did not answer: it is not linked, so nothing is sent to it."
-msgstr ""
+msgstr "MMTTY nu a răspuns: nu este legat, așa că nimic nu este trimis la ea."
 
 #: uappstrings.smmttylinkwaiting
 #, fuzzy
 msgid "Waiting for MMTTY to answer..."
-msgstr ""
+msgstr "Aştept ca MMTTY să răspundă..."
 
 #: uappstrings.smmttynoshareddata
 #, fuzzy
 msgid "MMTTY shared data is unavailable (another program owns it)."
-msgstr ""
+msgstr "Datele partajate MMTTY sunt indisponibile (un alt program îl deține)."
 
 #: uappstrings.smmttysoundlost
 #, fuzzy
 msgid "MMTTY lost the sound (CPU overload)."
-msgstr ""
+msgstr "MMTTY a pierdut semnalul audio (procesorul este supraîncărcat)."
 
 #: uappstrings.smmttytxbuffer
 #, fuzzy
 msgid "MMTTY has %d characters waiting to send."
-msgstr ""
+msgstr "MMTTY are %d de personaje care aşteaptă să le trimită."
 
 #: usettingscaptions.rs_digital_mmttyownspttport
 #, fuzzy
 msgid "MMTTY opens and keys its own PTT port"
-msgstr ""
+msgstr "MMTTY își deschide propriul port PTT și îl controlează"
 
 #: uappstrings.sdigitalmmttyforeignrunning
 #, fuzzy
 msgid "MMTTY is already running, and TR4W did not start it, so TR4W cannot connect to it. Close that MMTTY, then open the Digital window again."
-msgstr ""
+msgstr "MMTTY este deja activ, dar TR4W nu l-a pornit și nu se poate conecta la acesta. Închide MMTTY, apoi deschide fereastra digitală din nou."
 
 #: tprefsform.lblmmttyheading.caption
 #, fuzzy
 msgid "Digital interface"
-msgstr ""
+msgstr "Interfață digitală"
 
 #: uappstrings.sprefssearchmorematches
 #, fuzzy
 msgid "%d settings match -- type more letters to narrow"
-msgstr ""
+msgstr "%d setări găsite -- mai multe litere pentru a reduce lista"
 
 #: uappstrings.sprefssearchnomatch
 #, fuzzy
 msgid "No setting matches. Try another word, or the setting's command name."
-msgstr ""
+msgstr "Nu s-a găsit nicio setare. Încercați un alt cuvânt, sau numele de comandă a setarii."
 
 #: uappstrings.sprefssearchgroupcallsign
 #, fuzzy
@@ -15694,12 +15830,12 @@ msgstr "Adaugat, dar nu în lista de parc: %sVerifică numărul."
 #: uappstrings.sparklistpressadd
 #, fuzzy
 msgid "Press Add to add what is in the box."
-msgstr ""
+msgstr "Apăsați Adaugă pentru a adăuga ceea ce este în cutie."
 
 #: uappstrings.sparklistprompt
 #, fuzzy
 msgid "Add every park you are activating. Type part of a park's name, or its reference (e.g. US-1234), choose it from the list, then press Add. You can also type or paste several references, separated by commas or spaces, and press Add."
-msgstr ""
+msgstr "Adaugă fiecare parc pe care îl activezi. Tastaţi o parte a numelui unui parc sau referinţa acestuia (de exemplu, US-1234), alegeţi-l din listă, apoi apăsaţi Add. De asemenea, puteți tasta sau lipi mai multe referințe, separate prin virgule sau spații, și apăsați Adăugați."
 
 #: uappstrings.sparklistreading
 #, fuzzy
@@ -15811,17 +15947,17 @@ msgstr "Parc"
 #: uappstrings.sparkpickertitle
 #, fuzzy
 msgid "Parks of this log"
-msgstr ""
+msgstr "Parcurile acestui log"
 
 #: uappstrings.sparkpickernewcontactsonly
 #, fuzzy
 msgid "New contacts only. Contacts already logged keep the parks they were logged with."
-msgstr ""
+msgstr "Numai contacte noi. Cele deja înregistrate păstrează parcurile cu care au fost înregistrate."
 
 #: uappstrings.sparkpickeropenhint
 #, fuzzy
 msgid "Choose the parks and the state from the park list"
-msgstr ""
+msgstr "Alegeți parcurile și statul din lista de parcuri"
 
 #: uappstrings.sparklistoffer
 #, fuzzy
@@ -15842,7 +15978,7 @@ msgstr "Aceste parcuri se află în mai multe state. Alegeți statul în care su
 #: uappstrings.sparkstatechooseonepark
 #, fuzzy
 msgid "This park is in more than one state. Choose the state you are in."
-msgstr ""
+msgstr "Acest parc se află în mai multe state. Alegeți statul în care sunteți."
 
 #: uappstrings.sparkstatelabel
 #, fuzzy
@@ -15908,362 +16044,368 @@ msgid ""
 "\n"
 "%2:s"
 msgstr ""
+"Configurările tale NU au fost salvate.\n"
+"\n"
+"Fișier: %0:s\n"
+"Dosar: %1:s\n"
+"\n"
+"%2:s"
 
 #: uappstrings.sfileviewcopypath
 #, fuzzy
 msgid "Copy file &path"
-msgstr ""
+msgstr "Copiază &calea fișierului"
 
 #: uappstrings.sverifybackuplocalonly
 #, fuzzy
 msgid "No backup destination is set: backups are kept on this computer only."
-msgstr ""
+msgstr "Nicio destinație de rezervă nu este setată: copiile de rezervă sunt păstrate doar pe acest computer."
 
 #: uappstrings.sverifycheckbackupdestination
 #, fuzzy
 msgid "Backup destination can be written"
-msgstr ""
+msgstr "Programul poate scrie la destinaţia de rezervă"
 
 #: uappstrings.sbackuplocalwhiledestinationfails
 #, fuzzy
 msgid "Log backed up on this computer. %s Will retry."
-msgstr ""
+msgstr "Backup al logului făcut pe acest computer. %s Se va reîncerca."
 
 #: uappstrings.sentrystatuslogunavailable
 #, fuzzy
 msgid "Log unavailable"
-msgstr ""
+msgstr "Log indisponibil"
 
 #: uappstrings.slogreadonlyfixunavailable
 #, fuzzy
 msgid "Reconnect the drive the log is on, then press Enter again. Details are in tr4w.log."
-msgstr ""
+msgstr "Conectați unitatea care conține din nou jurnalul, apoi apăsați tasta Enter. Detaliile sunt în fișierul tr4w.log."
 
 #: uappstrings.slogreadonlyreasonunavailable
 #, fuzzy
 msgid "drive or folder not found"
-msgstr ""
+msgstr "unitate sau dosar negăsit"
 
 #: uappstrings.slogunavailablenotsaved
 #, fuzzy
 msgid "Log unavailable (drive or folder not found): not saved."
-msgstr ""
+msgstr "Jurnal nedisponibil (conducere sau dosar negăsit): contactul nu a fost salvat."
 
 #: uappstrings.sparknotinstate
 #, fuzzy
 msgid "%s is in %s, not %s. Remove the park or correct the state you are in."
-msgstr ""
+msgstr "%s este în %s, nu în %s. Eliminați parcul sau corectați statul în care sunteți."
 
 #: uappstrings.slogcolumnrstsent
 #, fuzzy
 msgid "RST S"
-msgstr ""
+msgstr "RST S"
 
 #: uappstrings.slogcolumnrstreceived
 #, fuzzy
 msgid "RST R"
-msgstr ""
+msgstr "RST R"
 
 #: uappstrings.srepeatparksnone
 #, fuzzy
 msgid "The last contact logged gave no park and no state: nothing to repeat."
-msgstr ""
+msgstr "Ultimul contact înregistrat nu avea parc și nici stat: nimic de repetat."
 
 #: uappstrings.srepeatparksdeleted
 #, fuzzy
 msgid "The last contact logged has been deleted: nothing to repeat."
-msgstr ""
+msgstr "Ultimul contact înregistrat a fost şters: nimic de repetat."
 
 #: uappstrings.srepeatparksfilled
 #, fuzzy
 msgid "2nd op: type the call and the report, then Enter - %s"
-msgstr ""
+msgstr "Al doilea operator: tastați indicativul și raportul, apoi apăsați Enter - %s"
 
 #: uappstrings.smenuswapoperator
 #, fuzzy
 msgid "Swap operator"
-msgstr ""
+msgstr "Schimbă operatorul"
 
 #: uappstrings.sparkrepeatreminder
 #, fuzzy
 msgid "Ctrl-T: repeat the last contact's location (2nd op)"
-msgstr ""
+msgstr "Ctrl-T: repetați locația ultimului contact (al doilea operator)"
 
 #: uappstrings.smenurepeatlastlocation
 #, fuzzy
 msgid "Repeat Last Location (2nd Op)"
-msgstr ""
+msgstr "Repetaţi ultima locaţie (al doilea operator)"
 
 #: uappstrings.spotatworeports
 #, fuzzy
 msgid "Two reports. Type the report sent first, with a slash: 559/549 (sent 559, received 549)."
-msgstr ""
+msgstr "Două rapoarte de semnal. Scrie raportul pe care l-ai trimis mai întâi, apoi o tăietură: 559/549 (559 trimis, 549 primit)."
 
 #: uappstrings.sparksworked
 #, fuzzy
 msgid "Parks"
-msgstr ""
+msgstr "Parcuri"
 
 #: uappstrings.swrlapioverridenote
 #, fuzzy
 msgid "%s [API address: %s]"
-msgstr ""
+msgstr "%s [adresa API: %s]"
 
 #: uappstrings.swrlactivitiesleftout
 #, fuzzy
 msgid "WRL takes at most 7 parks per side: %d left out of the contact with %s."
-msgstr ""
+msgstr "WRL acceptă cel mult 7 parcuri pe stație: %d de parcuri nu au fost trimise cu contactul cu %s."
 
 #: uappstrings.sexchangenoserial
 #, fuzzy
 msgid "Missing serial number"
-msgstr ""
+msgstr "Număr de serie lipsă"
 
 #: uappstrings.sexchangenotunderstood
 #, fuzzy
 msgid "Exchange not understood: %s"
-msgstr ""
+msgstr "Exchange neînțeles: %s"
 
 #: uappstrings.scolorsfunctionkeysmiddle
 #, fuzzy
 msgid "Function keys F5 to F8"
-msgstr ""
+msgstr "Tastele funcționale F5-F8"
 
 #: uappstrings.scolorsindark
 #, fuzzy
 msgid "In Dark (macOS/Linux)"
-msgstr ""
+msgstr "În modul închis (macOS/Linux)"
 
 #: uappstrings.sradiolinkclosedbyserver
 #, fuzzy
 msgid "Closed by server"
-msgstr ""
+msgstr "Închis de server"
 
 #: uappstrings.sradiolinkclosedbyserverwhy
 #, fuzzy
 msgid "the server closed the connection: %s"
-msgstr ""
+msgstr "serverul a închis conexiunea: %s"
 
 #: uappstrings.shinttransmit
 #, fuzzy
 msgid "Red: radio 1 is keyed. Yellow: radio 2 is keyed. INH: that radio is set not to transmit."
-msgstr ""
+msgstr "Red: radio 1 transmite. Yellow: radio 2 transmite. INHRadioul este setat să nu transmită."
 
 #: uappstrings.shintradiotransmit
 #, fuzzy
 msgid "Red: this radio transmits. INH: it is set not to transmit."
-msgstr ""
+msgstr "Acest radio transmite. INHRadioul este setat să nu transmită."
 
 #: uappstrings.shintcwmethod
 #, fuzzy
 msgid "How CW is keyed"
-msgstr ""
+msgstr "Cum se manipulează CW"
 
 #: uappstrings.shintcqqsos
 #, fuzzy
 msgid "QSOs made in CQ mode"
-msgstr ""
+msgstr "QSO realizate în modul CQ"
 
 #: uappstrings.shintspqsos
 #, fuzzy
 msgid "QSOs made in search and pounce mode"
-msgstr ""
+msgstr "QSO-uri făcute în mod căutare"
 
 #: uappstrings.shintrate
 #, fuzzy
 msgid "Rate over the last 10 minutes"
-msgstr ""
+msgstr "Ritmul din ultimele 10 minute"
 
 #: uappstrings.shintsincefirstentry
 #, fuzzy
 msgid "Time since your first entry"
-msgstr ""
+msgstr "Timpul de la prima înregistrare"
 
 #: uappstrings.shintsincelastqso
 #, fuzzy
 msgid "Time since the last QSO"
-msgstr ""
+msgstr "Timpul de la ultimul QSO"
 
 #: uappstrings.shintlocaltime
 #, fuzzy
 msgid "Local time at the station you are working"
-msgstr ""
+msgstr "Ora locală la cealaltă stație"
 
 #: uappstrings.shintqsoswithstation
 #, fuzzy
 msgid "QSOs with this station"
-msgstr ""
+msgstr "QSO-uri cu această stație"
 
 #: uappstrings.shintmaster
 #, fuzzy
 msgid "The call is in the Super Check Partial file"
-msgstr ""
+msgstr "Indicativul este în fișierul Super Check Partial"
 
 #: uappstrings.shintnewmult
 #, fuzzy
 msgid "A new multiplier"
-msgstr ""
+msgstr "Un multiplicator nou"
 
 #: uappstrings.shintworkedbefore
 #, fuzzy
 msgid "Worked before: a dupe"
-msgstr ""
+msgstr "Deja lucrat: duplicat"
 
 #: uappstrings.shintcurrentoperator
 #, fuzzy
 msgid "Current Operator - Click to change"
-msgstr ""
+msgstr "Operator curent - Click pentru schimbare"
 
 #: uappstrings.shintwsjtx
 #, fuzzy
 msgid "Green: WSJT-X is connected. Red: TR4W hears nothing from WSJT-X."
-msgstr ""
+msgstr "Verde: WSJT-X este conectat. Roșu: TR4W nu primește date de la WSJT-X."
 
 #: uappstrings.shintsentexchange
 #, fuzzy
 msgid "The exchange you send to the other station"
-msgstr ""
+msgstr "Exchange-ul pe care îl trimiteți celeilalte stații"
 
 #: uappstrings.sselfspotnotincategory
 #, fuzzy
 msgid "Self-spot refused: this contest allows it only for assisted and multi-operator entries, and this log's category is neither. Nothing sent."
-msgstr ""
+msgstr "Auto-spot refuzat: acest concurs îl permite doar în categoriile asistate și multi-operator, iar categoria acestui jurnal este diferită. Nimic nu a fost trimis."
 
 #: uappstrings.skeyerownsidetone
 #, fuzzy
 msgid "Keyer's own setting"
-msgstr ""
+msgstr "Setarea stocată în keyer"
 
 #: uappstrings.skeyerownsidetoneread
 #, fuzzy
 msgid "Keyer's own: %s Hz"
-msgstr ""
+msgstr "Stocat în keyer: %s Hz"
 
 #: uappstrings.sportusedby
 #, fuzzy
 msgid "(used by %s)"
-msgstr ""
+msgstr "(utilizat de %s)"
 
 #: uappstrings.sportusedbyandmore
 #, fuzzy
 msgid "(used by %0:s and %1:d more)"
-msgstr ""
+msgstr "(utilizată de %0:s și de alte %1:d)"
 
 #: uappstrings.sprofiletwowinkeyers
 #, fuzzy
 msgid "Profile \"%0:s\": radio 1 is keyed by \"%1:s\" and radio 2 by \"%2:s\". TR4W uses one WinKeyer for both radios. Choose the same one for both."
-msgstr ""
+msgstr "Profilul \"%0:s\": keyer-ul radio 1 este \"%1:s\" și keyer-ul radio 2 este \"%2:s.\" TR4W folosește un WinKeyer pentru ambele radiouri. Alege aceeaşi cheie pentru amândoi."
 
 #: uappstrings.swinkeyerdisconnected
 #, fuzzy
 msgid "WinKeyer on %s disconnected. TR4W connects again when it is back."
-msgstr ""
+msgstr "WinKeyer pe portul %s este deconectat. TR4W se conectează din nou atunci când dispozitivul este disponibil."
 
 #: uappstrings.swinkeyerconnected
 #, fuzzy
 msgid "WinKeyer on %s connected."
-msgstr ""
+msgstr "WinKeyer de pe portul %s este conectat."
 
 #: uappstrings.syccckeyerdidnotopen
 #, fuzzy
 msgid "The YCCC keyer did not open (see tr4w.log)"
-msgstr ""
+msgstr "Conexiunea la cheia YCCC nu a putut fi deschisă (a se vedea tr4w.log)"
 
 #: uappstrings.syccckeyernotresponding
 #, fuzzy
 msgid "The YCCC keyer is not responding. The CW may not have been sent."
-msgstr ""
+msgstr "ă YCCC Keyer nu răspunde. ă CW Mesajul nu a fost trimis."
 
 #: uappstrings.syccckeyerdisconnected
 #, fuzzy
 msgid "YCCC keyer disconnected. TR4W connects again when it is back."
-msgstr ""
+msgstr "ă YCCC Cheia e deconectată. TR4W se conectează din nou atunci când dispozitivul este disponibil."
 
 #: uappstrings.syccckeyerconnected
 #, fuzzy
 msgid "YCCC keyer connected."
-msgstr ""
+msgstr "ă YCCC Keyer este conectat."
 
 #: uappstrings.syccctransmitswitch
 #, fuzzy
 msgid "CW not sent: the TX switch on the YCCC box selects radio %d."
-msgstr ""
+msgstr "CW nu este trimis: comutatorul TX de pe dispozitivul YCCC selectează radio %d."
 
 #: uappstrings.syccckeyerhasnosetting
 #, fuzzy
 msgid "The YCCC keyer does not have this setting."
-msgstr ""
+msgstr "Cheierul YCCC nu are acest set."
 
 #: uappstrings.swinkeyerportnumber
 #, fuzzy
 msgid "Port %d"
-msgstr ""
+msgstr "Portul %d"
 
 #: tfrmkeyeredit.lblwkradio1keyport.caption
 #, fuzzy
 msgid "Radio 1 key port"
-msgstr ""
+msgstr "Ieșire manipulare radio 1"
 
 #: tfrmkeyeredit.lblwkradio2keyport.caption
 #, fuzzy
 msgid "Radio 2 key port"
-msgstr ""
+msgstr "Ieșire manipulare radio 2"
 
 #: uappstrings.swinkeyernotresponding
 #, fuzzy
 msgid "The WinKeyer is not responding. The CW may not have been sent."
-msgstr ""
+msgstr "WinKeyer nu răspunde. Mesajul CW nu a fost trimis."
 
 #: uappstrings.sinbandlockoutrefused
 #, fuzzy
 msgid "Not tuned: radio %0:d would move to %1:s, where radio %2:d is. In Band Lockout is on."
-msgstr ""
+msgstr "Frecvenţa nu a fost schimbată: radioul %0:d va ajunge la %1:s, unde radioul %2:d este. Setarea In Band Lockout este pe."
 
 #: uappstrings.sreadinessmysectionmissing
 #, fuzzy
 msgid "MY SECTION is empty and this contest sends your section."
-msgstr ""
+msgstr "MY SECTION este gol, dar în acest concurs trebuie să trimiteți secțiunea dumneavoastră."
 
 #: uappstrings.shelppressf1
 #, fuzzy
 msgid "Press F1 for more."
-msgstr ""
+msgstr "Apăsați F1 pentru mai multe."
 
 #: uappstrings.skeyerblankown
 #, fuzzy
 msgid "The number in gray italics is the keyer's own. It is used while this box is empty, and it is not saved."
-msgstr ""
+msgstr "Numărul în italici gri este valoarea stocată în keyer. Este folosit în timp ce acest câmp este gol şi nu este salvat."
 
 #: uappstrings.skeyerblankstandard
 #, fuzzy
 msgid "The number in gray italics is the standard value TR4W gives the keyer while this box is empty. It is not saved. Press Test to read the keyer's own from a WinKeyer 3."
-msgstr ""
+msgstr "Numărul în italici gri este valoarea standard pe care TR4W trimite la keyer în timp ce acest câmp este gol. Nu e salvată. Apăsați Test pentru a citi valoarea stocată într-un WinKeyer 3."
 
 #: uappstrings.skeyernumberrange
 #, fuzzy
 msgid "%0:s: type a number from %1:d to %2:d, or leave it empty."
-msgstr ""
+msgstr "%0:s: tastați un număr de la %1:d la %2:d, sau lăsați câmpul gol."
 
 #: uappstrings.skeyertest
 #, fuzzy
 msgctxt "uappstrings.skeyertest"
 msgid "Test"
-msgstr ""
+msgstr "Test"
 
 #: uappstrings.skeyertestanswered
 #, fuzzy
 msgid "WinKeyer %0:d, version %1:d, answered on %2:s."
-msgstr ""
+msgstr "WinKeyer %0:d, versiunea %1:d, a răspuns la %2:s."
 
 #: uappstrings.skeyertesting
 #, fuzzy
 msgid "Testing..."
-msgstr ""
+msgstr "Se testează..."
 
 #: uappstrings.skeyertestinuse
 #, fuzzy
 msgid "WinKeyer %0:d, version %1:d, on %2:s is connected and in use by TR4W."
-msgstr ""
+msgstr "WinKeyer %0:d, versiunea %1:d, pe %2:s este conectat și utilizat de TR4W."
 
 #: uappstrings.skeyertestnotopened
 #, fuzzy
@@ -16271,151 +16413,153 @@ msgid ""
 "%0:s could not be opened. It may be missing, or another program may have it.\n"
 "(%1:s)"
 msgstr ""
+"Portul %0:s nu a putut fi deschis. Poate că lipseşte, sau un alt program îl poate folosi.\n"
+"(%1:s)"
 
 #: uappstrings.skeyertestnowinkeyer
 #, fuzzy
 msgid "Something answered on %s, but it is not a WinKeyer."
-msgstr ""
+msgstr "Un dispozitiv a răspuns la %s, dar nu este un WinKeyer."
 
 #: uappstrings.skeyertestopening
 #, fuzzy
 msgid "TR4W is connecting to the keyer on %s now. Try again in a few seconds."
-msgstr ""
+msgstr "TR4W este conectarea la keyer pe %s acum. Încearcă din nou în câteva secunde."
 
 #: uappstrings.skeyertestsilent
 #, fuzzy
 msgid "Nothing answered on %s. Check that the keyer has power and that this is its port."
-msgstr ""
+msgstr "Niciun dispozitiv nu a răspuns la %s. Verificați dacă cheia este pornită și că acesta este portul corect."
 
 #: uappstrings.seditqsoimproperworkedstate
 #, fuzzy
 msgid "Improper state or province: two letters, such as WI or ON, or empty for none!!"
-msgstr ""
+msgstr "Stat sau provincie nevalide: două litere, ca WI sau ON, sau lăsați gol!!"
 
 #: uappstrings.seditqsoworkedsection
 #, fuzzy
 msgid "ARRL Section"
-msgstr ""
+msgstr "Secțiune ARRL"
 
 #: uappstrings.seditqsoworkedstate
 #, fuzzy
 msgid "State/Prov"
-msgstr ""
+msgstr "Stat/Prov."
 
 #: uappstrings.sprefsgroupqsorder
 #, fuzzy
 msgid "Playing QSO recordings (qsorder)"
-msgstr ""
+msgstr "Redarea înregistrărilor QSO (qsorder)"
 
 #: uappstrings.srecordingasking
 #, fuzzy
 msgid "Asking qsorder for the recording of %s..."
-msgstr ""
+msgstr "Solicitarea înregistrării %s de la qsorder..."
 
 #: uappstrings.srecordingbadanswer
 #, fuzzy
 msgid "The program on port %d cannot find recordings. A newer qsorder may be needed."
-msgstr ""
+msgstr "Programul de pe portul %d nu poate găsi înregistrări. Poate fi necesară o versiune mai nouă a qsorder."
 
 #: uappstrings.srecordingmissing
 #, fuzzy
 msgid "The recording of %s is no longer on this computer."
-msgstr ""
+msgstr "Înregistrarea %s nu mai este pe acest computer."
 
 #: uappstrings.srecordingnoanswer
 #, fuzzy
 msgid "qsorder does not answer on port %d. Is it running?"
-msgstr ""
+msgstr "Programul qsorder nu răspunde la portul %d. Este activ?"
 
 #: uappstrings.srecordingnoplayer
 #, fuzzy
 msgid "No program could be started to play the recording of %s."
-msgstr ""
+msgstr "Nu a fost posibil să se înceapă un program pentru a reda înregistrarea %s."
 
 #: uappstrings.srecordingnotsaved
 #, fuzzy
 msgid "qsorder did not save a recording of %s."
-msgstr ""
+msgstr "qsorder nu a salvat o înregistrare a %s."
 
 #: uappstrings.srecordingnotsavedwhy
 #, fuzzy
 msgid "qsorder did not save a recording of %s: %s"
-msgstr ""
+msgstr "qsorder nu a salvat o înregistrare a %s: %s"
 
 #: uappstrings.srecordingontheair
 #, fuzzy
 msgid "The recording is not played while transmitting."
-msgstr ""
+msgstr "Înregistrarea nu este redată în timpul transmiterii."
 
 #: uappstrings.srecordingplaying
 #, fuzzy
 msgid "Playing the recording of %s."
-msgstr ""
+msgstr "Se redă înregistrarea %s."
 
 #: uappstrings.srecordingsilent
 #, fuzzy
 msgid "Playing the recording of %s. qsorder heard no sound in it."
-msgstr ""
+msgstr "Redarea înregistrării %s. Programul qsorder Nu a detectat niciun sunet în ea."
 
 #: uappstrings.srecordingstillasking
 #, fuzzy
 msgid "qsorder is still looking for the last recording."
-msgstr ""
+msgstr "qsorder încă mai caută ultima înregistrare."
 
 #: uappstrings.srecordingtimedout
 #, fuzzy
 msgid "qsorder took too long to find the recording of %s. Try again."
-msgstr ""
+msgstr "qsorder a durat prea mult pentru a găsi înregistrarea %s. Încearcă din nou."
 
 #: uappstrings.srecordingunknown
 #, fuzzy
 msgid "qsorder has no recording of %s."
-msgstr ""
+msgstr "qsorder nu are nicio înregistrare a %s."
 
 #: uappstrings.srecordingunusable
 #, fuzzy
 msgid "The recording of %s is not an MP3 file, so it was not opened."
-msgstr ""
+msgstr "Înregistrarea %s nu este un fișier MP3, așa că nu a fost deschisă."
 
 #: uappstrings.srecordingwaiting
 #, fuzzy
 msgid "The recording of %s is not finished yet. Try again in a few seconds."
-msgstr ""
+msgstr "Înregistrarea %s nu este terminată încă. Încearcă din nou în câteva secunde."
 
 #: usettingscaptions.rs_qsorder_port
 #, fuzzy
 msgid "qsorder port"
-msgstr ""
+msgstr "Port qsorder"
 
 #: uappstrings.smessagewordhasnovalue
 #, fuzzy
 msgid "The message names {%0:s}, which has no value in this log. Nothing was sent for it."
-msgstr ""
+msgstr "Mesajul conţine {%0:s}, care nu are nici o valoare în acest jurnal. Nimic nu a fost trimis pentru ea."
 
 #: uappstrings.smenuplayoriginalrecording
 #, fuzzy
 msgid "Play &original recording"
-msgstr ""
+msgstr "Redă înregistrarea &originală"
 
 #: uappstrings.smenuplayqso
 #, fuzzy
 msgid "&Play QSO"
-msgstr ""
+msgstr "&Redă QSO"
 
 #: uappstrings.scwsplittransmitvfonotcw
 #, fuzzy
 msgid "Split is on and VFO %0:s is in %1:s, not CW: the radio may not send this message."
-msgstr ""
+msgstr "Radioul este în modul divizat și VFO %0:s este setat la %1:s, nu CW: radioul nu poate transmite acest mesaj."
 
 #: uappstrings.seditqsoexchangenamesmore
 #, fuzzy
 msgid "One contact holds one place, and this exchange names more of them: %s"
-msgstr ""
+msgstr "Un contact poate deţine doar o singură locaţie, şi aceasta exchange conține mai multe dintre acestea: %s"
 
 #: ulclformhelpers.tc_radioedit_searchfailed
 #, fuzzy
 msgid "The search for radios could not be run: %s"
-msgstr ""
+msgstr "Căutarea radiourilor nu a putut fi efectuată: %s"
 
 #: uappstrings.sradiolinknotready
 #, fuzzy
@@ -17148,144 +17292,179 @@ msgid "Preset %d has a label but no value. Enter a callsign, a prefix or an azim
 msgstr "Presetarea %d are etichetă, dar nu are valoare. Introduceți un indicativ, un prefix sau un azimut, sau ștergeți eticheta."
 
 #: uappstrings.srestorebutton
+#, fuzzy
 msgid "Restore..."
-msgstr ""
+msgstr "Restaurare..."
 
 #: uappstrings.srestoretitle
+#, fuzzy
 msgid "Restore a contest log from a backup"
-msgstr ""
+msgstr "Restaurarea unui log de concurs dintr-un backup"
 
 #: uappstrings.srestorewhichlog
+#, fuzzy
 msgid "Log:"
-msgstr ""
+msgstr "Log:"
 
 #: uappstrings.srestorecolbackup
+#, fuzzy
 msgid "Backup"
-msgstr ""
+msgstr "Backup"
 
 #: uappstrings.srestorecolplace
+#, fuzzy
 msgid "Location"
-msgstr ""
+msgstr "Locație"
 
 #: uappstrings.srestorecolstatus
+#, fuzzy
 msgid "Status"
-msgstr ""
+msgstr "Stare"
 
 #: uappstrings.srestorekindperiodic
+#, fuzzy
 msgid "Automatic"
-msgstr ""
+msgstr "Automat"
 
 #: uappstrings.srestorekindbeforeclear
+#, fuzzy
 msgid "Before the log was cleared"
-msgstr ""
+msgstr "Înainte de golirea logului"
 
 #: uappstrings.srestorekindbeforecatchup
+#, fuzzy
 msgid "Before the catch-up from the server"
-msgstr ""
+msgstr "Înainte de completarea de pe server"
 
 #: uappstrings.srestorekindbeforeupgrade
+#, fuzzy
 msgid "Before the log was upgraded"
-msgstr ""
+msgstr "Înainte de actualizarea logului"
 
 #: uappstrings.srestorekindbeforecorrection
+#, fuzzy
 msgid "Before the station facts were corrected"
-msgstr ""
+msgstr "Înainte de corectarea datelor stației"
 
 #: uappstrings.srestorekindbeforerestore
+#, fuzzy
 msgid "Kept when the log was restored"
-msgstr ""
+msgstr "Păstrat la restaurarea logului"
 
 #: uappstrings.srestorekindolder
+#, fuzzy
 msgid "%s (older)"
-msgstr ""
+msgstr "%s (mai vechi)"
 
 #: uappstrings.srestoreplacebackup
+#, fuzzy
 msgid "Backup folder"
-msgstr ""
+msgstr "Dosar de backup"
 
 #: uappstrings.srestoreplacecopy
+#, fuzzy
 msgid "Backup copy folder"
-msgstr ""
+msgstr "Dosarul copiilor de backup"
 
 #: uappstrings.srestoreplacepicked
+#, fuzzy
 msgid "Chosen file"
-msgstr ""
+msgstr "Fișier ales"
 
 #: uappstrings.srestorestatusgood
+#, fuzzy
 msgid "Good"
-msgstr ""
+msgstr "Bun"
 
 #: uappstrings.srestorestatusolder
+#, fuzzy
 msgid "Good, will be upgraded"
-msgstr ""
+msgstr "Bun, va fi actualizat"
 
 #: uappstrings.srestorestatusbad
+#, fuzzy
 msgid "Cannot be used"
-msgstr ""
+msgstr "Nu poate fi folosit"
 
 #: uappstrings.srestorelooking
+#, fuzzy
 msgid "Looking for backups..."
-msgstr ""
+msgstr "Se caută backupuri..."
 
 #: uappstrings.srestorenone
+#, fuzzy
 msgid "No backup of this log was found. Press Browse to choose a file."
-msgstr ""
+msgstr "Nu s-a găsit niciun backup al acestui log. Apăsați Răsfoire pentru a alege un fișier."
 
 #: uappstrings.srestorenologs
+#, fuzzy
 msgid "No contest log or backup was found. Press Browse to choose a file."
-msgstr ""
+msgstr "Nu s-a găsit niciun log de concurs sau backup. Apăsați Răsfoire pentru a alege un fișier."
 
 #: uappstrings.srestorecomparecounts
+#, fuzzy
 msgid "QSOs in this backup: %d. QSOs in the log now: %d."
-msgstr ""
+msgstr "QSO-uri în acest backup: %d. QSO-uri acum în log: %d."
 
 #: uappstrings.srestorecomparenolog
+#, fuzzy
 msgid "The log itself is missing."
-msgstr ""
+msgstr "Logul însuși lipsește."
 
 #: uappstrings.srestorecompareunread
+#, fuzzy
 msgid "The log itself cannot be read."
-msgstr ""
+msgstr "Logul însuși nu poate fi citit."
 
 #: uappstrings.srestorelogkept
+#, fuzzy
 msgid "The present log is renamed and kept in the same folder."
-msgstr ""
+msgstr "Logul actual este redenumit și păstrat în același dosar."
 
 #: uappstrings.srestorelogopen
+#, fuzzy
 msgid "This log is open now. To restore it, exit TR4W, start it again, and press Restore before you open a log."
-msgstr ""
+msgstr "Acest log este deschis acum. Pentru a-l restaura, ieșiți din TR4W, porniți-l din nou și apăsați Restaurare înainte de a deschide un log."
 
 #: uappstrings.srestoreothercontest
+#, fuzzy
 msgid "The backup is a log of %s, and this log is %s, so it was not restored. To use the backup as a log of its own, open it with Browse on the New Contest window."
-msgstr ""
+msgstr "Backupul este un log de %s, iar acest log este de %s, deci nu a fost restaurat. Pentru a folosi backupul ca log separat, deschideți-l cu Răsfoire în fereastra Concurs nou."
 
 #: uappstrings.srestoreothercall
+#, fuzzy
 msgid "The backup is a log of %s, and this log is %s, so it was not restored. To use the backup as a log of its own, open it with Browse on the New Contest window."
-msgstr ""
+msgstr "Backupul este un log de %s, iar acest log este de %s, deci nu a fost restaurat. Pentru a folosi backupul ca log separat, deschideți-l cu Răsfoire în fereastra Concurs nou."
 
 #: uappstrings.srestoredoit
+#, fuzzy
 msgid "Restore This Backup"
-msgstr ""
+msgstr "Restaurează acest backup"
 
 #: uappstrings.srestoredone
+#, fuzzy
 msgid "The log was restored. QSOs: %d."
-msgstr ""
+msgstr "Logul a fost restaurat. QSO-uri: %d."
 
 #: uappstrings.srestoredonekept
+#, fuzzy
 msgid "The log it replaced was kept as %s."
-msgstr ""
+msgstr "Logul înlocuit a fost păstrat ca %s."
 
 #: uappstrings.srestorenotkept
+#, fuzzy
 msgid "These backups could not be renamed, and the next automatic backups will replace them. Copy them elsewhere if you may need them:"
-msgstr ""
+msgstr "Aceste backupuri nu au putut fi redenumite, iar următoarele backupuri automate le vor înlocui. Copiați-le în altă parte dacă ați putea avea nevoie de ele:"
 
 #: uappstrings.srestorefileslogs
+#, fuzzy
 msgid "Contest logs and backups"
-msgstr ""
+msgstr "Loguri de concurs și backupuri"
 
 #: uappstrings.srestorefilesall
+#, fuzzy
 msgid "All files"
-msgstr ""
+msgstr "Toate fișierele"
 
 #: uappstrings.simportprogresstitle
 #, fuzzy
@@ -17311,3 +17490,48 @@ msgstr "Se scriu QSO-urile în log..."
 #, fuzzy
 msgid "Scoring the log..."
 msgstr "Se calculează scorul logului..."
+
+#: uappstrings.snewcontestcallaway
+#, fuzzy
+msgid "%0:s is in %1:s (%2:s, zone %3:s). This log uses those, not your station's %4:s, zone %5:s."
+msgstr "%0:s se află în %1:s (%2:s, zona %3:s). Acest log folosește aceste valori, nu pe cele ale stației dvs.: %4:s, zona %5:s."
+
+#: uappstrings.simportcallquestion
+#, fuzzy
+msgid ""
+"This file is from %0:s, which is in %1:s (%2:s, CQ zone %3:s, ITU zone %4:s). This contest has %5:s (%6:s, CQ zone %7:s, ITU zone %8:s).\n"
+"\n"
+"Change this contest to the values of %0:s?\n"
+"Yes changes this contest only, including the QSOs already logged as %0:s. Your station's settings do not change. Your state, section and grid are left blank in this contest unless you entered them for it. Station values that the file itself names are kept.\n"
+"No imports the file with the values this contest has."
+msgstr ""
+"Acest fișier este de la %0:s, care se află în %1:s (%2:s, zona CQ %3:s, zona ITU %4:s). Acest concurs are %5:s (%6:s, zona CQ %7:s, zona ITU %8:s).\n"
+"\n"
+"Schimbați acest concurs la valorile stației %0:s?\n"
+"Da: se schimbă numai acest concurs, inclusiv QSO-urile deja înregistrate ca %0:s. Setările stației dvs. nu se schimbă. Statul, secția și locatorul rămân goale în acest concurs, dacă nu le-ați introdus pentru el. Valorile stației indicate chiar în fișier se păstrează.\n"
+"Nu: fișierul se importă cu valorile pe care le are acest concurs."
+
+#: uappstrings.simportcallotherlog
+#, fuzzy
+msgid "This log is under %0:s and keeps that callsign."
+msgstr "Acest log este pe numele %0:s și păstrează acel indicativ."
+
+#: uappstrings.simportcallcorrected
+#, fuzzy
+msgid "This contest now has the values of %0:s; %1:d QSO(s) already in the log were changed."
+msgstr "Acest concurs are acum valorile stației %0:s; au fost schimbate %1:d QSO-uri care erau deja în log."
+
+#: uappstrings.simportcallrestart
+#, fuzzy
+msgid "Start TR4W again before you make a QSO in this log, so that it sends the right exchange."
+msgstr "Reporniți TR4W înainte de a face un QSO în acest log, ca să transmită Exchange-ul corect."
+
+#: uappstrings.simportcallimportagain
+#, fuzzy
+msgid "This contest has another exchange for that station. Start TR4W again, open this log, and import the file again."
+msgstr "Acest concurs are alt Exchange pentru acea stație. Reporniți TR4W, deschideți acest log și importați din nou fișierul."
+
+#: uappstrings.simportcallnotcorrected
+#, fuzzy
+msgid "this contest could not be changed: %s"
+msgstr "acest concurs nu a putut fi schimbat: %s"

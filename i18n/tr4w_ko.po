@@ -3622,27 +3622,27 @@ msgstr "이름 *"
 #: uappstrings.sclusternametaken
 #, fuzzy
 msgid "Another cluster is already named \"%s\". Type a different name."
-msgstr ""
+msgstr "또 다른 클러스터는 이미 \"%s\"라는 이름입니다. 다른 이름을 입력합니다."
 
 #: uappstrings.sparknotinparklist
 #, fuzzy
 msgid "%s is not in the park list."
-msgstr ""
+msgstr "공원 %s는 공원의 목록에 없습니다."
 
 #: uappstrings.ssearchlisthint
 #, fuzzy
 msgid "Type to search"
-msgstr ""
+msgstr "입력하여 검색"
 
 #: uappstrings.ssearchlistnone
 #, fuzzy
 msgid "Nothing in the list matches."
-msgstr ""
+msgstr "목록에서 항목이 없습니다."
 
 #: uappstrings.ssearchlistnonefree
 #, fuzzy
 msgid "No match. You can type your own."
-msgstr ""
+msgstr "없습니다. 당신은 당신의 자신의 텍스트를 입력 할 수 있습니다."
 
 #: tfrmeditqso.lblcheck.caption
 #: uappstrings.sverifycolumncheck
@@ -3912,7 +3912,7 @@ msgstr "Sidetone에"
 #: tfrmkeyeredit.grpwinkeyer.caption
 #, fuzzy
 msgid "Keyer settings"
-msgstr ""
+msgstr "키어 설정"
 
 #: tfrmkeyeredit.lblport.caption
 #: tfrmudpdestinationedit.lblport.caption
@@ -5341,13 +5341,13 @@ msgstr "이름:"
 #, fuzzy
 #| msgid "Engine:"
 msgid "Digital program:"
-msgstr ""
+msgstr "디지털 프로그램:"
 
 #: tprefsform.lblmmttyhint.caption
 #, fuzzy
 #| msgid "The full path to MMTTY.EXE.  TR4W starts it for RTTY and talks to it directly."
 msgid "The full path to the program of the selected digital engine: MMTTY (Windows) or fldigi.  TR4W starts it when the Digital window opens."
-msgstr ""
+msgstr "선택된 디지털 엔진 프로그램의 전체 경로: MMTTY (Windows) 또는 fldigi. TR4W는 디지털 창이 열릴 때 프로그램을 시작합니다."
 
 #: tprefsform.lblmp3heading.caption
 #, fuzzy
@@ -5824,7 +5824,7 @@ msgstr "방송 포트:"
 #: tprefsform.lblwsjtxrestart.caption
 #, fuzzy
 msgid "Radio control takes effect when TR4W next starts; turning WSJT-X on or off, the broadcast port, highlights and the multicast group apply when you save.  Leave the multicast group blank unless WSJT-X is configured to use one."
-msgstr ""
+msgstr "Radio control takes effect when TR4W next start; turn WSJT-X on or off, 방송 포트, 하이라이트 및 멀티 캐스트 그룹 apply when you save. WSJT-X를 사용하지 않는 한 멀티캐스트 그룹 공백을 남겨주세요."
 
 #: tprefsform.lblwsjtxtcihint.caption
 #, fuzzy
@@ -9553,6 +9553,10 @@ msgid ""
 "Keep the file's values for those QSOs?\n"
 "Yes keeps the file's. No gives them this contest's, as a new QSO would get."
 msgstr ""
+"이 파일은 QSO %d개(전체 %d개 중)에 우리 무선국을 적고 있으며 (%s), 이 대회의 값과 다릅니다:%s\n"
+"\n"
+"이 QSO에 파일의 값을 유지할까요?\n"
+"예는 파일의 값을 유지합니다. 아니요는 새 QSO처럼 이 대회의 값을 넣습니다."
 
 #: uappstrings.simportmyfactsreplaced
 #, fuzzy
@@ -9655,6 +9659,12 @@ msgid ""
 "\n"
 "The rest of the file was loaded; the entries in the missing file were not."
 msgstr ""
+"국내 파일 %s는 파일 TR4W를 읽을 수 없습니다, 선 \"%s\".\n"
+"\n"
+"여기에 대해 살펴 보았습니다 :\n"
+"%s\n"
+"\n"
+"파일의 나머지는로드되었습니다; 누락 된 파일의 항목은하지 않았습니다."
 
 #: uappstrings.sdomincludetoodeep
 #, fuzzy
@@ -9725,22 +9735,22 @@ msgstr "시스템 기본"
 #: usettingscaptions.rs_appearance_mac
 #, fuzzy
 msgid "Light or dark mode"
-msgstr ""
+msgstr "밝은 모드 또는 어두운 모드"
 
 #: usettingscaptions.rs_appearance_mac_dark
 #, fuzzy
 msgid "Dark"
-msgstr ""
+msgstr "어둡게"
 
 #: usettingscaptions.rs_appearance_mac_light
 #, fuzzy
 msgid "Light"
-msgstr ""
+msgstr "밝게"
 
 #: usettingscaptions.rs_appearance_mac_system
 #, fuzzy
 msgid "System"
-msgstr ""
+msgstr "시스템"
 
 #: usettingscaptions.rs_cluster_ctrlj_consolelines
 #, fuzzy
@@ -9973,27 +9983,27 @@ msgstr "지원하다"
 #: uappstrings.sloggerstatekeptkey
 #, fuzzy
 msgid "Still using the old key: the saved key is empty or could not be read"
-msgstr ""
+msgstr "오래된 열쇠는 여전히 사용 중입니다: 저장된 열쇠는 비어있거나 읽을 수 없었습니다"
 
 #: uappstrings.sloggerstatekeptold
 #, fuzzy
 msgid "Still using its old settings: it cannot take the new ones while it runs"
-msgstr ""
+msgstr "오래된 설정은 여전히 사용 중입니다. 새로운 설정은 작동 중에 적용 할 수 없습니다."
 
 #: uappstrings.sloggerstatenotsending
 #, fuzzy
 msgid "Not sending: %s"
-msgstr ""
+msgstr "전송 안 함: %s"
 
 #: uappstrings.sloggernotstarted
 #, fuzzy
 msgid "it could not be started (%s)"
-msgstr ""
+msgstr "그것을 시작할 수 없습니다 (%s)"
 
 #: uappstrings.sloggernoservice
 #, fuzzy
 msgid "the external logger service did not start (see tr4w.log); fix the settings file and restart TR4W"
-msgstr ""
+msgstr "외부 로거 서비스는 시작되지 않았습니다 ( tr4w.log 참조); 설정 파일을 수리하고 TR4W를 다시 시작합니다"
 
 #: uappstrings.sloggerstateidle
 #, fuzzy
@@ -10506,12 +10516,12 @@ msgstr "중요한 형태, Sidetone, 무게, Dit/dah 비율, 스위치 포인트,
 #: uappstrings.sprefssearchradioeditor
 #, fuzzy
 msgid "Radio editor: Poll this radio, poll rate, keyer port, DTR, RTS"
-msgstr ""
+msgstr "무전기 편집기: 이 무전기, 쿼리 간격, keyer 포트, DTR, RTS를 쿼리"
 
 #: uappstrings.sprefssearchradioeditorsettings
 #, fuzzy
 msgid "Poll this radio, Keyer output port, Keyer RTS line, Keyer DTR line, CAT RTS, CAT DTR"
-msgstr ""
+msgstr "Query 이 무전기, Keyer 출력 포트, Keyer RTS 라인, Keyer DTR 라인, CAT RTS, CAT DTR"
 
 #: tprefsform.chkbandmapfilterdigital.caption
 #, fuzzy
@@ -10525,8 +10535,28 @@ msgstr "이 대회는 이미 로그가 있습니다."
 
 #: uappstrings.snewlognametakenbody
 #, fuzzy
-msgid "A log for this contest, date and callsign already exists:\n%s\n\nCreate new log: start a separate, empty log named\n%s\nThe existing log is kept unchanged.\n\nOpen existing log: continue logging in the existing log.\n\nCancel: go back to the New Contest window. Nothing is created."
+msgid ""
+"A log for this contest, date and callsign already exists:\n"
+"%s\n"
+"\n"
+"Create new log: start a separate, empty log named\n"
+"%s\n"
+"The existing log is kept unchanged.\n"
+"\n"
+"Open existing log: continue logging in the existing log.\n"
+"\n"
+"Cancel: go back to the New Contest window. Nothing is created."
 msgstr ""
+"이 대회에 대한 로그, 날짜 및 호출 이미 존재:\n"
+"%s\n"
+"\n"
+"새 로그 만들기: 별도의 시작, 빈 로그 이름\n"
+"%s\n"
+"기존 로그는 변경되지 않습니다.\n"
+"\n"
+"기존 로그 열기: 기존 로그에서 계속 로그인.\n"
+"\n"
+"취소 : 새로운 경연 대회 창으로 돌아갑니다. 아무것도 만들지 않습니다."
 
 #: uappstrings.snewlogcreatenumbered
 #, fuzzy
@@ -10590,8 +10620,24 @@ msgstr "이름 *"
 
 #: uappstrings.snewlognametakenopenbody
 #, fuzzy
-msgid "The log for this contest, date and callsign is the log you have open:\n%s\n\nCreate new log: start a separate, empty log named\n%s\nThe open log is kept unchanged.\n\nCancel: go back to the New Contest window. Nothing is created."
+msgid ""
+"The log for this contest, date and callsign is the log you have open:\n"
+"%s\n"
+"\n"
+"Create new log: start a separate, empty log named\n"
+"%s\n"
+"The open log is kept unchanged.\n"
+"\n"
+"Cancel: go back to the New Contest window. Nothing is created."
 msgstr ""
+"이 대회에 대한 로그, 날짜 및 호출은 당신이 열린 로그입니다:\n"
+"%s\n"
+"\n"
+"새 로그 만들기: 별도의 시작, 빈 로그 이름\n"
+"%s\n"
+"오픈 로그는 변경되지 않습니다.\n"
+"\n"
+"취소 : 새로운 경연 대회 창으로 돌아갑니다. 아무것도 만들지 않습니다."
 
 #: uappstrings.sexchangenolicenseyear
 #, fuzzy
@@ -10802,7 +10848,7 @@ msgstr "대회 로그가 없습니다."
 #: uappstrings.sloggereditornote
 #, fuzzy
 msgid "Save to Preferences returns this logger to the Preferences window. Click Save there to store it; Active, a new key and the check boxes take effect then, with no restart. A changed host, address or logbook starts a new queue: contacts waiting for the old one stay with it and are never sent to the new one. Each logger sends independently."
-msgstr ""
+msgstr "Preferences로 저장하면 이 로그를 Preferences 창에 반환합니다. 저장하려면 저장하십시오. 활성, 새로운 키 및 체크 박스가 다시 시작하지 않고 효과가 발생합니다. 변경된 호스트, 주소 또는 로그북은 새로운 큐를 시작합니다: 그와 함께 이전의 숙박을 기다리며 새로운 것을 보내지 않습니다. 각 로거는 독립적으로 보냅니다."
 
 #: uappstrings.sloggerfieldcloudlogkey
 #, fuzzy
@@ -10829,7 +10875,7 @@ msgstr "더 보기"
 #: uappstrings.sloggergridchanged
 #, fuzzy
 msgid "Logger definitions changed. Save Preferences to apply them."
-msgstr ""
+msgstr "logger 정의가 변경되었습니다. Preferences를 저장하여 적용하십시오."
 
 #: uappstrings.sloggergridedit
 #, fuzzy
@@ -10840,7 +10886,7 @@ msgstr "편집..."
 #: uappstrings.sloggergridhint
 #, fuzzy
 msgid "Right-click a logger to edit it, change Send new QSOs, move or remove it; drag the Order cell to reorder. Active loggers send in Order. Save Preferences to apply changes, with no restart. A changed host, address, account or logbook starts a new queue: contacts waiting for the old one stay with it and are never sent to the new one."
-msgstr ""
+msgstr "편집하려면 logger를 마우스 오른쪽 버튼으로 클릭하고 새 QSO를 변경하거나 이동하거나 제거하십시오. 주문 셀을 드래그하십시오. Active loggers는 순서에서 보냅니다. 변경을 적용하려면 Preferences를 저장하십시오. 변경된 호스트, 주소, 계정 또는 로그북은 새로운 큐를 시작합니다: 그와 함께 오래된 숙박을 기다리고 새로운 것을 보내지 않습니다."
 
 #: uappstrings.sloggergridlogger
 #: uappstrings.sdeliverycollogger
@@ -10892,7 +10938,7 @@ msgstr "logger 정의 제거? 배송은 콘테스트 로그에 유지하고 다�
 #: uappstrings.sloggergridsavednotapplied
 #, fuzzy
 msgid "Saved, but %d logger(s) are not working as saved. The Connection column on the External Logger page says why."
-msgstr ""
+msgstr "저장했지만, %d개의 로그거(s)는 저장된 설정에서 작동하지 않습니다. External Logger 페이지의 연결 열은 이유를 보여줍니다."
 
 #: uappstrings.sloggergridsend
 #, fuzzy
@@ -10921,6 +10967,14 @@ msgid ""
 "\n"
 "Open read-only lets you view and export the log, but NO QSO CAN BE LOGGED until TR4W is restarted with the log unlocked."
 msgstr ""
+"TR4W는 쓰기를위한 대회 로그를 열 수 없습니다 :\n"
+"%s\n"
+"\n"
+"%s\n"
+"\n"
+"수정하려면: 다른 TR4W를 닫습니다 (오류 대화 상자에서 한 번의 클릭, 또는 작업 관리자에서 종료), 또는 파일을 가지고 백업, 동기화 또는 바이러스 백신 도구를 일시 중지, 다음 Retry를 선택하십시오.\n"
+"\n"
+"읽기 전용을 열고 로그를 내보내지만, TR4W가 잠금 해제 될 때까지 QSO가 적립 될 수 없습니다."
 
 #: uappstrings.sloglockedheldelsewhere
 #, fuzzy
@@ -10960,6 +11014,10 @@ msgid ""
 "\n"
 "Nothing can be saved to it -- NO QSO IS BEING LOGGED. Close what holds the log and restart TR4W to log again."
 msgstr ""
+"이 대회 로그는 잠겨 있어서 읽기 전용으로 열렸습니다:\n"
+"%s\n"
+"\n"
+"아무것도 저장할 수 없습니다 -- QSO가 기록되지 않고 있습니다. 로그를 사용 중인 프로그램을 닫고 TR4W를 다시 시작하십시오."
 
 #: uappstrings.snettailcatfailed
 #, fuzzy
@@ -11691,7 +11749,7 @@ msgstr "몇몇 세부사항은 콜북 (HamDB.org)에서 채워졌습니다. 자�
 #: uappstrings.swizlookupcredit
 #, fuzzy
 msgid "Online lookup provided by HamDB.org"
-msgstr ""
+msgstr "온라인 조회 제공: HamDB.org"
 
 #: uappstrings.sincompleteinstallhint
 #, fuzzy
@@ -11750,17 +11808,17 @@ msgstr "%0:s (%1:d deg)"
 #: uappstrings.sbandmapdoubleclickinactive
 #, fuzzy
 msgid "Double-click tunes the inactive radio"
-msgstr ""
+msgstr "두 번 클릭하면 비활성 무전기를 동조"
 
 #: uappstrings.sbandmaptuneinactive
 #, fuzzy
 msgid "Tune inactive radio to %s"
-msgstr ""
+msgstr "비활성 무전기를 %s에 동조"
 
 #: uappstrings.sbandmaptuneinactivenospot
 #, fuzzy
 msgid "Tune inactive radio to the selected spot"
-msgstr ""
+msgstr "비활성 무전기를 선택한 스폿에 동조"
 
 # mt-seed: skip -- 2026-11-15 engine returned unrelated website text; translate by hand
 #: uappstrings.ssendspotlocationincomment
@@ -12110,6 +12168,13 @@ msgid ""
 "\n"
 "Answer Yes only if the old values were a mistake. A QSO sent what it sent on the air, and its log should say so."
 msgstr ""
+"이 대회에 이미 기록된 QSO는 이전 값을 보냈습니다:\n"
+"\n"
+"%0:s\n"
+"\n"
+"새 값으로 변경할까요?\n"
+"\n"
+"이전 값이 실수였을 때만 예를 선택하십시오. 로그에는 실제로 송신한 내용이 있어야 합니다."
 
 #: uappstrings.sstationcorrectline
 #, fuzzy
@@ -12133,6 +12198,13 @@ msgid ""
 "\n"
 "QSOs already logged keep what they sent."
 msgstr ""
+"무선국 기본값을 변경했습니다:\n"
+"\n"
+"%0:s\n"
+"\n"
+"%1:s에서 이 값을 사용합니다. 이 대회에서도 새 값을 사용할까요?\n"
+"\n"
+"이미 기록된 QSO는 보낸 값을 유지합니다."
 
 #: uappstrings.sstationscopeline
 #, fuzzy
@@ -12148,16 +12220,21 @@ msgid ""
 "\n"
 "Contacts already logged do not change."
 msgstr ""
+"변경한 항목: %0:s.\n"
+"\n"
+"열린 로그(%1:s)는 아직 원래 exchange를 사용합니다. 새 exchange를 사용하려면 TR4W를 닫고 이 로그로 다시 시작하십시오.\n"
+"\n"
+"이미 기록된 교신은 바뀌지 않습니다."
 
 #: uappstrings.sstationcountry
 #, fuzzy
 msgid "Country"
-msgstr ""
+msgstr "국가"
 
 #: uappstrings.sstationcontinent
 #, fuzzy
 msgid "Continent"
-msgstr ""
+msgstr "대륙"
 
 #: uappstrings.sstationscopetitle
 #, fuzzy
@@ -12299,12 +12376,12 @@ msgstr "외부 로거 \"%0:s·%1:s)는 저장되고 그러나 위에 전환되�
 #: uappstrings.swizresloggeron
 #, fuzzy
 msgid "The external logger is on: it sends the contacts you log from now on."
-msgstr ""
+msgstr "외부 로거는 위에 있습니다: 그것은 지금에서 로그인하는 교신을 보냅니다."
 
 #: uappstrings.swizresloggernotstarted
 #, fuzzy
 msgid "The external logger could not be started; the Connection column in Preferences says why."
-msgstr ""
+msgstr "외부 로거가 시작할 수 없습니다. Preferences의 연결 열은 이유를 보여줍니다."
 
 #: uappstrings.swizresrotator
 #, fuzzy
@@ -12885,6 +12962,16 @@ msgid ""
 "\n"
 "TR4W will keep running and keep trying to open tr4w.log. Until it can, no troubleshooting details from this session are recorded."
 msgstr ""
+"TR4W는 진단 로그, tr4w.log를 열 수 없습니다.\n"
+"\n"
+"%s\n"
+"\n"
+"이것은 문제 해결 로그 TR4W 문제 보고서를 유지합니다. 대회 로그가 아닙니다. QSOs는 별도의 대회 로그 파일에 보관되며 TR4W는 저장 할 수없는 경우 별도로 알려줍니다.\n"
+"\n"
+"TR4W는 자체 파일을 다음과 같이 작성합니다.\n"
+"    %s\n"
+"\n"
+"TR4W는 실행을 유지하고 tr4w.log를 엽니 다. 할 수 있을 때까지, 이 세션에서 문제 해결 세부 사항이 기록됩니다."
 
 #: uappstrings.ssettingsnotsaved
 #, fuzzy
@@ -12898,6 +12985,14 @@ msgid ""
 "\n"
 "Check that the folder exists, that you can write to it, and that the disk is not full. This message is shown once per session; later failures are written to tr4w.log."
 msgstr ""
+"TR4W는 설정을 저장할 수 없습니다:\n"
+"    %0:s\n"
+"\n"
+"%1:s\n"
+"\n"
+"디스크의 설정 파일은 변경되지 않았습니다. TR4W는 이제 설정으로 실행 유지하지만, 나중에 저장하지 않는 한 TR4W가 닫을 때이 세션에서 변경됩니다.\n"
+"\n"
+"폴더가 존재한다는 것을 확인, 당신은 그것을 쓸 수, 그리고 디스크가 가득하지 않다. 이 메시지는 세션 당 한 번 표시됩니다. 나중에 실패는 tr4w.log에 기록됩니다."
 
 #: uappstrings.swritablerootcopied
 #, fuzzy
@@ -12915,6 +13010,13 @@ msgid ""
 "\n"
 "Nothing is lost. To keep everything in one folder, install TR4W in a folder you can write to, such as C:\\tr4w."
 msgstr ""
+"TR4W는 폴더에 파일을 저장할 수 없습니다.\n"
+"    %0:s\n"
+"\n"
+"그래서 설정, 대회 로그, 백업 및 문제 해결 로그 (tr4w.log) 대신 여기에 유지됩니다:\n"
+"    %1:s\n"
+"\n"
+"아무것도 잃지 않습니다. 하나의 폴더에서 모든 것을 유지하려면 C : \\tr4w와 같은 폴더에 TR4W를 설치하십시오."
 
 #: uappstrings.swritablerootoldlogs
 #, fuzzy
@@ -12932,6 +13034,13 @@ msgid ""
 "\n"
 "Nothing is lost. To keep everything in one folder, install TR4W outside Program Files, in a folder you can write to such as C:\\tr4w."
 msgstr ""
+"TR4W는 Windows가 보호합니다:\n"
+"    %0:s\n"
+"\n"
+"그래서 설정, 대회 로그, 백업 및 문제 해결 로그 (tr4w.log) 대신 여기에 유지됩니다, 그러나 TR4W는 시작 (를 포함하여 실행 관리자):\n"
+"    %1:s\n"
+"\n"
+"아무것도 잃지 않습니다. 하나의 폴더에서 모든 것을 유지하려면, C:\\tr4w와 같은 폴더에 TR4W 외부 프로그램 파일 설치."
 
 #: uappstrings.smessageeditunknownword
 #, fuzzy
@@ -12946,12 +13055,12 @@ msgstr "메시지 이름 {%0:sTR4W는 알고 있지 않습니다. 그것은 건�
 #: uappstrings.smessageradiowordnotfirst
 #, fuzzy
 msgid "{%0:s} chooses the radio for the whole message, so it must be at the start, before any text."
-msgstr ""
+msgstr "{%0:s}은(는) 메시지 전체의 무전기를 정하므로 모든 텍스트 앞, 맨 처음에 있어야 합니다."
 
 #: uappstrings.smessageneedstworadiomode
 #, fuzzy
 msgid "Message not sent: the inactive radio needs two radio mode: Preferences > Operating > Two Radio Mode"
-msgstr ""
+msgstr "메시지가 전송되지 않음 : 두 개의 무전기 모드 설정은 비활성 무전기에 필요합니다 : Preferences > 운영 > 2개의 무전기 형태"
 
 #: uappstrings.snewcontesthostareaentrynotasection
 #, fuzzy
@@ -12986,7 +13095,7 @@ msgstr "실행 대회에 적용되지 않았습니다 ( tr4w.log 참조); 이미
 #: uappstrings.scallhistoryuseit
 #, fuzzy
 msgid "The call history file is downloaded, but \"Use Call History File\" is off for this contest, so nothing reads it. Turn it on now?"
-msgstr ""
+msgstr "통화 기록 파일이 다운로드되었지만, \"Use Call History File\"를 설정하면이 대회에서 비활성화되므로 파일이 사용되지 않습니다. 지금 가입하세요?"
 
 #: utr4wstrings.tc_trmasterdtadownloadedinuse
 #, fuzzy
@@ -13122,22 +13231,22 @@ msgstr "아무것도 할 수 없었다 %s:: %s"
 #: uappstrings.sloggerresendwhynotrunning
 #, fuzzy
 msgid "it is not running: it has not been saved yet, or it could not be started (the Connection column says which)."
-msgstr ""
+msgstr "그것은 실행되지 않습니다 : 아직 저장되지 않았거나 시작되지 못했습니다 (연결 열은 말한다)."
 
 #: uappstrings.sloggerresyncunavailable
 #, fuzzy
 msgid "Resync is not available: %s"
-msgstr ""
+msgstr "Resync는 유효하지 않습니다: %s"
 
 #: uappstrings.sloggerresyncwhynotsaved
 #, fuzzy
 msgid "Resync is not available: this logger has a change that is not saved yet. Save Preferences first."
-msgstr ""
+msgstr "Resync는 사용할 수 없습니다: 이 logger는 아직 저장되지 않은 변경이 있습니다. 우선 Preferences를 저장하십시오."
 
 #: uappstrings.sloggerresyncwhyoldsettings
 #, fuzzy
 msgid "Resync is not available: this logger is still using its old settings because the saved key could not be read (see the Connection column)."
-msgstr ""
+msgstr "Resync는 사용할 수 없습니다: 이 logger는 여전히 저장된 키가 읽을 수 없기 때문에 오래된 설정을 사용하여 (연결 열 참조)."
 
 #: uappstrings.sloggerresendwhynotactive
 #, fuzzy
@@ -13434,7 +13543,7 @@ msgstr "World Radio League로그북 만들기"
 #: uappstrings.swrlcreatedone
 #, fuzzy
 msgid "Created logbook \"%s\" (id %s) at World Radio League and chose it for %s. Save Preferences to keep it and start using it. Contacts already queued for the old logbook stay with it and are never sent to the new one."
-msgstr ""
+msgstr "Created logbook \"%s\" (id %s) 에 World Radio League 그리고 %s를 위해 그것을 선택했습니다. Preferences를 저장하고 그것을 사용하여 시작합니다. 이전 로그 북에 대한 이미 누락 된 교신는 새로운 것을 보내지 않습니다."
 
 #: uappstrings.swrlcreatefailed
 #, fuzzy
@@ -13726,392 +13835,392 @@ msgstr "웹 서버"
 #: uappstrings.slanguagefileoverrides
 #, fuzzy
 msgid "Language file %s overrides the built-in translations (dated %s)"
-msgstr ""
+msgstr "언어 파일 %s는 내장 번역을 overrides (Dated %s)"
 
 #: uappstrings.sdeliverynotsentnotqueued
 #, fuzzy
 msgid "not sent: not queued for this QSO"
-msgstr ""
+msgstr "전송되지 않음: 이 QSO를 위해 할당되지 않음"
 
 #: uappstrings.sdeliverynotsentoff
 #, fuzzy
 msgid "not sent: switched off"
-msgstr ""
+msgstr "전송되지 않음: 차단 해제"
 
 #: uappstrings.sdeliverynotsentpaused
 #, fuzzy
 msgid "not sent: paused (review needed)"
-msgstr ""
+msgstr "전송되지 않음: 일시 중지 (예약 필요)"
 
 #: uappstrings.sdeliverynotsentnotrunning
 #, fuzzy
 msgid "not sent: not running (see the Connection column in Preferences)"
-msgstr ""
+msgstr "전송되지 않음: 실행되지 않음 (Preferences의 연결 열 참조)"
 
 #: uappstrings.sdeliverynotsentsetup
 #, fuzzy
 msgid "not sent: setup incomplete"
-msgstr ""
+msgstr "전송되지 않음: incomplete 설정"
 
 #: uappstrings.seditqsodeliveryfailedbecause
 #, fuzzy
 msgid "failed: %s"
-msgstr ""
+msgstr "실패: %s"
 
 #: uappstrings.sloggerqsonotsent
 #, fuzzy
 msgid "%s: QSO %s not sent (%s). See Edit QSO > External loggers."
-msgstr ""
+msgstr "%s: QSO %s는 보내지 않습니다 (%s). QSO > 외부로그"
 
 #: uappstrings.sloggerqsosnotsent
 #, fuzzy
 msgid "%s: %d QSOs not sent, the latest %s (%s). See Edit QSO > External loggers."
-msgstr ""
+msgstr "%s: %d QSOs는, 최신 %s (%s) 보내지 않습니다. QSO > 외부로그"
 
 #: uappstrings.sloggerresendduplicatenote
 #, fuzzy
 msgid "A QSO that already has a delivery row at this logger is never created a second time. If this logger's delivery was paused after a failure, answering Not yet delivered or Resend all also resumes it."
-msgstr ""
+msgstr "이미이 로거에서 배달 행을 가지고있는 QSO는 두 번째 시간을 생성하지 않습니다. 이 로거의 배달이 실패 후 일시 중지되었는지, 아직 전달되지 않았거나 모든 이력서를 다시."
 
 #: uappstrings.sloggerresendnotdeliverable
 #, fuzzy
 msgid "%d QSOs cannot be sent in their present form (see Edit QSO > External loggers for each reason); correct them and resync again."
-msgstr ""
+msgstr "%d QSO는 현재 양식에 전송할 수 없습니다 (편집 QSO > 각 이유에 대한 외부 로거); 수정하고 다시 동기화."
 
 #: uappstrings.sloggerresendresumed
 #, fuzzy
 msgid "Delivery, which was paused after a failure, is resumed."
-msgstr ""
+msgstr "실패 후 일시 중지 된 배달, 재개."
 
 #: uappstrings.sloggerresynccolumn
 #, fuzzy
 msgid "Resync"
-msgstr ""
+msgstr "재동기화"
 
 #: uappstrings.sloggerresyncwhyswitchedoff
 #, fuzzy
 msgid "Resync is not available: this logger is switched off, and this kind of logger gives no reply that lets a one-off resync be counted and ended. Switch it on and save Preferences first."
-msgstr ""
+msgstr "Resync는 사용할 수 없습니다: 이 logger는 꺼져 있으며, logger의 이 종류는 1-off 재 동기화가 계산되고 종료되는 답을 제공하지 않습니다. 그것을 켜고 Preferences를 첫째로 저장하십시오."
 
 #: uappstrings.sloggerresyncwhybatchrunning
 #, fuzzy
 msgid "Resync is not available: a one-off resync of this logger is still running. Wait until the Connection column says it has ended."
-msgstr ""
+msgstr "Resync는 사용할 수 없습니다: 이 logger의 1-off 재 동기화는 여전히 실행됩니다. 연결 열이 끝날 때까지 기다립니다."
 
 #: uappstrings.sloggerresendwhybatchrunning
 #, fuzzy
 msgid "a one-off resync of it is still running."
-msgstr ""
+msgstr "일회성 resync가 아직 실행 중입니다."
 
 #: uappstrings.sloggerstateresyncing
 #, fuzzy
 msgid "Resyncing (logger stays off)"
-msgstr ""
+msgstr "교신를 다시 전송 (로거는 비활성화 유지)"
 
 #: uappstrings.sloggerstatedisabledresyncstopped
 #, fuzzy
 msgid "Disabled (resync stopped: %s)"
-msgstr ""
+msgstr "비활성화 ( 다시 종료되었습니다 : %s)"
 
 #: uappstrings.sloggerresendoffconfirm
 #, fuzzy
 msgid "Contest log: %sDestination: %sContacts to send: %d%s is switched off. This sends those contacts now, and the changes and deletions of earlier contacts already waiting for this destination, and then stops. The logger stays off, and contacts logged meanwhile are not sent."
-msgstr ""
+msgstr "대회 로그: %s목적지: %s보내기에 교신: %d%s 전환됩니다. 이것은 그 교신을 지금 보내고, 이전 교신의 변경 및 삭제는 이미이 목적지를 기다리고, 그 다음 중지합니다. logger는 떨어져 체재하고, 그(것)들의 교신은 보내지 않습니다."
 
 #: uappstrings.sloggerresendoffnone
 #, fuzzy
 msgid "%s: no contact of this contest log needs sending."
-msgstr ""
+msgstr "%s : 이 대회 로그의 교신이 필요 없습니다."
 
 #: uappstrings.sloggerresendoffstarted
 #, fuzzy
 msgid "%s: sending %d contacts now. The logger stays switched off and the Connection column returns to Disabled when the batch ends or stops on an error."
-msgstr ""
+msgstr "%s: 지금 %d개의 교신을 보내십시오. Logger가 꺼져서 커넥티드 컬럼은 배치가 종료되거나 오류를 중지할 때 비활성화됩니다."
 
 #: uappstrings.sloggerwhynofrequency
 #, fuzzy
 msgid "no frequency"
-msgstr ""
+msgstr "주파수 없음"
 
 #: uappstrings.sloggerwhynomode
 #, fuzzy
 msgid "no mode"
-msgstr ""
+msgstr "모드 없음"
 
 #: uappstrings.sloggerwhynostationcall
 #, fuzzy
 msgid "no station call sign"
-msgstr ""
+msgstr "무선국 호출부호 없음"
 
 #: uappstrings.sloggerwhynotdeliverable
 #, fuzzy
 msgid "a required field is missing"
-msgstr ""
+msgstr "필수 필드가 누락되었습니다."
 
 #: uappstrings.sloggerwhynotime
 #, fuzzy
 msgid "no date or time"
-msgstr ""
+msgstr "날짜 또는 시간 없음"
 
 #: uappstrings.sallowinsecurecaption
 #, fuzzy
 msgid "Allow insecure (plain http)"
-msgstr ""
+msgstr "insecure 허용 (plain http)"
 
 #: uappstrings.sloggerplainhttpnotice
 #, fuzzy
 msgid "This address is plain http. Everything sent, including your API key, travels unencrypted. Use https if the server offers it. If you must use http, tick Allow insecure."
-msgstr ""
+msgstr "이 주소는 일반 http입니다. API 키를 포함한 모든 것이 암호화되지 않습니다. 서버가 제공하는 경우 https를 사용하십시오. http를 사용해야하는 경우, tick Allow insecure."
 
 #: uappstrings.sloggerplainhttprefusednotice
 #, fuzzy
 msgid "nothing was sent: the address is plain http. Use https, or tick Allow insecure in this logger's settings and save Preferences."
-msgstr ""
+msgstr "아무것도 전송되지 않았다: 주소는 일반 http. 이 로그의 설정에서 insecure를 사용하거나 Preferences를 저장하십시오."
 
 #: uappstrings.sloggerswindowedit
 #, fuzzy
 msgid "Edit / add..."
-msgstr ""
+msgstr "편집 / 추가..."
 
 #: uappstrings.sloggerswindowoff
 #, fuzzy
 msgid "Off"
-msgstr ""
+msgstr "꺼짐"
 
 #: uappstrings.sloggerswindowon
 #, fuzzy
 msgid "On"
-msgstr ""
+msgstr "켜짐"
 
 #: uappstrings.sloggerswindowresync
 #, fuzzy
 msgid "Resync..."
-msgstr ""
+msgstr "재동기화..."
 
 #: uappstrings.sloggerswindowtitle
 #, fuzzy
 msgid "External loggers"
-msgstr ""
+msgstr "외부 로거"
 
 #: uappstrings.sloggerwhyinsecure
 #, fuzzy
 msgid "plain http not allowed (tick Allow insecure or use https)"
-msgstr ""
+msgstr "일반 http는 허용되지 않음 (Allow insecure를 선택하거나 https 사용)"
 
 #: uappstrings.sloggerwhycloudlog404
 #, fuzzy
 msgid "The server answered 404 for the API address. If your Cloudlog runs through index.php, end the address with /index.php."
-msgstr ""
+msgstr "서버는 API 주소를 위해 404에 응답했습니다. Cloudlog가 index.php를 통해 실행되면 /index.php로 주소를 종료합니다."
 
 #: uappstrings.sloggerwhycloudlogkey
 #, fuzzy
 msgid "The server refused the API key, or the key has no write permission (HTTP %d). Check the key, the station profile id and the station call sign."
-msgstr ""
+msgstr "서버는 API 키를 거부, 또는 키에는 쓰기 권한이 없습니다 (HTTP %d). 키, 무선국 프로필 ID 및 무선국 통화 표시를 확인합니다."
 
 #: uappstrings.sloggerwhycloudlogreadonly
 #, fuzzy
 msgid "The API key is read-only. Use a key with write permission."
-msgstr ""
+msgstr "API 키는 읽기 전용입니다. 쓰기 권한으로 키를 사용합니다."
 
 #: uappstrings.sloggerwhycloudlog405
 #, fuzzy
 msgid "The server does not accept this request at that address (HTTP 405). Check the address; an instance served through index.php needs it to end with /index.php."
-msgstr ""
+msgstr "서버는 해당 주소 (HTTP 405)에서 이 요청을받지 않습니다. 주소를 확인; index.php를 통해 제공 된 인스턴스는 /index.php로 종료해야합니다."
 
 #: uappstrings.sloggerwhycloudlog4xx
 #, fuzzy
 msgid "The server refused the request (HTTP %d). Check the address and the station profile id."
-msgstr ""
+msgstr "서버는 요청을 거부 (HTTP %d). 주소와 무선국 프로필 ID를 확인합니다."
 
 #: uappstrings.sloggerwhycloudlog5xx
 #, fuzzy
 msgid "The server reported an error (HTTP %d). Check that contact in Cloudlog before sending it again."
-msgstr ""
+msgstr "서버는 오류 (HTTP %d)를보고. 다시 보내기 전에 Cloudlog에 문의하시기 바랍니다."
 
 #: uappstrings.sloggerwhycloudlogrejected
 #, fuzzy
 msgid "The server did not take this contact (for example, it already has it)."
-msgstr ""
+msgstr "서버는이 교신을하지 않았다 (예를 들어, 이미 가지고)."
 
 #: uappstrings.sloggerwhycloudlogurl
 #, fuzzy
 msgid "The address must start with https:// (or http://)."
-msgstr ""
+msgstr "주소는 https://(또는 http://)로 시작해야 합니다."
 
 #: uappstrings.sloggerwhycloudlogredirect
 #, fuzzy
 msgid "The address redirects somewhere the program will not follow. Check the address (try https://, and /index.php at the end)."
-msgstr ""
+msgstr "이 주소는 어딘가에 리디렉션하지 않습니다. 주소 확인 (try https://, and /index.php 끝에서)."
 
 #: uappstrings.sloggerwhycloudlogsetup
 #, fuzzy
 msgid "The address, station profile id or API key is empty."
-msgstr ""
+msgstr "주소, 무선국 프로필 ID 또는 API 키가 비어 있습니다."
 
 #: uappstrings.sloggerwhycloudlogbadrequest
 #, fuzzy
 msgid "The server said the request was malformed."
-msgstr ""
+msgstr "서버는 요청이 잘못되었습니다."
 
 #: uappstrings.sloggerwhycloudlogunreadable
 #, fuzzy
 msgid "The server's answer was not understood. Check that contact in Cloudlog before sending it again."
-msgstr ""
+msgstr "서버의 대답은 이해되지 않았습니다. 다시 보내기 전에 Cloudlog에 문의하시기 바랍니다."
 
 #: uappstrings.sloggerwhycloudlognochange
 #, fuzzy
 msgid "Cloudlog and Wavelog cannot change or delete a contact that was already sent."
-msgstr ""
+msgstr "Cloudlog 및 Wavelog는 이미 전송 된 교신를 변경하거나 삭제할 수 없습니다."
 
 #: uappstrings.sloggerwhycloudlog401
 #, fuzzy
 msgid "The server answered 401. One of three things is wrong: the API key (wrong, or read-only); the station profile id (it is the NUMBER of the station location, not its name); or the call sign does not match the one set on that station profile."
-msgstr ""
+msgstr "서버는 401 응답했습니다. 세 가지 중 하나는 잘못 : API 키 (잘못된, 또는 읽기 전용); 무선국 프로필 ID (무선국 위치의 번호이며, 그 이름이 아닙니다); 또는 전화 기호는 해당 무선국 프로필에 한 세트 일치하지 않습니다."
 
 #: uappstrings.sloggercloudlogprofilenote
 #, fuzzy
 msgid "The station profile is normally a number: the station location's number in Cloudlog's Station Locations list, not its name."
-msgstr ""
+msgstr "무선국 프로필은 일반적으로 번호입니다 : Cloudlog의 무선국 위치 목록의 무선국 위치 번호, 그 이름이 아닙니다."
 
 #: uappstrings.sloggerwhycloudlogkeyrejected
 #, fuzzy
 msgid "The server rejected the API key (missing or wrong). Check the key."
-msgstr ""
+msgstr "서버는 API 키 (수입 또는 잘못)를 거부했습니다. 키 확인."
 
 #: uappstrings.sloggerwhycloudlogstationnotowned
 #, fuzzy
 msgid "The station profile id does not belong to the owner of the API key. Use the station location's NUMBER from Cloudlog's Station Locations list, not its name."
-msgstr ""
+msgstr "무선국 프로파일 ID는 API 키의 소유자에 속하지 않습니다. Cloudlog's Station Locations list의 NUMBER를 이용하면 그 이름이 아닙니다."
 
 #: uappstrings.sloggerwhycloudlogcallmismatch
 #, fuzzy
 msgid "The call sign does not match the call sign set on that station profile in Cloudlog."
-msgstr ""
+msgstr "호출 기호는 Cloudlog의 해당 무선국 프로파일에 설정된 통화 기호와 일치하지 않습니다."
 
 #: uappstrings.sloggerfind401
 #, fuzzy
 msgid "The server refused the key (HTTP 401): it is wrong, or it is not allowed to read station locations."
-msgstr ""
+msgstr "서버는 키 (HTTP 401)를 거부 : 잘못되거나 무선국 위치를 읽을 수 없습니다."
 
 #: uappstrings.sloggerfind404
 #, fuzzy
 msgid "The server answered 404: the address is probably wrong. If the site has no URL rewriting, end the address with /index.php."
-msgstr ""
+msgstr "서버 응답 404: 주소는 아마 잘못. 사이트가 URL rewriting이 없다면 /index.php로 주소를 종료하십시오."
 
 #: uappstrings.sloggerfindbadaddress
 #, fuzzy
 msgid "Nothing was sent: the address must start with https:// (or http:// with Allow insecure ticked)."
-msgstr ""
+msgstr "아무것도 전송되지 않았다 : 주소는 https://(또는 http://insecure ticked 허용)로 시작해야합니다."
 
 #: uappstrings.sloggerfindcaption
 #, fuzzy
 msgid "Find..."
-msgstr ""
+msgstr "찾기..."
 
 #: uappstrings.sloggerfindempty
 #, fuzzy
 msgid "No station locations were found for this key."
-msgstr ""
+msgstr "이 키에 대한 무선국 위치를 찾지 못했습니다."
 
 #: uappstrings.sloggerfindhttp
 #, fuzzy
 msgid "The server answered HTTP %d, not a list of station locations. Check the address."
-msgstr ""
+msgstr "서버는 HTTP %d에 응답, 무선국 위치의 목록이 아닙니다."
 
 #: uappstrings.sloggerfindinactive
 #, fuzzy
 msgid "inactive"
-msgstr ""
+msgstr "비활성"
 
 #: uappstrings.sloggerfindloading
 #, fuzzy
 msgid "Looking up the station locations..."
-msgstr ""
+msgstr "무선국 위치를 찾는 중..."
 
 #: uappstrings.sloggerfindnoaddress
 #, fuzzy
 msgid "Enter the Cloudlog / Wavelog address first."
-msgstr ""
+msgstr "먼저 Cloudlog / Wavelog 주소를 입력하십시오."
 
 #: uappstrings.sloggerfindnoanswer
 #, fuzzy
 msgid "There was no answer from the server. Check the address and that the server is reachable."
-msgstr ""
+msgstr "서버에서 답이 없습니다. 주소와 서버가 도달 할 수 있는지 확인합니다."
 
 #: uappstrings.sloggerfindnokey
 #, fuzzy
 msgid "Enter the API key first."
-msgstr ""
+msgstr "API 키를 먼저 입력합니다."
 
 #: uappstrings.sloggerfindnotlist
 #, fuzzy
 msgid "The server's answer was not a list of station locations. Check the address."
-msgstr ""
+msgstr "서버의 대답은 무선국 위치의 목록이 아닙니다."
 
 #: uappstrings.sloggerfindpickcaption
 #, fuzzy
 msgid "Station location"
-msgstr ""
+msgstr "무선국 위치"
 
 #: uappstrings.sloggerfindpickprompt
 #, fuzzy
 msgid "Pick the station location this logger sends to:"
-msgstr ""
+msgstr "무선국 위치 선택 이 로거는 다음을 보냅니다:"
 
 #: uappstrings.sloggerfindplainhttp
 #, fuzzy
 msgid "Nothing was sent: the address is plain http. Use https, or tick Allow insecure (plain http) and try again."
-msgstr ""
+msgstr "아무것도 전송되지 않았다: 주소는 일반 http. 사용 https, 또는 tick Allow insecure (plain http) 다시 시도."
 
 #: uappstrings.sloggerfindsecure
 #, fuzzy
 msgid "A secure (https) connection could not be set up, so nothing was sent. The certificate was refused, or the TLS library or the certificate file is missing. The log has the detail."
-msgstr ""
+msgstr "안전한 (https) 연결은 설정할 수 없습니다, 그래서 아무것도 전송되지 않았습니다. 인증서가 거부되거나 TLS 라이브러리 또는 인증서 파일이 누락되었습니다. 로그는 세부 사항이 있습니다."
 
 #: uappstrings.snetcomputeridheldbyoldsession
 #, fuzzy
 msgid "The server still holds computer ID %s from your last session, retrying..."
-msgstr ""
+msgstr "서버는 여전히 마지막 세션에서 컴퓨터 ID %s를 보유, 복원 ..."
 
 #: uappstrings.sinboundloggedwithout
 #, fuzzy
 msgid "%0:s logged without %1:s: edit it in Edit QSO"
-msgstr ""
+msgstr "%0:s는 %1:s 없이 기록했습니다: 편집 QSO에서 그것을 편집하십시오"
 
 #: uappstrings.sloggerstatecountswhy
 #, fuzzy
 msgid "%s (%d uncertain, %d failed: %s)"
-msgstr ""
+msgstr "%s (%d는, %d 실패했습니다: %s)"
 
 #: uappstrings.sloggerwhydxkeepernotdelivered
 #, fuzzy
 msgid "DXKeeper did not answer: it is not running, or its TCP server is off. The QSO is safe in the TR4W log but was NOT sent. Start DXKeeper and enable its TCP server (default port 52001), then edit and save the QSO to send it."
-msgstr ""
+msgstr "DXKeeper는 대답하지 않았습니다: 실행되지 않거나 TCP 서버가 꺼집니다. QSO는 TR4W 로그에 안전하지만 전송되지 않았습니다. DXKeeper를 시작하고 TCP 서버 (기본 포트 52001)를 활성화하고 QSO를 편집하고 저장할 수 있습니다."
 
 #: uappstrings.sloggerwhydxkeeperreplacenotsent
 #, fuzzy
 msgid "DXKeeper did not answer, so the edit was NOT sent and DXKeeper still holds the original QSO. Start DXKeeper with its TCP server on, then save the QSO again in Edit QSO."
-msgstr ""
+msgstr "DXKeeper는 대답하지 않았다, 그래서 편집은 전송되지 않았고 DXKeeper는 여전히 원래 QSO를 보유. DXKeeper를 TCP 서버로 시작하면 QSO를 다시 편집합니다."
 
 #: uappstrings.sloggerwhydxkeeperhalfdone
 #, fuzzy
 msgid "DXKeeper deleted the old record but then did not answer for the new one, so the QSO is now missing from DXKeeper (it is safe in the TR4W log). When DXKeeper is back, save the QSO again in Edit QSO."
-msgstr ""
+msgstr "DXKeeper는 오래된 레코드를 삭제했지만 새로운 것을 대답하지 않았다. 그래서 QSO는 이제 DXKeeper (TR4W 로그에서 안전합니다)에서 누락되었습니다. DXKeeper가 돌아왔을 때 QSO를 다시 편집합니다."
 
 #: uappstrings.sloggerwhydxkeeperbrief
 #, fuzzy
 msgid "DXKeeper did not answer (not running, or TCP server off)"
-msgstr ""
+msgstr "DXKeeper는 응답하지 않았다 (오름, 또는 TCP 서버 해제)"
 
 #: uappstrings.sloggerdxkeeperunreachable
 #, fuzzy
 msgid "DXKeeper: QSO %s not sent. DXKeeper did not answer at %s:%d (not running, or its TCP server is off). See Edit QSO > External loggers."
-msgstr ""
+msgstr "DXKeeper: QSO %s가 전송되지 않습니다. DXKeeper %s:%d에 응답하지 않았다 ( 실행되지 않음, 또는 TCP 서버가 꺼집니다). QSO > 외부로그"
 
 #: uappstrings.sloggerdxkeeperunreachablemany
 #, fuzzy
 msgid "DXKeeper: %d QSOs not sent, the latest %s. DXKeeper did not answer at %s:%d (not running, or its TCP server is off). See Edit QSO > External loggers."
-msgstr ""
+msgstr "DXKeeper: %d QSOs는, 최신 %s 보내지 않습니다. DXKeeper는 %s:%d에 응답하지 않았다 (시작하지 않거나 TCP 서버가 꺼짐). QSO > 외부로그"
 
 #: uappstrings.sloggerresendhandoffbody
 #, fuzzy
@@ -14120,161 +14229,164 @@ msgid ""
 "\n"
 "DXKeeper cannot tell TR4W what it already holds, so only QSOs whose earlier send FAILED (DXKeeper did not answer) are sent again. QSOs that were sent are not sent a second time, so nothing is duplicated."
 msgstr ""
+"%s를 보내이 대회의 QSOs는 결코받지 않습니다.\n"
+"\n"
+"DXKeeper는 이미 보유하고있는 TR4W를 말할 수 없습니다, 그래서 이전 FAILED (DXKeeper는 대답하지 않았다)를 다시 보내 QSOs 만. 전송 된 QSOs는 두 번째 시간을 보내지 않았으므로 복제되지 않습니다."
 
 #: uappstrings.sloggerresendhandoffbutton
 #, fuzzy
 msgid "Send failed QSOs"
-msgstr ""
+msgstr "실패한 QSOs를 보내십시오"
 
 #: uappstrings.sloggerresendhandoffnone
 #, fuzzy
 msgid "%s: no QSO is waiting to be sent again."
-msgstr ""
+msgstr "%s: 다시 보내기를 기다리는 QSO가 없습니다."
 
 #: uappstrings.sloggerresendhandoffdone
 #, fuzzy
 msgid "%s: %d QSO(s) are being sent now, one attempt each. If DXKeeper does not answer, a line at the bottom says so and the QSO stays failed (see the Connection column); start DXKeeper with its TCP server on and press Resync again."
-msgstr ""
+msgstr "%s: %d QSO (s)는 지금 보내지고, 각 시도. DXKeeper가 대답하지 않는 경우, 하단의 라인은 이렇게 말하고 QSO는 실패했습니다 (연결 열을 참조하십시오); TCP 서버에서 DXKeeper를 시작하고 다시 동기화하십시오."
 
 #: uappstrings.sloggerresendhandoffhalfdone
 #, fuzzy
 msgid "%d of them were edits whose old record was already deleted in DXKeeper; they are sent as new QSOs."
-msgstr ""
+msgstr "%d 의 이전 기록이 이미 DXKeeper에서 삭제 된 편집되었다; 그들은 새로운 QSOs로 전송된다."
 
 #: uappstrings.sloggerswindowresyncnamed
 #, fuzzy
 msgid "Resync %s..."
-msgstr ""
+msgstr "%s 재동기화..."
 
 #: uappstrings.sloggerswindowresyncnone
 #, fuzzy
 msgid "Select a logger to resync"
-msgstr ""
+msgstr "resync를 선택"
 
 #: uappstrings.sloggerswindowresynchint
 #, fuzzy
 msgid "Re-sends the QSOs of this contest that %s has not received. Other loggers are not touched."
-msgstr ""
+msgstr "이 대회의 QSO 중 %s이(가) 받지 못한 것을 다시 보냅니다. 다른 로거에는 영향이 없습니다."
 
 #: uappstrings.sqtcreportsourownqso
 #, fuzzy
 msgid "That QSO is with us: a QTC may not report it back"
-msgstr ""
+msgstr "그것은 우리 자신의 무선국 QSO입니다 : QTC는 우리에게 다시보고 할 수 없습니다"
 
 #: uappstrings.sexchangedxsendsprefix
 #, fuzzy
 msgid "A DX station sends its country prefix: %s"
-msgstr ""
+msgstr "DX 무선국은 그것의 국가 접두사를 보냅니다: %s"
 
 #: uappstrings.sexchangedxsendsdxorprefix
 #, fuzzy
 msgid "A DX station sends DX or its country prefix, not %s"
-msgstr ""
+msgstr "DX 무선국은 %s이(가) 아니라 DX 또는 국가 프리픽스를 보냅니다"
 
 #: uappstrings.snewcontestenterpowersent
 #, fuzzy
 msgid "Enter the power you send: a number, or an abbreviation such as K or KW:"
-msgstr ""
+msgstr "전송 전력을 입력하면 번호, 또는 K 또는 KW와 같은 약어 :"
 
 #: uappstrings.snewcontestenterstatesent
 #, fuzzy
 msgid "Enter the state or province you send:"
-msgstr ""
+msgstr "보낼 주를 입력하십시오:"
 
 #: uappstrings.sstationfieldpower
 #, fuzzy
 msgid "The power is up to eight letters, digits or decimal points: 100, KW, H."
-msgstr ""
+msgstr "힘은 8개의 편지, 손가락 또는 소수점까지 입니다: 100, KW, H."
 
 #: uappstrings.smessageslistbraceshint
 #, fuzzy
 msgid "Double-click inserts a command with its braces. If you type one instead, put it in braces, like {SPOTME}."
-msgstr ""
+msgstr "두 번 클릭으로 명령을 삽입합니다. 당신이 대신 하나를 입력하면, 버팀대에 넣어, 같은 {SPOTME}·"
 
 #: uappstrings.sclublogtestmodenotice
 #, fuzzy
 msgid "TEST MODE: Club Log accepted the QSO but saved nothing. If you did not mean to test, replace the test API key and save Preferences."
-msgstr ""
+msgstr "TEST MODE:: Club Log QSO를 허용하지만 아무것도 저장. 테스트하지 않은 경우 테스트 API 키를 교체하고 Preferences를 저장하십시오."
 
 #: uappstrings.stworadioothernotconnected
 #, fuzzy, object-pascal-format
 msgid "Radio %d is not connected: its band is not skipped or locked out"
-msgstr ""
+msgstr "무전기 %d는 연결되지 않습니다: 그것의 밴드는 건너지지 않으며 잠그지 않습니다"
 
 #: utr4wstrings.tc_scoreposttimeout
 #, fuzzy
 msgid "Timeout"
-msgstr ""
+msgstr "시간 초과"
 
 #: utr4wstrings.tc_messagesetexchange
 #, fuzzy
 msgid "Search and pounce / Exchange"
-msgstr ""
+msgstr "검색 및 pounce / Exchange"
 
 #: utr4wstrings.tc_messagesetother
 #, fuzzy
 msgid "Other messages"
-msgstr ""
+msgstr "다른 메시지"
 
 #: utr4wstrings.tc_scorepostinprogress
 #, fuzzy
 msgid "A score post is already in progress"
-msgstr ""
+msgstr "점수 포스트는 이미 진행 중입니다."
 
 #: uappstrings.sloggerwhyclublog422
 #, fuzzy
 msgid "Club Log did not accept this contact (tr4w.log has its reply)"
-msgstr ""
+msgstr "Club Log 이 교신을받지 못했습니다 (tr4w.log 그것의 대답이 있습니다)"
 
 #: uappstrings.snextbandmapneedstworadiomode
 #, fuzzy
 msgid "NEXTBANDMAP_INACTIVE needs Two Radio Mode"
-msgstr ""
+msgstr "NEXTBANDMAP_INACTIVE 두 개의 무전기 모드를 설정해야합니다."
 
 #: uappstrings.snetnotconfirmedcount
 #, fuzzy
 msgid "Not confirmed by the server: %d"
-msgstr ""
+msgstr "서버에서 확인되지 않음: %d"
 
 #: uappstrings.srotatorfind
 #, fuzzy
 msgid "Find RT-21"
-msgstr ""
+msgstr "RT-21 찾기"
 
 #: uappstrings.srotatorfindfailed
 #, fuzzy
 msgid "RT-21 discovery failed."
-msgstr ""
+msgstr "RT-21에 대한 검색이 실패했습니다."
 
 #: uappstrings.srotatorfindnone
 #, fuzzy
 msgid "No RT-21 answered."
-msgstr ""
+msgstr "응답한 RT-21이 없습니다."
 
 #: uappstrings.srotatorfindsearching
 #, fuzzy
 msgid "Searching for an RT-21..."
-msgstr ""
+msgstr "RT-21 기기 검색 ..."
 
 #: uappstrings.srotatorfinduse
 #, fuzzy
 msgid "Use %s:%d (%s)?"
-msgstr ""
+msgstr "%s:%d (%s) 사용?"
 
 #: uappstrings.srotatortcpneedshost
 #, fuzzy
 msgid "Enter the RT-21 host or IP address."
-msgstr ""
+msgstr "RT-21 호스트 또는 IP 주소를 입력하십시오."
 
 #: uappstrings.srotatortcpportbad
 #, fuzzy
 msgid "Enter a TCP port from 1 to 65535."
-msgstr ""
+msgstr "1에서 65535까지 TCP 포트를 입력하십시오."
 
 #: uappstrings.srotatortransportnote
 #, fuzzy
 msgid "Set the serial port and baud rate for serial control. For network control, set the IP address and port."
-msgstr ""
+msgstr "일련된 항구를 놓고 직렬 통제를 위한 보드율. 네트워크 제어를 위해, IP 주소와 포트를 설정합니다."
 
 #: uappstrings.slogoldlogrefused
 #, fuzzy
@@ -14286,46 +14398,52 @@ msgid ""
 "\n"
 "No new log was made, and the old log was not changed. NO QSO IS BEING LOGGED. Fix the problem above, then restart TR4W."
 msgstr ""
+"TR4W는이 대회에 대한 오래된 로그를 가져올 수 없습니다 :\n"
+"%s\n"
+"\n"
+"%s\n"
+"\n"
+"새로운 로그가 생성되지 않았고, 이전 로그가 변경되지 않았습니다. QSO는 따르는 입니다. 위의 문제를 수정한 다음 TR4W를 다시 시작합니다."
 
 #: uappstrings.sclustercommandnotsent
 #, fuzzy
 msgid "Not sent: {%s} has no value right now, and the command would be wrong without it. Give it a value and try again."
-msgstr ""
+msgstr "전송되지 않음: 단어 {%s} 현재 값이 없으므로 명령이 잘못될 것입니다. 가치를 부여하고 다시 시도하십시오."
 
 #: uappstrings.sclustercommandsfilemissing
 #, fuzzy
 msgid "No cluster commands file was found (%s)."
-msgstr ""
+msgstr "클러스터 명령이 발견되지 않았습니다 (%s)."
 
 #: uappstrings.sclustercommandsfilenocopy
 #, fuzzy
 msgid "Could not make an editable copy of the cluster commands file: %s"
-msgstr ""
+msgstr "클러스터 명령 파일의 편집 가능한 사본을 만들 수 없습니다 : %s"
 
 #: uappstrings.sclustercommandsfilenotopened
 #, fuzzy
 msgid "Could not open %s"
-msgstr ""
+msgstr "%s를 열 수 없습니다"
 
 #: uappstrings.sclustereditcommandsfile
 #, fuzzy
 msgid "Edit commands file"
-msgstr ""
+msgstr "편집 명령 파일"
 
 #: uappstrings.sclustershowcommandsfile
 #, fuzzy
 msgid "Show commands file in folder"
-msgstr ""
+msgstr "폴더의 명령 파일 보기"
 
 #: uappstrings.sprefsinitialexchangesourcecaption
 #, fuzzy
 msgid "Initial Exchange Source"
-msgstr ""
+msgstr "초기 exchange 출처"
 
 #: uappstrings.sprefsinitialexchangesourcenote
 #, fuzzy
 msgid "Normally set automatically by the contest"
-msgstr ""
+msgstr "일반적으로 대회에 의해 자동으로 설정"
 
 # mt-seed: skip -- stop list, not a sentence
 #: uappstrings.sprefssearchfillerwords
@@ -14336,58 +14454,58 @@ msgstr ""
 #: uappstrings.sprefssearchrelatedwords
 #, fuzzy
 msgid "speed wpm faster slower; cw code"
-msgstr ""
+msgstr "속도 wpm 빠른 느린; cw 코드"
 
 #: uappstrings.showdoiclose
 #, fuzzy
 msgctxt "uappstrings.showdoiclose"
 msgid "Close"
-msgstr ""
+msgstr "닫기"
 
 #: uappstrings.showdoicolumncommand
 #, fuzzy
 msgid "Command"
-msgstr ""
+msgstr "명령"
 
 #: uappstrings.showdoicolumnkey
 #, fuzzy
 msgid "Key"
-msgstr ""
+msgstr "키"
 
 #: uappstrings.showdoicolumnmenu
 #, fuzzy
 msgid "Menu"
-msgstr ""
+msgstr "메뉴"
 
 #: uappstrings.showdoihint
 #, fuzzy
 msgid "Shows which key runs a menu command and where it is on the menu. Nothing here runs a command. To find a setting, use the search box in Preferences."
-msgstr ""
+msgstr "메뉴 명령을 실행하는 키와 메뉴에서의 위치를 보여 줍니다. 여기서는 명령이 실행되지 않습니다. 설정을 찾으려면 Preferences의 검색 상자를 사용하십시오."
 
 #: uappstrings.showdoinomatch
 #, fuzzy
 msgid "No menu command matches. Keys with no menu entry (Enter, the function-key messages, the editing keys) are not listed here."
-msgstr ""
+msgstr "메뉴 명령이 없습니다. 메뉴 항목이없는 키 (여기 키, 기능 키 메시지, 편집 키)는 여기에 나열되지 않습니다."
 
 #: uappstrings.showdoiquestion
 #, fuzzy
 msgid "Type a question or a few words, such as \"change my CW speed\":"
-msgstr ""
+msgstr "\"변환 내 CW 속도\":"
 
 #: uappstrings.smenuhowdoi
 #, fuzzy
 msgid "How do I...?"
-msgstr ""
+msgstr "어떻게 하나요...?"
 
 #: uappstrings.srotatorturnnotsent
 #, fuzzy
 msgid "Rotator turn to %d degrees was not sent. Issue the turn again."
-msgstr ""
+msgstr "안테나를 %d도로 돌리는 명령은 보내지 않았습니다. 다시 시도하십시오."
 
 #: uappstrings.scontestvaluesapplybutton
 #, fuzzy
 msgid "Apply"
-msgstr ""
+msgstr "적용"
 
 #: uappstrings.scontestvaluesaskcorrect
 #, fuzzy
@@ -14407,78 +14525,78 @@ msgstr ""
 #: uappstrings.scontestvaluesback
 #, fuzzy
 msgid "Back"
-msgstr ""
+msgstr "뒤로"
 
 #: uappstrings.scontestvaluescancel
 #, fuzzy
 msgctxt "uappstrings.scontestvaluescancel"
 msgid "Cancel"
-msgstr ""
+msgstr "취소"
 
 #: uappstrings.scontestvaluescategories
 #, fuzzy
 msgid "Categories: %s"
-msgstr ""
+msgstr "부문: %s"
 
 #: uappstrings.scontestvaluescategoriesnone
 #, fuzzy
 msgid "Categories: none stated"
-msgstr ""
+msgstr "Categories: 명시되지 않음"
 
 #: uappstrings.scontestvaluescolcorrect
 #, fuzzy
 msgid "Correct"
-msgstr ""
+msgstr "수정"
 
 #: uappstrings.scontestvaluescolcorrectto
 #, fuzzy
 msgid "Correct to"
-msgstr ""
+msgstr "수정할 값"
 
 #: uappstrings.scontestvaluescoleffect
 #, fuzzy
 msgid "Takes effect"
-msgstr ""
+msgstr "적용 시점"
 
 #: uappstrings.scontestvaluescolfollow
 #, fuzzy
 msgid "Follow the station"
-msgstr ""
+msgstr "역값 사용"
 
 #: uappstrings.scontestvaluescolfromrecord
 #, fuzzy
 msgid "From log record"
-msgstr ""
+msgstr "로그 기록에서"
 
 #: uappstrings.scontestvaluescollogged
 #, fuzzy
 msgid "Logged contacts"
-msgstr ""
+msgstr "기록된 교신"
 
 #: uappstrings.scontestvaluescolonlyholding
 #, fuzzy
 msgid "Only contacts holding"
-msgstr ""
+msgstr "다음 값의 교신만"
 
 #: uappstrings.scontestvaluescolsends
 #, fuzzy
 msgid "Sends from the next contact"
-msgstr ""
+msgstr "다음 교신에서 전송"
 
 #: uappstrings.scontestvaluescolsource
 #, fuzzy
 msgid "Source"
-msgstr ""
+msgstr "출처"
 
 #: uappstrings.scontestvaluescolstation
 #, fuzzy
 msgid "Station default"
-msgstr ""
+msgstr "무선국 기본값"
 
 #: uappstrings.scontestvaluescolvalue
 #, fuzzy
 msgid "Value"
-msgstr ""
+msgstr "값"
 
 #: uappstrings.scontestvaluesconfirm
 #, fuzzy
@@ -14487,6 +14605,9 @@ msgid ""
 "\n"
 "%s"
 msgstr ""
+"이 값을 새로운 교신에 적용?\n"
+"\n"
+"%s"
 
 #: uappstrings.scontestvaluesconfirmline
 #, fuzzy
@@ -14496,7 +14617,7 @@ msgstr ""
 #: uappstrings.scontestvaluescorrectbutton
 #, fuzzy
 msgid "Correct logged contacts..."
-msgstr ""
+msgstr "기록된 교신 수정..."
 
 #: uappstrings.scontestvaluescorrectconfirm
 #, fuzzy
@@ -14506,6 +14627,10 @@ msgid ""
 "\n"
 "The log is BACKED UP FIRST. Each changed contact is then sent again as an edit -- to Club Log, WRL and any other external logger, to the multi-op server and as a UDP replace -- and the log is rescored where a value scores."
 msgstr ""
+"기록된 교신 %0:d개를 변경합니다:\n"
+"%1:s\n"
+"\n"
+"먼저 로그를 백업합니다. 그런 다음 변경된 각 교신을 수정으로 다시 보내고(Club Log, WRL 및 다른 외부 로거, 멀티 운용 서버, UDP replace), 점수에 영향을 주는 값이 있으면 로그를 다시 채점합니다."
 
 #: uappstrings.scontestvaluescorrectdone
 #, fuzzy
@@ -14513,51 +14638,53 @@ msgid ""
 "%0:d logged contact(s) corrected.\n"
 "The log as it was is in %1:s"
 msgstr ""
+"기록된 교신 %0:d개를 수정했습니다.\n"
+"이전 로그는 %1:s에 있습니다"
 
 #: uappstrings.scontestvaluescorrectintro
 #, fuzzy
 msgid "Tick each value to correct on contacts already logged. The log is backed up first, and each changed contact is sent again as an edit. Operator changes only contacts logged at this position that hold the chosen call."
-msgstr ""
+msgstr "이미 로그인한 교신를 수정하기 위해 각 값을 씁니다. 로그는 첫 번째로 백업되며 각 변경된 교신는 다시 편집합니다. 운영자는 선택한 통화를 잡고있는이 위치에 로그인 만 교신합니다."
 
 #: uappstrings.scontestvaluescorrectline
 #, fuzzy
 msgid "%0:s -> \"%1:s\": %2:d (now %3:s). Not changed: %4:d imported, %5:d never recorded, %6:d per place, %7:d another value, %8:d other stations'. %9:d a peer's."
-msgstr ""
+msgstr "%0:s -> \"%1:s\": %2:d개 (현재 %3:s). 변경 안 됨: 가져옴 %4:d, 기록 없음 %5:d, 장소별 %6:d, 다른 값 %7:d, 다른 무선국 %8:d. 네트워크의 다른 운용석 %9:d."
 
 #: uappstrings.scontestvalueseditcabrillo
 #, fuzzy
 msgid "Edit Cabrillo Summary..."
-msgstr ""
+msgstr "Cabrillo 개요 ..."
 
 #: uappstrings.scontestvalueseverycontact
 #, fuzzy
 msgid "(every contact)"
-msgstr ""
+msgstr "(모든 교신)"
 
 #: uappstrings.scontestvaluesfixfirst
 #, fuzzy
 msgid "Correct the value marked in red first."
-msgstr ""
+msgstr "먼저 빨간색으로 표시된 값을 수정합니다."
 
 #: uappstrings.scontestvaluesfollowtext
 #, fuzzy
 msgid "follow the station (%s)"
-msgstr ""
+msgstr "역값 사용 (%s)"
 
 #: uappstrings.scontestvaluesfrommycall
 #, fuzzy
 msgid "%s (from MY CALL)"
-msgstr ""
+msgstr "%s (MY CALL에서)"
 
 #: uappstrings.scontestvaluesintro
 #, fuzzy
 msgid "What this contest sends from the next contact. Change a value, or tick \"Follow the station\" to use your station default again. Contacts already logged keep what they sent unless you correct them."
-msgstr ""
+msgstr "이 대회는 다음 교신에서 보냅니다. 값을 변경하거나, \"무선국을 단축\"을 틱하여 무선국을 다시 사용합니다. 교신는 이미 당신이 그들을 수정하지 않는 것을 계속."
 
 #: uappstrings.scontestvaluesloggednone
 #, fuzzy
 msgid "(no contacts)"
-msgstr ""
+msgstr "(교신 없음)"
 
 #: uappstrings.scontestvaluesmessagesatopen
 #, fuzzy
@@ -14567,22 +14694,22 @@ msgstr "다음 교신부터, 교환 정보가 바뀌면 다음 시작 시"
 #: uappstrings.scontestvaluesmycall
 #, fuzzy
 msgid "MY CALL: %s (not changed here)"
-msgstr ""
+msgstr "MY CALL의 가치: %s (여기에 변경되지 않음)"
 
 #: uappstrings.scontestvaluesmycalldiffers
 #, fuzzy
 msgid "MY CALL: %0:s for this contest; the station's call is %1:s (not changed here)"
-msgstr ""
+msgstr "MY CALL의 가치 : %0:s이 대회에서; 무선국의 호출은 %1:s (이 변경되지 않음)"
 
 #: uappstrings.scontestvaluesmycallfallback
 #, fuzzy
 msgid "%s (MY CALL)"
-msgstr ""
+msgstr "%s (MY CALL)"
 
 #: uappstrings.scontestvaluesnextcontact
 #, fuzzy
 msgid "next contact"
-msgstr ""
+msgstr "다음 교신"
 
 #: uappstrings.scontestvaluesnothere
 #, fuzzy
@@ -14592,17 +14719,17 @@ msgstr ""
 #: uappstrings.scontestvaluesnotrecorded
 #, fuzzy
 msgid "%d not recorded"
-msgstr ""
+msgstr "%d개 기록 없음"
 
 #: uappstrings.scontestvaluesoperatorproblem
 #, fuzzy
 msgid "This does not look like a callsign."
-msgstr ""
+msgstr "유효한 호출부호가 아닌 것 같습니다."
 
 #: uappstrings.scontestvaluesotherstations
 #, fuzzy
 msgid "%d logged at other stations"
-msgstr ""
+msgstr "%d개는 다른 무선국에서 기록됨"
 
 #: uappstrings.scontestvaluesproblem
 #, fuzzy
@@ -14617,32 +14744,32 @@ msgstr "다음 교신부터, 콘테스트 설정과 바뀌는 교환 정보는 �
 #: uappstrings.scontestvaluesseveral
 #, fuzzy
 msgid "several values (%s)"
-msgstr ""
+msgstr "여러 값 (%s)"
 
 #: uappstrings.scontestvaluessourcefollows
 #, fuzzy
 msgid "follows the station"
-msgstr ""
+msgstr "역값을 사용"
 
 #: uappstrings.scontestvaluessourceoperator
 #, fuzzy
 msgid "this position (Login)"
-msgstr ""
+msgstr "이 운용석 (Login)"
 
 #: uappstrings.scontestvaluessourcesame
 #, fuzzy
 msgid "this contest (same as the station)"
-msgstr ""
+msgstr "이 대회 (무선국과 같음)"
 
 #: uappstrings.scontestvaluessourcestated
 #, fuzzy
 msgid "this contest"
-msgstr ""
+msgstr "이 대회"
 
 #: uappstrings.scontestvaluestitle
 #, fuzzy
 msgid "This contest's values"
-msgstr ""
+msgstr "이 대회의 값"
 
 #: uappstrings.scontestvaluesvaluecount
 #, fuzzy
@@ -14654,234 +14781,234 @@ msgstr ""
 #, fuzzy
 msgctxt "uappstrings.scontestvaluesvaluenone"
 msgid "(none)"
-msgstr ""
+msgstr "(없음)"
 
 #: uappstrings.seditqsochangeoperatorall
 #, fuzzy
 msgid "Change in all records..."
-msgstr ""
+msgstr "모든 기록에서 변경..."
 
 #: uappstrings.seditqsochangeoperatorsavefirst
 #, fuzzy
 msgid "Save or cancel this QSO's changes first: a correction of logged contacts can change this QSO too."
-msgstr ""
+msgstr "QSO의 변경을 먼저 저장하거나 취소하십시오. 로그인 된 교신의 수정은이 QSO를 변경할 수 있습니다."
 
 #: uappstrings.smenucontestvalues
 #, fuzzy
 msgid "This Contest's Values..."
-msgstr ""
+msgstr "이 대회의 값..."
 
 #: uappstrings.sprefscontestvaluesbutton
 #, fuzzy
 msgid "This contest's values..."
-msgstr ""
+msgstr "이 대회의 값..."
 
 #: uappstrings.scommonvalueschange
 #, fuzzy
 msgid "Change..."
-msgstr ""
+msgstr "변경..."
 
 #: uappstrings.scommonvaluesholding
 #, fuzzy
 msgid "Change contacts holding:"
-msgstr ""
+msgstr "다음 값을 가진 교신 변경:"
 
 #: uappstrings.scommonvalueslogged
 #, fuzzy
 msgid "Logged contacts now hold:"
-msgstr ""
+msgstr "기록된 교신의 현재 값:"
 
 #: uappstrings.scommonvaluesnew
 #, fuzzy
 msgid "New value:"
-msgstr ""
+msgstr "새 값:"
 
 #: uappstrings.scommonvaluesnote
 #, fuzzy
 msgid "This changes contacts already logged. It does not change what the next contact sends."
-msgstr ""
+msgstr "이 변경은 이미 로그를 기록합니다. 다음 교신가 전송되는 것을 변경하지 않습니다."
 
 #: uappstrings.scommonvaluesoperatornote
 #, fuzzy
 msgid "This changes contacts already logged. For new contacts, use Login."
-msgstr ""
+msgstr "이 변경은 이미 로그를 기록합니다. 새로운 교신을 위해, 사용 로그인."
 
 #: uappstrings.scommonvaluestitle
 #, fuzzy
 msgid "Change common values"
-msgstr ""
+msgstr "공통 값 변경"
 
 #: uappstrings.scommonvalueswhich
 #, fuzzy
 msgid "Value to change:"
-msgstr ""
+msgstr "변경할 값:"
 
 #: uappstrings.slogeditcommonvaluesbutton
 #, fuzzy
 msgid "Change Common Values..."
-msgstr ""
+msgstr "공통 값 변경..."
 
 #: uappstrings.srotatoractiveband
 #, fuzzy
 msgid "Active band %s"
-msgstr ""
+msgstr "활성 밴드 %s"
 
 #: uappstrings.srotatordestination
 #, fuzzy
 msgid "Callsign, prefix or azimuth"
-msgstr ""
+msgstr "호출부호, 프리픽스 또는 방위각"
 
 #: uappstrings.srotatoreditpresets
 #, fuzzy
 msgid "Edit presets..."
-msgstr ""
+msgstr "프리셋 편집..."
 
 #: uappstrings.srotatorinvaliddestination
 #, fuzzy
 msgid "Enter a known callsign or prefix, or an azimuth from 0 to 360."
-msgstr ""
+msgstr "알려진 콜sign 또는 접두사를 입력하거나 0에서 360으로 azimuth를 입력하십시오."
 
 #: uappstrings.srotatorinvalidpreset
 #, fuzzy
 msgid "Preset %d needs a known callsign or prefix, an azimuth from 0 to 360, or a blank value."
-msgstr ""
+msgstr "저장된 위치 %d는 알려진 콜sign 또는 접두사, 0에서 360까지의 azimuth, 또는 빈 값이 필요합니다."
 
 #: uappstrings.srotatorlastcommanded
 #, fuzzy
 msgid "Last commanded heading %s"
-msgstr ""
+msgstr "마지막으로 지시한 방위각 %s"
 
 #: uappstrings.srotatormissinggrid
 #, fuzzy
 msgid "Set your station grid to calculate a heading."
-msgstr ""
+msgstr "무선국의 그리드 위치를 설정하여 azimuth를 계산합니다."
 
 #: uappstrings.srotatornoroute
 #, fuzzy
 msgid "No rotator is configured for the active band."
-msgstr ""
+msgstr "안테나 rotator가 활성 밴드에 대해 구성되지 않습니다."
 
 #: uappstrings.srotatorpark
 #, fuzzy
 msgid "Park at 0 degrees"
-msgstr ""
+msgstr "0도에 정지 위치"
 
 #: uappstrings.srotatorpathpreview
 #, fuzzy
 msgid "Short path %0:d degrees   Long path %1:d degrees"
-msgstr ""
+msgstr "짧은 경로 %0:d도 긴 경로 %1:d 도"
 
 #: uappstrings.srotatorpreset
 #, fuzzy
 msgid "Preset %d"
-msgstr ""
+msgstr "프리셋 %d"
 
 #: uappstrings.srotatorpresetsavefailed
 #, fuzzy
 msgid "Could not save the rotator presets."
-msgstr ""
+msgstr "로터의 저장된 위치는 저장 될 수 없습니다."
 
 #: uappstrings.srotatorturnlong
 #, fuzzy
 msgid "Turn long path"
-msgstr ""
+msgstr "장경로로 회전"
 
 #: uappstrings.srotatorturnshort
 #, fuzzy
 msgid "Turn short path"
-msgstr ""
+msgstr "단경로로 회전"
 
 #: uappstrings.srotatorwindowtitle
 #, fuzzy
 msgctxt "uappstrings.srotatorwindowtitle"
 msgid "Rotator"
-msgstr ""
+msgstr "로테이터"
 
 #: uappstrings.smessageeditnameneedssayhi
 #, fuzzy
 msgid "This message uses $ or %, which send the other station's name. Say Hi is off, so the name will not be sent until you turn Say Hi on. The message was saved."
-msgstr ""
+msgstr "이 메시지는 다른 무선국의 이름을 보내는 $ 또는 %를 사용합니다. 안녕이 꺼져요, 그래서 이름은 당신이 말하는 것을 켤 때까지 보내지 않을 것입니다. 메시지가 저장되었습니다."
 
 #: uappstrings.smessagenamenotsentsayhioff
 #, fuzzy
 msgid "The name was not sent: Say Hi is off."
-msgstr ""
+msgstr "이름을 보내지 않았습니다: Say Hi가 꺼져 있습니다."
 
 #: uappstrings.srotatorcurrentheading
 #, fuzzy
 msgid "Current heading %s"
-msgstr ""
+msgstr "현재 방위각 %s"
 
 #: uappstrings.srotatorstop
 #, fuzzy
 msgid "Stop turning"
-msgstr ""
+msgstr "회전 정지"
 
 #: uappstrings.srotatorstopnotsent
 #, fuzzy
 msgid "Rotator stop was not sent. Press Stop again."
-msgstr ""
+msgstr "중지 명령은 rotator로 보내지 않았습니다."
 
 #: uappstrings.swizdiscardquestion
 #, fuzzy
 msgid "Discard this setup? Nothing you have entered will be saved."
-msgstr ""
+msgstr "이 설정을 버릴까요? 입력한 내용은 저장되지 않습니다."
 
 #: uappstrings.swizdiscard
 #, fuzzy
 msgid "Discard setup"
-msgstr ""
+msgstr "설정 버리기"
 
 #: uappstrings.swizkeepgoing
 #, fuzzy
 msgid "Keep going"
-msgstr ""
+msgstr "계속"
 
 #: uappstrings.snewcontestboxinnorthamerica
 #, fuzzy
 msgid "&I am in North America (+ AK and HI)"
-msgstr ""
+msgstr "나는 북미 (+ AK 및 HI)에(&I)"
 
 #: uappstrings.snewconteststateprovincelabel
 #, fuzzy
 msgid "MY STATE/PROV"
-msgstr ""
+msgstr "MY STATE/PROV"
 
 #: uappstrings.scontesttimeleft
 #, fuzzy
 msgid "%s left"
-msgstr ""
+msgstr "%s 남음"
 
 #: uappstrings.scontesttimestartsin
 #, fuzzy
 msgid "Starts in %s"
-msgstr ""
+msgstr "시작까지 %s"
 
 #: tprefsform.chkshowcontesttimeleft.caption
 #: usettingscaptions.rs_appearance_showcontesttimeleft
 #, fuzzy
 msgid "Show time left in contest"
-msgstr ""
+msgstr "대회 남은 시간 표시"
 
 #: uappstrings.scontesttimeover
 #, fuzzy
 msgid "Contest over"
-msgstr ""
+msgstr "대회 종료"
 
 #: uappstrings.scontesttimestartsathint
 #, fuzzy
 msgid "Starts %s"
-msgstr ""
+msgstr "시작 %s"
 
 #: uappstrings.scontesttimeendsathint
 #, fuzzy
 msgid "Ends %s"
-msgstr ""
+msgstr "종료 %s"
 
 #: uappstrings.sclusterusesamplequestion
 #, fuzzy
 msgid "You have no cluster commands file yet. Use the sample one? A copy is made in your settings folder, which you can edit."
-msgstr ""
+msgstr "아직 클러스터 명령이 없습니다. 샘플 하나 사용? 복사는 편집할 수 있는 설정 폴더에 있습니다."
 
 #: uappstrings.santennaallbands
 #, fuzzy
@@ -15038,7 +15165,7 @@ msgstr "CW: 없음"
 #: uappstrings.scwnotsentradiocannotbekeyed
 #, fuzzy
 msgid "CW not sent: %s cannot be keyed"
-msgstr ""
+msgstr "CW는 보내지 않습니다: 무전기 %s는 CW를 보낼 수 없습니다"
 
 # mt-seed: skip -- 2026-12-07, hand draft, not the engine: format specifiers, the line breaks, the .cfg literal and the accelerator checked by hand; fuzzy until a native reader checks it
 #: uappstrings.simportmessagesallfiles
@@ -15343,7 +15470,7 @@ msgstr "무전기 \"%s\"이(가) 연결되지 않았습니다: 종류 \"%s\"에 
 #: tprefsform.lblmymemberno.caption
 #, fuzzy
 msgid "Member number:"
-msgstr ""
+msgstr "회원 번호:"
 
 #: uappstrings.seditqsomembernumber
 #: uappstrings.seditqsomymemberno
@@ -15354,12 +15481,12 @@ msgstr "회원 번호"
 #: uappstrings.stotalsmembermults
 #, fuzzy
 msgid "Members"
-msgstr ""
+msgstr "회원"
 
 #: uappstrings.slogcolumnmembernumber
 #, fuzzy
 msgid "Mem #"
-msgstr ""
+msgstr "회원 번호"
 
 #: uappstrings.ssettingsreadonly
 #, fuzzy, object-pascal-format
@@ -15369,233 +15496,237 @@ msgid ""
 "\n"
 "TR4W cannot save any change to it. Make it writable, or continue and your changes will be lost when TR4W closes."
 msgstr ""
+"설정 파일은 읽기 전용입니다:\n"
+"    %0:s\n"
+"\n"
+"TR4W는 변경할 수 없습니다. 그것은 쓸 수 있고, 계속하고 당신의 변경은 TR4W가 닫을 때 손실될 것입니다."
 
 #: uappstrings.ssettingsmakewritable
 #, fuzzy
 msgid "Make it writable"
-msgstr ""
+msgstr "쓰기 가능하게 만들기"
 
 #: uappstrings.ssettingscontinuewithoutsaving
 #, fuzzy
 msgid "Continue without saving"
-msgstr ""
+msgstr "저장하지 않고 계속"
 
 #: usettingscaptions.rs_digital_engine
 #, fuzzy
 msgid "Program that sends digital messages (MMTTY or FLDIGI)"
-msgstr ""
+msgstr "디지털 메시지를 보내는 프로그램 (MMTTY 또는 FLDIGI)"
 
 #: usettingscaptions.rs_digital_cutnumbers
 #, fuzzy
 msgid "Send cut numbers in digital modes"
-msgstr ""
+msgstr "디지털 모드에서 약한 번호 보내기"
 
 #: usettingscaptions.rs_digital_leadingzerocharacter
 #, fuzzy
 msgid "Leading zero character in digital modes"
-msgstr ""
+msgstr "디지털 모드에서 최고의 제로를 위한 캐릭터"
 
 #: usettingscaptions.rs_digital_fldigihost
 #, fuzzy
 msgid "fldigi address"
-msgstr ""
+msgstr "fldigi 주소"
 
 #: usettingscaptions.rs_digital_fldigiport
 #, fuzzy
 msgid "fldigi XML-RPC port"
-msgstr ""
+msgstr "fldigi XML-RPC 포트"
 
 #: uappstrings.sprefsgroupdigitalmessages
 #, fuzzy
 msgid "Digital messages (MMTTY or fldigi)"
-msgstr ""
+msgstr "디지털 메시지 (MMTTY 또는 fldigi)"
 
 #: uappstrings.sfldigilinkdown
 #, fuzzy
 msgid "fldigi is not answering: digital messages are not sent"
-msgstr ""
+msgstr "fldigi는 대답하지 않습니다. 디지털 메시지는 전송되지 않습니다."
 
 #: uappstrings.sfldigilinkup
 #, fuzzy
 msgid "fldigi is answering again"
-msgstr ""
+msgstr "프로그램 fldigi 다시 답변"
 
 #: uappstrings.sfldigirefused
 #, fuzzy
 msgid "Message not sent: fldigi is not answering"
-msgstr ""
+msgstr "메시지가 전송되지 않습니다 : 프로그램 fldigi는 대답하지 않습니다."
 
 #: uappstrings.sfldigisendfailed
 #, fuzzy
 msgid "The message did not go to fldigi"
-msgstr ""
+msgstr "메시지는 프로그램 fldigi에 보내질 수 없습니다"
 
 #: uappstrings.sdigitalwindowtitle
 #, fuzzy
 msgid "Digital"
-msgstr ""
+msgstr "디지털"
 
 #: uappstrings.sdigitalnotfldigi
 #, fuzzy
 msgid "Received text is shown when the digital engine is fldigi (Preferences, DIGITAL ENGINE)."
-msgstr ""
+msgstr "디지털 엔진이 fldigi (Preferences, DIGITAL ENGINE) 인 경우 수신 된 텍스트가 표시됩니다."
 
 #: uappstrings.sdigitalclickhint
 #, fuzzy
 msgid "Click a call: call window.  Click a word, or Ctrl+click a call: exchange.  Escape: stop sending.  Shift+right-click: menu."
-msgstr ""
+msgstr "호출부호 클릭: 호출부호 창.  단어 클릭 또는 호출부호 Ctrl+클릭: exchange.  Escape: 송신 중지.  Shift+오른쪽 클릭: 메뉴."
 
 #: uappstrings.sdigitalrightclickenter
 #, fuzzy
 msgid "Right-click sends Enter to the main window"
-msgstr ""
+msgstr "오른쪽 클릭은 입력 키를 메인 창에 보냅니다."
 
 #: usettingscaptions.rs_digital_rightclicksendsenter
 #, fuzzy
 msgid "Right-click in the Digital window sends Enter"
-msgstr ""
+msgstr "Digital window에서 마우스 오른쪽 클릭은 Enter 키를 보냅니다."
 
 #: uappstrings.simportpreviewintrolog
 #, fuzzy
 msgid "Tick the messages to import. These are the messages you changed in that contest. A message you leave unticked, and every message that log does not hold, is kept as it is."
-msgstr ""
+msgstr "가져올 메시지를  클릭합니다. 이들은 그 대회에서 변경된 메시지입니다. 로그인하지 않는 모든 메시지가 삭제됩니다."
 
 #: uappstrings.simportgroupcqdigital
 #, fuzzy
 msgid "CQ digital"
-msgstr ""
+msgstr "CQ 디지털"
 
 #: uappstrings.simportgroupexdigital
 #, fuzzy
 msgid "EX digital"
-msgstr ""
+msgstr "EX 디지털"
 
 #: uappstrings.simportfromlogbutton
 #, fuzzy
 msgid "Import messages from an earlier contest &log..."
-msgstr ""
+msgstr "이전 대회 로그에서 메시지 가져오기(&L)..."
 
 #: uappstrings.simportfromlogtitle
 #, fuzzy
 msgid "Import messages from an earlier contest log"
-msgstr ""
+msgstr "이전 대회 로그에서 메시지 가져오기"
 
 #: uappstrings.simportfromlogintro
 #, fuzzy
 msgid "Choose the contest log to take your messages from. Logs of this contest under your call are listed first."
-msgstr ""
+msgstr "대회 로그를 선택하여 메시지가 표시됩니다. 이 대회의 기록은 먼저 나열되어 있습니다."
 
 #: uappstrings.simportfromlognone
 #, fuzzy
 msgid "No other contest log was found in the contest folder. Use Browse to choose one."
-msgstr ""
+msgstr "다른 대회 로그는 대회 폴더에서 찾을 수 없습니다. Browse 버튼을 사용하여 하나를 선택하십시오."
 
 #: uappstrings.simportfromlogbrowse
 #, fuzzy
 msgid "&Browse..."
-msgstr ""
+msgstr "찾아보기(&B)..."
 
 #: uappstrings.simportfromlognext
 #, fuzzy
 msgid "&Next"
-msgstr ""
+msgstr "다음(&N)"
 
 #: uappstrings.simportfromlogfilter
 #, fuzzy
 msgid "TR4W contest log (*.db)"
-msgstr ""
+msgstr "TR4W 대회 로그 (*.db)"
 
 #: uappstrings.simportfromlogunreadable
 #, fuzzy
 msgid "Could not read the messages of %0:s: %1:s"
-msgstr ""
+msgstr "%0:s의 메시지를 읽을 수 없습니다: %1:s"
 
 #: uappstrings.simportfromlogisopen
 #, fuzzy
 msgid "%0:s is the contest that is open now. Choose an earlier log."
-msgstr ""
+msgstr "%0:s는 지금 열린 대회입니다. 이전 로그를 선택하십시오."
 
 #: uappstrings.simportfromlognothing
 #, fuzzy
 msgid "%0:s holds no messages you changed in that contest. Choose another log."
-msgstr ""
+msgstr "%0:s는 그 대회에서 변경된 메시지가 없습니다. 다른 로그를 선택하십시오."
 
 #: uappstrings.sexchangenoutctime
 #, fuzzy
 msgid "The exchange ends with the four-figure UTC time (e.g. 599 156 1749)"
-msgstr ""
+msgstr "Exchange는 네 자리 UTC 시각으로 끝납니다 (예: 599 156 1749)"
 
 #: uappstrings.sdigitalenablenowquestion
 #, fuzzy
 msgid "Digital mode is not enabled (DIGITAL MODE ENABLE), so the Digital window cannot send. Enable it now?"
-msgstr ""
+msgstr "디지털 모드가 켜져 있지 않아 (DIGITAL MODE ENABLE) 디지털 창에서 보낼 수 없습니다. 지금 켤까요?"
 
 #: uappstrings.sdigitalclearrxcaption
 #, fuzzy
 msgid "Clear RX"
-msgstr ""
+msgstr "주어진 텍스트를 취소"
 
 #: uappstrings.sdigitalrxcaption
 #, fuzzy
 msgid "RX"
-msgstr ""
+msgstr "RX"
 
 #: uappstrings.sdigitaltxcaption
 #: ttr4wmainform.pnlpttstatus.caption
 #, fuzzy
 msgid "TX"
-msgstr ""
+msgstr "TX"
 
 #: uappstrings.sdigitalsendrefusedmodeoff
 #, fuzzy
 msgid "Not sent: DIGITAL MODE ENABLE is off."
-msgstr ""
+msgstr "전송되지 않음: DIGITAL MODE ENABLE가 꺼집니다."
 
 #: uappstrings.sdigitalsendrefusednoengine
 #, fuzzy
 msgid "Not sent: no digital program is linked."
-msgstr ""
+msgstr "전송되지 않음: 디지털 프로그램은 연결되지 않습니다."
 
 #: uappstrings.sdigitaltrxrefused
 #, fuzzy
 msgid "The digital program did not take the RX/TX request."
-msgstr ""
+msgstr "디지털 프로그램은 RX와 TX 사이에서 전환 할 수있는 요청을받지 않았다."
 
 #: uappstrings.sdigitalnoprogrampath
 #, fuzzy
 msgid "No digital program is set (Preferences, DIGITAL PROGRAM PATH), so none was started."
-msgstr ""
+msgstr "디지털 프로그램은 설정되지 않습니다 (Preferences, DIGITAL PROGRAM PATH), 그래서 프로그램이 시작되지 않았습니다."
 
 #: usettingscaptions.rs_cw_timinglog
 #, fuzzy
 msgid "Record CW element timing (DTR/RTS keying) to a file beside tr4w.log"
-msgstr ""
+msgstr "tr4w.log 옆에 파일에 CW 요소 (DTR/RTS 키링)의 타이밍을 기록"
 
 #: uappstrings.smenusupportfiles
 #, fuzzy
 msgid "Send support files..."
-msgstr ""
+msgstr "지원 파일 보내기 ..."
 
 #: uappstrings.ssupportcancel
 #, fuzzy
 msgctxt "uappstrings.ssupportcancel"
 msgid "Cancel"
-msgstr ""
+msgstr "취소"
 
 #: uappstrings.ssupportcreate
 #, fuzzy
 msgid "Create zip and open email"
-msgstr ""
+msgstr "zip을 생성하고 이메일을 엽니 다"
 
 #: uappstrings.ssupportdone
 #, fuzzy
 msgid "The support zip is ready:%s%s%sIt is selected in your file manager. In the new email, attach it and press Send."
-msgstr ""
+msgstr "지원 zip 파일이 준비되었습니다:%s%s%s파일 관리자에서 선택되어 있습니다. 새 이메일에 첨부하고 보내기를 누르십시오."
 
 #: uappstrings.ssupportfailed
 #, fuzzy
 msgid "The zip file could not be made: %s"
-msgstr ""
+msgstr "zip 파일은 만들 수 없습니다 : %s"
 
 #: uappstrings.ssupportintro
 #, fuzzy
@@ -15605,202 +15736,202 @@ msgstr ""
 #: uappstrings.ssupportnodatabase
 #, fuzzy
 msgid "The contest log was not included: %s"
-msgstr ""
+msgstr "대회 로그는 포함되지 않았습니다 : %s"
 
 #: uappstrings.ssupportnomailclient
 #, fuzzy
 msgid "TR4W could not open an email program. Please email the zip file to %s yourself."
-msgstr ""
+msgstr "TR4W는 이메일 프로그램을 열 수 없습니다. zip 파일을 %s로 보내주세요."
 
 #: uappstrings.ssupportnothingchosen
 #, fuzzy
 msgid "Tick at least one file to include."
-msgstr ""
+msgstr "적어도 하나의 파일을 포함."
 
 #: uappstrings.ssupportpartdatabase
 #, fuzzy
 msgid "Contest log database (a safe copy of the open log)"
-msgstr ""
+msgstr "대회 로그 데이터베이스 (열린 로그의 안전한 사본)"
 
 #: uappstrings.ssupportpartlog
 #, fuzzy
 msgid "Debug log (tr4w.log)"
-msgstr ""
+msgstr "진단 로그 (tr4w.log)"
 
 #: uappstrings.ssupportpartsettings
 #, fuzzy
 msgid "Settings (tr4w.json)"
-msgstr ""
+msgstr "설정 (tr4w.json)"
 
 #: uappstrings.ssupportparttiming
 #, fuzzy
 msgid "CW timing files from this session (%d)"
-msgstr ""
+msgstr "이 세션에서 CW 타이밍 파일 (%d)"
 
 #: uappstrings.ssupportskipped
 #, fuzzy
 msgid "These files could not be read and were not included:"
-msgstr ""
+msgstr "이 파일은 읽고 포함되지 않았다 :"
 
 #: uappstrings.ssupporttitle
 #, fuzzy
 msgid "Send support files"
-msgstr ""
+msgstr "지원 파일"
 
 #: uappstrings.sexchangeimproperituregion
 #, fuzzy
 msgid "Improper ITU region -- a maritime mobile sends 1, 2 or 3!!"
-msgstr ""
+msgstr "잘못된 ITU 지역 -- 해상 이동국은 1, 2 또는 3을 보냅니다!!"
 
 #: uappstrings.sexchangeimproperdokorserial
 #, fuzzy
 msgid "Improper DOK or serial: send a serial number, NM, or a DOK such as P03!!"
-msgstr ""
+msgstr "잘못된 DOK 또는 시리얼: 시리얼 번호, NM, 또는 P03와 같은 DOK를 보내십시오!"
 
 #: uappstrings.sexchangegermanstationsendsdokornm
 #, fuzzy
 msgid "A German station sends its DOK, or NM when it has none!!"
-msgstr ""
+msgstr "독일 무선국은 DOK, 또는 NM를 보낼 때 아무도없는!"
 
 #: uappstrings.sexchangeimproperarktikamember
 #, fuzzy
 msgid "Improper member or serial: send a serial number, or a member number such as AC123!!"
-msgstr ""
+msgstr "잘못된 회원 또는 시리얼: 시리얼 번호를 보내거나 AC123과 같은 회원 번호!!"
 
 #: uappstrings.sexchangeimproperpccserial
 #, fuzzy
 msgid "Improper serial: send a serial number, with M or /M after it for a member, such as 123M!!"
-msgstr ""
+msgstr "잘못된 직렬 : 123M과 같은 회원을위한 M 또는 / M과 함께 일련 번호를 보내십시오!"
 
 #: uappstrings.sexchangecwtneedslocationormember
 #, fuzzy
 msgid "CWT: a name and a state, province or CWops member number are needed!!"
-msgstr ""
+msgstr "CWT: 이름과 국가, 지방 또는 CWops 회원 번호가 필요합니다!!"
 
 #: uappstrings.sexchangeimpropercwtword
 #, fuzzy
 msgid "%s is not a state, province, DX prefix or CWops member number!!"
-msgstr ""
+msgstr "%s은(는) 주, DX 프리픽스, CWops 회원 번호가 아닙니다!!"
 
 #: uappstrings.sexchangecwtmemberorlocation
 #, fuzzy
 msgid "CWT: send one member number or one state, province or DX prefix, not both!!"
-msgstr ""
+msgstr "CWT: 회원 번호 하나 또는 주나 DX 프리픽스 하나만 보내십시오. 둘 다 보내지 마십시오!!"
 
 #: uappstrings.sexchangeimproperarrldxpower
 #, fuzzy
 msgid "Improper power: send digits or the cut letters T A U N, K or KW at the end, such as 100, NN or 1K!!"
-msgstr ""
+msgstr "잘못된 전력 : 숫자 또는 컷 문자 T A U N, K 또는 KW를 100, NN 또는 1K와 같은 끝에서 보내십시오!"
 
 #: uappstrings.sexchangeimproperlabrestateorcontinent
 #, fuzzy
 msgid "Improper state or continent: send a Brazilian state such as SP, HQ, or a continent AF AN AS EU OC NA SA!!"
-msgstr ""
+msgstr "잘못된 주 또는 대륙: SP 같은 브라질의 주, HQ, 또는 대륙 AF AN AS EU OC NA SA를 보내십시오!!"
 
 #: uappstrings.sexchangeimpropervaqplocation
 #, fuzzy
 msgid "Improper County/City, State, Province or DX: send a Virginia county or city, a state other than VA, a province, or DX!!"
-msgstr ""
+msgstr "잘못된 카운티 / 도시, 주, 지방 또는 DX : 버지니아 카운티 또는 도시, VA 이외의 국가, 지방 또는 DX를 보내!"
 
 #: uappstrings.sexchangecosmonautcodefromothercall
 #, fuzzy
 msgid "Code %s is the cosmonaut station %s only: another call cannot send it!!"
-msgstr ""
+msgstr "코드 %s는 cosmonaut 무선국 %s에서만 속합니다: 다른 무선국은 그것을 보낼 수 없습니다!!"
 
 #: uappstrings.sexchangeoutofstateworksvirginiacountiesonly
 #, fuzzy
 msgid "Out of state: work Virginia counties and cities only!!"
-msgstr ""
+msgstr "버지니아 이외의 무선국 : 버지니아의 카운티 및 도시 만 교신!"
 
 #: uappstrings.slogcolumnituregion
 #, fuzzy
 msgid "REG"
-msgstr ""
+msgstr "REG"
 
 #: uappstrings.seditqsocontestspecific
 #, fuzzy
 msgid "Contest Specific"
-msgstr ""
+msgstr "대회별 항목"
 
 #: uappstrings.seditqsoituregion
 #, fuzzy
 msgid "Region"
-msgstr ""
+msgstr "지역"
 
 #: uappstrings.seditqsoimproperituregion
 #, fuzzy
 msgid "Improper ITU region: 1, 2 or 3, or empty for none!!"
-msgstr ""
+msgstr "잘못된 ITU 지역: 1, 2, 3을 입력하거나 비워 두십시오!!"
 
 #: uappstrings.stotalsregionmults
 #, fuzzy
 msgid "Regions"
-msgstr ""
+msgstr "지역"
 
 #: usettingscaptions.rs_cw_ctspacing
 #, fuzzy
 msgid "CT spacing: a 6-dit word space instead of 7 (DTR/RTS keying)"
-msgstr ""
+msgstr "CT 간격: 7 대신 6개의 dits의 낱말 공간 (DTR/RTS 열쇠)"
 
 #: uappstrings.sdigitalsetupcaption
 #, fuzzy
 msgid "Digital program setup..."
-msgstr ""
+msgstr "디지털 프로그램 설정 ..."
 
 #: uappstrings.smmttyinputtoohigh
 #, fuzzy
 msgid "MMTTY input level is too high."
-msgstr ""
+msgstr "MMTTY 입력 수준은 너무 높습니다."
 
 #: uappstrings.smmttylinknoanswer
 #, fuzzy
 msgid "MMTTY did not answer: it is not linked, so nothing is sent to it."
-msgstr ""
+msgstr "MMTTY는 대답하지 않았다: 그것은 연결되지 않습니다, 그래서 아무것도 그것을 보내지 않습니다."
 
 #: uappstrings.smmttylinkwaiting
 #, fuzzy
 msgid "Waiting for MMTTY to answer..."
-msgstr ""
+msgstr "MMTTY에 대한 대기 ..."
 
 #: uappstrings.smmttynoshareddata
 #, fuzzy
 msgid "MMTTY shared data is unavailable (another program owns it)."
-msgstr ""
+msgstr "MMTTY 공유 데이터는 사용할 수 없습니다 (다른 프로그램은 그것을 소유)."
 
 #: uappstrings.smmttysoundlost
 #, fuzzy
 msgid "MMTTY lost the sound (CPU overload)."
-msgstr ""
+msgstr "MMTTY는 오디오 신호를 잃었습니다 (CPU는 과부하됩니다)."
 
 #: uappstrings.smmttytxbuffer
 #, fuzzy
 msgid "MMTTY has %d characters waiting to send."
-msgstr ""
+msgstr "MMTTY는 보내기 위하여 기다리는 %d의 특성이 있습니다."
 
 #: usettingscaptions.rs_digital_mmttyownspttport
 #, fuzzy
 msgid "MMTTY opens and keys its own PTT port"
-msgstr ""
+msgstr "MMTTY는 자체 PTT 포트를 열고 제어합니다."
 
 #: uappstrings.sdigitalmmttyforeignrunning
 #, fuzzy
 msgid "MMTTY is already running, and TR4W did not start it, so TR4W cannot connect to it. Close that MMTTY, then open the Digital window again."
-msgstr ""
+msgstr "MMTTY는 이미 활성화되었지만 TR4W는 시작하지 않았고 연결할 수 없습니다. MMTTY를 닫고 디지털 창을 다시 엽니다."
 
 #: tprefsform.lblmmttyheading.caption
 #, fuzzy
 msgid "Digital interface"
-msgstr ""
+msgstr "디지털 인터페이스"
 
 #: uappstrings.sprefssearchmorematches
 #, fuzzy
 msgid "%d settings match -- type more letters to narrow"
-msgstr ""
+msgstr "%d 설정 -- 더 많은 문자를 입력하여 목록을 줄이기"
 
 #: uappstrings.sprefssearchnomatch
 #, fuzzy
 msgid "No setting matches. Try another word, or the setting's command name."
-msgstr ""
+msgstr "설정이 없습니다. 다른 단어를 시도, 또는 설정의 명령명."
 
 # mt-seed: skip -- 2026-12-19, engine junk cleared: the draft means 'phone number', a content word for PHONE settings (was '전화 번호')
 #: uappstrings.sprefssearchgroupcallsign
@@ -16130,12 +16261,12 @@ msgstr "추가, 하지만 공원 목록에: %s. 번호 확인."
 #: uappstrings.sparklistpressadd
 #, fuzzy
 msgid "Press Add to add what is in the box."
-msgstr ""
+msgstr "Press Add to add 무엇 상자에."
 
 #: uappstrings.sparklistprompt
 #, fuzzy
 msgid "Add every park you are activating. Type part of a park's name, or its reference (e.g. US-1234), choose it from the list, then press Add. You can also type or paste several references, separated by commas or spaces, and press Add."
-msgstr ""
+msgstr "모든 공원을 추가하면 활성화됩니다. 공원 이름의 유형 부분, 또는 그것의 참고 (예를들면 US-1234), 목록에서 그것을 선택합니다, 그 후에 추가를 누르십시오. 쉼표 또는 공백으로 분리된 여러 참조를 입력하거나 붙여넣을 수 있으며, 추가를 누릅니다."
 
 #: uappstrings.sparklistreading
 #, fuzzy
@@ -16247,17 +16378,17 @@ msgstr "공원"
 #: uappstrings.sparkpickertitle
 #, fuzzy
 msgid "Parks of this log"
-msgstr ""
+msgstr "이 로그의 공원"
 
 #: uappstrings.sparkpickernewcontactsonly
 #, fuzzy
 msgid "New contacts only. Contacts already logged keep the parks they were logged with."
-msgstr ""
+msgstr "새 교신만 해당합니다. 이미 기록된 교신은 기록할 때의 공원을 유지합니다."
 
 #: uappstrings.sparkpickeropenhint
 #, fuzzy
 msgid "Choose the parks and the state from the park list"
-msgstr ""
+msgstr "공원 목록에서 공원과 주를 선택"
 
 #: uappstrings.sparklistoffer
 #, fuzzy
@@ -16278,7 +16409,7 @@ msgstr "이 공원들은 둘 이상의 주에 걸쳐 있습니다. 현재 있는
 #: uappstrings.sparkstatechooseonepark
 #, fuzzy
 msgid "This park is in more than one state. Choose the state you are in."
-msgstr ""
+msgstr "이 공원은 둘 이상의 주에 있습니다. 현재 있는 주를 선택하십시오."
 
 #: uappstrings.sparkstatelabel
 #, fuzzy
@@ -16344,362 +16475,368 @@ msgid ""
 "\n"
 "%2:s"
 msgstr ""
+"설정이 저장되지 않았습니다.\n"
+"\n"
+"파일: %0:s\n"
+"폴더: %1:s\n"
+"\n"
+"%2:s"
 
 #: uappstrings.sfileviewcopypath
 #, fuzzy
 msgid "Copy file &path"
-msgstr ""
+msgstr "파일 경로 복사(&P)"
 
 #: uappstrings.sverifybackuplocalonly
 #, fuzzy
 msgid "No backup destination is set: backups are kept on this computer only."
-msgstr ""
+msgstr "백업 대상이 설정되지 않습니다. 백업은이 컴퓨터에 보관됩니다."
 
 #: uappstrings.sverifycheckbackupdestination
 #, fuzzy
 msgid "Backup destination can be written"
-msgstr ""
+msgstr "이 프로그램은 백업 목적지에 쓸 수 있습니다."
 
 #: uappstrings.sbackuplocalwhiledestinationfails
 #, fuzzy
 msgid "Log backed up on this computer. %s Will retry."
-msgstr ""
+msgstr "로그를 이 컴퓨터에 백업했습니다. %s 다시 시도합니다."
 
 #: uappstrings.sentrystatuslogunavailable
 #, fuzzy
 msgid "Log unavailable"
-msgstr ""
+msgstr "로그를 사용할 수 없음"
 
 #: uappstrings.slogreadonlyfixunavailable
 #, fuzzy
 msgid "Reconnect the drive the log is on, then press Enter again. Details are in tr4w.log."
-msgstr ""
+msgstr "로그를 다시 포함하는 드라이브를 연결하고 Enter 키를 누릅니다. 세부 사항은 파일 tr4w.log에 있습니다."
 
 #: uappstrings.slogreadonlyreasonunavailable
 #, fuzzy
 msgid "drive or folder not found"
-msgstr ""
+msgstr "찾을 수없는 드라이브 또는 폴더"
 
 #: uappstrings.slogunavailablenotsaved
 #, fuzzy
 msgid "Log unavailable (drive or folder not found): not saved."
-msgstr ""
+msgstr "사용할 수 없음 (드라이브 또는 폴더를 찾을 수 없습니다): 교신은 저장되지 않았습니다."
 
 #: uappstrings.sparknotinstate
 #, fuzzy
 msgid "%s is in %s, not %s. Remove the park or correct the state you are in."
-msgstr ""
+msgstr "%s 공원은 %s에 있으며 %s에 있지 않습니다. 공원을 제거하거나 현재 있는 주를 수정하십시오."
 
 #: uappstrings.slogcolumnrstsent
 #, fuzzy
 msgid "RST S"
-msgstr ""
+msgstr "RST S"
 
 #: uappstrings.slogcolumnrstreceived
 #, fuzzy
 msgid "RST R"
-msgstr ""
+msgstr "RST R"
 
 #: uappstrings.srepeatparksnone
 #, fuzzy
 msgid "The last contact logged gave no park and no state: nothing to repeat."
-msgstr ""
+msgstr "마지막으로 기록된 교신에 공원도 주도 없어 반복할 것이 없습니다."
 
 #: uappstrings.srepeatparksdeleted
 #, fuzzy
 msgid "The last contact logged has been deleted: nothing to repeat."
-msgstr ""
+msgstr "마지막으로 로그인한 교신는 삭제되었습니다. 반복하지 않습니다."
 
 #: uappstrings.srepeatparksfilled
 #, fuzzy
 msgid "2nd op: type the call and the report, then Enter - %s"
-msgstr ""
+msgstr "제 2 연산자: 호출과 보고서를 입력한 다음 Enter - %s"
 
 #: uappstrings.smenuswapoperator
 #, fuzzy
 msgid "Swap operator"
-msgstr ""
+msgstr "운용자 교체"
 
 #: uappstrings.sparkrepeatreminder
 #, fuzzy
 msgid "Ctrl-T: repeat the last contact's location (2nd op)"
-msgstr ""
+msgstr "Ctrl-T: 마지막 교신의 위치를 반복 (2nd 연산자)"
 
 #: uappstrings.smenurepeatlastlocation
 #, fuzzy
 msgid "Repeat Last Location (2nd Op)"
-msgstr ""
+msgstr "마지막 위치를 반복 (2nd 연산자)"
 
 #: uappstrings.spotatworeports
 #, fuzzy
 msgid "Two reports. Type the report sent first, with a slash: 559/549 (sent 559, received 549)."
-msgstr ""
+msgstr "2개의 신호 보고서. 먼저 보낸 보고서를 입력 한 다음 슬래시 : 559/549 (559 전송, 549 수신)."
 
 #: uappstrings.sparksworked
 #, fuzzy
 msgid "Parks"
-msgstr ""
+msgstr "공원"
 
 #: uappstrings.swrlapioverridenote
 #, fuzzy
 msgid "%s [API address: %s]"
-msgstr ""
+msgstr "%s [API 주소: %s]"
 
 #: uappstrings.swrlactivitiesleftout
 #, fuzzy
 msgid "WRL takes at most 7 parks per side: %d left out of the contact with %s."
-msgstr ""
+msgstr "WRL는 무선국 당 대부분의 7 공원에 받아들입니다: %d 공원은 %s와 교신으로 보내지 않았습니다."
 
 #: uappstrings.sexchangenoserial
 #, fuzzy
 msgid "Missing serial number"
-msgstr ""
+msgstr "일련 번호"
 
 #: uappstrings.sexchangenotunderstood
 #, fuzzy
 msgid "Exchange not understood: %s"
-msgstr ""
+msgstr "Exchange를 이해할 수 없음: %s"
 
 #: uappstrings.scolorsfunctionkeysmiddle
 #, fuzzy
 msgid "Function keys F5 to F8"
-msgstr ""
+msgstr "기능 키 F5~F8"
 
 #: uappstrings.scolorsindark
 #, fuzzy
 msgid "In Dark (macOS/Linux)"
-msgstr ""
+msgstr "어두운 모드에서 (macOS/Linux)"
 
 #: uappstrings.sradiolinkclosedbyserver
 #, fuzzy
 msgid "Closed by server"
-msgstr ""
+msgstr "서버로의 닫힘"
 
 #: uappstrings.sradiolinkclosedbyserverwhy
 #, fuzzy
 msgid "the server closed the connection: %s"
-msgstr ""
+msgstr "서버는 연결을 닫았습니다: %s"
 
 #: uappstrings.shinttransmit
 #, fuzzy
 msgid "Red: radio 1 is keyed. Yellow: radio 2 is keyed. INH: that radio is set not to transmit."
-msgstr ""
+msgstr "빨강: 무전기 1는 전달합니다. 황색: 무전기 2는 전달합니다. INH: 이 무전기는 전달하지 않습니다."
 
 #: uappstrings.shintradiotransmit
 #, fuzzy
 msgid "Red: this radio transmits. INH: it is set not to transmit."
-msgstr ""
+msgstr "빨강: 이 무전기는 전달입니다. INH: 이 무전기는 전달하지 않습니다."
 
 #: uappstrings.shintcwmethod
 #, fuzzy
 msgid "How CW is keyed"
-msgstr ""
+msgstr "CW 키잉 방식"
 
 #: uappstrings.shintcqqsos
 #, fuzzy
 msgid "QSOs made in CQ mode"
-msgstr ""
+msgstr "CQ 모드에서 만든 QSOs"
 
 #: uappstrings.shintspqsos
 #, fuzzy
 msgid "QSOs made in search and pounce mode"
-msgstr ""
+msgstr "검색 후 호출로 교신한 QSO"
 
 #: uappstrings.shintrate
 #, fuzzy
 msgid "Rate over the last 10 minutes"
-msgstr ""
+msgstr "최근 10분간 비율"
 
 #: uappstrings.shintsincefirstentry
 #, fuzzy
 msgid "Time since your first entry"
-msgstr ""
+msgstr "첫 입력 이후 시간"
 
 #: uappstrings.shintsincelastqso
 #, fuzzy
 msgid "Time since the last QSO"
-msgstr ""
+msgstr "마지막 QSO 이후 시간"
 
 #: uappstrings.shintlocaltime
 #, fuzzy
 msgid "Local time at the station you are working"
-msgstr ""
+msgstr "상대국의 현지 시각"
 
 #: uappstrings.shintqsoswithstation
 #, fuzzy
 msgid "QSOs with this station"
-msgstr ""
+msgstr "이 무선국과의 QSO"
 
 #: uappstrings.shintmaster
 #, fuzzy
 msgid "The call is in the Super Check Partial file"
-msgstr ""
+msgstr "호출부호가 Super Check Partial 파일에 있음"
 
 #: uappstrings.shintnewmult
 #, fuzzy
 msgid "A new multiplier"
-msgstr ""
+msgstr "새 멀티플라이어"
 
 #: uappstrings.shintworkedbefore
 #, fuzzy
 msgid "Worked before: a dupe"
-msgstr ""
+msgstr "이미 교신함: 중복"
 
 #: uappstrings.shintcurrentoperator
 #, fuzzy
 msgid "Current Operator - Click to change"
-msgstr ""
+msgstr "현재 연산자 - 변경을 클릭합니다"
 
 #: uappstrings.shintwsjtx
 #, fuzzy
 msgid "Green: WSJT-X is connected. Red: TR4W hears nothing from WSJT-X."
-msgstr ""
+msgstr "녹색: WSJT-X가 연결되었습니다. 빨강: TR4W가 WSJT-X에서 아무것도 받지 못합니다."
 
 #: uappstrings.shintsentexchange
 #, fuzzy
 msgid "The exchange you send to the other station"
-msgstr ""
+msgstr "상대국에 보내는 exchange"
 
 #: uappstrings.sselfspotnotincategory
 #, fuzzy
 msgid "Self-spot refused: this contest allows it only for assisted and multi-operator entries, and this log's category is neither. Nothing sent."
-msgstr ""
+msgstr "Self-spot 거부 :이 대회는 보조 및 멀티 운영 범주에서만 허용하고이 로그의 범주는 다른 것입니다. 견적 요청"
 
 #: uappstrings.skeyerownsidetone
 #, fuzzy
 msgid "Keyer's own setting"
-msgstr ""
+msgstr "keyer에 저장된 설정"
 
 #: uappstrings.skeyerownsidetoneread
 #, fuzzy
 msgid "Keyer's own: %s Hz"
-msgstr ""
+msgstr "열쇠에 저장하는: %s Hz"
 
 #: uappstrings.sportusedby
 #, fuzzy
 msgid "(used by %s)"
-msgstr ""
+msgstr "(%s 사용)"
 
 #: uappstrings.sportusedbyandmore
 #, fuzzy
 msgid "(used by %0:s and %1:d more)"
-msgstr ""
+msgstr "(%0:s 및 %1:d 다른 사람에 의해 사용)"
 
 #: uappstrings.sprofiletwowinkeyers
 #, fuzzy
 msgid "Profile \"%0:s\": radio 1 is keyed by \"%1:s\" and radio 2 by \"%2:s\". TR4W uses one WinKeyer for both radios. Choose the same one for both."
-msgstr ""
+msgstr "프로필 \"%0:s\": 무전기 1의 열쇠는 \"%1:s\"이고 무전기 2의 열쇠는 \"%2:s\"입니다. TR4W는 무전기 둘 다를 위한 1개의 WinKeyer를 사용합니다. 둘 다를 위한 동일한 열쇠를 선택하십시오."
 
 #: uappstrings.swinkeyerdisconnected
 #, fuzzy
 msgid "WinKeyer on %s disconnected. TR4W connects again when it is back."
-msgstr ""
+msgstr "포트 %s의 WinKeyer는 분리됩니다. TR4W는 장치를 사용할 때 다시 연결합니다."
 
 #: uappstrings.swinkeyerconnected
 #, fuzzy
 msgid "WinKeyer on %s connected."
-msgstr ""
+msgstr "포트 %s에 WinKeyer가 연결됩니다."
 
 #: uappstrings.syccckeyerdidnotopen
 #, fuzzy
 msgid "The YCCC keyer did not open (see tr4w.log)"
-msgstr ""
+msgstr "YCCC Keyer와의 연결은 열 수 없습니다 ( tr4w.log 참조)"
 
 #: uappstrings.syccckeyernotresponding
 #, fuzzy
 msgid "The YCCC keyer is not responding. The CW may not have been sent."
-msgstr ""
+msgstr "YCCC keyer는 응답하지 않습니다. CW 메시지가 전송되지 않을 수 있습니다."
 
 #: uappstrings.syccckeyerdisconnected
 #, fuzzy
 msgid "YCCC keyer disconnected. TR4W connects again when it is back."
-msgstr ""
+msgstr "YCCC keyer는 분리됩니다. TR4W는 장치를 사용할 때 다시 연결합니다."
 
 #: uappstrings.syccckeyerconnected
 #, fuzzy
 msgid "YCCC keyer connected."
-msgstr ""
+msgstr "YCCC keyer는 연결됩니다."
 
 #: uappstrings.syccctransmitswitch
 #, fuzzy
 msgid "CW not sent: the TX switch on the YCCC box selects radio %d."
-msgstr ""
+msgstr "CW는 보내지 않습니다: YCCC 장치에 TX 스위치는 무전기 %d를 선정합니다."
 
 #: uappstrings.syccckeyerhasnosetting
 #, fuzzy
 msgid "The YCCC keyer does not have this setting."
-msgstr ""
+msgstr "YCCC 키퍼는 이 설정이 없습니다."
 
 #: uappstrings.swinkeyerportnumber
 #, fuzzy
 msgid "Port %d"
-msgstr ""
+msgstr "포트 %d"
 
 #: tfrmkeyeredit.lblwkradio1keyport.caption
 #, fuzzy
 msgid "Radio 1 key port"
-msgstr ""
+msgstr "무전기 1 키 출력"
 
 #: tfrmkeyeredit.lblwkradio2keyport.caption
 #, fuzzy
 msgid "Radio 2 key port"
-msgstr ""
+msgstr "무전기 2 키 출력"
 
 #: uappstrings.swinkeyernotresponding
 #, fuzzy
 msgid "The WinKeyer is not responding. The CW may not have been sent."
-msgstr ""
+msgstr "WinKeyer는 응답하지 않습니다. CW 메시지가 전송되지 않을 수 있습니다."
 
 #: uappstrings.sinbandlockoutrefused
 #, fuzzy
 msgid "Not tuned: radio %0:d would move to %1:s, where radio %2:d is. In Band Lockout is on."
-msgstr ""
+msgstr "주파수가 변경되지 않았습니다 : 무전기 %0:d은 %1:s에 갈 것입니다. 무전기 %2:d가 있습니다. 더 보기 In Band Lockout 설정이 켜집니다."
 
 #: uappstrings.sreadinessmysectionmissing
 #, fuzzy
 msgid "MY SECTION is empty and this contest sends your section."
-msgstr ""
+msgstr "MY SECTION는 비어 있지만이 대회에서 섹션을 보내야합니다."
 
 #: uappstrings.shelppressf1
 #, fuzzy
 msgid "Press F1 for more."
-msgstr ""
+msgstr "자세히 보려면 F1."
 
 #: uappstrings.skeyerblankown
 #, fuzzy
 msgid "The number in gray italics is the keyer's own. It is used while this box is empty, and it is not saved."
-msgstr ""
+msgstr "회색 italics에 있는 수는 keyer에 저장됩니다. 이 필드는 비어있는 동안 사용되며 저장되지 않습니다."
 
 #: uappstrings.skeyerblankstandard
 #, fuzzy
 msgid "The number in gray italics is the standard value TR4W gives the keyer while this box is empty. It is not saved. Press Test to read the keyer's own from a WinKeyer 3."
-msgstr ""
+msgstr "회색 Italics에 있는 수는 TR4W가 이 분야가 빈 동안 keyer에 보내는 표준 가치입니다. 저장되지 않습니다. WinKeyer 3.에 저장된 값을 읽는 시험"
 
 #: uappstrings.skeyernumberrange
 #, fuzzy
 msgid "%0:s: type a number from %1:d to %2:d, or leave it empty."
-msgstr ""
+msgstr "%0:s : %1:d에서 %2:d까지의 번호를 입력하거나 필드를 빈 상태로 남깁니다."
 
 #: uappstrings.skeyertest
 #, fuzzy
 msgctxt "uappstrings.skeyertest"
 msgid "Test"
-msgstr ""
+msgstr "테스트"
 
 #: uappstrings.skeyertestanswered
 #, fuzzy
 msgid "WinKeyer %0:d, version %1:d, answered on %2:s."
-msgstr ""
+msgstr "WinKeyer %0:d, 버전 %1:d, %2:s에 응답."
 
 #: uappstrings.skeyertesting
 #, fuzzy
 msgid "Testing..."
-msgstr ""
+msgstr "테스트 중..."
 
 #: uappstrings.skeyertestinuse
 #, fuzzy
 msgid "WinKeyer %0:d, version %1:d, on %2:s is connected and in use by TR4W."
-msgstr ""
+msgstr "WinKeyer %0:d, 버전 %1:d,에서 %2:s 연결 및 TR4W에 의해 사용."
 
 #: uappstrings.skeyertestnotopened
 #, fuzzy
@@ -16707,151 +16844,153 @@ msgid ""
 "%0:s could not be opened. It may be missing, or another program may have it.\n"
 "(%1:s)"
 msgstr ""
+"항구 %0:s는 열릴 수 없습니다. 그것은 누락 될 수있다, 또는 다른 프로그램은 그것을 사용할 수 있습니다.\n"
+"(%1:s)"
 
 #: uappstrings.skeyertestnowinkeyer
 #, fuzzy
 msgid "Something answered on %s, but it is not a WinKeyer."
-msgstr ""
+msgstr "%s에서 응답이 있었지만 WinKeyer가 아닙니다."
 
 #: uappstrings.skeyertestopening
 #, fuzzy
 msgid "TR4W is connecting to the keyer on %s now. Try again in a few seconds."
-msgstr ""
+msgstr "TR4W는 %s의 Keyer에 연결됩니다. 몇 초 만에 다시 시도하십시오."
 
 #: uappstrings.skeyertestsilent
 #, fuzzy
 msgid "Nothing answered on %s. Check that the keyer has power and that this is its port."
-msgstr ""
+msgstr "%s에 응답되는 장치 없음. keyer가 켜져 있는지 확인하고 올바른 포트입니다."
 
 #: uappstrings.seditqsoimproperworkedstate
 #, fuzzy
 msgid "Improper state or province: two letters, such as WI or ON, or empty for none!!"
-msgstr ""
+msgstr "잘못된 주: WI나 ON 같은 두 글자를 입력하거나 비워 두십시오!!"
 
 #: uappstrings.seditqsoworkedsection
 #, fuzzy
 msgid "ARRL Section"
-msgstr ""
+msgstr "ARRL 섹션"
 
 #: uappstrings.seditqsoworkedstate
 #, fuzzy
 msgid "State/Prov"
-msgstr ""
+msgstr "주/도"
 
 #: uappstrings.sprefsgroupqsorder
 #, fuzzy
 msgid "Playing QSO recordings (qsorder)"
-msgstr ""
+msgstr "QSO 레코딩 재생 (qsorder)"
 
 #: uappstrings.srecordingasking
 #, fuzzy
 msgid "Asking qsorder for the recording of %s..."
-msgstr ""
+msgstr "qsorder에서 %s의 녹음 요청 ..."
 
 #: uappstrings.srecordingbadanswer
 #, fuzzy
 msgid "The program on port %d cannot find recordings. A newer qsorder may be needed."
-msgstr ""
+msgstr "포트 %d의 프로그램에는 기록을 찾을 수 없습니다. qsorder의 새로운 버전이 필요할 수 있습니다."
 
 #: uappstrings.srecordingmissing
 #, fuzzy
 msgid "The recording of %s is no longer on this computer."
-msgstr ""
+msgstr "%s의 기록은 이 컴퓨터에 더 이상 없습니다."
 
 #: uappstrings.srecordingnoanswer
 #, fuzzy
 msgid "qsorder does not answer on port %d. Is it running?"
-msgstr ""
+msgstr "qsorder는 포트 %d에 응답하지 않습니다. 그것은 활성화?"
 
 #: uappstrings.srecordingnoplayer
 #, fuzzy
 msgid "No program could be started to play the recording of %s."
-msgstr ""
+msgstr "%s의 녹음을 할 수있는 프로그램을 시작할 수 없습니다."
 
 #: uappstrings.srecordingnotsaved
 #, fuzzy
 msgid "qsorder did not save a recording of %s."
-msgstr ""
+msgstr "qsorder는 %s의 기록을 저장하지 않았습니다."
 
 #: uappstrings.srecordingnotsavedwhy
 #, fuzzy
 msgid "qsorder did not save a recording of %s: %s"
-msgstr ""
+msgstr "qsorder는 %s의 녹음을 저장하지 않았다 : %s"
 
 #: uappstrings.srecordingontheair
 #, fuzzy
 msgid "The recording is not played while transmitting."
-msgstr ""
+msgstr "기록은 전송 중에 재생되지 않습니다."
 
 #: uappstrings.srecordingplaying
 #, fuzzy
 msgid "Playing the recording of %s."
-msgstr ""
+msgstr "%s 녹음 재생 중."
 
 #: uappstrings.srecordingsilent
 #, fuzzy
 msgid "Playing the recording of %s. qsorder heard no sound in it."
-msgstr ""
+msgstr "%s 녹음 재생 중. qsorder는 이 녹음에서 소리를 감지하지 못했습니다."
 
 #: uappstrings.srecordingstillasking
 #, fuzzy
 msgid "qsorder is still looking for the last recording."
-msgstr ""
+msgstr "qsorder는 여전히 마지막 녹음을 찾고 있습니다."
 
 #: uappstrings.srecordingtimedout
 #, fuzzy
 msgid "qsorder took too long to find the recording of %s. Try again."
-msgstr ""
+msgstr "qsorder는 %s의 기록을 찾을 수 너무 오래 걸렸습니다. 다시 시도하십시오."
 
 #: uappstrings.srecordingunknown
 #, fuzzy
 msgid "qsorder has no recording of %s."
-msgstr ""
+msgstr "qsorder에는 %s의 녹음이 없습니다."
 
 #: uappstrings.srecordingunusable
 #, fuzzy
 msgid "The recording of %s is not an MP3 file, so it was not opened."
-msgstr ""
+msgstr "%s의 기록은 MP3 파일이 아니므로 열리지 않았습니다."
 
 #: uappstrings.srecordingwaiting
 #, fuzzy
 msgid "The recording of %s is not finished yet. Try again in a few seconds."
-msgstr ""
+msgstr "%s의 기록은 아직 완료되지 않았습니다. 몇 초 만에 다시 시도하십시오."
 
 #: usettingscaptions.rs_qsorder_port
 #, fuzzy
 msgid "qsorder port"
-msgstr ""
+msgstr "qsorder 포트"
 
 #: uappstrings.smessagewordhasnovalue
 #, fuzzy
 msgid "The message names {%0:s}, which has no value in this log. Nothing was sent for it."
-msgstr ""
+msgstr "메시지가 포함되어 있습니다. {%0:s}, 이 로그에 값이 없다. 아무것도 그것을 위해 보내졌다."
 
 #: uappstrings.smenuplayoriginalrecording
 #, fuzzy
 msgid "Play &original recording"
-msgstr ""
+msgstr "원본 녹음 재생(&O)"
 
 #: uappstrings.smenuplayqso
 #, fuzzy
 msgid "&Play QSO"
-msgstr ""
+msgstr "QSO 재생(&P)"
 
 #: uappstrings.scwsplittransmitvfonotcw
 #, fuzzy
 msgid "Split is on and VFO %0:s is in %1:s, not CW: the radio may not send this message."
-msgstr ""
+msgstr "무전기는 쪼개지는 형태에 있고 VFO %0:s는 %1:s, CW에 놓입니다: 무전기는 이 메시지를 전달하지 않을지도 모릅니다."
 
 #: uappstrings.seditqsoexchangenamesmore
 #, fuzzy
 msgid "One contact holds one place, and this exchange names more of them: %s"
-msgstr ""
+msgstr "1개의 교신은 단지 1개의 위치만 붙들 수 있고, 이것 exchange 더 많은 것을 포함합니다: %s"
 
 #: ulclformhelpers.tc_radioedit_searchfailed
 #, fuzzy
 msgid "The search for radios could not be run: %s"
-msgstr ""
+msgstr "무전기에 대한 검색은 실행 할 수 없습니다 : %s"
 
 #: uappstrings.sradiolinknotready
 #, fuzzy
@@ -16906,7 +17045,7 @@ msgstr "모드:"
 #: uappstrings.sunknownsubmodescoltime
 #, fuzzy
 msgid "UTC"
-msgstr ""
+msgstr "UTC의 경우"
 
 #: uappstrings.sunknownsubmodesintro
 #, fuzzy
@@ -17584,144 +17723,179 @@ msgid "Preset %d has a label but no value. Enter a callsign, a prefix or an azim
 msgstr "프리셋 %d에 라벨은 있지만 값이 없습니다. 호출부호, 프리픽스 또는 방위각을 입력하거나 라벨을 지우십시오."
 
 #: uappstrings.srestorebutton
+#, fuzzy
 msgid "Restore..."
-msgstr ""
+msgstr "복원..."
 
 #: uappstrings.srestoretitle
+#, fuzzy
 msgid "Restore a contest log from a backup"
-msgstr ""
+msgstr "백업에서 대회 로그 복원"
 
 #: uappstrings.srestorewhichlog
+#, fuzzy
 msgid "Log:"
-msgstr ""
+msgstr "로그:"
 
 #: uappstrings.srestorecolbackup
+#, fuzzy
 msgid "Backup"
-msgstr ""
+msgstr "백업"
 
 #: uappstrings.srestorecolplace
+#, fuzzy
 msgid "Location"
-msgstr ""
+msgstr "위치"
 
 #: uappstrings.srestorecolstatus
+#, fuzzy
 msgid "Status"
-msgstr ""
+msgstr "상태"
 
 #: uappstrings.srestorekindperiodic
+#, fuzzy
 msgid "Automatic"
-msgstr ""
+msgstr "자동"
 
 #: uappstrings.srestorekindbeforeclear
+#, fuzzy
 msgid "Before the log was cleared"
-msgstr ""
+msgstr "로그를 지우기 전"
 
 #: uappstrings.srestorekindbeforecatchup
+#, fuzzy
 msgid "Before the catch-up from the server"
-msgstr ""
+msgstr "서버에서 따라잡기 전"
 
 #: uappstrings.srestorekindbeforeupgrade
+#, fuzzy
 msgid "Before the log was upgraded"
-msgstr ""
+msgstr "로그를 업그레이드하기 전"
 
 #: uappstrings.srestorekindbeforecorrection
+#, fuzzy
 msgid "Before the station facts were corrected"
-msgstr ""
+msgstr "무선국 정보를 수정하기 전"
 
 #: uappstrings.srestorekindbeforerestore
+#, fuzzy
 msgid "Kept when the log was restored"
-msgstr ""
+msgstr "로그를 복원할 때 보관됨"
 
 #: uappstrings.srestorekindolder
+#, fuzzy
 msgid "%s (older)"
-msgstr ""
+msgstr "%s (이전 것)"
 
 #: uappstrings.srestoreplacebackup
+#, fuzzy
 msgid "Backup folder"
-msgstr ""
+msgstr "백업 폴더"
 
 #: uappstrings.srestoreplacecopy
+#, fuzzy
 msgid "Backup copy folder"
-msgstr ""
+msgstr "백업 사본 폴더"
 
 #: uappstrings.srestoreplacepicked
+#, fuzzy
 msgid "Chosen file"
-msgstr ""
+msgstr "선택한 파일"
 
 #: uappstrings.srestorestatusgood
+#, fuzzy
 msgid "Good"
-msgstr ""
+msgstr "정상"
 
 #: uappstrings.srestorestatusolder
+#, fuzzy
 msgid "Good, will be upgraded"
-msgstr ""
+msgstr "정상, 업그레이드됨"
 
 #: uappstrings.srestorestatusbad
+#, fuzzy
 msgid "Cannot be used"
-msgstr ""
+msgstr "사용할 수 없음"
 
 #: uappstrings.srestorelooking
+#, fuzzy
 msgid "Looking for backups..."
-msgstr ""
+msgstr "백업을 찾는 중..."
 
 #: uappstrings.srestorenone
+#, fuzzy
 msgid "No backup of this log was found. Press Browse to choose a file."
-msgstr ""
+msgstr "이 로그의 백업을 찾지 못했습니다. 찾아보기를 눌러 파일을 선택하십시오."
 
 #: uappstrings.srestorenologs
+#, fuzzy
 msgid "No contest log or backup was found. Press Browse to choose a file."
-msgstr ""
+msgstr "대회 로그나 백업을 찾지 못했습니다. 찾아보기를 눌러 파일을 선택하십시오."
 
 #: uappstrings.srestorecomparecounts
+#, fuzzy
 msgid "QSOs in this backup: %d. QSOs in the log now: %d."
-msgstr ""
+msgstr "이 백업의 QSO: %d. 현재 로그의 QSO: %d."
 
 #: uappstrings.srestorecomparenolog
+#, fuzzy
 msgid "The log itself is missing."
-msgstr ""
+msgstr "로그 자체가 없습니다."
 
 #: uappstrings.srestorecompareunread
+#, fuzzy
 msgid "The log itself cannot be read."
-msgstr ""
+msgstr "로그 자체를 읽을 수 없습니다."
 
 #: uappstrings.srestorelogkept
+#, fuzzy
 msgid "The present log is renamed and kept in the same folder."
-msgstr ""
+msgstr "현재 로그는 이름을 바꾸어 같은 폴더에 보관합니다."
 
 #: uappstrings.srestorelogopen
+#, fuzzy
 msgid "This log is open now. To restore it, exit TR4W, start it again, and press Restore before you open a log."
-msgstr ""
+msgstr "이 로그는 지금 열려 있습니다. 복원하려면 TR4W를 종료하고 다시 시작한 다음, 로그를 열기 전에 복원을 누르십시오."
 
 #: uappstrings.srestoreothercontest
+#, fuzzy
 msgid "The backup is a log of %s, and this log is %s, so it was not restored. To use the backup as a log of its own, open it with Browse on the New Contest window."
-msgstr ""
+msgstr "백업은 %s 로그이고 이 로그는 %s 로그이므로 복원하지 않았습니다. 백업을 별도의 로그로 사용하려면 새 대회 창의 찾아보기로 여십시오."
 
 #: uappstrings.srestoreothercall
+#, fuzzy
 msgid "The backup is a log of %s, and this log is %s, so it was not restored. To use the backup as a log of its own, open it with Browse on the New Contest window."
-msgstr ""
+msgstr "백업은 %s 로그이고 이 로그는 %s 로그이므로 복원하지 않았습니다. 백업을 별도의 로그로 사용하려면 새 대회 창의 찾아보기로 여십시오."
 
 #: uappstrings.srestoredoit
+#, fuzzy
 msgid "Restore This Backup"
-msgstr ""
+msgstr "이 백업 복원"
 
 #: uappstrings.srestoredone
+#, fuzzy
 msgid "The log was restored. QSOs: %d."
-msgstr ""
+msgstr "로그를 복원했습니다. QSO: %d."
 
 #: uappstrings.srestoredonekept
+#, fuzzy
 msgid "The log it replaced was kept as %s."
-msgstr ""
+msgstr "교체된 로그는 %s(으)로 보관되었습니다."
 
 #: uappstrings.srestorenotkept
+#, fuzzy
 msgid "These backups could not be renamed, and the next automatic backups will replace them. Copy them elsewhere if you may need them:"
-msgstr ""
+msgstr "이 백업들은 이름을 바꿀 수 없었으며 다음 자동 백업이 이를 덮어씁니다. 필요할 수 있으면 다른 곳에 복사하십시오:"
 
 #: uappstrings.srestorefileslogs
+#, fuzzy
 msgid "Contest logs and backups"
-msgstr ""
+msgstr "대회 로그 및 백업"
 
 #: uappstrings.srestorefilesall
+#, fuzzy
 msgid "All files"
-msgstr ""
+msgstr "모든 파일"
 
 #: uappstrings.simportprogresstitle
 #, fuzzy
@@ -17747,3 +17921,48 @@ msgstr "QSO를 로그에 기록하는 중..."
 #, fuzzy
 msgid "Scoring the log..."
 msgstr "로그 점수를 계산하는 중..."
+
+#: uappstrings.snewcontestcallaway
+#, fuzzy
+msgid "%0:s is in %1:s (%2:s, zone %3:s). This log uses those, not your station's %4:s, zone %5:s."
+msgstr "%0:s의 국가는 %1:s(%2:s, 존 %3:s)입니다. 이 로그는 이 값을 사용하며, 사용자 국의 %4:s, 존 %5:s은(는) 사용하지 않습니다."
+
+#: uappstrings.simportcallquestion
+#, fuzzy
+msgid ""
+"This file is from %0:s, which is in %1:s (%2:s, CQ zone %3:s, ITU zone %4:s). This contest has %5:s (%6:s, CQ zone %7:s, ITU zone %8:s).\n"
+"\n"
+"Change this contest to the values of %0:s?\n"
+"Yes changes this contest only, including the QSOs already logged as %0:s. Your station's settings do not change. Your state, section and grid are left blank in this contest unless you entered them for it. Station values that the file itself names are kept.\n"
+"No imports the file with the values this contest has."
+msgstr ""
+"이 파일은 %0:s의 것이며 국가는 %1:s(%2:s, CQ 존 %3:s, ITU 존 %4:s)입니다. 이 콘테스트의 값은 %5:s(%6:s, CQ 존 %7:s, ITU 존 %8:s)입니다.\n"
+"\n"
+"이 콘테스트를 %0:s의 값으로 변경하시겠습니까?\n"
+"예: 이 콘테스트만 변경되며, 이미 %0:s(으)로 기록된 QSO도 변경됩니다. 사용자 국의 설정은 바뀌지 않습니다. 주, 섹션, 그리드는 이 콘테스트용으로 입력하지 않았다면 비워 둡니다. 파일 자체에 적힌 국의 값은 유지됩니다.\n"
+"아니요: 이 콘테스트의 현재 값으로 파일을 가져옵니다."
+
+#: uappstrings.simportcallotherlog
+#, fuzzy
+msgid "This log is under %0:s and keeps that callsign."
+msgstr "이 로그의 호출부호는 %0:s이며 그대로 유지됩니다."
+
+#: uappstrings.simportcallcorrected
+#, fuzzy
+msgid "This contest now has the values of %0:s; %1:d QSO(s) already in the log were changed."
+msgstr "이제 이 콘테스트는 %0:s의 값을 사용합니다. 이미 로그에 있던 QSO %1:d개를 변경했습니다."
+
+#: uappstrings.simportcallrestart
+#, fuzzy
+msgid "Start TR4W again before you make a QSO in this log, so that it sends the right exchange."
+msgstr "올바른 Exchange를 보내도록 이 로그에서 QSO를 하기 전에 TR4W를 다시 시작하십시오."
+
+#: uappstrings.simportcallimportagain
+#, fuzzy
+msgid "This contest has another exchange for that station. Start TR4W again, open this log, and import the file again."
+msgstr "이 콘테스트는 그 국에 대해 다른 Exchange를 사용합니다. TR4W를 다시 시작하고 이 로그를 연 다음 파일을 다시 가져오십시오."
+
+#: uappstrings.simportcallnotcorrected
+#, fuzzy
+msgid "this contest could not be changed: %s"
+msgstr "이 콘테스트를 변경할 수 없습니다: %s"

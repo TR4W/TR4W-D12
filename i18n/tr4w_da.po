@@ -1656,7 +1656,7 @@ msgstr "Kontroltidspunkt"
 #: uappstrings.sclusternametaken
 #, fuzzy
 msgid "Another cluster is already named \"%s\". Type a different name."
-msgstr ""
+msgstr "En anden klynge hedder allerede \"%s\". Skriv et andet navn."
 
 #. Section: UOPTION
 #: tr4w/src/lang/tr4w_consts_eng.pas:317
@@ -2942,22 +2942,22 @@ msgstr "Kapitel"
 #: uappstrings.sparknotinparklist
 #, fuzzy
 msgid "%s is not in the park list."
-msgstr ""
+msgstr "%s er ikke på parkeringslisten."
 
 #: uappstrings.ssearchlisthint
 #, fuzzy
 msgid "Type to search"
-msgstr ""
+msgstr "Skriv for at søge"
 
 #: uappstrings.ssearchlistnone
 #, fuzzy
 msgid "Nothing in the list matches."
-msgstr ""
+msgstr "Der blev ikke fundet nogen indgang på listen."
 
 #: uappstrings.ssearchlistnonefree
 #, fuzzy
 msgid "No match. You can type your own."
-msgstr ""
+msgstr "Intet blev fundet. Du kan skrive din egen tekst."
 
 #: tfrmeditqso.lblcheck.caption
 #: uappstrings.sverifycolumncheck
@@ -3227,7 +3227,7 @@ msgstr "Sidetone"
 #: tfrmkeyeredit.grpwinkeyer.caption
 #, fuzzy
 msgid "Keyer settings"
-msgstr ""
+msgstr "Keyer-indstillinger"
 
 #: tfrmkeyeredit.lblport.caption
 #: tfrmudpdestinationedit.lblport.caption
@@ -4655,13 +4655,13 @@ msgstr "Skrifttype:"
 #, fuzzy
 #| msgid "Engine:"
 msgid "Digital program:"
-msgstr ""
+msgstr "Digitalt program:"
 
 #: tprefsform.lblmmttyhint.caption
 #, fuzzy
 #| msgid "The full path to MMTTY.EXE.  TR4W starts it for RTTY and talks to it directly."
 msgid "The full path to the program of the selected digital engine: MMTTY (Windows) or fldigi.  TR4W starts it when the Digital window opens."
-msgstr ""
+msgstr "Den fulde sti til programmet for den valgte digitale motor: MMTTY (Windows) eller fldigi. TR4W starter programmet, når det digitale vindue åbnes."
 
 #: tprefsform.lblmp3heading.caption
 #, fuzzy
@@ -5138,7 +5138,7 @@ msgstr "Broadcast port:"
 #: tprefsform.lblwsjtxrestart.caption
 #, fuzzy
 msgid "Radio control takes effect when TR4W next starts; turning WSJT-X on or off, the broadcast port, highlights and the multicast group apply when you save.  Leave the multicast group blank unless WSJT-X is configured to use one."
-msgstr ""
+msgstr "Radio kontrol træder i kraft, når TR4W næste starter; slå WSJT-X til eller fra, udsendelse port, højdepunkter og multicast gruppe gælder, når du gemmer. Lad multicast gruppen være tom, medmindre WSJT- X er konfigureret til at bruge en."
 
 #: tprefsform.lblwsjtxtcihint.caption
 #, fuzzy
@@ -8859,6 +8859,10 @@ msgid ""
 "Keep the file's values for those QSOs?\n"
 "Yes keeps the file's. No gives them this contest's, as a new QSO would get."
 msgstr ""
+"Denne fil angiver vores station for %d af sine %d QSO'er (%s), og det er ikke det, denne contest har:%s\n"
+"\n"
+"Behold filens værdier for de QSO'er?\n"
+"Ja beholder filens. Nej giver dem denne contests værdier, som et nyt QSO ville få."
 
 #: uappstrings.simportmyfactsreplaced
 #, fuzzy
@@ -8955,6 +8959,12 @@ msgid ""
 "\n"
 "The rest of the file was loaded; the entries in the missing file were not."
 msgstr ""
+"Den indenlandske fil %s navne en fil TR4W kunne ikke læse, på linjen \"%s\".\n"
+"\n"
+"Det blev ledt efter her:\n"
+"%s\n"
+"\n"
+"Resten af filen blev indlæst; indgangene i den manglende fil var ikke."
 
 #: uappstrings.sdomincludetoodeep
 #, fuzzy
@@ -9025,22 +9035,22 @@ msgstr "System standard"
 #: usettingscaptions.rs_appearance_mac
 #, fuzzy
 msgid "Light or dark mode"
-msgstr ""
+msgstr "Lys eller mørk tilstand"
 
 #: usettingscaptions.rs_appearance_mac_dark
 #, fuzzy
 msgid "Dark"
-msgstr ""
+msgstr "Mørk"
 
 #: usettingscaptions.rs_appearance_mac_light
 #, fuzzy
 msgid "Light"
-msgstr ""
+msgstr "Lys"
 
 #: usettingscaptions.rs_appearance_mac_system
 #, fuzzy
 msgid "System"
-msgstr ""
+msgstr "System"
 
 #: usettingscaptions.rs_cluster_ctrlj_consolelines
 #, fuzzy
@@ -9273,27 +9283,27 @@ msgstr "Deaktiveret"
 #: uappstrings.sloggerstatekeptkey
 #, fuzzy
 msgid "Still using the old key: the saved key is empty or could not be read"
-msgstr ""
+msgstr "Den gamle nøgle er stadig i brug: den gemte nøgle er tom eller kunne ikke læses"
 
 #: uappstrings.sloggerstatekeptold
 #, fuzzy
 msgid "Still using its old settings: it cannot take the new ones while it runs"
-msgstr ""
+msgstr "De gamle indstillinger er stadig i brug: nye indstillinger kan ikke anvendes, mens det arbejder"
 
 #: uappstrings.sloggerstatenotsending
 #, fuzzy
 msgid "Not sending: %s"
-msgstr ""
+msgstr "Sender ikke: %s"
 
 #: uappstrings.sloggernotstarted
 #, fuzzy
 msgid "it could not be started (%s)"
-msgstr ""
+msgstr "det ikke var muligt at starte den (%s)"
 
 #: uappstrings.sloggernoservice
 #, fuzzy
 msgid "the external logger service did not start (see tr4w.log); fix the settings file and restart TR4W"
-msgstr ""
+msgstr "den eksterne loggertjeneste startede ikke (se tr4w.log); reparerer indstillingsfilen og starter TR4W igen"
 
 #: uappstrings.sloggerstateidle
 #, fuzzy
@@ -9806,12 +9816,12 @@ msgstr "Keyer mode, Sidetone, Vægt, Dit / dah forhold, Switchpoint, Lead- in, H
 #: uappstrings.sprefssearchradioeditor
 #, fuzzy
 msgid "Radio editor: Poll this radio, poll rate, keyer port, DTR, RTS"
-msgstr ""
+msgstr "Radio editor: forespørg denne radio, forespørgsel interval, keyer port, DTR, RTS"
 
 #: uappstrings.sprefssearchradioeditorsettings
 #, fuzzy
 msgid "Poll this radio, Keyer output port, Keyer RTS line, Keyer DTR line, CAT RTS, CAT DTR"
-msgstr ""
+msgstr "Forespørg denne radio, Keyer output port, Keyer RTS linje, Keyer DTR linje, CAT RTS, CAT DTR"
 
 #: tprefsform.chkbandmapfilterdigital.caption
 #, fuzzy
@@ -9825,8 +9835,28 @@ msgstr "Denne konkurrence har allerede en log"
 
 #: uappstrings.snewlognametakenbody
 #, fuzzy
-msgid "A log for this contest, date and callsign already exists:\n%s\n\nCreate new log: start a separate, empty log named\n%s\nThe existing log is kept unchanged.\n\nOpen existing log: continue logging in the existing log.\n\nCancel: go back to the New Contest window. Nothing is created."
+msgid ""
+"A log for this contest, date and callsign already exists:\n"
+"%s\n"
+"\n"
+"Create new log: start a separate, empty log named\n"
+"%s\n"
+"The existing log is kept unchanged.\n"
+"\n"
+"Open existing log: continue logging in the existing log.\n"
+"\n"
+"Cancel: go back to the New Contest window. Nothing is created."
 msgstr ""
+"En log for denne konkurrence, dato og kaldenavn findes allerede:\n"
+"%s\n"
+"\n"
+"Opret ny log: Start en separat tom log ved navn\n"
+"%s\n"
+"Den eksisterende log forbliver uændret.\n"
+"\n"
+"Åbn eksisterende log: fortsæt logning i den eksisterende log.\n"
+"\n"
+"Annuller: gå tilbage til New Contest vinduet. Intet er skabt."
 
 #: uappstrings.snewlogcreatenumbered
 #, fuzzy
@@ -9890,8 +9920,24 @@ msgstr "Opkald"
 
 #: uappstrings.snewlognametakenopenbody
 #, fuzzy
-msgid "The log for this contest, date and callsign is the log you have open:\n%s\n\nCreate new log: start a separate, empty log named\n%s\nThe open log is kept unchanged.\n\nCancel: go back to the New Contest window. Nothing is created."
+msgid ""
+"The log for this contest, date and callsign is the log you have open:\n"
+"%s\n"
+"\n"
+"Create new log: start a separate, empty log named\n"
+"%s\n"
+"The open log is kept unchanged.\n"
+"\n"
+"Cancel: go back to the New Contest window. Nothing is created."
 msgstr ""
+"Loggen for denne konkurrence, dato og kaldesignal er den log, du har åben:\n"
+"%s\n"
+"\n"
+"Opret ny log: Start en separat tom log ved navn\n"
+"%s\n"
+"Den åbne log holdes uændret.\n"
+"\n"
+"Annuller: gå tilbage til New Contest vinduet. Intet er skabt."
 
 #: uappstrings.sexchangenolicenseyear
 #, fuzzy
@@ -10102,7 +10148,7 @@ msgstr "Ingen konkurrence log er åben."
 #: uappstrings.sloggereditornote
 #, fuzzy
 msgid "Save to Preferences returns this logger to the Preferences window. Click Save there to store it; Active, a new key and the check boxes take effect then, with no restart. A changed host, address or logbook starts a new queue: contacts waiting for the old one stay with it and are never sent to the new one. Each logger sends independently."
-msgstr ""
+msgstr "Gem til Indstillinger returnerer denne logger til vinduet Indstillinger. Klik på Gem der for at gemme det; Aktivt, en ny nøgle og afkrydsningsfelterne træder i kraft derefter, uden genstart. En ændret vært, adresse eller logbog starter en ny kø: kontakter, der venter på, at den gamle bliver hos den og aldrig sendes til den nye. Hver logger sender uafhængigt."
 
 #: uappstrings.sloggerfieldcloudlogkey
 #, fuzzy
@@ -10129,7 +10175,7 @@ msgstr "Tilføj..."
 #: uappstrings.sloggergridchanged
 #, fuzzy
 msgid "Logger definitions changed. Save Preferences to apply them."
-msgstr ""
+msgstr "Definitionerne af logger har ændret sig. Gem Indstillinger for at anvende dem."
 
 #: uappstrings.sloggergridedit
 #, fuzzy
@@ -10140,7 +10186,7 @@ msgstr "Redigér..."
 #: uappstrings.sloggergridhint
 #, fuzzy
 msgid "Right-click a logger to edit it, change Send new QSOs, move or remove it; drag the Order cell to reorder. Active loggers send in Order. Save Preferences to apply changes, with no restart. A changed host, address, account or logbook starts a new queue: contacts waiting for the old one stay with it and are never sent to the new one."
-msgstr ""
+msgstr "Højre - klik på en logger for at redigere det, ændre Send nye QSO, flytte eller fjerne det; træk Ordrecellen for at ombestille. Aktive loggere sender Order. Gem Indstillinger for at anvende ændringer, uden genstart. En ændret vært, adresse, konto eller logbog starter en ny kø: kontakter, der venter på, at den gamle bliver hos den og aldrig sendes til den nye."
 
 #: uappstrings.sloggergridlogger
 #: uappstrings.sdeliverycollogger
@@ -10192,7 +10238,7 @@ msgstr "Fjerne logger definition? Indtil leverancerne forbliver i konkurrencen l
 #: uappstrings.sloggergridsavednotapplied
 #, fuzzy
 msgid "Saved, but %d logger(s) are not working as saved. The Connection column on the External Logger page says why."
-msgstr ""
+msgstr "Gemt, men %d logger (r) virker ikke med de gemte indstillinger. Den forbindelse kolonne på den eksterne Logger side viser årsagen."
 
 #: uappstrings.sloggergridsend
 #, fuzzy
@@ -10221,6 +10267,14 @@ msgid ""
 "\n"
 "Open read-only lets you view and export the log, but NO QSO CAN BE LOGGED until TR4W is restarted with the log unlocked."
 msgstr ""
+"TR4W kan ikke åbne konkurrencen log til skrivning:\n"
+"%s\n"
+"\n"
+"%s\n"
+"\n"
+"For at løse det: Luk den anden TR4W (kigge efter en stoppet på en fejldialog, eller afslutte det i Task Manager), eller pause backup, sync eller antivirus værktøj, der har filen, og vælg derefter Prøv igen.\n"
+"\n"
+"Åbn read- kun lader dig se og eksportere loggen, men NO QSO kan loGED indtil TR4W genstartes med loggen ulåst."
 
 #: uappstrings.sloglockedheldelsewhere
 #, fuzzy
@@ -10260,6 +10314,10 @@ msgid ""
 "\n"
 "Nothing can be saved to it -- NO QSO IS BEING LOGGED. Close what holds the log and restart TR4W to log again."
 msgstr ""
+"Denne contestlog blev åbnet SKRIVEBESKYTTET, fordi den var låst:\n"
+"%s\n"
+"\n"
+"Intet kan gemmes i den -- INGEN QSO'ER BLIVER LOGGET. Luk det program, der holder loggen, og genstart TR4W for at logge igen."
 
 #: uappstrings.snettailcatfailed
 #, fuzzy
@@ -10991,7 +11049,7 @@ msgstr "Nogle detaljer blev udfyldt fra kalenderen (HamDB.org). Tjek dem."
 #: uappstrings.swizlookupcredit
 #, fuzzy
 msgid "Online lookup provided by HamDB.org"
-msgstr ""
+msgstr "Online opslag fra HamDB.org"
 
 #: uappstrings.sincompleteinstallhint
 #, fuzzy
@@ -11049,17 +11107,17 @@ msgstr "%0:s (%1:d deg)"
 #: uappstrings.sbandmapdoubleclickinactive
 #, fuzzy
 msgid "Double-click tunes the inactive radio"
-msgstr ""
+msgstr "Dobbeltklik stiller den inaktive radio"
 
 #: uappstrings.sbandmaptuneinactive
 #, fuzzy
 msgid "Tune inactive radio to %s"
-msgstr ""
+msgstr "Stil den inaktive radio på %s"
 
 #: uappstrings.sbandmaptuneinactivenospot
 #, fuzzy
 msgid "Tune inactive radio to the selected spot"
-msgstr ""
+msgstr "Stil den inaktive radio på det valgte spot"
 
 # 2026-11-16 issue 175: English reworded from "Exchange in comment" (the tick sends only the section/state/county); this text translates the old wording -- review it
 #: uappstrings.ssendspotlocationincomment
@@ -11409,6 +11467,13 @@ msgid ""
 "\n"
 "Answer Yes only if the old values were a mistake. A QSO sent what it sent on the air, and its log should say so."
 msgstr ""
+"QSO'er, der allerede er logget i denne contest, sendte de gamle værdier:\n"
+"\n"
+"%0:s\n"
+"\n"
+"Skal de ændres til de nye værdier?\n"
+"\n"
+"Svar kun Ja, hvis de gamle værdier var en fejl. Et QSO sendte det, det sendte på båndet, og det skal loggen vise."
 
 #: uappstrings.sstationcorrectline
 #, fuzzy
@@ -11432,6 +11497,13 @@ msgid ""
 "\n"
 "QSOs already logged keep what they sent."
 msgstr ""
+"Du har ændret stationens standard:\n"
+"\n"
+"%0:s\n"
+"\n"
+"%1:s bruger disse. Skal denne contest også bruge de nye værdier?\n"
+"\n"
+"Allerede loggede QSO'er beholder det, de sendte."
 
 #: uappstrings.sstationscopeline
 #, fuzzy
@@ -11447,16 +11519,21 @@ msgid ""
 "\n"
 "Contacts already logged do not change."
 msgstr ""
+"Du har ændret: %0:s.\n"
+"\n"
+"Den åbne log (%1:s) bruger stadig sin oprindelige exchange. For at bruge den nye skal du lukke TR4W og starte det igen med denne log.\n"
+"\n"
+"Allerede loggede kontakter ændres ikke."
 
 #: uappstrings.sstationcountry
 #, fuzzy
 msgid "Country"
-msgstr ""
+msgstr "Land"
 
 #: uappstrings.sstationcontinent
 #, fuzzy
 msgid "Continent"
-msgstr ""
+msgstr "Kontinent"
 
 #: uappstrings.sstationscopetitle
 #, fuzzy
@@ -11598,12 +11675,12 @@ msgstr "Ekstern logger \"%0:s\"(%1:s) er gemt, men ikke tændt. Tænd den i Inds
 #: uappstrings.swizresloggeron
 #, fuzzy
 msgid "The external logger is on: it sends the contacts you log from now on."
-msgstr ""
+msgstr "Den eksterne logger er tændt: det sender de kontakter, du logger fra nu af."
 
 #: uappstrings.swizresloggernotstarted
 #, fuzzy
 msgid "The external logger could not be started; the Connection column in Preferences says why."
-msgstr ""
+msgstr "Den eksterne logger kunne ikke startes. Forbindelsessøjlen i Indstillinger viser årsagen."
 
 #: uappstrings.swizresrotator
 #, fuzzy
@@ -11723,6 +11800,11 @@ msgid ""
 "\n"
 "The log written so far is in %s."
 msgstr ""
+"Konkurrencen log bliver ikke gemt (%s).\n"
+"\n"
+"QSO kan stadig ses, men ikke gemmes eller redigeres. %s\n"
+"\n"
+"Den hidtidige log er i %s."
 
 #: uappstrings.slogreadonlyfixdiskfull
 #, fuzzy
@@ -12043,7 +12125,7 @@ msgstr "Self- spot nægtet: VFO har ikke flyttet %d Hz siden sidste selvsyn. Int
 #: uappstrings.sselfspotsearchandpounce
 #, fuzzy
 msgid "Self-spot refused: not in Search & Pounce mode. Nothing sent."
-msgstr ""
+msgstr "Self-spot afvist: ikke tilladt i Search and Pounce. Intet er sendt."
 
 #: uappstrings.sselfspotsent
 #, fuzzy
@@ -12184,6 +12266,16 @@ msgid ""
 "\n"
 "TR4W will keep running and keep trying to open tr4w.log. Until it can, no troubleshooting details from this session are recorded."
 msgstr ""
+"TR4W kunne ikke åbne sin diagnostiske log, tr4w.log.\n"
+"\n"
+"%s\n"
+"\n"
+"Dette er fejlfinding log TR4W holder for problemrapporter. Det er IKKE din konkurrence log: din QSO holdes i en separat konkurrence logfil, og TR4W fortæller dig separat, hvis det ikke kan gemme til det.\n"
+"\n"
+"TR4W skriver sine egne filer i:\n"
+"    %s\n"
+"\n"
+"TR4W fortsætter med at køre og forsøger at åbne tr4w.log. Indtil det kan, registreres ingen fejlfinding detaljer fra denne session."
 
 #: uappstrings.ssettingsnotsaved
 #, fuzzy
@@ -12197,6 +12289,14 @@ msgid ""
 "\n"
 "Check that the folder exists, that you can write to it, and that the disk is not full. This message is shown once per session; later failures are written to tr4w.log."
 msgstr ""
+"TR4W kunne ikke gemme dine indstillinger til:\n"
+"    %0:s\n"
+"\n"
+"%1:s\n"
+"\n"
+"Indstillingsfilen på disken blev ikke ændret. TR4W fortsætter med at køre med indstillingerne som du har dem nu, men ændringer foretaget i denne session vil gå tabt, når TR4W lukker medmindre en senere gemme værker.\n"
+"\n"
+"Kontroller at mappen eksisterer, at du kan skrive til den, og at disken ikke er fuld. Denne meddelelse vises én gang pr. session; senere fejl er skrevet til tr4w.logg."
 
 #: uappstrings.swritablerootcopied
 #, fuzzy
@@ -12214,6 +12314,13 @@ msgid ""
 "\n"
 "Nothing is lost. To keep everything in one folder, install TR4W in a folder you can write to, such as C:\\tr4w."
 msgstr ""
+"TR4W kan ikke gemme filer i mappen det er installeret i:\n"
+"    %0:s\n"
+"\n"
+"Så dine indstillinger, konkurrence logs, sikkerhedskopier og fejlfinding log (tr4w.log) holdes her i stedet:\n"
+"    %1:s\n"
+"\n"
+"Intet er tabt. For at holde alt i én mappe, installere TR4W i en mappe, du kan skrive til, såsom C:\\ tr4w."
 
 #: uappstrings.swritablerootoldlogs
 #, fuzzy
@@ -12231,6 +12338,13 @@ msgid ""
 "\n"
 "Nothing is lost. To keep everything in one folder, install TR4W outside Program Files, in a folder you can write to such as C:\\tr4w."
 msgstr ""
+"TR4W er installeret under Programfiler, som Windows beskytter:\n"
+"    %0:s\n"
+"\n"
+"Så dine indstillinger, konkurrence logs, sikkerhedskopier og fejlfinding log (tr4w.log) holdes her i stedet, men TR4W er startet (herunder Kør som administrator):\n"
+"    %1:s\n"
+"\n"
+"Intet er tabt. For at holde alt i én mappe, installere TR4W udenfor Programfiler, i en mappe kan du skrive til såsom C:\\ tr4w."
 
 #: uappstrings.smessageeditunknownword
 #, fuzzy
@@ -12245,12 +12359,12 @@ msgstr "Meddelelsens navne {%0:s}, som TR4W ikke kender. Den blev sprunget over 
 #: uappstrings.smessageradiowordnotfirst
 #, fuzzy
 msgid "{%0:s} chooses the radio for the whole message, so it must be at the start, before any text."
-msgstr ""
+msgstr "Ordet {%0:s} vælger radioen for hele beskeden, så den skal være i starten, før nogen tekst."
 
 #: uappstrings.smessageneedstworadiomode
 #, fuzzy
 msgid "Message not sent: the inactive radio needs two radio mode: Preferences > Operating > Two Radio Mode"
-msgstr ""
+msgstr "Brev ikke sendt: indstillingen To Radio mode er nødvendig for den inaktive radio: Indstillinger > Drift > To radiotilstand"
 
 #: uappstrings.snewcontesthostareaentrynotasection
 #, fuzzy
@@ -12285,7 +12399,7 @@ msgstr "det ikke blev anvendt på den kørende konkurrence (se tr4w.log); enhver
 #: uappstrings.scallhistoryuseit
 #, fuzzy
 msgid "The call history file is downloaded, but \"Use Call History File\" is off for this contest, so nothing reads it. Turn it on now?"
-msgstr ""
+msgstr "Opkaldshistorikfilen blev downloadet, men indstillingen \"Brug Call History File\" er deaktiveret for denne konkurrence, så filen ikke bruges. Aktiver det nu?"
 
 #: utr4wstrings.tc_trmasterdtadownloadedinuse
 #, fuzzy
@@ -12421,22 +12535,22 @@ msgstr "Intet var i kø for %s: %s"
 #: uappstrings.sloggerresendwhynotrunning
 #, fuzzy
 msgid "it is not running: it has not been saved yet, or it could not be started (the Connection column says which)."
-msgstr ""
+msgstr "det ikke kører: det er ikke blevet gemt endnu, eller det kunne ikke startes (Tilslutningssøjlen siger hvilken)."
 
 #: uappstrings.sloggerresyncunavailable
 #, fuzzy
 msgid "Resync is not available: %s"
-msgstr ""
+msgstr "Resync er ikke tilgængelig: %s"
 
 #: uappstrings.sloggerresyncwhynotsaved
 #, fuzzy
 msgid "Resync is not available: this logger has a change that is not saved yet. Save Preferences first."
-msgstr ""
+msgstr "Resync er ikke tilgængelig: denne logger har en ændring, der ikke er gemt endnu. Gem indstillinger først."
 
 #: uappstrings.sloggerresyncwhyoldsettings
 #, fuzzy
 msgid "Resync is not available: this logger is still using its old settings because the saved key could not be read (see the Connection column)."
-msgstr ""
+msgstr "Resync er ikke tilgængelig: denne logger bruger stadig sine gamle indstillinger, fordi den gemte nøgle ikke kunne læses (se Tilslutningssøjlen)."
 
 #: uappstrings.sloggerresendwhynotactive
 #, fuzzy
@@ -12733,7 +12847,7 @@ msgstr "Opret World Radio League logbog"
 #: uappstrings.swrlcreatedone
 #, fuzzy
 msgid "Created logbook \"%s\" (id %s) at World Radio League and chose it for %s. Save Preferences to keep it and start using it. Contacts already queued for the old logbook stay with it and are never sent to the new one."
-msgstr ""
+msgstr "Oprettet logbog \"%s\" (id %s) på World Radio League og valgte den til %s. Gem Indstillinger for at holde det og begynde at bruge det. Kontakter, der allerede har været i kø for den gamle logbog, bliver hos den og sendes aldrig til den nye."
 
 #: uappstrings.swrlcreatefailed
 #, fuzzy
@@ -13025,392 +13139,392 @@ msgstr "Webserver"
 #: uappstrings.slanguagefileoverrides
 #, fuzzy
 msgid "Language file %s overrides the built-in translations (dated %s)"
-msgstr ""
+msgstr "Sprogfil %s tilsidesætter build- i oversættelser (dateret %s)"
 
 #: uappstrings.sdeliverynotsentnotqueued
 #, fuzzy
 msgid "not sent: not queued for this QSO"
-msgstr ""
+msgstr "ikke sendt: ikke i kø for denne QSO"
 
 #: uappstrings.sdeliverynotsentoff
 #, fuzzy
 msgid "not sent: switched off"
-msgstr ""
+msgstr "ikke sendt: slukket"
 
 #: uappstrings.sdeliverynotsentpaused
 #, fuzzy
 msgid "not sent: paused (review needed)"
-msgstr ""
+msgstr "ikke sendt: pause (gennemgang nødvendig)"
 
 #: uappstrings.sdeliverynotsentnotrunning
 #, fuzzy
 msgid "not sent: not running (see the Connection column in Preferences)"
-msgstr ""
+msgstr "ikke sendt: ikke kørende (se Tilslutningssøjlen i Indstillinger)"
 
 #: uappstrings.sdeliverynotsentsetup
 #, fuzzy
 msgid "not sent: setup incomplete"
-msgstr ""
+msgstr "ikke sendt: opsætning ufuldstændig"
 
 #: uappstrings.seditqsodeliveryfailedbecause
 #, fuzzy
 msgid "failed: %s"
-msgstr ""
+msgstr "mislykkedes: %s"
 
 #: uappstrings.sloggerqsonotsent
 #, fuzzy
 msgid "%s: QSO %s not sent (%s). See Edit QSO > External loggers."
-msgstr ""
+msgstr "%s: QSO %s ikke sendt (%s). Se Redigér QSO > Eksterne loggere."
 
 #: uappstrings.sloggerqsosnotsent
 #, fuzzy
 msgid "%s: %d QSOs not sent, the latest %s (%s). See Edit QSO > External loggers."
-msgstr ""
+msgstr "%s: %d QSO ikke sendt, den seneste %s (%s). Se Redigér QSO > Eksterne loggere."
 
 #: uappstrings.sloggerresendduplicatenote
 #, fuzzy
 msgid "A QSO that already has a delivery row at this logger is never created a second time. If this logger's delivery was paused after a failure, answering Not yet delivered or Resend all also resumes it."
-msgstr ""
+msgstr "En QSO, der allerede har en leveringsrække på denne logger er aldrig skabt en anden gang. Hvis denne logger 's levering blev sat på pause efter en fiasko, besvare Ikke endnu leveret eller Resend alle også genoptager det."
 
 #: uappstrings.sloggerresendnotdeliverable
 #, fuzzy
 msgid "%d QSOs cannot be sent in their present form (see Edit QSO > External loggers for each reason); correct them and resync again."
-msgstr ""
+msgstr "%d QSO kan ikke sendes i deres nuværende form (se Redigér QSO > Eksterne loggere for hver grund); rette dem og resync igen."
 
 #: uappstrings.sloggerresendresumed
 #, fuzzy
 msgid "Delivery, which was paused after a failure, is resumed."
-msgstr ""
+msgstr "Levering, som blev afbrudt efter en fiasko, genoptages."
 
 #: uappstrings.sloggerresynccolumn
 #, fuzzy
 msgid "Resync"
-msgstr ""
+msgstr "Synkroniser igen"
 
 #: uappstrings.sloggerresyncwhyswitchedoff
 #, fuzzy
 msgid "Resync is not available: this logger is switched off, and this kind of logger gives no reply that lets a one-off resync be counted and ended. Switch it on and save Preferences first."
-msgstr ""
+msgstr "Resync er ikke tilgængelig: denne logger er slukket, og denne type logger giver intet svar, der lader en one-off resync tælles og afsluttes. Tænd den og gem Indstillinger først."
 
 #: uappstrings.sloggerresyncwhybatchrunning
 #, fuzzy
 msgid "Resync is not available: a one-off resync of this logger is still running. Wait until the Connection column says it has ended."
-msgstr ""
+msgstr "Resync er ikke tilgængelig: en one-off resync af denne logger kører stadig. Vent til forbindelsessøjlen siger, det er slut."
 
 #: uappstrings.sloggerresendwhybatchrunning
 #, fuzzy
 msgid "a one-off resync of it is still running."
-msgstr ""
+msgstr "en enkelt resync kører stadig."
 
 #: uappstrings.sloggerstateresyncing
 #, fuzzy
 msgid "Resyncing (logger stays off)"
-msgstr ""
+msgstr "Sender kontakterne igen (logger forbliver deaktiveret)"
 
 #: uappstrings.sloggerstatedisabledresyncstopped
 #, fuzzy
 msgid "Disabled (resync stopped: %s)"
-msgstr ""
+msgstr "Deaktiveret (afsendelse igen blev stoppet: %s)"
 
 #: uappstrings.sloggerresendoffconfirm
 #, fuzzy
 msgid "Contest log: %sDestination: %sContacts to send: %d%s is switched off. This sends those contacts now, and the changes and deletions of earlier contacts already waiting for this destination, and then stops. The logger stays off, and contacts logged meanwhile are not sent."
-msgstr ""
+msgstr "Contest log: %sBestemmelsessted: %sKontakter at sende: %d%s er slukket. Dette sender disse kontakter nu, og ændringer og sletninger af tidligere kontakter allerede venter på denne destination, og derefter stopper. Loggeren holder sig ude, og kontakter logget i mellemtiden er ikke sendt."
 
 #: uappstrings.sloggerresendoffnone
 #, fuzzy
 msgid "%s: no contact of this contest log needs sending."
-msgstr ""
+msgstr "%s: ingen kontakt til denne konkurrence log behøver at sende."
 
 #: uappstrings.sloggerresendoffstarted
 #, fuzzy
 msgid "%s: sending %d contacts now. The logger stays switched off and the Connection column returns to Disabled when the batch ends or stops on an error."
-msgstr ""
+msgstr "%s: Send %d kontakter nu. Loggeren bliver slukket, og tilslutningssøjlen vender tilbage til deaktiveret, når batchen slutter eller stopper på en fejl."
 
 #: uappstrings.sloggerwhynofrequency
 #, fuzzy
 msgid "no frequency"
-msgstr ""
+msgstr "frekvens mangler"
 
 #: uappstrings.sloggerwhynomode
 #, fuzzy
 msgid "no mode"
-msgstr ""
+msgstr "mode mangler"
 
 #: uappstrings.sloggerwhynostationcall
 #, fuzzy
 msgid "no station call sign"
-msgstr ""
+msgstr "stationens kaldesignal mangler"
 
 #: uappstrings.sloggerwhynotdeliverable
 #, fuzzy
 msgid "a required field is missing"
-msgstr ""
+msgstr "et krævet felt mangler"
 
 #: uappstrings.sloggerwhynotime
 #, fuzzy
 msgid "no date or time"
-msgstr ""
+msgstr "dato eller tid mangler"
 
 #: uappstrings.sallowinsecurecaption
 #, fuzzy
 msgid "Allow insecure (plain http)"
-msgstr ""
+msgstr "Tillad usikker (almindelig http)"
 
 #: uappstrings.sloggerplainhttpnotice
 #, fuzzy
 msgid "This address is plain http. Everything sent, including your API key, travels unencrypted. Use https if the server offers it. If you must use http, tick Allow insecure."
-msgstr ""
+msgstr "Denne adresse er almindelig http. Alt sendt, herunder din API-nøgle, rejser ukrypteret. Brug https, hvis serveren tilbyder det. Hvis du skal bruge http, markér Tillad usikker."
 
 #: uappstrings.sloggerplainhttprefusednotice
 #, fuzzy
 msgid "nothing was sent: the address is plain http. Use https, or tick Allow insecure in this logger's settings and save Preferences."
-msgstr ""
+msgstr "intet blev sendt: adressen er almindelig http. Brug https, eller markér Tillad usikker i denne logger indstillinger og gemme Indstillinger."
 
 #: uappstrings.sloggerswindowedit
 #, fuzzy
 msgid "Edit / add..."
-msgstr ""
+msgstr "Rediger / tilføj..."
 
 #: uappstrings.sloggerswindowoff
 #, fuzzy
 msgid "Off"
-msgstr ""
+msgstr "Fra"
 
 #: uappstrings.sloggerswindowon
 #, fuzzy
 msgid "On"
-msgstr ""
+msgstr "Til"
 
 #: uappstrings.sloggerswindowresync
 #, fuzzy
 msgid "Resync..."
-msgstr ""
+msgstr "Synkroniser igen..."
 
 #: uappstrings.sloggerswindowtitle
 #, fuzzy
 msgid "External loggers"
-msgstr ""
+msgstr "Eksterne loggere"
 
 #: uappstrings.sloggerwhyinsecure
 #, fuzzy
 msgid "plain http not allowed (tick Allow insecure or use https)"
-msgstr ""
+msgstr "almindelig http er ikke tilladt (markér Allow insecure, eller brug https)"
 
 #: uappstrings.sloggerwhycloudlog404
 #, fuzzy
 msgid "The server answered 404 for the API address. If your Cloudlog runs through index.php, end the address with /index.php."
-msgstr ""
+msgstr "Serveren svarede 404 for API-adressen. Hvis din Cloudlog kører gennem index.php, afslutte adressen med / index.php."
 
 #: uappstrings.sloggerwhycloudlogkey
 #, fuzzy
 msgid "The server refused the API key, or the key has no write permission (HTTP %d). Check the key, the station profile id and the station call sign."
-msgstr ""
+msgstr "Serveren nægtede API-nøglen, eller nøglen har ingen skrivetilladelse (HTTP %d). Tjek nøglen, stationens profil id og stationens kaldesignal."
 
 #: uappstrings.sloggerwhycloudlogreadonly
 #, fuzzy
 msgid "The API key is read-only. Use a key with write permission."
-msgstr ""
+msgstr "API-nøglen er read- only. Brug en nøgle med skrivetilladelse."
 
 #: uappstrings.sloggerwhycloudlog405
 #, fuzzy
 msgid "The server does not accept this request at that address (HTTP 405). Check the address; an instance served through index.php needs it to end with /index.php."
-msgstr ""
+msgstr "Serveren accepterer ikke denne anmodning på denne adresse (HTTP 405). Tjek adressen; en instans serveret gennem index.php har brug for det til at ende med / index.php."
 
 #: uappstrings.sloggerwhycloudlog4xx
 #, fuzzy
 msgid "The server refused the request (HTTP %d). Check the address and the station profile id."
-msgstr ""
+msgstr "Serveren afviste anmodningen (HTTP %d). Tjek adressen og stationens profil id."
 
 #: uappstrings.sloggerwhycloudlog5xx
 #, fuzzy
 msgid "The server reported an error (HTTP %d). Check that contact in Cloudlog before sending it again."
-msgstr ""
+msgstr "Serveren rapporterede en fejl (HTTP %d). Tjek den kontakt i Cloudlog før du sender den igen."
 
 #: uappstrings.sloggerwhycloudlogrejected
 #, fuzzy
 msgid "The server did not take this contact (for example, it already has it)."
-msgstr ""
+msgstr "Serveren tog ikke denne kontakt (for eksempel har den allerede den)."
 
 #: uappstrings.sloggerwhycloudlogurl
 #, fuzzy
 msgid "The address must start with https:// (or http://)."
-msgstr ""
+msgstr "Adressen skal begynde med https:// (eller http://)."
 
 #: uappstrings.sloggerwhycloudlogredirect
 #, fuzzy
 msgid "The address redirects somewhere the program will not follow. Check the address (try https://, and /index.php at the end)."
-msgstr ""
+msgstr "Adressen omdirigerer et sted programmet vil ikke følge. Se adressen (prøv https://og / index.php i slutningen)."
 
 #: uappstrings.sloggerwhycloudlogsetup
 #, fuzzy
 msgid "The address, station profile id or API key is empty."
-msgstr ""
+msgstr "Adressen, stationens profil id eller API-nøgle er tom."
 
 #: uappstrings.sloggerwhycloudlogbadrequest
 #, fuzzy
 msgid "The server said the request was malformed."
-msgstr ""
+msgstr "Serveren sagde, at anmodningen var misdannet."
 
 #: uappstrings.sloggerwhycloudlogunreadable
 #, fuzzy
 msgid "The server's answer was not understood. Check that contact in Cloudlog before sending it again."
-msgstr ""
+msgstr "Serverens svar blev ikke forstået. Tjek den kontakt i Cloudlog før du sender den igen."
 
 #: uappstrings.sloggerwhycloudlognochange
 #, fuzzy
 msgid "Cloudlog and Wavelog cannot change or delete a contact that was already sent."
-msgstr ""
+msgstr "Cloudlog og Wavelog kan ikke ændre eller slette en kontakt, der allerede blev sendt."
 
 #: uappstrings.sloggerwhycloudlog401
 #, fuzzy
 msgid "The server answered 401. One of three things is wrong: the API key (wrong, or read-only); the station profile id (it is the NUMBER of the station location, not its name); or the call sign does not match the one set on that station profile."
-msgstr ""
+msgstr "Serveren svarede 401. En af tre ting er forkert: API-tasten (forkert eller read- only); stationens profil id (det er nummer af stationen placering, ikke dens navn); eller kaldesignet ikke svarer til den, der er sat på denne station profil."
 
 #: uappstrings.sloggercloudlogprofilenote
 #, fuzzy
 msgid "The station profile is normally a number: the station location's number in Cloudlog's Station Locations list, not its name."
-msgstr ""
+msgstr "Stationsprofilen er normalt et nummer: Stationsstedets nummer i Cloudlog 's Station Placerings liste, ikke dens navn."
 
 #: uappstrings.sloggerwhycloudlogkeyrejected
 #, fuzzy
 msgid "The server rejected the API key (missing or wrong). Check the key."
-msgstr ""
+msgstr "Serveren afviste API-nøglen (mangler eller forkert). Tjek nøglen."
 
 #: uappstrings.sloggerwhycloudlogstationnotowned
 #, fuzzy
 msgid "The station profile id does not belong to the owner of the API key. Use the station location's NUMBER from Cloudlog's Station Locations list, not its name."
-msgstr ""
+msgstr "Stations profil- id tilhører ikke ejeren af API-nøglen. Brug stationens nummer fra Cloudlog 's Station Placerings liste, ikke dens navn."
 
 #: uappstrings.sloggerwhycloudlogcallmismatch
 #, fuzzy
 msgid "The call sign does not match the call sign set on that station profile in Cloudlog."
-msgstr ""
+msgstr "Kaldesignalet matcher ikke kaldesignalet på stationsprofilen i Cloudlog."
 
 #: uappstrings.sloggerfind401
 #, fuzzy
 msgid "The server refused the key (HTTP 401): it is wrong, or it is not allowed to read station locations."
-msgstr ""
+msgstr "Serveren nægtede nøglen (HTTP 401): det er forkert, eller det er ikke tilladt at læse station steder."
 
 #: uappstrings.sloggerfind404
 #, fuzzy
 msgid "The server answered 404: the address is probably wrong. If the site has no URL rewriting, end the address with /index.php."
-msgstr ""
+msgstr "Serveren svarede 404: adressen er sandsynligvis forkert. Hvis webstedet ikke har nogen URL omskrivning, afslutte adressen med / index.php."
 
 #: uappstrings.sloggerfindbadaddress
 #, fuzzy
 msgid "Nothing was sent: the address must start with https:// (or http:// with Allow insecure ticked)."
-msgstr ""
+msgstr "Der blev ikke sendt noget: Adressen skal starte med https://(eller http://med Tillad usikker ticked)."
 
 #: uappstrings.sloggerfindcaption
 #, fuzzy
 msgid "Find..."
-msgstr ""
+msgstr "Find..."
 
 #: uappstrings.sloggerfindempty
 #, fuzzy
 msgid "No station locations were found for this key."
-msgstr ""
+msgstr "Der blev ikke fundet stationer til denne nøgle."
 
 #: uappstrings.sloggerfindhttp
 #, fuzzy
 msgid "The server answered HTTP %d, not a list of station locations. Check the address."
-msgstr ""
+msgstr "Serveren svarede HTTP %d, ikke en liste over stationer. Tjek adressen."
 
 #: uappstrings.sloggerfindinactive
 #, fuzzy
 msgid "inactive"
-msgstr ""
+msgstr "inaktiv"
 
 #: uappstrings.sloggerfindloading
 #, fuzzy
 msgid "Looking up the station locations..."
-msgstr ""
+msgstr "Henter stationens placeringer..."
 
 #: uappstrings.sloggerfindnoaddress
 #, fuzzy
 msgid "Enter the Cloudlog / Wavelog address first."
-msgstr ""
+msgstr "Indtast Cloudlog / Wavelog-adressen først."
 
 #: uappstrings.sloggerfindnoanswer
 #, fuzzy
 msgid "There was no answer from the server. Check the address and that the server is reachable."
-msgstr ""
+msgstr "Der var intet svar fra serveren. Tjek adressen og at serveren er tilgængelig."
 
 #: uappstrings.sloggerfindnokey
 #, fuzzy
 msgid "Enter the API key first."
-msgstr ""
+msgstr "Indtast API-nøglen først."
 
 #: uappstrings.sloggerfindnotlist
 #, fuzzy
 msgid "The server's answer was not a list of station locations. Check the address."
-msgstr ""
+msgstr "Serverens svar var ikke en liste over stationer. Tjek adressen."
 
 #: uappstrings.sloggerfindpickcaption
 #, fuzzy
 msgid "Station location"
-msgstr ""
+msgstr "Stationsplacering"
 
 #: uappstrings.sloggerfindpickprompt
 #, fuzzy
 msgid "Pick the station location this logger sends to:"
-msgstr ""
+msgstr "Vælg stationens placering denne logger sender til:"
 
 #: uappstrings.sloggerfindplainhttp
 #, fuzzy
 msgid "Nothing was sent: the address is plain http. Use https, or tick Allow insecure (plain http) and try again."
-msgstr ""
+msgstr "Intet blev sendt: adressen er almindelig http. Brug https, eller markér Tillad usikker (almindelig http) og prøv igen."
 
 #: uappstrings.sloggerfindsecure
 #, fuzzy
 msgid "A secure (https) connection could not be set up, so nothing was sent. The certificate was refused, or the TLS library or the certificate file is missing. The log has the detail."
-msgstr ""
+msgstr "Der kunne ikke etableres en sikker (https) forbindelse, så der blev ikke sendt noget. Certifikatet blev afvist, eller TLS-biblioteket eller certifikatfilen mangler. Loggen har detaljerne."
 
 #: uappstrings.snetcomputeridheldbyoldsession
 #, fuzzy
 msgid "The server still holds computer ID %s from your last session, retrying..."
-msgstr ""
+msgstr "Serveren har stadig computerid %s fra sidste session, forsøger igen..."
 
 #: uappstrings.sinboundloggedwithout
 #, fuzzy
 msgid "%0:s logged without %1:s: edit it in Edit QSO"
-msgstr ""
+msgstr "%0:s logget uden %1:s: rediger det i Redigér QSO"
 
 #: uappstrings.sloggerstatecountswhy
 #, fuzzy
 msgid "%s (%d uncertain, %d failed: %s)"
-msgstr ""
+msgstr "%s (%d usikre, %d mislykkedes: %s)"
 
 #: uappstrings.sloggerwhydxkeepernotdelivered
 #, fuzzy
 msgid "DXKeeper did not answer: it is not running, or its TCP server is off. The QSO is safe in the TR4W log but was NOT sent. Start DXKeeper and enable its TCP server (default port 52001), then edit and save the QSO to send it."
-msgstr ""
+msgstr "DXKeeper svarede ikke: det kører ikke, eller dens TCP server er slukket. QSO er sikker i TR4W loggen, men blev IKKE sendt. Start DXKeeper og aktivere sin TCP server (standard port 52001), derefter redigere og gemme QSO til at sende det."
 
 #: uappstrings.sloggerwhydxkeeperreplacenotsent
 #, fuzzy
 msgid "DXKeeper did not answer, so the edit was NOT sent and DXKeeper still holds the original QSO. Start DXKeeper with its TCP server on, then save the QSO again in Edit QSO."
-msgstr ""
+msgstr "DXKeeper svarede ikke, så redigeringen blev IKKE sendt, og DXKeeper holder stadig den oprindelige QSO. Start DXKeeper med sin TCP-server på, og gem derefter QSO igen i Redigér QSO."
 
 #: uappstrings.sloggerwhydxkeeperhalfdone
 #, fuzzy
 msgid "DXKeeper deleted the old record but then did not answer for the new one, so the QSO is now missing from DXKeeper (it is safe in the TR4W log). When DXKeeper is back, save the QSO again in Edit QSO."
-msgstr ""
+msgstr "DXKeeper slettede den gamle rekord, men svarede ikke på den nye, så QSO mangler nu fra DXKeeper (det er sikkert i TR4W loggen). Når DXKeeper er tilbage, gemme QSO igen i Redigér QSO."
 
 #: uappstrings.sloggerwhydxkeeperbrief
 #, fuzzy
 msgid "DXKeeper did not answer (not running, or TCP server off)"
-msgstr ""
+msgstr "DXKeeper svarede ikke (ikke kørende, eller TCP server slukket)"
 
 #: uappstrings.sloggerdxkeeperunreachable
 #, fuzzy
 msgid "DXKeeper: QSO %s not sent. DXKeeper did not answer at %s:%d (not running, or its TCP server is off). See Edit QSO > External loggers."
-msgstr ""
+msgstr "DXKeeper: QSO %s ikke sendt. DXKeeper svarede ikke på %s: %d (ikke kører, eller dens TCP server er slukket). Se Redigér QSO > Eksterne loggere."
 
 #: uappstrings.sloggerdxkeeperunreachablemany
 #, fuzzy
 msgid "DXKeeper: %d QSOs not sent, the latest %s. DXKeeper did not answer at %s:%d (not running, or its TCP server is off). See Edit QSO > External loggers."
-msgstr ""
+msgstr "DXKeeper: %d QSO ikke sendt, den seneste %s. DXKeeper svarede ikke på %s: %d (ikke kører, eller dens TCP server er slukket). Se Redigér QSO > Eksterne loggere."
 
 #: uappstrings.sloggerresendhandoffbody
 #, fuzzy
@@ -13419,161 +13533,164 @@ msgid ""
 "\n"
 "DXKeeper cannot tell TR4W what it already holds, so only QSOs whose earlier send FAILED (DXKeeper did not answer) are sent again. QSOs that were sent are not sent a second time, so nothing is duplicated."
 msgstr ""
+"Send %s den QSO af denne konkurrence, den aldrig modtaget.\n"
+"\n"
+"DXKeeper kan ikke fortælle TR4W, hvad det allerede holder, så kun QSO hvis tidligere sende FAILED (DXKeeper svarede ikke) sendes igen. QSO, der blev sendt, sendes ikke en anden gang, så intet er duplikeret."
 
 #: uappstrings.sloggerresendhandoffbutton
 #, fuzzy
 msgid "Send failed QSOs"
-msgstr ""
+msgstr "Send mislykkede QSO'er"
 
 #: uappstrings.sloggerresendhandoffnone
 #, fuzzy
 msgid "%s: no QSO is waiting to be sent again."
-msgstr ""
+msgstr "%s: ingen QSO venter på at blive sendt igen."
 
 #: uappstrings.sloggerresendhandoffdone
 #, fuzzy
 msgid "%s: %d QSO(s) are being sent now, one attempt each. If DXKeeper does not answer, a line at the bottom says so and the QSO stays failed (see the Connection column); start DXKeeper with its TCP server on and press Resync again."
-msgstr ""
+msgstr "%s: %d QSO (s) bliver sendt nu, et forsøg hver. Hvis DXKeeper ikke svarer, siger en linje nederst det, og QSO forbliver mislykkedes (se Tilslutningskolonnen); start DXKeeper med sin TCP-server på og tryk på Resync igen."
 
 #: uappstrings.sloggerresendhandoffhalfdone
 #, fuzzy
 msgid "%d of them were edits whose old record was already deleted in DXKeeper; they are sent as new QSOs."
-msgstr ""
+msgstr "%d af dem blev redigeret, hvis gamle rekord allerede blev slettet i DXKeeper; de sendes som nye QSO."
 
 #: uappstrings.sloggerswindowresyncnamed
 #, fuzzy
 msgid "Resync %s..."
-msgstr ""
+msgstr "Synkroniser %s igen..."
 
 #: uappstrings.sloggerswindowresyncnone
 #, fuzzy
 msgid "Select a logger to resync"
-msgstr ""
+msgstr "Vælg en logger til gensynkronisering"
 
 #: uappstrings.sloggerswindowresynchint
 #, fuzzy
 msgid "Re-sends the QSOs of this contest that %s has not received. Other loggers are not touched."
-msgstr ""
+msgstr "Sender de QSO'er fra denne contest igen, som %s ikke har modtaget. Andre loggere berøres ikke."
 
 #: uappstrings.sqtcreportsourownqso
 #, fuzzy
 msgid "That QSO is with us: a QTC may not report it back"
-msgstr ""
+msgstr "Det er en QSO med vores egen station: en QTC kan ikke rapportere det tilbage til os"
 
 #: uappstrings.sexchangedxsendsprefix
 #, fuzzy
 msgid "A DX station sends its country prefix: %s"
-msgstr ""
+msgstr "En DX station sender sit land præfiks: %s"
 
 #: uappstrings.sexchangedxsendsdxorprefix
 #, fuzzy
 msgid "A DX station sends DX or its country prefix, not %s"
-msgstr ""
+msgstr "En DX station sender DX eller landets præfiks, ikke %s"
 
 #: uappstrings.snewcontestenterpowersent
 #, fuzzy
 msgid "Enter the power you send: a number, or an abbreviation such as K or KW:"
-msgstr ""
+msgstr "Indtast den sendeeffekt du sender: et nummer eller en forkortelse såsom K eller KW:"
 
 #: uappstrings.snewcontestenterstatesent
 #, fuzzy
 msgid "Enter the state or province you send:"
-msgstr ""
+msgstr "Indtast den stat eller provins, du sender:"
 
 #: uappstrings.sstationfieldpower
 #, fuzzy
 msgid "The power is up to eight letters, digits or decimal points: 100, KW, H."
-msgstr ""
+msgstr "Effekten er op til otte bogstaver, tal eller decimaler: 100, KW, H."
 
 #: uappstrings.smessageslistbraceshint
 #, fuzzy
 msgid "Double-click inserts a command with its braces. If you type one instead, put it in braces, like {SPOTME}."
-msgstr ""
+msgstr "Double- click indsætter en kommando med dens bøjle. Hvis du skriver en i stedet, sætte det i bøjle, som {SPOTME}."
 
 #: uappstrings.sclublogtestmodenotice
 #, fuzzy
 msgid "TEST MODE: Club Log accepted the QSO but saved nothing. If you did not mean to test, replace the test API key and save Preferences."
-msgstr ""
+msgstr "TEST MODE: Club Log accepterede QSO men reddede intet. Hvis du ikke mente at teste, erstatte test API nøgle og gemme Indstillinger."
 
 #: uappstrings.stworadioothernotconnected
 #, fuzzy, object-pascal-format
 msgid "Radio %d is not connected: its band is not skipped or locked out"
-msgstr ""
+msgstr "Radio %d er ikke forbundet: dens band er ikke sprunget over og ikke låst"
 
 #: utr4wstrings.tc_scoreposttimeout
 #, fuzzy
 msgid "Timeout"
-msgstr ""
+msgstr "Tidsgrænse overskredet"
 
 #: utr4wstrings.tc_messagesetexchange
 #, fuzzy
 msgid "Search and pounce / Exchange"
-msgstr ""
+msgstr "Søg og pounce / Exchange"
 
 #: utr4wstrings.tc_messagesetother
 #, fuzzy
 msgid "Other messages"
-msgstr ""
+msgstr "Andre meddelelser"
 
 #: utr4wstrings.tc_scorepostinprogress
 #, fuzzy
 msgid "A score post is already in progress"
-msgstr ""
+msgstr "En score post er allerede i gang"
 
 #: uappstrings.sloggerwhyclublog422
 #, fuzzy
 msgid "Club Log did not accept this contact (tr4w.log has its reply)"
-msgstr ""
+msgstr "Club Log ikke acceptere denne kontakt (tr4w.log har sit svar)"
 
 #: uappstrings.snextbandmapneedstworadiomode
 #, fuzzy
 msgid "NEXTBANDMAP_INACTIVE needs Two Radio Mode"
-msgstr ""
+msgstr "NEXTBANDMAP_INACTIVE kræver indstilling To radiotilstand"
 
 #: uappstrings.snetnotconfirmedcount
 #, fuzzy
 msgid "Not confirmed by the server: %d"
-msgstr ""
+msgstr "Ikke bekræftet af serveren: %d"
 
 #: uappstrings.srotatorfind
 #, fuzzy
 msgid "Find RT-21"
-msgstr ""
+msgstr "Find RT-21"
 
 #: uappstrings.srotatorfindfailed
 #, fuzzy
 msgid "RT-21 discovery failed."
-msgstr ""
+msgstr "Søgningen efter RT-21 mislykkedes."
 
 #: uappstrings.srotatorfindnone
 #, fuzzy
 msgid "No RT-21 answered."
-msgstr ""
+msgstr "Ingen RT-21 svarede."
 
 #: uappstrings.srotatorfindsearching
 #, fuzzy
 msgid "Searching for an RT-21..."
-msgstr ""
+msgstr "Søgning efter en RT-21 enhed..."
 
 #: uappstrings.srotatorfinduse
 #, fuzzy
 msgid "Use %s:%d (%s)?"
-msgstr ""
+msgstr "Brug %s:%d (%s)?"
 
 #: uappstrings.srotatortcpneedshost
 #, fuzzy
 msgid "Enter the RT-21 host or IP address."
-msgstr ""
+msgstr "Indtast RT-21 vært eller IP-adresse."
 
 #: uappstrings.srotatortcpportbad
 #, fuzzy
 msgid "Enter a TCP port from 1 to 65535."
-msgstr ""
+msgstr "Indtast en TCP port fra 1 til 65535."
 
 #: uappstrings.srotatortransportnote
 #, fuzzy
 msgid "Set the serial port and baud rate for serial control. For network control, set the IP address and port."
-msgstr ""
+msgstr "Sæt seriel port og baud rate for seriel kontrol. For netværkskontrol, indstille IP-adresse og port."
 
 #: uappstrings.slogoldlogrefused
 #, fuzzy
@@ -13585,46 +13702,52 @@ msgid ""
 "\n"
 "No new log was made, and the old log was not changed. NO QSO IS BEING LOGGED. Fix the problem above, then restart TR4W."
 msgstr ""
+"TR4W kunne ikke importere den gamle log til denne konkurrence:\n"
+"%s\n"
+"\n"
+"%s\n"
+"\n"
+"Ingen ny log blev lavet, og den gamle log blev ikke ændret. Ingen QSO bliver lokket. Fix problemet ovenfor, derefter genstart TR4W."
 
 #: uappstrings.sclustercommandnotsent
 #, fuzzy
 msgid "Not sent: {%s} has no value right now, and the command would be wrong without it. Give it a value and try again."
-msgstr ""
+msgstr "Ikke sendt: ordet {%s} har ingen værdi i øjeblikket, og kommandoen ville være forkert uden det. Giv det en værdi og prøv igen."
 
 #: uappstrings.sclustercommandsfilemissing
 #, fuzzy
 msgid "No cluster commands file was found (%s)."
-msgstr ""
+msgstr "Ingen klyngekommandofil blev fundet (%s)."
 
 #: uappstrings.sclustercommandsfilenocopy
 #, fuzzy
 msgid "Could not make an editable copy of the cluster commands file: %s"
-msgstr ""
+msgstr "Kunne ikke lave en redigerbar kopi af klyngekommandofilen: %s"
 
 #: uappstrings.sclustercommandsfilenotopened
 #, fuzzy
 msgid "Could not open %s"
-msgstr ""
+msgstr "Kunne ikke åbne %s"
 
 #: uappstrings.sclustereditcommandsfile
 #, fuzzy
 msgid "Edit commands file"
-msgstr ""
+msgstr "Redigér kommando- fil"
 
 #: uappstrings.sclustershowcommandsfile
 #, fuzzy
 msgid "Show commands file in folder"
-msgstr ""
+msgstr "Vis kommandofil i mappe"
 
 #: uappstrings.sprefsinitialexchangesourcecaption
 #, fuzzy
 msgid "Initial Exchange Source"
-msgstr ""
+msgstr "Kilde til indledende exchange"
 
 #: uappstrings.sprefsinitialexchangesourcenote
 #, fuzzy
 msgid "Normally set automatically by the contest"
-msgstr ""
+msgstr "Sætter normalt automatisk af konkurrencen"
 
 # mt-seed: skip -- stop list, not a sentence
 #: uappstrings.sprefssearchfillerwords
@@ -13635,53 +13758,53 @@ msgstr ""
 #: uappstrings.sprefssearchrelatedwords
 #, fuzzy
 msgid "speed wpm faster slower; cw code"
-msgstr ""
+msgstr "hastighed wpm hurtigere; cw-kode"
 
 #: uappstrings.showdoiclose
 #, fuzzy
 msgctxt "uappstrings.showdoiclose"
 msgid "Close"
-msgstr ""
+msgstr "Luk"
 
 #: uappstrings.showdoicolumnkey
 #, fuzzy
 msgid "Key"
-msgstr ""
+msgstr "Tast"
 
 #: uappstrings.showdoicolumnmenu
 #, fuzzy
 msgid "Menu"
-msgstr ""
+msgstr "Menu"
 
 #: uappstrings.showdoihint
 #, fuzzy
 msgid "Shows which key runs a menu command and where it is on the menu. Nothing here runs a command. To find a setting, use the search box in Preferences."
-msgstr ""
+msgstr "Viser hvilken nøgle der kører en menukommando og hvor den er på menuen. Intet her styrer en kommando. For at finde en indstilling, skal du bruge søgefeltet i Indstillinger."
 
 #: uappstrings.showdoinomatch
 #, fuzzy
 msgid "No menu command matches. Keys with no menu entry (Enter, the function-key messages, the editing keys) are not listed here."
-msgstr ""
+msgstr "Ingen menukommando blev fundet. Nøgler uden menuindgang (Enter-tasten, funktionstasten, redigeringstasterne) er ikke angivet her."
 
 #: uappstrings.showdoiquestion
 #, fuzzy
 msgid "Type a question or a few words, such as \"change my CW speed\":"
-msgstr ""
+msgstr "Skriv et spørgsmål eller et par ord, såsom \"ændre min CW hastighed\":"
 
 #: uappstrings.smenuhowdoi
 #, fuzzy
 msgid "How do I...?"
-msgstr ""
+msgstr "Hvordan gør jeg...?"
 
 #: uappstrings.srotatorturnnotsent
 #, fuzzy
 msgid "Rotator turn to %d degrees was not sent. Issue the turn again."
-msgstr ""
+msgstr "Kommandoen til at dreje antennen til %d grader blev ikke sendt. Prøv igen."
 
 #: uappstrings.scontestvaluesapplybutton
 #, fuzzy
 msgid "Apply"
-msgstr ""
+msgstr "Anvend"
 
 #: uappstrings.scontestvaluesaskcorrect
 #, fuzzy
@@ -13701,73 +13824,73 @@ msgstr ""
 #: uappstrings.scontestvaluesback
 #, fuzzy
 msgid "Back"
-msgstr ""
+msgstr "Tilbage"
 
 #: uappstrings.scontestvaluescancel
 #, fuzzy
 msgctxt "uappstrings.scontestvaluescancel"
 msgid "Cancel"
-msgstr ""
+msgstr "Annullér"
 
 #: uappstrings.scontestvaluescategories
 #, fuzzy
 msgid "Categories: %s"
-msgstr ""
+msgstr "Kategorier: %s"
 
 #: uappstrings.scontestvaluescategoriesnone
 #, fuzzy
 msgid "Categories: none stated"
-msgstr ""
+msgstr "Kategorier: ingen angivet"
 
 #: uappstrings.scontestvaluescolcorrect
 #, fuzzy
 msgid "Correct"
-msgstr ""
+msgstr "Ret"
 
 #: uappstrings.scontestvaluescolcorrectto
 #, fuzzy
 msgid "Correct to"
-msgstr ""
+msgstr "Ret til"
 
 #: uappstrings.scontestvaluescoleffect
 #, fuzzy
 msgid "Takes effect"
-msgstr ""
+msgstr "Træder i kraft"
 
 #: uappstrings.scontestvaluescolfollow
 #, fuzzy
 msgid "Follow the station"
-msgstr ""
+msgstr "Brug stationens værdi"
 
 #: uappstrings.scontestvaluescolfromrecord
 #, fuzzy
 msgid "From log record"
-msgstr ""
+msgstr "Fra logposten"
 
 #: uappstrings.scontestvaluescollogged
 #, fuzzy
 msgid "Logged contacts"
-msgstr ""
+msgstr "Loggede kontakter"
 
 #: uappstrings.scontestvaluescolonlyholding
 #, fuzzy
 msgid "Only contacts holding"
-msgstr ""
+msgstr "Kun kontakter med"
 
 #: uappstrings.scontestvaluescolsends
 #, fuzzy
 msgid "Sends from the next contact"
-msgstr ""
+msgstr "Sendt fra næste kontakt"
 
 #: uappstrings.scontestvaluescolsource
 #, fuzzy
 msgid "Source"
-msgstr ""
+msgstr "Kilde"
 
 #: uappstrings.scontestvaluescolstation
 #, fuzzy
 msgid "Station default"
-msgstr ""
+msgstr "Stationens standard"
 
 #: uappstrings.scontestvaluesconfirm
 #, fuzzy
@@ -13776,6 +13899,9 @@ msgid ""
 "\n"
 "%s"
 msgstr ""
+"Skal disse værdier anvendes på nye kontakter?\n"
+"\n"
+"%s"
 
 #: uappstrings.scontestvaluesconfirmline
 #, fuzzy
@@ -13785,7 +13911,7 @@ msgstr ""
 #: uappstrings.scontestvaluescorrectbutton
 #, fuzzy
 msgid "Correct logged contacts..."
-msgstr ""
+msgstr "Ret loggede kontakter..."
 
 #: uappstrings.scontestvaluescorrectconfirm
 #, fuzzy
@@ -13795,6 +13921,10 @@ msgid ""
 "\n"
 "The log is BACKED UP FIRST. Each changed contact is then sent again as an edit -- to Club Log, WRL and any other external logger, to the multi-op server and as a UDP replace -- and the log is rescored where a value scores."
 msgstr ""
+"Dette ÆNDRER %0:d logget kontakt (eller flere):\n"
+"%1:s\n"
+"\n"
+"Der tages FØRST SIKKERHEDSKOPI af loggen. Hver ændret kontakt sendes derefter igen som en rettelse -- til Club Log, WRL og andre eksterne loggere, til multi-op-serveren og som UDP replace -- og loggen genberegnes, hvor en værdi giver point."
 
 #: uappstrings.scontestvaluescorrectdone
 #, fuzzy
@@ -13802,51 +13932,53 @@ msgid ""
 "%0:d logged contact(s) corrected.\n"
 "The log as it was is in %1:s"
 msgstr ""
+"Rettede loggede kontakter: %0:d\n"
+"Loggen, som den var, er i %1:s"
 
 #: uappstrings.scontestvaluescorrectintro
 #, fuzzy
 msgid "Tick each value to correct on contacts already logged. The log is backed up first, and each changed contact is sent again as an edit. Operator changes only contacts logged at this position that hold the chosen call."
-msgstr ""
+msgstr "Sæt markér i hver værdi for at korrigere på kontakter, der allerede er logget. Loggen sikkerhedskopieres først, og hver ændret kontakt sendes igen som en redigering. Operatøren ændrer kun kontakter logget på denne position, der holder det valgte opkald."
 
 #: uappstrings.scontestvaluescorrectline
 #, fuzzy
 msgid "%0:s -> \"%1:s\": %2:d (now %3:s). Not changed: %4:d imported, %5:d never recorded, %6:d per place, %7:d another value, %8:d other stations'. %9:d a peer's."
-msgstr ""
+msgstr "%0:s -> \"%1:s\": %2:d (nu %3:s). Ikke ændret: %4:d importeret, %5:d aldrig registreret, %6:d pr. sted, %7:d anden værdi, %8:d fra andre stationer. %9:d fra en anden position i netværket."
 
 #: uappstrings.scontestvalueseditcabrillo
 #, fuzzy
 msgid "Edit Cabrillo Summary..."
-msgstr ""
+msgstr "Redigér Cabrillo oversigt..."
 
 #: uappstrings.scontestvalueseverycontact
 #, fuzzy
 msgid "(every contact)"
-msgstr ""
+msgstr "(alle kontakter)"
 
 #: uappstrings.scontestvaluesfixfirst
 #, fuzzy
 msgid "Correct the value marked in red first."
-msgstr ""
+msgstr "Først rette værdien markeret i rødt."
 
 #: uappstrings.scontestvaluesfollowtext
 #, fuzzy
 msgid "follow the station (%s)"
-msgstr ""
+msgstr "brug stationens værdi (%s)"
 
 #: uappstrings.scontestvaluesfrommycall
 #, fuzzy
 msgid "%s (from MY CALL)"
-msgstr ""
+msgstr "%s (fra MY CALL)"
 
 #: uappstrings.scontestvaluesintro
 #, fuzzy
 msgid "What this contest sends from the next contact. Change a value, or tick \"Follow the station\" to use your station default again. Contacts already logged keep what they sent unless you correct them."
-msgstr ""
+msgstr "Hvad denne konkurrence sender fra den næste kontakt. Ændre en værdi, eller markér \"Følg stationen\" for at bruge din station standard igen. Kontakter allerede logget beholde, hvad de sendte, medmindre du retter dem."
 
 #: uappstrings.scontestvaluesloggednone
 #, fuzzy
 msgid "(no contacts)"
-msgstr ""
+msgstr "(ingen kontakter)"
 
 #: uappstrings.scontestvaluesmessagesatopen
 #, fuzzy
@@ -13856,22 +13988,22 @@ msgstr "næste QSO; hvis det ændrer udvekslingen, næste start"
 #: uappstrings.scontestvaluesmycall
 #, fuzzy
 msgid "MY CALL: %s (not changed here)"
-msgstr ""
+msgstr "Værdien af MY CALL: %s (ikke ændret her)"
 
 #: uappstrings.scontestvaluesmycalldiffers
 #, fuzzy
 msgid "MY CALL: %0:s for this contest; the station's call is %1:s (not changed here)"
-msgstr ""
+msgstr "Værdien af MY CALL: %0:s i denne konkurrence; stationens kaldesignal er %1:s (ikke ændret her)"
 
 #: uappstrings.scontestvaluesmycallfallback
 #, fuzzy
 msgid "%s (MY CALL)"
-msgstr ""
+msgstr "%s (MY CALL)"
 
 #: uappstrings.scontestvaluesnextcontact
 #, fuzzy
 msgid "next contact"
-msgstr ""
+msgstr "næste kontakt"
 
 #: uappstrings.scontestvaluesnothere
 #, fuzzy
@@ -13881,17 +14013,17 @@ msgstr ""
 #: uappstrings.scontestvaluesnotrecorded
 #, fuzzy
 msgid "%d not recorded"
-msgstr ""
+msgstr "%d ikke registreret"
 
 #: uappstrings.scontestvaluesoperatorproblem
 #, fuzzy
 msgid "This does not look like a callsign."
-msgstr ""
+msgstr "Det ligner ikke et gyldigt kaldesignal."
 
 #: uappstrings.scontestvaluesotherstations
 #, fuzzy
 msgid "%d logged at other stations"
-msgstr ""
+msgstr "%d logget på andre stationer"
 
 #: uappstrings.scontestvaluesproblem
 #, fuzzy
@@ -13906,32 +14038,32 @@ msgstr "næste QSO; testopsætning, og udvekslingen hvis den ændres, ved næste
 #: uappstrings.scontestvaluesseveral
 #, fuzzy
 msgid "several values (%s)"
-msgstr ""
+msgstr "flere værdier (%s)"
 
 #: uappstrings.scontestvaluessourcefollows
 #, fuzzy
 msgid "follows the station"
-msgstr ""
+msgstr "bruger stationens værdi"
 
 #: uappstrings.scontestvaluessourceoperator
 #, fuzzy
 msgid "this position (Login)"
-msgstr ""
+msgstr "denne position (Login)"
 
 #: uappstrings.scontestvaluessourcesame
 #, fuzzy
 msgid "this contest (same as the station)"
-msgstr ""
+msgstr "denne contest (samme som stationen)"
 
 #: uappstrings.scontestvaluessourcestated
 #, fuzzy
 msgid "this contest"
-msgstr ""
+msgstr "denne contest"
 
 #: uappstrings.scontestvaluestitle
 #, fuzzy
 msgid "This contest's values"
-msgstr ""
+msgstr "Denne contests værdier"
 
 #: uappstrings.scontestvaluesvaluecount
 #, fuzzy
@@ -13943,234 +14075,234 @@ msgstr ""
 #, fuzzy
 msgctxt "uappstrings.scontestvaluesvaluenone"
 msgid "(none)"
-msgstr ""
+msgstr "(ingen)"
 
 #: uappstrings.seditqsochangeoperatorall
 #, fuzzy
 msgid "Change in all records..."
-msgstr ""
+msgstr "Ret i alle poster..."
 
 #: uappstrings.seditqsochangeoperatorsavefirst
 #, fuzzy
 msgid "Save or cancel this QSO's changes first: a correction of logged contacts can change this QSO too."
-msgstr ""
+msgstr "Gem eller annullér denne QSO 's ændringer først: En korrektion af loggede kontakter kan også ændre denne QSO."
 
 #: uappstrings.smenucontestvalues
 #, fuzzy
 msgid "This Contest's Values..."
-msgstr ""
+msgstr "Denne contests værdier..."
 
 #: uappstrings.sprefscontestvaluesbutton
 #, fuzzy
 msgid "This contest's values..."
-msgstr ""
+msgstr "Denne contests værdier..."
 
 #: uappstrings.scommonvalueschange
 #, fuzzy
 msgid "Change..."
-msgstr ""
+msgstr "Ret..."
 
 #: uappstrings.scommonvaluesholding
 #, fuzzy
 msgid "Change contacts holding:"
-msgstr ""
+msgstr "Ret kontakter, der har:"
 
 #: uappstrings.scommonvalueslogged
 #, fuzzy
 msgid "Logged contacts now hold:"
-msgstr ""
+msgstr "Loggede kontakter har nu:"
 
 #: uappstrings.scommonvaluesnew
 #, fuzzy
 msgid "New value:"
-msgstr ""
+msgstr "Ny værdi:"
 
 #: uappstrings.scommonvaluesnote
 #, fuzzy
 msgid "This changes contacts already logged. It does not change what the next contact sends."
-msgstr ""
+msgstr "Dette ændrer kontakter allerede logget. Det ændrer ikke, hvad den næste kontakt sender."
 
 #: uappstrings.scommonvaluesoperatornote
 #, fuzzy
 msgid "This changes contacts already logged. For new contacts, use Login."
-msgstr ""
+msgstr "Dette ændrer kontakter allerede logget. For nye kontakter, brug Login."
 
 #: uappstrings.scommonvaluestitle
 #, fuzzy
 msgid "Change common values"
-msgstr ""
+msgstr "Ret fælles værdier"
 
 #: uappstrings.scommonvalueswhich
 #, fuzzy
 msgid "Value to change:"
-msgstr ""
+msgstr "Værdi, der skal rettes:"
 
 #: uappstrings.slogeditcommonvaluesbutton
 #, fuzzy
 msgid "Change Common Values..."
-msgstr ""
+msgstr "Ret fælles værdier..."
 
 #: uappstrings.srotatoractiveband
 #, fuzzy
 msgid "Active band %s"
-msgstr ""
+msgstr "Aktivt bånd %s"
 
 #: uappstrings.srotatordestination
 #, fuzzy
 msgid "Callsign, prefix or azimuth"
-msgstr ""
+msgstr "Kaldesignal, præfiks eller azimut"
 
 #: uappstrings.srotatoreditpresets
 #, fuzzy
 msgid "Edit presets..."
-msgstr ""
+msgstr "Rediger forvalg..."
 
 #: uappstrings.srotatorinvaliddestination
 #, fuzzy
 msgid "Enter a known callsign or prefix, or an azimuth from 0 to 360."
-msgstr ""
+msgstr "Indtast et kendt kaldenavn eller præfiks, eller en azimut fra 0 til 360."
 
 #: uappstrings.srotatorinvalidpreset
 #, fuzzy
 msgid "Preset %d needs a known callsign or prefix, an azimuth from 0 to 360, or a blank value."
-msgstr ""
+msgstr "Gemt position %d har brug for et kendt kaldesignal eller præfiks, en azimut fra 0 til 360, eller en tom værdi."
 
 #: uappstrings.srotatorlastcommanded
 #, fuzzy
 msgid "Last commanded heading %s"
-msgstr ""
+msgstr "Sidst sendte retning %s"
 
 #: uappstrings.srotatormissinggrid
 #, fuzzy
 msgid "Set your station grid to calculate a heading."
-msgstr ""
+msgstr "Sæt skinnelederen på din station til at beregne azimuten."
 
 #: uappstrings.srotatornoroute
 #, fuzzy
 msgid "No rotator is configured for the active band."
-msgstr ""
+msgstr "Ingen antennerotator er konfigureret til det aktive bånd."
 
 #: uappstrings.srotatorpark
 #, fuzzy
 msgid "Park at 0 degrees"
-msgstr ""
+msgstr "Parkér ved 0 grader"
 
 #: uappstrings.srotatorpathpreview
 #, fuzzy
 msgid "Short path %0:d degrees   Long path %1:d degrees"
-msgstr ""
+msgstr "Kort sti %0:d grader Lang sti %1:d grader"
 
 #: uappstrings.srotatorpreset
 #, fuzzy
 msgid "Preset %d"
-msgstr ""
+msgstr "Forvalg %d"
 
 #: uappstrings.srotatorpresetsavefailed
 #, fuzzy
 msgid "Could not save the rotator presets."
-msgstr ""
+msgstr "Rotatorens lagrede positioner kunne ikke gemmes."
 
 #: uappstrings.srotatorturnlong
 #, fuzzy
 msgid "Turn long path"
-msgstr ""
+msgstr "Drej lang vej"
 
 #: uappstrings.srotatorturnshort
 #, fuzzy
 msgid "Turn short path"
-msgstr ""
+msgstr "Drej kort vej"
 
 #: uappstrings.srotatorwindowtitle
 #, fuzzy
 msgctxt "uappstrings.srotatorwindowtitle"
 msgid "Rotator"
-msgstr ""
+msgstr "Rotor"
 
 #: uappstrings.smessageeditnameneedssayhi
 #, fuzzy
 msgid "This message uses $ or %, which send the other station's name. Say Hi is off, so the name will not be sent until you turn Say Hi on. The message was saved."
-msgstr ""
+msgstr "Denne meddelelse bruger $eller%, som sender den anden stations navn. Sig hej er slukket, så navnet vil ikke blive sendt, før du tænder for Say hej. Beskeden blev gemt."
 
 #: uappstrings.smessagenamenotsentsayhioff
 #, fuzzy
 msgid "The name was not sent: Say Hi is off."
-msgstr ""
+msgstr "Navnet blev ikke sendt: Say Hi er slået fra."
 
 #: uappstrings.srotatorcurrentheading
 #, fuzzy
 msgid "Current heading %s"
-msgstr ""
+msgstr "Aktuel retning %s"
 
 #: uappstrings.srotatorstop
 #, fuzzy
 msgid "Stop turning"
-msgstr ""
+msgstr "Stop drejning"
 
 #: uappstrings.srotatorstopnotsent
 #, fuzzy
 msgid "Rotator stop was not sent. Press Stop again."
-msgstr ""
+msgstr "Stopkommandoen blev ikke sendt til rotatoren. Tryk på stop igen."
 
 #: uappstrings.swizdiscardquestion
 #, fuzzy
 msgid "Discard this setup? Nothing you have entered will be saved."
-msgstr ""
+msgstr "Kassér denne opsætning? Intet af det, du har indtastet, bliver gemt."
 
 #: uappstrings.swizdiscard
 #, fuzzy
 msgid "Discard setup"
-msgstr ""
+msgstr "Kassér opsætningen"
 
 #: uappstrings.swizkeepgoing
 #, fuzzy
 msgid "Keep going"
-msgstr ""
+msgstr "Fortsæt"
 
 #: uappstrings.snewcontestboxinnorthamerica
 #, fuzzy
 msgid "&I am in North America (+ AK and HI)"
-msgstr ""
+msgstr "Jeg er &i Nordamerika (+ AK og HI)"
 
 #: uappstrings.snewconteststateprovincelabel
 #, fuzzy
 msgid "MY STATE/PROV"
-msgstr ""
+msgstr "MY STATE/PROV"
 
 #: uappstrings.scontesttimeleft
 #, fuzzy
 msgid "%s left"
-msgstr ""
+msgstr "%s tilbage"
 
 #: uappstrings.scontesttimestartsin
 #, fuzzy
 msgid "Starts in %s"
-msgstr ""
+msgstr "Starter om %s"
 
 #: tprefsform.chkshowcontesttimeleft.caption
 #: usettingscaptions.rs_appearance_showcontesttimeleft
 #, fuzzy
 msgid "Show time left in contest"
-msgstr ""
+msgstr "Vis resterende contesttid"
 
 #: uappstrings.scontesttimeover
 #, fuzzy
 msgid "Contest over"
-msgstr ""
+msgstr "Contest slut"
 
 #: uappstrings.scontesttimestartsathint
 #, fuzzy
 msgid "Starts %s"
-msgstr ""
+msgstr "Starter %s"
 
 #: uappstrings.scontesttimeendsathint
 #, fuzzy
 msgid "Ends %s"
-msgstr ""
+msgstr "Slutter %s"
 
 #: uappstrings.sclusterusesamplequestion
 #, fuzzy
 msgid "You have no cluster commands file yet. Use the sample one? A copy is made in your settings folder, which you can edit."
-msgstr ""
+msgstr "Du har ingen klyngekommandoer endnu. Bruge prøve 1? En kopi er lavet i din indstillingsmappe, som du kan redigere."
 
 #: uappstrings.santennaallbands
 #, fuzzy
@@ -14321,7 +14453,7 @@ msgstr "CW: ingen"
 #: uappstrings.scwnotsentradiocannotbekeyed
 #, fuzzy
 msgid "CW not sent: %s cannot be keyed"
-msgstr ""
+msgstr "CW ikke sendt: radioen %s kan ikke sende CW"
 
 # mt-seed: skip -- 2026-12-07, hand draft, not the engine: format specifiers, the line breaks, the .cfg literal and the accelerator checked by hand; fuzzy until a native reader checks it
 #: uappstrings.simportmessagesallfiles
@@ -14626,7 +14758,7 @@ msgstr "Radio \"%s\" er ikke forbundet: der kunne ikke bygges en driver til type
 #: tprefsform.lblmymemberno.caption
 #, fuzzy
 msgid "Member number:"
-msgstr ""
+msgstr "Medlemsnummer:"
 
 #: uappstrings.seditqsomembernumber
 #: uappstrings.seditqsomymemberno
@@ -14637,12 +14769,12 @@ msgstr "Medlemsnummer"
 #: uappstrings.stotalsmembermults
 #, fuzzy
 msgid "Members"
-msgstr ""
+msgstr "Medlemmer"
 
 #: uappstrings.slogcolumnmembernumber
 #, fuzzy
 msgid "Mem #"
-msgstr ""
+msgstr "Medl.nr."
 
 #: uappstrings.ssettingsreadonly
 #, fuzzy, object-pascal-format
@@ -14652,438 +14784,442 @@ msgid ""
 "\n"
 "TR4W cannot save any change to it. Make it writable, or continue and your changes will be lost when TR4W closes."
 msgstr ""
+"Din indstillingsfil er read- only:\n"
+"    %0:s\n"
+"\n"
+"TR4W kan ikke gemme nogen ændring til det. Gør det skrivbart, eller fortsætte og dine ændringer vil gå tabt, når TR4W lukker."
 
 #: uappstrings.ssettingsmakewritable
 #, fuzzy
 msgid "Make it writable"
-msgstr ""
+msgstr "Gør den skrivbar"
 
 #: uappstrings.ssettingscontinuewithoutsaving
 #, fuzzy
 msgid "Continue without saving"
-msgstr ""
+msgstr "Fortsæt uden at gemme"
 
 #: usettingscaptions.rs_digital_engine
 #, fuzzy
 msgid "Program that sends digital messages (MMTTY or FLDIGI)"
-msgstr ""
+msgstr "Program, der sender digitale meddelelser (MMTTY eller FLDIGI)"
 
 #: usettingscaptions.rs_digital_cutnumbers
 #, fuzzy
 msgid "Send cut numbers in digital modes"
-msgstr ""
+msgstr "Send forkortede tal i digitale tilstande"
 
 #: usettingscaptions.rs_digital_leadingzerocharacter
 #, fuzzy
 msgid "Leading zero character in digital modes"
-msgstr ""
+msgstr "Tegn til førende nuller i digitale tilstande"
 
 #: usettingscaptions.rs_digital_fldigihost
 #, fuzzy
 msgid "fldigi address"
-msgstr ""
+msgstr "fldigi-adresse"
 
 #: usettingscaptions.rs_digital_fldigiport
 #, fuzzy
 msgid "fldigi XML-RPC port"
-msgstr ""
+msgstr "fldigi XML-RPC-port"
 
 #: uappstrings.sprefsgroupdigitalmessages
 #, fuzzy
 msgid "Digital messages (MMTTY or fldigi)"
-msgstr ""
+msgstr "Digitale meddelelser (MMTTY eller fldigi)"
 
 #: uappstrings.sfldigilinkdown
 #, fuzzy
 msgid "fldigi is not answering: digital messages are not sent"
-msgstr ""
+msgstr "Programmet fldigi svarer ikke: digitale beskeder sendes ikke"
 
 #: uappstrings.sfldigilinkup
 #, fuzzy
 msgid "fldigi is answering again"
-msgstr ""
+msgstr "Programmet fldigi svar igen"
 
 #: uappstrings.sfldigirefused
 #, fuzzy
 msgid "Message not sent: fldigi is not answering"
-msgstr ""
+msgstr "Brev ikke sendt: programmet fldigi svarer ikke"
 
 #: uappstrings.sfldigisendfailed
 #, fuzzy
 msgid "The message did not go to fldigi"
-msgstr ""
+msgstr "Meddelelsen kunne ikke sendes til programmet fldigi"
 
 #: uappstrings.sdigitalwindowtitle
 #, fuzzy
 msgid "Digital"
-msgstr ""
+msgstr "Digital"
 
 #: uappstrings.sdigitalnotfldigi
 #, fuzzy
 msgid "Received text is shown when the digital engine is fldigi (Preferences, DIGITAL ENGINE)."
-msgstr ""
+msgstr "Modtagne tekst vises, når den digitale motor er fldigi (Indstillinger, DIGITAL ENGINE)."
 
 #: uappstrings.sdigitalclickhint
 #, fuzzy
 msgid "Click a call: call window.  Click a word, or Ctrl+click a call: exchange.  Escape: stop sending.  Shift+right-click: menu."
-msgstr ""
+msgstr "Klik på et kaldesignal: kaldevinduet.  Klik på et ord, eller Ctrl+klik på et kaldesignal: exchange.  Escape: stop afsendelse.  Shift+højreklik: menu."
 
 #: uappstrings.sdigitalrightclickenter
 #, fuzzy
 msgid "Right-click sends Enter to the main window"
-msgstr ""
+msgstr "Et højreklik sender Enter-tasten til hovedvinduet"
 
 #: usettingscaptions.rs_digital_rightclicksendsenter
 #, fuzzy
 msgid "Right-click in the Digital window sends Enter"
-msgstr ""
+msgstr "Et højreklik i det digitale vindue sender Enter-tasten"
 
 #: uappstrings.simportpreviewintrolog
 #, fuzzy
 msgid "Tick the messages to import. These are the messages you changed in that contest. A message you leave unticked, and every message that log does not hold, is kept as it is."
-msgstr ""
+msgstr "Tik beskeder at importere. Det er de beskeder, du ændrede i konkurrencen. En besked, du efterlader, og hver besked, som loggen ikke holder, bliver holdt, som den er."
 
 #: uappstrings.simportgroupcqdigital
 #, fuzzy
 msgid "CQ digital"
-msgstr ""
+msgstr "CQ digital"
 
 #: uappstrings.simportgroupexdigital
 #, fuzzy
 msgid "EX digital"
-msgstr ""
+msgstr "EX digital"
 
 #: uappstrings.simportfromlogbutton
 #, fuzzy
 msgid "Import messages from an earlier contest &log..."
-msgstr ""
+msgstr "Importér beskeder fra en tidligere contest&log..."
 
 #: uappstrings.simportfromlogtitle
 #, fuzzy
 msgid "Import messages from an earlier contest log"
-msgstr ""
+msgstr "Importér breve fra en tidligere konkurrence log"
 
 #: uappstrings.simportfromlogintro
 #, fuzzy
 msgid "Choose the contest log to take your messages from. Logs of this contest under your call are listed first."
-msgstr ""
+msgstr "Vælg konkurrencen log at tage dine beskeder fra. Logge af denne konkurrence under dit opkald er anført først."
 
 #: uappstrings.simportfromlognone
 #, fuzzy
 msgid "No other contest log was found in the contest folder. Use Browse to choose one."
-msgstr ""
+msgstr "Ingen anden konkurrence log blev fundet i konkurrencen mappe. Brug knappen Gennemse til at vælge en."
 
 #: uappstrings.simportfromlogbrowse
 #, fuzzy
 msgid "&Browse..."
-msgstr ""
+msgstr "&Gennemse..."
 
 #: uappstrings.simportfromlognext
 #, fuzzy
 msgid "&Next"
-msgstr ""
+msgstr "&Næste"
 
 #: uappstrings.simportfromlogfilter
 #, fuzzy
 msgid "TR4W contest log (*.db)"
-msgstr ""
+msgstr "TR4W-contestlog (*.db)"
 
 #: uappstrings.simportfromlogunreadable
 #, fuzzy
 msgid "Could not read the messages of %0:s: %1:s"
-msgstr ""
+msgstr "Kunne ikke læse %0:s 's breve: %1:s"
 
 #: uappstrings.simportfromlogisopen
 #, fuzzy
 msgid "%0:s is the contest that is open now. Choose an earlier log."
-msgstr ""
+msgstr "%0:s er konkurrencen, der er åben nu. Vælg en tidligere log."
 
 #: uappstrings.simportfromlognothing
 #, fuzzy
 msgid "%0:s holds no messages you changed in that contest. Choose another log."
-msgstr ""
+msgstr "%0:s har ingen beskeder du ændrede i konkurrencen. Vælg en anden log."
 
 #: uappstrings.sexchangenoutctime
 #, fuzzy
 msgid "The exchange ends with the four-figure UTC time (e.g. 599 156 1749)"
-msgstr ""
+msgstr "Exchange slutter med den firecifrede UTC-tid (f.eks. 599 156 1749)"
 
 #: uappstrings.sdigitalenablenowquestion
 #, fuzzy
 msgid "Digital mode is not enabled (DIGITAL MODE ENABLE), so the Digital window cannot send. Enable it now?"
-msgstr ""
+msgstr "Digital tilstand er ikke aktiveret (DIGITAL MODE ENABLE), så det digitale vindue kan ikke sende. Aktiver det nu?"
 
 #: uappstrings.sdigitalclearrxcaption
 #, fuzzy
 msgid "Clear RX"
-msgstr ""
+msgstr "Ryd den modtagne tekst"
 
 #: uappstrings.sdigitalrxcaption
 #, fuzzy
 msgid "RX"
-msgstr ""
+msgstr "RX"
 
 #: uappstrings.sdigitaltxcaption
 #: ttr4wmainform.pnlpttstatus.caption
 #, fuzzy
 msgid "TX"
-msgstr ""
+msgstr "TX"
 
 #: uappstrings.sdigitalsendrefusedmodeoff
 #, fuzzy
 msgid "Not sent: DIGITAL MODE ENABLE is off."
-msgstr ""
+msgstr "Ikke sendt: DIGITAL MODE ENABLE er slukket."
 
 #: uappstrings.sdigitalsendrefusednoengine
 #, fuzzy
 msgid "Not sent: no digital program is linked."
-msgstr ""
+msgstr "Ikke sendt: intet digitalt program er tilsluttet."
 
 #: uappstrings.sdigitaltrxrefused
 #, fuzzy
 msgid "The digital program did not take the RX/TX request."
-msgstr ""
+msgstr "Det digitale program accepterede ikke anmodningen om at skifte mellem RX og TX."
 
 #: uappstrings.sdigitalnoprogrampath
 #, fuzzy
 msgid "No digital program is set (Preferences, DIGITAL PROGRAM PATH), so none was started."
-msgstr ""
+msgstr "Intet digitalt program er indstillet (Indstillinger, DIGITAL PROGRAM PATH), så intet program blev startet."
 
 #: usettingscaptions.rs_cw_timinglog
 #, fuzzy
 msgid "Record CW element timing (DTR/RTS keying) to a file beside tr4w.log"
-msgstr ""
+msgstr "Registrer timing af CW-elementer (DTR / RTS keying) i en fil ved siden af tr4w.log"
 
 #: uappstrings.smenusupportfiles
 #, fuzzy
 msgid "Send support files..."
-msgstr ""
+msgstr "Send supportfiler..."
 
 #: uappstrings.ssupportcancel
 #, fuzzy
 msgctxt "uappstrings.ssupportcancel"
 msgid "Cancel"
-msgstr ""
+msgstr "Annuller"
 
 #: uappstrings.ssupportcreate
 #, fuzzy
 msgid "Create zip and open email"
-msgstr ""
+msgstr "Opret zip og åben e- mail"
 
 #: uappstrings.ssupportdone
 #, fuzzy
 msgid "The support zip is ready:%s%s%sIt is selected in your file manager. In the new email, attach it and press Send."
-msgstr ""
+msgstr "Support-zip-filen er klar:%s%s%sDen er markeret i din filhåndtering. Vedhæft den i den nye e-mail, og tryk på Send."
 
 #: uappstrings.ssupportfailed
 #, fuzzy
 msgid "The zip file could not be made: %s"
-msgstr ""
+msgstr "Zip-filen kunne ikke laves: %s"
 
 #: uappstrings.ssupportintro
 #, fuzzy
 msgid "This gathers the files you tick into one zip file on your Desktop, shows you where it is, and opens a new email addressed to support. TR4W sends nothing itself: you attach the zip and press Send."
-msgstr ""
+msgstr "Dette samler de filer, du sætter i en zip-fil på dit skrivebord, viser dig, hvor det er, og åbner en ny e-mail adresseret til at støtte. TR4W sender intet selv: du vedhæfte lynlåsen og tryk på Send."
 
 #: uappstrings.ssupportnodatabase
 #, fuzzy
 msgid "The contest log was not included: %s"
-msgstr ""
+msgstr "Konkurrencen log blev ikke inkluderet: %s"
 
 #: uappstrings.ssupportnomailclient
 #, fuzzy
 msgid "TR4W could not open an email program. Please email the zip file to %s yourself."
-msgstr ""
+msgstr "TR4W kunne ikke åbne et e-mail program. Please email zip filen til %s selv."
 
 #: uappstrings.ssupportnothingchosen
 #, fuzzy
 msgid "Tick at least one file to include."
-msgstr ""
+msgstr "Sæt mindst én fil på kryds."
 
 #: uappstrings.ssupportpartdatabase
 #, fuzzy
 msgid "Contest log database (a safe copy of the open log)"
-msgstr ""
+msgstr "Contestlogdatabase (en sikker kopi af den åbne log)"
 
 #: uappstrings.ssupportpartlog
 #, fuzzy
 msgid "Debug log (tr4w.log)"
-msgstr ""
+msgstr "Fejlfindingslog (tr4w.log)"
 
 #: uappstrings.ssupportpartsettings
 #, fuzzy
 msgid "Settings (tr4w.json)"
-msgstr ""
+msgstr "Indstillinger (tr4w.json)"
 
 #: uappstrings.ssupportparttiming
 #, fuzzy
 msgid "CW timing files from this session (%d)"
-msgstr ""
+msgstr "CW timing filer fra denne session (%d)"
 
 #: uappstrings.ssupportskipped
 #, fuzzy
 msgid "These files could not be read and were not included:"
-msgstr ""
+msgstr "Disse filer kunne ikke læses og blev ikke inkluderet:"
 
 #: uappstrings.ssupporttitle
 #, fuzzy
 msgid "Send support files"
-msgstr ""
+msgstr "Send supportfiler"
 
 #: uappstrings.sexchangeimproperituregion
 #, fuzzy
 msgid "Improper ITU region -- a maritime mobile sends 1, 2 or 3!!"
-msgstr ""
+msgstr "Ugyldig ITU-region -- en maritim mobil station sender 1, 2 eller 3!!"
 
 #: uappstrings.sexchangeimproperdokorserial
 #, fuzzy
 msgid "Improper DOK or serial: send a serial number, NM, or a DOK such as P03!!"
-msgstr ""
+msgstr "Ugyldig DOK eller serie: send et serienummer, NM, eller en DOK såsom P03!!"
 
 #: uappstrings.sexchangegermanstationsendsdokornm
 #, fuzzy
 msgid "A German station sends its DOK, or NM when it has none!!"
-msgstr ""
+msgstr "En tysk station sender sin DOK, eller NM, når den ikke har nogen!!"
 
 #: uappstrings.sexchangeimproperarktikamember
 #, fuzzy
 msgid "Improper member or serial: send a serial number, or a member number such as AC123!!"
-msgstr ""
+msgstr "Ugyldigt medlem eller serienummer: send et serienummer eller et medlemsnummer som AC123!!"
 
 #: uappstrings.sexchangeimproperpccserial
 #, fuzzy
 msgid "Improper serial: send a serial number, with M or /M after it for a member, such as 123M!!"
-msgstr ""
+msgstr "Ugyldig serie: sende et serienummer, med M eller / M efter det for et medlem, såsom 123M!!"
 
 #: uappstrings.sexchangecwtneedslocationormember
 #, fuzzy
 msgid "CWT: a name and a state, province or CWops member number are needed!!"
-msgstr ""
+msgstr "CWT: et navn og en stat, provins eller CWops medlemsnummer er nødvendige!!"
 
 #: uappstrings.sexchangeimpropercwtword
 #, fuzzy
 msgid "%s is not a state, province, DX prefix or CWops member number!!"
-msgstr ""
+msgstr "%s er ikke en stat, provins, DX-præfiks eller CWops-medlemsnummer!!"
 
 #: uappstrings.sexchangecwtmemberorlocation
 #, fuzzy
 msgid "CWT: send one member number or one state, province or DX prefix, not both!!"
-msgstr ""
+msgstr "CWT: send et medlemsnummer eller et stat, provins eller DX præfiks, ikke begge!!"
 
 #: uappstrings.sexchangeimproperarrldxpower
 #, fuzzy
 msgid "Improper power: send digits or the cut letters T A U N, K or KW at the end, such as 100, NN or 1K!!"
-msgstr ""
+msgstr "Ugyldig effekt: send cifre eller cut bogstaverne T A U N, K eller KW i slutningen, såsom 100, NN eller 1K!!"
 
 #: uappstrings.sexchangeimproperlabrestateorcontinent
 #, fuzzy
 msgid "Improper state or continent: send a Brazilian state such as SP, HQ, or a continent AF AN AS EU OC NA SA!!"
-msgstr ""
+msgstr "Ugyldig stat eller kontinent: send en brasiliansk stat som SP, HQ, eller et kontinent AF AN AS EU OC NA SA!!"
 
 #: uappstrings.sexchangeimpropervaqplocation
 #, fuzzy
 msgid "Improper County/City, State, Province or DX: send a Virginia county or city, a state other than VA, a province, or DX!!"
-msgstr ""
+msgstr "Ugyldigt amt / by, stat, provins eller DX: send en Virginia amt eller by, en anden stat end VA, en provins, eller DX!"
 
 #: uappstrings.sexchangecosmonautcodefromothercall
 #, fuzzy
 msgid "Code %s is the cosmonaut station %s only: another call cannot send it!!"
-msgstr ""
+msgstr "Koden %s tilhører kun kosmonaut station %s: ingen anden station kan sende det!!"
 
 #: uappstrings.sexchangeoutofstateworksvirginiacountiesonly
 #, fuzzy
 msgid "Out of state: work Virginia counties and cities only!!"
-msgstr ""
+msgstr "Stationer uden for Virginia: kontakt kun amter og byer i Virginia!!"
 
 #: uappstrings.slogcolumnituregion
 #, fuzzy
 msgid "REG"
-msgstr ""
+msgstr "REG"
 
 #: uappstrings.seditqsocontestspecific
 #, fuzzy
 msgid "Contest Specific"
-msgstr ""
+msgstr "Contestspecifikt"
 
 #: uappstrings.seditqsoituregion
 #, fuzzy
 msgid "Region"
-msgstr ""
+msgstr "Region"
 
 #: uappstrings.seditqsoimproperituregion
 #, fuzzy
 msgid "Improper ITU region: 1, 2 or 3, or empty for none!!"
-msgstr ""
+msgstr "Ugyldig ITU-region: skriv 1, 2 eller 3, eller lad feltet være tomt!!"
 
 #: uappstrings.stotalsregionmults
 #, fuzzy
 msgid "Regions"
-msgstr ""
+msgstr "Regioner"
 
 #: usettingscaptions.rs_cw_ctspacing
 #, fuzzy
 msgid "CT spacing: a 6-dit word space instead of 7 (DTR/RTS keying)"
-msgstr ""
+msgstr "CT afstand: et ord plads på 6 dits i stedet for 7 (DTR / RTS Keying)"
 
 #: uappstrings.sdigitalsetupcaption
 #, fuzzy
 msgid "Digital program setup..."
-msgstr ""
+msgstr "Digital programopsætning..."
 
 #: uappstrings.smmttyinputtoohigh
 #, fuzzy
 msgid "MMTTY input level is too high."
-msgstr ""
+msgstr "MMTTY input niveau er for højt."
 
 #: uappstrings.smmttylinknoanswer
 #, fuzzy
 msgid "MMTTY did not answer: it is not linked, so nothing is sent to it."
-msgstr ""
+msgstr "MMTTY svarede ikke: det er ikke forbundet, så der sendes ikke noget til det."
 
 #: uappstrings.smmttylinkwaiting
 #, fuzzy
 msgid "Waiting for MMTTY to answer..."
-msgstr ""
+msgstr "Venter på MMTTY at svare..."
 
 #: uappstrings.smmttynoshareddata
 #, fuzzy
 msgid "MMTTY shared data is unavailable (another program owns it)."
-msgstr ""
+msgstr "MMTTY delte data er ikke tilgængelige (et andet program ejer det)."
 
 #: uappstrings.smmttysoundlost
 #, fuzzy
 msgid "MMTTY lost the sound (CPU overload)."
-msgstr ""
+msgstr "MMTTY mistede lydsignalet (CPU 'en er overbelastet)."
 
 #: uappstrings.smmttytxbuffer
 #, fuzzy
 msgid "MMTTY has %d characters waiting to send."
-msgstr ""
+msgstr "MMTTY har %d tegn, der venter på at sende."
 
 #: usettingscaptions.rs_digital_mmttyownspttport
 #, fuzzy
 msgid "MMTTY opens and keys its own PTT port"
-msgstr ""
+msgstr "MMTTY åbner sin egen PTT-port og kontrollerer den"
 
 #: uappstrings.sdigitalmmttyforeignrunning
 #, fuzzy
 msgid "MMTTY is already running, and TR4W did not start it, so TR4W cannot connect to it. Close that MMTTY, then open the Digital window again."
-msgstr ""
+msgstr "MMTTY er allerede aktiv, men TR4W startede det ikke og kan ikke forbinde til det. Luk MMTTY, og åbn derefter det digitale vindue igen."
 
 #: tprefsform.lblmmttyheading.caption
 #, fuzzy
 msgid "Digital interface"
-msgstr ""
+msgstr "Digital grænseflade"
 
 #: uappstrings.sprefssearchmorematches
 #, fuzzy
 msgid "%d settings match -- type more letters to narrow"
-msgstr ""
+msgstr "%d indstillinger fundet -- skriv flere bogstaver for at reducere listen"
 
 #: uappstrings.sprefssearchnomatch
 #, fuzzy
 msgid "No setting matches. Try another word, or the setting's command name."
-msgstr ""
+msgstr "Der blev ikke fundet nogen indstilling. Prøv et andet ord, eller kommandonavnet på indstillingen."
 
 #: uappstrings.sprefssearchgroupcallsign
 #, fuzzy
@@ -15411,12 +15547,12 @@ msgstr "Tilføjet, men ikke på parkeringslisten: %sTjek nummeret."
 #: uappstrings.sparklistpressadd
 #, fuzzy
 msgid "Press Add to add what is in the box."
-msgstr ""
+msgstr "Tryk på Tilføj for at tilføje hvad der er i boksen."
 
 #: uappstrings.sparklistprompt
 #, fuzzy
 msgid "Add every park you are activating. Type part of a park's name, or its reference (e.g. US-1234), choose it from the list, then press Add. You can also type or paste several references, separated by commas or spaces, and press Add."
-msgstr ""
+msgstr "Tilføj hver park du aktiverer. Skriv en del af en parks navn, eller dens reference (f.eks. US- 1234), vælg den fra listen, og tryk derefter på Tilføj. Du kan også skrive eller indsætte flere referencer, adskilt af kommaer eller mellemrum, og tryk på Tilføj."
 
 #: uappstrings.sparklistreading
 #, fuzzy
@@ -15528,17 +15664,17 @@ msgstr "Park"
 #: uappstrings.sparkpickertitle
 #, fuzzy
 msgid "Parks of this log"
-msgstr ""
+msgstr "Parker i denne log"
 
 #: uappstrings.sparkpickernewcontactsonly
 #, fuzzy
 msgid "New contacts only. Contacts already logged keep the parks they were logged with."
-msgstr ""
+msgstr "Kun nye kontakter. Allerede loggede kontakter beholder de parker, de blev logget med."
 
 #: uappstrings.sparkpickeropenhint
 #, fuzzy
 msgid "Choose the parks and the state from the park list"
-msgstr ""
+msgstr "Vælg parkerne og staten på parklisten"
 
 #: uappstrings.sparklistoffer
 #, fuzzy
@@ -15559,7 +15695,7 @@ msgstr "Disse parker ligger i mere end én stat. Vælg den stat, du er i."
 #: uappstrings.sparkstatechooseonepark
 #, fuzzy
 msgid "This park is in more than one state. Choose the state you are in."
-msgstr ""
+msgstr "Denne park ligger i mere end én stat. Vælg den stat, du er i."
 
 #: uappstrings.sparkstatelabel
 #, fuzzy
@@ -15625,362 +15761,368 @@ msgid ""
 "\n"
 "%2:s"
 msgstr ""
+"Dine indstillinger blev IKKE gemt.\n"
+"\n"
+"Fil: %0:s\n"
+"Mappe: %1:s\n"
+"\n"
+"%2:s"
 
 #: uappstrings.sfileviewcopypath
 #, fuzzy
 msgid "Copy file &path"
-msgstr ""
+msgstr "Kopiér fil&sti"
 
 #: uappstrings.sverifybackuplocalonly
 #, fuzzy
 msgid "No backup destination is set: backups are kept on this computer only."
-msgstr ""
+msgstr "Ingen backup destination er indstillet: sikkerhedskopier holdes kun på denne computer."
 
 #: uappstrings.sverifycheckbackupdestination
 #, fuzzy
 msgid "Backup destination can be written"
-msgstr ""
+msgstr "Programmet kan skrive til backup destination"
 
 #: uappstrings.sbackuplocalwhiledestinationfails
 #, fuzzy
 msgid "Log backed up on this computer. %s Will retry."
-msgstr ""
+msgstr "Loggen er sikkerhedskopieret på denne computer. %s Prøver igen."
 
 #: uappstrings.sentrystatuslogunavailable
 #, fuzzy
 msgid "Log unavailable"
-msgstr ""
+msgstr "Log ikke tilgængelig"
 
 #: uappstrings.slogreadonlyfixunavailable
 #, fuzzy
 msgid "Reconnect the drive the log is on, then press Enter again. Details are in tr4w.log."
-msgstr ""
+msgstr "Tilslut det drev, der indeholder loggen igen, og tryk derefter på Enter-tasten. Detaljer er i filen tr4w.log."
 
 #: uappstrings.slogreadonlyreasonunavailable
 #, fuzzy
 msgid "drive or folder not found"
-msgstr ""
+msgstr "drev eller mappe ikke fundet"
 
 #: uappstrings.slogunavailablenotsaved
 #, fuzzy
 msgid "Log unavailable (drive or folder not found): not saved."
-msgstr ""
+msgstr "Log ikke tilgængelig (drev eller mappe ikke fundet): kontakten blev ikke gemt."
 
 #: uappstrings.sparknotinstate
 #, fuzzy
 msgid "%s is in %s, not %s. Remove the park or correct the state you are in."
-msgstr ""
+msgstr "%s ligger i %s, ikke %s. Fjern parken, eller ret den stat, du er i."
 
 #: uappstrings.slogcolumnrstsent
 #, fuzzy
 msgid "RST S"
-msgstr ""
+msgstr "RST S"
 
 #: uappstrings.slogcolumnrstreceived
 #, fuzzy
 msgid "RST R"
-msgstr ""
+msgstr "RST R"
 
 #: uappstrings.srepeatparksnone
 #, fuzzy
 msgid "The last contact logged gave no park and no state: nothing to repeat."
-msgstr ""
+msgstr "Den sidste loggede kontakt havde hverken park eller stat: intet at gentage."
 
 #: uappstrings.srepeatparksdeleted
 #, fuzzy
 msgid "The last contact logged has been deleted: nothing to repeat."
-msgstr ""
+msgstr "Den sidste kontakt logget er blevet slettet: intet at gentage."
 
 #: uappstrings.srepeatparksfilled
 #, fuzzy
 msgid "2nd op: type the call and the report, then Enter - %s"
-msgstr ""
+msgstr "2. operatør: skriv kaldenavn og rapport, og tryk derefter på Enter - %s"
 
 #: uappstrings.smenuswapoperator
 #, fuzzy
 msgid "Swap operator"
-msgstr ""
+msgstr "Skift operatør"
 
 #: uappstrings.sparkrepeatreminder
 #, fuzzy
 msgid "Ctrl-T: repeat the last contact's location (2nd op)"
-msgstr ""
+msgstr "Ctrl-T: gentag placeringen fra den sidste kontakt (2. operatør)"
 
 #: uappstrings.smenurepeatlastlocation
 #, fuzzy
 msgid "Repeat Last Location (2nd Op)"
-msgstr ""
+msgstr "Gentag den sidste placering (2. operatør)"
 
 #: uappstrings.spotatworeports
 #, fuzzy
 msgid "Two reports. Type the report sent first, with a slash: 559/549 (sent 559, received 549)."
-msgstr ""
+msgstr "To signalrapporter. Skriv den rapport, du sendte først, derefter en skråstreg: 559 / 549 (559 sendt, 549 modtaget)."
 
 #: uappstrings.sparksworked
 #, fuzzy
 msgid "Parks"
-msgstr ""
+msgstr "Parker"
 
 #: uappstrings.swrlapioverridenote
 #, fuzzy
 msgid "%s [API address: %s]"
-msgstr ""
+msgstr "%s [API-adresse: %s]"
 
 #: uappstrings.swrlactivitiesleftout
 #, fuzzy
 msgid "WRL takes at most 7 parks per side: %d left out of the contact with %s."
-msgstr ""
+msgstr "WRL accepterer højst 7 parker pr. station: %d parker blev ikke sendt med kontakt med %s."
 
 #: uappstrings.sexchangenoserial
 #, fuzzy
 msgid "Missing serial number"
-msgstr ""
+msgstr "Manglende serienummer"
 
 #: uappstrings.sexchangenotunderstood
 #, fuzzy
 msgid "Exchange not understood: %s"
-msgstr ""
+msgstr "Exchange ikke forstået: %s"
 
 #: uappstrings.scolorsfunctionkeysmiddle
 #, fuzzy
 msgid "Function keys F5 to F8"
-msgstr ""
+msgstr "Funktionstaster F5 til F8"
 
 #: uappstrings.scolorsindark
 #, fuzzy
 msgid "In Dark (macOS/Linux)"
-msgstr ""
+msgstr "I mørk tilstand (macOS / Linux)"
 
 #: uappstrings.sradiolinkclosedbyserver
 #, fuzzy
 msgid "Closed by server"
-msgstr ""
+msgstr "Lukket af server"
 
 #: uappstrings.sradiolinkclosedbyserverwhy
 #, fuzzy
 msgid "the server closed the connection: %s"
-msgstr ""
+msgstr "serveren lukkede forbindelsen: %s"
 
 #: uappstrings.shinttransmit
 #, fuzzy
 msgid "Red: radio 1 is keyed. Yellow: radio 2 is keyed. INH: that radio is set not to transmit."
-msgstr ""
+msgstr "Rød: Radio 1 sender. Gul: radio 2 sender. INH: denne radio er indstillet til ikke at sende."
 
 #: uappstrings.shintradiotransmit
 #, fuzzy
 msgid "Red: this radio transmits. INH: it is set not to transmit."
-msgstr ""
+msgstr "Rød: denne radio sender. INH: denne radio er indstillet til ikke at sende."
 
 #: uappstrings.shintcwmethod
 #, fuzzy
 msgid "How CW is keyed"
-msgstr ""
+msgstr "Hvordan CW nøgles"
 
 #: uappstrings.shintcqqsos
 #, fuzzy
 msgid "QSOs made in CQ mode"
-msgstr ""
+msgstr "QSO i CQ-tilstand"
 
 #: uappstrings.shintspqsos
 #, fuzzy
 msgid "QSOs made in search and pounce mode"
-msgstr ""
+msgstr "QSO'er lavet i S og P"
 
 #: uappstrings.shintrate
 #, fuzzy
 msgid "Rate over the last 10 minutes"
-msgstr ""
+msgstr "Rate de seneste 10 minutter"
 
 #: uappstrings.shintsincefirstentry
 #, fuzzy
 msgid "Time since your first entry"
-msgstr ""
+msgstr "Tid siden din første logning"
 
 #: uappstrings.shintsincelastqso
 #, fuzzy
 msgid "Time since the last QSO"
-msgstr ""
+msgstr "Tid siden sidste QSO"
 
 #: uappstrings.shintlocaltime
 #, fuzzy
 msgid "Local time at the station you are working"
-msgstr ""
+msgstr "Lokal tid hos modstationen"
 
 #: uappstrings.shintqsoswithstation
 #, fuzzy
 msgid "QSOs with this station"
-msgstr ""
+msgstr "QSO'er med denne station"
 
 #: uappstrings.shintmaster
 #, fuzzy
 msgid "The call is in the Super Check Partial file"
-msgstr ""
+msgstr "Kaldesignalet er i Super Check Partial-filen"
 
 #: uappstrings.shintnewmult
 #, fuzzy
 msgid "A new multiplier"
-msgstr ""
+msgstr "En ny multiplikator"
 
 #: uappstrings.shintworkedbefore
 #, fuzzy
 msgid "Worked before: a dupe"
-msgstr ""
+msgstr "Kørt før: dublet"
 
 #: uappstrings.shintcurrentoperator
 #, fuzzy
 msgid "Current Operator - Click to change"
-msgstr ""
+msgstr "Nuværende operatør - Klik for at ændre"
 
 #: uappstrings.shintwsjtx
 #, fuzzy
 msgid "Green: WSJT-X is connected. Red: TR4W hears nothing from WSJT-X."
-msgstr ""
+msgstr "Green: WSJT-X er forbundet. Rød: TR4W modtager ingen data fra WSJT-X."
 
 #: uappstrings.shintsentexchange
 #, fuzzy
 msgid "The exchange you send to the other station"
-msgstr ""
+msgstr "Den exchange, du sender til modstationen"
 
 #: uappstrings.sselfspotnotincategory
 #, fuzzy
 msgid "Self-spot refused: this contest allows it only for assisted and multi-operator entries, and this log's category is neither. Nothing sent."
-msgstr ""
+msgstr "Self-spot nægtet: denne konkurrence tillader det kun i den assisteret og multioperatør kategorier, og kategorien af denne log er en anden. Intet blev sendt."
 
 #: uappstrings.skeyerownsidetone
 #, fuzzy
 msgid "Keyer's own setting"
-msgstr ""
+msgstr "Indstillingen gemt i køleren"
 
 #: uappstrings.skeyerownsidetoneread
 #, fuzzy
 msgid "Keyer's own: %s Hz"
-msgstr ""
+msgstr "Gemt i køleren: %s Hz"
 
 #: uappstrings.sportusedby
 #, fuzzy
 msgid "(used by %s)"
-msgstr ""
+msgstr "(bruges af %s)"
 
 #: uappstrings.sportusedbyandmore
 #, fuzzy
 msgid "(used by %0:s and %1:d more)"
-msgstr ""
+msgstr "(brugt af %0:s og %1:d andre)"
 
 #: uappstrings.sprofiletwowinkeyers
 #, fuzzy
 msgid "Profile \"%0:s\": radio 1 is keyed by \"%1:s\" and radio 2 by \"%2:s\". TR4W uses one WinKeyer for both radios. Choose the same one for both."
-msgstr ""
+msgstr "Profil \"%0:s\": Keyer af radio 1 er \"%1:s\" og Keyer af radio 2 er \"%2:s\". TR4W bruger en WinKeyer til begge radioer. Vælg den samme keyer for begge."
 
 #: uappstrings.swinkeyerdisconnected
 #, fuzzy
 msgid "WinKeyer on %s disconnected. TR4W connects again when it is back."
-msgstr ""
+msgstr "WinKeyer på port %s er afbrudt. TR4W forbinder igen når enheden er tilgængelig."
 
 #: uappstrings.swinkeyerconnected
 #, fuzzy
 msgid "WinKeyer on %s connected."
-msgstr ""
+msgstr "WinKeyer på port %s er forbundet."
 
 #: uappstrings.syccckeyerdidnotopen
 #, fuzzy
 msgid "The YCCC keyer did not open (see tr4w.log)"
-msgstr ""
+msgstr "Forbindelsen til YCCC keyer kunne ikke åbnes (se tr4w.log)"
 
 #: uappstrings.syccckeyernotresponding
 #, fuzzy
 msgid "The YCCC keyer is not responding. The CW may not have been sent."
-msgstr ""
+msgstr "YCCC Keyer svarer ikke. CW-meddelelsen er muligvis ikke blevet sendt."
 
 #: uappstrings.syccckeyerdisconnected
 #, fuzzy
 msgid "YCCC keyer disconnected. TR4W connects again when it is back."
-msgstr ""
+msgstr "The YCCC Keyer er afbrudt. TR4W forbinder igen når enheden er tilgængelig."
 
 #: uappstrings.syccckeyerconnected
 #, fuzzy
 msgid "YCCC keyer connected."
-msgstr ""
+msgstr "The YCCC keyer er forbundet."
 
 #: uappstrings.syccctransmitswitch
 #, fuzzy
 msgid "CW not sent: the TX switch on the YCCC box selects radio %d."
-msgstr ""
+msgstr "CW ikke sendt: TX-kontakten på YCCC-enheden vælger radio %d."
 
 #: uappstrings.syccckeyerhasnosetting
 #, fuzzy
 msgid "The YCCC keyer does not have this setting."
-msgstr ""
+msgstr "YCCC Keyer har ikke denne indstilling."
 
 #: uappstrings.swinkeyerportnumber
 #, fuzzy
 msgid "Port %d"
-msgstr ""
+msgstr "Port %d"
 
 #: tfrmkeyeredit.lblwkradio1keyport.caption
 #, fuzzy
 msgid "Radio 1 key port"
-msgstr ""
+msgstr "Nøgleudgang til radio 1"
 
 #: tfrmkeyeredit.lblwkradio2keyport.caption
 #, fuzzy
 msgid "Radio 2 key port"
-msgstr ""
+msgstr "Nøgleudgang til radio 2"
 
 #: uappstrings.swinkeyernotresponding
 #, fuzzy
 msgid "The WinKeyer is not responding. The CW may not have been sent."
-msgstr ""
+msgstr "WinKeyer svarer ikke. CW-meddelelsen er muligvis ikke blevet sendt."
 
 #: uappstrings.sinbandlockoutrefused
 #, fuzzy
 msgid "Not tuned: radio %0:d would move to %1:s, where radio %2:d is. In Band Lockout is on."
-msgstr ""
+msgstr "Frekvensen blev ikke ændret: Radio %0:d ville gå til %1:s, hvor radio %2:d er. In Band Lockout-indstillingen er tændt."
 
 #: uappstrings.sreadinessmysectionmissing
 #, fuzzy
 msgid "MY SECTION is empty and this contest sends your section."
-msgstr ""
+msgstr "MY SECTION er tom, men i denne konkurrence skal du sende din sektion."
 
 #: uappstrings.shelppressf1
 #, fuzzy
 msgid "Press F1 for more."
-msgstr ""
+msgstr "Tryk F1 for mere."
 
 #: uappstrings.skeyerblankown
 #, fuzzy
 msgid "The number in gray italics is the keyer's own. It is used while this box is empty, and it is not saved."
-msgstr ""
+msgstr "Tallet i grå kursiv er værdien gemt i køleren. Det bruges, mens dette felt er tomt, og det er ikke gemt."
 
 #: uappstrings.skeyerblankstandard
 #, fuzzy
 msgid "The number in gray italics is the standard value TR4W gives the keyer while this box is empty. It is not saved. Press Test to read the keyer's own from a WinKeyer 3."
-msgstr ""
+msgstr "Tallet i grå kursiv er den standardværdi TR4W sender til Keyer, mens dette felt er tomt. Den er ikke reddet. Tryk Test for at læse værdien gemt i en WinKeyer 3."
 
 #: uappstrings.skeyernumberrange
 #, fuzzy
 msgid "%0:s: type a number from %1:d to %2:d, or leave it empty."
-msgstr ""
+msgstr "%0:s: Skriv et nummer fra %1:d til %2:d, eller lad feltet være tomt."
 
 #: uappstrings.skeyertest
 #, fuzzy
 msgctxt "uappstrings.skeyertest"
 msgid "Test"
-msgstr ""
+msgstr "Test"
 
 #: uappstrings.skeyertestanswered
 #, fuzzy
 msgid "WinKeyer %0:d, version %1:d, answered on %2:s."
-msgstr ""
+msgstr "WinKeyer %0:d, version %1:d, svarede på %2:s."
 
 #: uappstrings.skeyertesting
 #, fuzzy
 msgid "Testing..."
-msgstr ""
+msgstr "Tester..."
 
 #: uappstrings.skeyertestinuse
 #, fuzzy
 msgid "WinKeyer %0:d, version %1:d, on %2:s is connected and in use by TR4W."
-msgstr ""
+msgstr "WinKeyer %0:d, version %1:d, på %2:s er forbundet og i brug af TR4W."
 
 #: uappstrings.skeyertestnotopened
 #, fuzzy
@@ -15988,151 +16130,153 @@ msgid ""
 "%0:s could not be opened. It may be missing, or another program may have it.\n"
 "(%1:s)"
 msgstr ""
+"Havnen %0:s kunne ikke åbnes. Det kan være mangler, eller et andet program kan bruge det.\n"
+"(%1:s)"
 
 #: uappstrings.skeyertestnowinkeyer
 #, fuzzy
 msgid "Something answered on %s, but it is not a WinKeyer."
-msgstr ""
+msgstr "En enhed svarede på %s, men det er ikke en WinKeyer."
 
 #: uappstrings.skeyertestopening
 #, fuzzy
 msgid "TR4W is connecting to the keyer on %s now. Try again in a few seconds."
-msgstr ""
+msgstr "TR4W har forbindelse til Keyer på %s nu. Prøv igen om et par sekunder."
 
 #: uappstrings.skeyertestsilent
 #, fuzzy
 msgid "Nothing answered on %s. Check that the keyer has power and that this is its port."
-msgstr ""
+msgstr "Ingen enhed besvaret på %s. Kontroller, at køleren er tændt, og at dette er den korrekte port."
 
 #: uappstrings.seditqsoimproperworkedstate
 #, fuzzy
 msgid "Improper state or province: two letters, such as WI or ON, or empty for none!!"
-msgstr ""
+msgstr "Ugyldig stat eller provins: to bogstaver, f.eks. WI eller ON, eller lad feltet være tomt!!"
 
 #: uappstrings.seditqsoworkedsection
 #, fuzzy
 msgid "ARRL Section"
-msgstr ""
+msgstr "ARRL-sektion"
 
 #: uappstrings.seditqsoworkedstate
 #, fuzzy
 msgid "State/Prov"
-msgstr ""
+msgstr "Stat/prov."
 
 #: uappstrings.sprefsgroupqsorder
 #, fuzzy
 msgid "Playing QSO recordings (qsorder)"
-msgstr ""
+msgstr "Afspilning af QSO-optagelser (qsorder)"
 
 #: uappstrings.srecordingasking
 #, fuzzy
 msgid "Asking qsorder for the recording of %s..."
-msgstr ""
+msgstr "Anmoder om optagelse af %s fra qsorder..."
 
 #: uappstrings.srecordingbadanswer
 #, fuzzy
 msgid "The program on port %d cannot find recordings. A newer qsorder may be needed."
-msgstr ""
+msgstr "Programmet på port %d kan ikke finde optagelser. En nyere version af qsorder kan være nødvendig."
 
 #: uappstrings.srecordingmissing
 #, fuzzy
 msgid "The recording of %s is no longer on this computer."
-msgstr ""
+msgstr "Optagelsen af %s er ikke længere på denne computer."
 
 #: uappstrings.srecordingnoanswer
 #, fuzzy
 msgid "qsorder does not answer on port %d. Is it running?"
-msgstr ""
+msgstr "Programmet qsorder svarer ikke på port %d. Er den aktiv?"
 
 #: uappstrings.srecordingnoplayer
 #, fuzzy
 msgid "No program could be started to play the recording of %s."
-msgstr ""
+msgstr "Det var ikke muligt at starte et program for at afspille optagelsen af %s."
 
 #: uappstrings.srecordingnotsaved
 #, fuzzy
 msgid "qsorder did not save a recording of %s."
-msgstr ""
+msgstr "qsorder gemte ikke en optagelse af %s."
 
 #: uappstrings.srecordingnotsavedwhy
 #, fuzzy
 msgid "qsorder did not save a recording of %s: %s"
-msgstr ""
+msgstr "qsorder gemte ikke en optagelse af %s: %s"
 
 #: uappstrings.srecordingontheair
 #, fuzzy
 msgid "The recording is not played while transmitting."
-msgstr ""
+msgstr "Optagelsen afspilles ikke under transmissionen."
 
 #: uappstrings.srecordingplaying
 #, fuzzy
 msgid "Playing the recording of %s."
-msgstr ""
+msgstr "Afspiller optagelsen af %s."
 
 #: uappstrings.srecordingsilent
 #, fuzzy
 msgid "Playing the recording of %s. qsorder heard no sound in it."
-msgstr ""
+msgstr "Afspilning af optagelsen af %s. Programmet qsorder opdaget ingen lyd i det."
 
 #: uappstrings.srecordingstillasking
 #, fuzzy
 msgid "qsorder is still looking for the last recording."
-msgstr ""
+msgstr "qsorder er stadig på udkig efter den sidste optagelse."
 
 #: uappstrings.srecordingtimedout
 #, fuzzy
 msgid "qsorder took too long to find the recording of %s. Try again."
-msgstr ""
+msgstr "qsorder tog for lang tid at finde optagelsen af %s. Prøv igen."
 
 #: uappstrings.srecordingunknown
 #, fuzzy
 msgid "qsorder has no recording of %s."
-msgstr ""
+msgstr "qsorder har ingen optagelse af %s."
 
 #: uappstrings.srecordingunusable
 #, fuzzy
 msgid "The recording of %s is not an MP3 file, so it was not opened."
-msgstr ""
+msgstr "Optagelsen af %s er ikke en MP3-fil, så den blev ikke åbnet."
 
 #: uappstrings.srecordingwaiting
 #, fuzzy
 msgid "The recording of %s is not finished yet. Try again in a few seconds."
-msgstr ""
+msgstr "Optagelsen af %s er endnu ikke færdig. Prøv igen om et par sekunder."
 
 #: usettingscaptions.rs_qsorder_port
 #, fuzzy
 msgid "qsorder port"
-msgstr ""
+msgstr "qsorder-port"
 
 #: uappstrings.smessagewordhasnovalue
 #, fuzzy
 msgid "The message names {%0:s}, which has no value in this log. Nothing was sent for it."
-msgstr ""
+msgstr "Meddelelsen indeholder {%0:s}som ikke har nogen værdi i denne log. Der blev ikke sendt noget."
 
 #: uappstrings.smenuplayoriginalrecording
 #, fuzzy
 msgid "Play &original recording"
-msgstr ""
+msgstr "Afspil &original optagelse"
 
 #: uappstrings.smenuplayqso
 #, fuzzy
 msgid "&Play QSO"
-msgstr ""
+msgstr "Af&spil QSO"
 
 #: uappstrings.scwsplittransmitvfonotcw
 #, fuzzy
 msgid "Split is on and VFO %0:s is in %1:s, not CW: the radio may not send this message."
-msgstr ""
+msgstr "Radioen er i delt tilstand og VFO %0:s er indstillet til %1:s, ikke CW: radioen må ikke sende denne meddelelse."
 
 #: uappstrings.seditqsoexchangenamesmore
 #, fuzzy
 msgid "One contact holds one place, and this exchange names more of them: %s"
-msgstr ""
+msgstr "En kontakt kan kun holde én placering, og dette exchange indeholder flere af dem: %s"
 
 #: ulclformhelpers.tc_radioedit_searchfailed
 #, fuzzy
 msgid "The search for radios could not be run: %s"
-msgstr ""
+msgstr "Søgningen efter radioer kunne ikke køres: %s"
 
 #: uappstrings.sradiolinknotready
 #, fuzzy
@@ -16860,144 +17004,179 @@ msgid "Preset %d has a label but no value. Enter a callsign, a prefix or an azim
 msgstr "Forvalg %d har en etiket, men ingen værdi. Indtast et kaldesignal, et præfiks eller en azimut, eller slet etiketten."
 
 #: uappstrings.srestorebutton
+#, fuzzy
 msgid "Restore..."
-msgstr ""
+msgstr "Gendan..."
 
 #: uappstrings.srestoretitle
+#, fuzzy
 msgid "Restore a contest log from a backup"
-msgstr ""
+msgstr "Gendan en contestlog fra en sikkerhedskopi"
 
 #: uappstrings.srestorewhichlog
+#, fuzzy
 msgid "Log:"
-msgstr ""
+msgstr "Log:"
 
 #: uappstrings.srestorecolbackup
+#, fuzzy
 msgid "Backup"
-msgstr ""
+msgstr "Sikkerhedskopi"
 
 #: uappstrings.srestorecolplace
+#, fuzzy
 msgid "Location"
-msgstr ""
+msgstr "Placering"
 
 #: uappstrings.srestorecolstatus
+#, fuzzy
 msgid "Status"
-msgstr ""
+msgstr "Status"
 
 #: uappstrings.srestorekindperiodic
+#, fuzzy
 msgid "Automatic"
-msgstr ""
+msgstr "Automatisk"
 
 #: uappstrings.srestorekindbeforeclear
+#, fuzzy
 msgid "Before the log was cleared"
-msgstr ""
+msgstr "Før loggen blev ryddet"
 
 #: uappstrings.srestorekindbeforecatchup
+#, fuzzy
 msgid "Before the catch-up from the server"
-msgstr ""
+msgstr "Før indhentning fra serveren"
 
 #: uappstrings.srestorekindbeforeupgrade
+#, fuzzy
 msgid "Before the log was upgraded"
-msgstr ""
+msgstr "Før loggen blev opgraderet"
 
 #: uappstrings.srestorekindbeforecorrection
+#, fuzzy
 msgid "Before the station facts were corrected"
-msgstr ""
+msgstr "Før stationens oplysninger blev rettet"
 
 #: uappstrings.srestorekindbeforerestore
+#, fuzzy
 msgid "Kept when the log was restored"
-msgstr ""
+msgstr "Gemt, da loggen blev gendannet"
 
 #: uappstrings.srestorekindolder
+#, fuzzy
 msgid "%s (older)"
-msgstr ""
+msgstr "%s (ældre)"
 
 #: uappstrings.srestoreplacebackup
+#, fuzzy
 msgid "Backup folder"
-msgstr ""
+msgstr "Mappe til sikkerhedskopier"
 
 #: uappstrings.srestoreplacecopy
+#, fuzzy
 msgid "Backup copy folder"
-msgstr ""
+msgstr "Mappe til kopi af sikkerhedskopier"
 
 #: uappstrings.srestoreplacepicked
+#, fuzzy
 msgid "Chosen file"
-msgstr ""
+msgstr "Valgt fil"
 
 #: uappstrings.srestorestatusgood
+#, fuzzy
 msgid "Good"
-msgstr ""
+msgstr "God"
 
 #: uappstrings.srestorestatusolder
+#, fuzzy
 msgid "Good, will be upgraded"
-msgstr ""
+msgstr "God, bliver opgraderet"
 
 #: uappstrings.srestorestatusbad
+#, fuzzy
 msgid "Cannot be used"
-msgstr ""
+msgstr "Kan ikke bruges"
 
 #: uappstrings.srestorelooking
+#, fuzzy
 msgid "Looking for backups..."
-msgstr ""
+msgstr "Leder efter sikkerhedskopier..."
 
 #: uappstrings.srestorenone
+#, fuzzy
 msgid "No backup of this log was found. Press Browse to choose a file."
-msgstr ""
+msgstr "Der blev ikke fundet nogen sikkerhedskopi af denne log. Tryk på Gennemse for at vælge en fil."
 
 #: uappstrings.srestorenologs
+#, fuzzy
 msgid "No contest log or backup was found. Press Browse to choose a file."
-msgstr ""
+msgstr "Der blev ikke fundet nogen contestlog eller sikkerhedskopi. Tryk på Gennemse for at vælge en fil."
 
 #: uappstrings.srestorecomparecounts
+#, fuzzy
 msgid "QSOs in this backup: %d. QSOs in the log now: %d."
-msgstr ""
+msgstr "QSO'er i denne sikkerhedskopi: %d. QSO'er i loggen nu: %d."
 
 #: uappstrings.srestorecomparenolog
+#, fuzzy
 msgid "The log itself is missing."
-msgstr ""
+msgstr "Selve loggen mangler."
 
 #: uappstrings.srestorecompareunread
+#, fuzzy
 msgid "The log itself cannot be read."
-msgstr ""
+msgstr "Selve loggen kan ikke læses."
 
 #: uappstrings.srestorelogkept
+#, fuzzy
 msgid "The present log is renamed and kept in the same folder."
-msgstr ""
+msgstr "Den nuværende log omdøbes og bevares i samme mappe."
 
 #: uappstrings.srestorelogopen
+#, fuzzy
 msgid "This log is open now. To restore it, exit TR4W, start it again, and press Restore before you open a log."
-msgstr ""
+msgstr "Denne log er åben nu. For at gendanne den skal du afslutte TR4W, starte det igen og trykke på Gendan, før du åbner en log."
 
 #: uappstrings.srestoreothercontest
+#, fuzzy
 msgid "The backup is a log of %s, and this log is %s, so it was not restored. To use the backup as a log of its own, open it with Browse on the New Contest window."
-msgstr ""
+msgstr "Sikkerhedskopien er en log for %s, og denne log er %s, så den blev ikke gendannet. For at bruge sikkerhedskopien som sin egen log skal du åbne den med Gennemse i vinduet Ny contest."
 
 #: uappstrings.srestoreothercall
+#, fuzzy
 msgid "The backup is a log of %s, and this log is %s, so it was not restored. To use the backup as a log of its own, open it with Browse on the New Contest window."
-msgstr ""
+msgstr "Sikkerhedskopien er en log for %s, og denne log er %s, så den blev ikke gendannet. For at bruge sikkerhedskopien som sin egen log skal du åbne den med Gennemse i vinduet Ny contest."
 
 #: uappstrings.srestoredoit
+#, fuzzy
 msgid "Restore This Backup"
-msgstr ""
+msgstr "Gendan denne sikkerhedskopi"
 
 #: uappstrings.srestoredone
+#, fuzzy
 msgid "The log was restored. QSOs: %d."
-msgstr ""
+msgstr "Loggen blev gendannet. QSO'er: %d."
 
 #: uappstrings.srestoredonekept
+#, fuzzy
 msgid "The log it replaced was kept as %s."
-msgstr ""
+msgstr "Den erstattede log blev gemt som %s."
 
 #: uappstrings.srestorenotkept
+#, fuzzy
 msgid "These backups could not be renamed, and the next automatic backups will replace them. Copy them elsewhere if you may need them:"
-msgstr ""
+msgstr "Disse sikkerhedskopier kunne ikke omdøbes, og de næste automatiske sikkerhedskopier erstatter dem. Kopiér dem et andet sted hen, hvis du kan få brug for dem:"
 
 #: uappstrings.srestorefileslogs
+#, fuzzy
 msgid "Contest logs and backups"
-msgstr ""
+msgstr "Contestlogge og sikkerhedskopier"
 
 #: uappstrings.srestorefilesall
+#, fuzzy
 msgid "All files"
-msgstr ""
+msgstr "Alle filer"
 
 #: uappstrings.simportprogresstitle
 #, fuzzy
@@ -17023,3 +17202,48 @@ msgstr "Skriver QSO'er til loggen..."
 #, fuzzy
 msgid "Scoring the log..."
 msgstr "Beregner loggens score..."
+
+#: uappstrings.snewcontestcallaway
+#, fuzzy
+msgid "%0:s is in %1:s (%2:s, zone %3:s). This log uses those, not your station's %4:s, zone %5:s."
+msgstr "%0:s er i %1:s (%2:s, zone %3:s). Denne log bruger de værdier og ikke din stations %4:s, zone %5:s."
+
+#: uappstrings.simportcallquestion
+#, fuzzy
+msgid ""
+"This file is from %0:s, which is in %1:s (%2:s, CQ zone %3:s, ITU zone %4:s). This contest has %5:s (%6:s, CQ zone %7:s, ITU zone %8:s).\n"
+"\n"
+"Change this contest to the values of %0:s?\n"
+"Yes changes this contest only, including the QSOs already logged as %0:s. Your station's settings do not change. Your state, section and grid are left blank in this contest unless you entered them for it. Station values that the file itself names are kept.\n"
+"No imports the file with the values this contest has."
+msgstr ""
+"Denne fil er fra %0:s, som er i %1:s (%2:s, CQ-zone %3:s, ITU-zone %4:s). Denne contest har %5:s (%6:s, CQ-zone %7:s, ITU-zone %8:s).\n"
+"\n"
+"Skal denne contest ændres til værdierne for %0:s?\n"
+"Ja: kun denne contest ændres, også de QSO'er, der allerede er logget som %0:s. Din stations indstillinger ændres ikke. Stat, sektion og lokator er tomme i denne contest, medmindre du har indtastet dem til den. Stationsværdier, som filen selv angiver, beholdes.\n"
+"Nej: filen importeres med de værdier, denne contest har."
+
+#: uappstrings.simportcallotherlog
+#, fuzzy
+msgid "This log is under %0:s and keeps that callsign."
+msgstr "Denne log føres under %0:s og beholder det kaldesignal."
+
+#: uappstrings.simportcallcorrected
+#, fuzzy
+msgid "This contest now has the values of %0:s; %1:d QSO(s) already in the log were changed."
+msgstr "Denne contest har nu værdierne for %0:s; %1:d QSO(er), der allerede var i loggen, blev ændret."
+
+#: uappstrings.simportcallrestart
+#, fuzzy
+msgid "Start TR4W again before you make a QSO in this log, so that it sends the right exchange."
+msgstr "Start TR4W igen, før du laver en QSO i denne log, så den sender den rigtige Exchange."
+
+#: uappstrings.simportcallimportagain
+#, fuzzy
+msgid "This contest has another exchange for that station. Start TR4W again, open this log, and import the file again."
+msgstr "Denne contest har en anden Exchange for den station. Start TR4W igen, åbn denne log, og importer filen igen."
+
+#: uappstrings.simportcallnotcorrected
+#, fuzzy
+msgid "this contest could not be changed: %s"
+msgstr "denne contest kunne ikke ændres: %s"
