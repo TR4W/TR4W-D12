@@ -81,6 +81,17 @@ function TryLocatorSphericalCosineKm(const Locator1, Locator2: string;
                                      aRadiusKm: Double;
                                      var aKm: Double): boolean;
 
+(* THE SAME SPHERE, EACH GRID MEASURED AT ITS OWN MIDPOINT: a six-character
+  locator at the center of its subsquare, a four-character one at the center
+  of its whole square. The UKSMG Summer Es Contest (docs/ContestRules/UKSMG/
+  rules.txt): "calculated from the midpoint of the large four-character grid
+  square received". TryLocatorSphericalCosineKm puts a four-character one in
+  the MM subsquare instead, as the IARU rules say, which is a few kilometers
+  away. False, with aKm 0.0, when either text is not a grid. *)
+function TryGridMidpointKm(const Grid1, Grid2: string;
+                           aRadiusKm: Double;
+                           var aKm: Double): boolean;
+
 (* ONE POINT PER KILOMETRE, IARU STYLE: "the calculated distance in
   kilometres will be truncated to an integer value and 1 km will be added"
   (the IARU Region 1 VHF+ rules). 100.9 km is 101; exactly 100.0 is 101;
@@ -223,6 +234,45 @@ begin
 
    aKm := SphericalCosineKmBetweenDeg(Lat1, Lon1, Lat2, Lon2, aRadiusKm);
    Result := True;
+end;
+
+(* The midpoint of a text that is a grid of four or six characters. *)
+function TryGridMidpointDeg(const aGrid: string; var Lat, Lon: Double): boolean;
+var
+   grid: string;
+begin
+   grid := Trim(aGrid);
+   Result := IsGoodLookingGrid(grid);
+   if Result then
+      begin
+      if Length(grid) = 4 then
+         begin
+         GridCenterDeg(grid, Lat, Lon);
+         end
+      else
+         begin
+         LocatorCentreDeg(grid, Lat, Lon);
+         end;
+      end;
+end;
+
+function TryGridMidpointKm(const Grid1, Grid2: string;
+                           aRadiusKm: Double;
+                           var aKm: Double): boolean;
+var
+   Lat1, Lon1, Lat2, Lon2 : Double;
+begin
+   aKm := 0.0;
+   Lat1 := 0.0;
+   Lon1 := 0.0;
+   Lat2 := 0.0;
+   Lon2 := 0.0;
+   Result := TryGridMidpointDeg(Grid1, Lat1, Lon1) and
+             TryGridMidpointDeg(Grid2, Lat2, Lon2);
+   if Result then
+      begin
+      aKm := SphericalCosineKmBetweenDeg(Lat1, Lon1, Lat2, Lon2, aRadiusKm);
+      end;
 end;
 
 function KilometrePointsOf(aKm: Double): integer;

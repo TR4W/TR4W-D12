@@ -69,6 +69,7 @@ uses
    uContestNewEnglandQP,
    uContestCanadaWinter,
    uContestCanadaDay,
+   uContestRSGBCommonwealth,
    uContestWisconsinQP,
    uContestIowaQP,
    uContestIndianaQP,
@@ -165,7 +166,8 @@ begin
          for o := Low(tCategoryOperator) to High(tCategoryOperator) do
             begin
             if (all[k].ClassType = TContestCanadaWinter) or
-               (all[k].ClassType = TContestCanadaDay)    then
+               (all[k].ClassType = TContestCanadaDay)    or
+               (all[k].ClassType = TContestRSGBCommonwealth) then
                begin
                expected := (a = caASSISTED) or (o = coMULTIOP);
                end
@@ -454,7 +456,7 @@ end;
    minutes is the community minimum Sweepstakes states. *)
 procedure TSelfSpotTests.Test_OnlyTheNamedContestsAllowItAndAtTenMinutes;
 const
-   ALLOWED: array[0..34] of TContestClass = (
+   ALLOWED: array[0..35] of TContestClass = (
       TContestARRLSSCW, TContestARRLSSSSB, TContestColoradoQP,
       TContestVirginiaQP, TContestMinnesotaQP, TContestOntarioQP,
       TContestAtlanticCanadaQP, TContestCanadaWinter, TContestCanadaDay,
@@ -466,7 +468,8 @@ const
       TContestTennesseeQP, TContestNewMexicoQP, TContestVermontQP,
       TContestOhioQP, TContestSouthCarolinaQP, TContestPennsylvaniaQP,
       TContestSevenQP, TContestWashingtonSalmonRun, TContestIN7QPNE,
-      TContestNewYorkQP, TContestMississippiQP, TContestFloridaQP);
+      TContestNewYorkQP, TContestMississippiQP, TContestFloridaQP,
+      TContestRSGBCommonwealth);
 var
    all: TContestIdentityList;
    seen: array[Low(ALLOWED)..High(ALLOWED)] of integer;

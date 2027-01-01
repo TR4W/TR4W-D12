@@ -1045,8 +1045,11 @@ end;
 (* ------------------------------------------------------------------------ *)
 
 (* 60 MINUTES FOR EXACTLY THE CQ WW FAMILY -- CW, SSB and RTTY, the three
-  tokens `Pos('CQ-WW', ...)` matched -- and the base 30 for every other
-  contest, IARU HF and WRTC included. A RATCHET: a contest that states another
+  tokens `Pos('CQ-WW', ...)` matched -- and for two whose rules say so, by
+  their ids: the RSGB Commonwealth ("off-periods must be a minimum of 60
+  minutes in length", #359) and the UKSMG Summer Es ("separated by at least
+  one hour of off-time", #166). The base 30 for every other contest, IARU HF
+  and WRTC included. A RATCHET: a contest that states another
   break fails here and joins the list on a rule's evidence. *)
 procedure TContestUITests.Test_OnlyCQWWHasASixtyMinuteBreak;
 var
@@ -1066,7 +1069,9 @@ begin
          expected := 30;
          if IsLegacyContest(obj, CQWWCW)  or
             IsLegacyContest(obj, CQWWSSB) or
-            IsLegacyContest(obj, CQWWRTTY) then
+            IsLegacyContest(obj, CQWWRTTY) or
+            (ContestId(HandleOf(obj)) = 'RSGB-COMMONWEALTH') or
+            (ContestId(HandleOf(obj)) = 'UKSMG-SUMMER-ES') then
             begin
             expected := 60;
             end;

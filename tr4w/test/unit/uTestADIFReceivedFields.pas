@@ -77,6 +77,8 @@ uses
    uContestBase,
    uContestRegistry,
    uContestCWOps,
+   uContestRSGBCommonwealth,
+   uContestUKSMGSummerEs,
    uADIF,
    uTestRegisteredContests,
    uTestContestObjects,
@@ -178,8 +180,13 @@ begin
       names.Add('RST_RCVD');
       (* THE CWT DECLARES A QTH SLOT BUT NEVER WRITES THE ADIF QTH TAG (NY4I,
          2026-12-17): its slot is a member number, a state or a DX prefix, and
-         ADIF's QTH is a city. See TContestCWOps.ADIFReceivedQTHFields. *)
-      if declared.QTH and not (aContest is TContestCWOps) then
+         ADIF's QTH is a city. See TContestCWOps.ADIFReceivedQTHFields. Nor
+         do the Commonwealth Contest, whose slot holds HQ (#359), and the
+         UKSMG Summer Es Contest, whose grid is GRIDSQUARE (#166). *)
+      if declared.QTH and
+         not ((aContest is TContestCWOps)            or
+              (aContest is TContestRSGBCommonwealth) or
+              (aContest is TContestUKSMGSummerEs))   then
          begin
          names.Add('QTH');
          end;

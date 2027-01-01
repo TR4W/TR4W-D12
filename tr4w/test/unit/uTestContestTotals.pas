@@ -1433,8 +1433,10 @@ begin
          may claim a one-time 100 POINT BONUS". Atlantic Canada at issue
          116: ten bonus calls, "5 Bonus points once per band and mode".
          Arizona at the 2026-11-20 audit: "a one-time bonus of 100 points for
-         a QSO with K7A on any band or mode". *)
-      CheckEquals('AC-QSO-PARTY|AR-QSO-PARTY|ARIZONA QSO PARTY|BCQP|IL-QSO-PARTY|KS-QSO-PARTY|KY-QSO-PARTY|LA-QSO-PARTY|MISSOURI QSO PARTY|SALMON RUN|SC-QSO-PARTY|SD-QSO-PARTY|TENNESSEE QSO PARTY|WISCONSIN QSO PARTY|WV-QSO-PARTY', joined,
+         a QSO with K7A on any band or mode". The UKSMG Summer Es at issue
+         166: "An additional 1,000 points will be awarded for working each
+         participating UKSMG Committee Member". *)
+      CheckEquals('AC-QSO-PARTY|AR-QSO-PARTY|ARIZONA QSO PARTY|BCQP|IL-QSO-PARTY|KS-QSO-PARTY|KY-QSO-PARTY|LA-QSO-PARTY|MISSOURI QSO PARTY|SALMON RUN|SC-QSO-PARTY|SD-QSO-PARTY|TENNESSEE QSO PARTY|UKSMG-SUMMER-ES|WISCONSIN QSO PARTY|WV-QSO-PARTY', joined,
                   'the contests that declare bonus stations');
    finally
       declaring.Free;

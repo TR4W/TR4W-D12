@@ -1186,10 +1186,12 @@ end;
   contest's ticked rows give no label. *)
 function ExpectedInsideRowLabel(aContest: TContestBase): string;
 begin
-   (* The club-member boxes -- PCC's, Arktika Spring's and, by its id (a by-id
-      contest has no member to name), the Marconi Club QSO Party Day's (#450). *)
+   (* The club-member boxes -- PCC's, Arktika Spring's and, by their ids (a by-id
+      contest has no member to name), the Marconi Club QSO Party Day's (#450)
+      and the UKSMG Summer Es Contest's (#166). *)
    if IsLegacyContest(aContest, PCC) or IsLegacyContest(aContest, ARKTIKA_SPRING) or
-      (ContestId(HandleOf(aContest)) = 'MCD-QSO-PARTY') then
+      (ContestId(HandleOf(aContest)) = 'MCD-QSO-PARTY') or
+      (ContestId(HandleOf(aContest)) = 'UKSMG-SUMMER-ES') then
       begin
       Result := SNewContestMemberNumberLabel;
       end
@@ -1635,8 +1637,9 @@ begin
          CheckEquals(STotalsCallsignMults, d.PrefixMultsCaption, who + ': callsign multipliers');
          end
       (* THE MARCONI CLUB's multiplier is each member worked, on the prefix
-        sheet: its row says MEMBERS. *)
-      else if ContestId(HandleOf(identities[k])) = 'MCD-QSO-PARTY' then
+        sheet: its row says MEMBERS. So is one of the UKSMG's (#166). *)
+      else if (ContestId(HandleOf(identities[k])) = 'MCD-QSO-PARTY') or
+              (ContestId(HandleOf(identities[k])) = 'UKSMG-SUMMER-ES') then
          begin
          CheckEquals('Members', d.PrefixMultsCaption, who + ': members');
          CheckEquals('CW Mems', d.PrefixMultsCaptionCW, who + ' on CW');

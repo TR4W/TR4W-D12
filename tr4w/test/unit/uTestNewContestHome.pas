@@ -217,13 +217,14 @@ end;
                           cannot decide;
      POTA                 "Activator" (a caption): a role, not a place.
    AND THE BY-ID CONTESTS, which have no ContestType member to list, by id:
-     MCD-QSO-PARTY        "club" -- a Marconi Club member, PCC's box (#450). *)
+     MCD-QSO-PARTY        "club" -- a Marconi Club member, PCC's box (#450);
+     UKSMG-SUMMER-ES      "club" -- a UK Six Metre Group member (#166). *)
 function OffersABoxWithNoRegionOnPurpose(aContest: TContestBase): boolean;
 const
    EXEMPT: array[0..12] of ContestType = (IARU, BSCI, ARKTIKA_SPRING, PCC, GAGARINCUP,
                                           WWPMC, REFCW, REFSSB, RSGB18, IRTS, EUDX,
                                           IOTA, POTA);
-   EXEMPT_BY_ID: array[0..0] of string = ('MCD-QSO-PARTY');
+   EXEMPT_BY_ID: array[0..1] of string = ('MCD-QSO-PARTY', 'UKSMG-SUMMER-ES');
 var
    i: integer;
 begin

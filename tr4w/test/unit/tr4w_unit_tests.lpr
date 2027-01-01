@@ -189,6 +189,9 @@ uses
    uRT21TCP in '..\..\src\rotatorFactory\uRT21TCP.pas',
    uRT21Discovery in '..\..\src\rotatorFactory\uRT21Discovery.pas',
    uTestRotatorFactory in 'uTestRotatorFactory.pas',
+   uRotatorPreset       in '..\..\src\uRotatorPreset.pas',
+   uRotatorPresetsForm  in '..\..\src\ui\lcl\uRotatorPresetsForm.pas' {frmRotatorPresets},
+   uTestRotatorPresets  in 'uTestRotatorPresets.pas',
    uPstRotatorUdp in '..\..\src\rotatorFactory\uPstRotatorUdp.pas',
    uTestPstRotatorUdp in 'uTestPstRotatorUdp.pas',
    uSettingsRegistry in '..\..\src\uSettingsRegistry.pas',
@@ -231,6 +234,8 @@ uses
    uTestWSJTXExchangeText in 'uTestWSJTXExchangeText.pas',
    uGridLookup          in '..\..\src\uGridLookup.pas',
    uTestGridLookup      in 'uTestGridLookup.pas',
+   uADIFCounties        in '..\..\src\uADIFCounties.pas',
+   uTestADIFCounties    in 'uTestADIFCounties.pas',
    uTestN1MMMode        in 'uTestN1MMMode.pas',
    uN1MMLogEnvelope     in '..\..\src\uN1MMLogEnvelope.pas',
    uTestN1MMLogEnvelope in 'uTestN1MMLogEnvelope.pas',
@@ -556,6 +561,8 @@ uses
    uContestBARTGSprint75 in '..\..\src\contestFactory\uContestBARTGSprint75.pas',
    uContestBARTGPSK63 in '..\..\src\contestFactory\uContestBARTGPSK63.pas',
    uContestURCDXRTTY in '..\..\src\contestFactory\uContestURCDXRTTY.pas',
+   uContestRSGBCommonwealth in '..\..\src\contestFactory\uContestRSGBCommonwealth.pas',
+   uContestUKSMGSummerEs in '..\..\src\contestFactory\uContestUKSMGSummerEs.pas',
    uContestMarconiClubQP in '..\..\src\contestFactory\uContestMarconiClubQP.pas',
    uContestRusWWDigi in '..\..\src\contestFactory\uContestRusWWDigi.pas',
    uContestGeorgiaQP in '..\..\src\contestFactory\uContestGeorgiaQP.pas',
@@ -872,6 +879,8 @@ uses
    uTestSetupWizardForm in 'uTestSetupWizardForm.pas',
    uContestTimeLeft     in '..\..\src\uContestTimeLeft.pas',
    uTestContestTimeLeft in 'uTestContestTimeLeft.pas',
+   uClockWatch          in '..\..\src\uClockWatch.pas',
+   uTestClockWatch      in 'uTestClockWatch.pas',
    uCaptionText         in '..\..\src\ui\lcl\uCaptionText.pas',
    uTestCaptionText     in 'uTestCaptionText.pas',
    uTestStartupTaskBar  in 'uTestStartupTaskBar.pas',
@@ -1191,6 +1200,8 @@ uTestContestFileKind       in 'uTestContestFileKind.pas',
    (* The URC DX RTTY Contest, the first real contest registered by its id
       (Q138, 2026-10-22). *)
    uTestContestURCDXRTTY in 'uTestContestURCDXRTTY.pas',
+   uTestContestRSGBCommonwealth in 'uTestContestRSGBCommonwealth.pas',
+   uTestContestUKSMGSummerEs in 'uTestContestUKSMGSummerEs.pas',
    uTestContestMarconiClubQP in 'uTestContestMarconiClubQP.pas',
    uTestContestCroatian in 'uTestContestCroatian.pas',
    uTestClubMemberNumber in 'uTestClubMemberNumber.pas',
@@ -1595,6 +1606,8 @@ begin
    RegisterSuite(TInvalidQTHRefusedTests.Create('InvalidQTHRefused'));
    RegisterSuite(TContestBARTGTests.Create('ContestBARTG'));
    RegisterSuite(TContestURCDXRTTYTests.Create('ContestURCDXRTTY'));
+   RegisterSuite(TContestRSGBCommonwealthTests.Create('ContestRSGBCommonwealth'));
+   RegisterSuite(TContestUKSMGSummerEsTests.Create('ContestUKSMGSummerEs'));
    RegisterSuite(TContestMarconiClubQPTests.Create('ContestMarconiClubQP'));
    RegisterSuite(TContestCroatianTests.Create('ContestCroatian'));
    RegisterSuite(TClubMemberNumberTests.Create('ClubMemberNumber'));
@@ -1852,6 +1865,7 @@ begin
    RegisterSuite(TSettingsRegistryTests.Create('SettingsRegistry'));
    RegisterSuite(TAllSettingsTests.Create('AllSettings'));
    RegisterSuite(TRotatorFactoryTests.Create('RotatorFactory'));
+   RegisterSuite(TRotatorPresetTests.Create('RotatorPresets'));
    RegisterSuite(TPstRotatorUdpTests.Create('PstRotatorUdp'));
    RegisterSuite(TDXClusterClientTests.Create('DXClusterClient'));
    RegisterSuite(TDXSpotParseTests.Create('DXSpotParse'));
@@ -1875,6 +1889,7 @@ begin
    RegisterSuite(TSetupWizardTests.Create('SetupWizard'));
    RegisterSuite(TSetupWizardFormTests.Create('SetupWizardForm'));
    RegisterSuite(TContestTimeLeftTests.Create('ContestTimeLeft'));
+   RegisterSuite(TClockWatchTests.Create('ClockWatch'));
    RegisterSuite(TCaptionTextTests.Create('CaptionText'));
    RegisterSuite(TStartupTaskBarTests.Create('StartupTaskBar'));
    RegisterSuite(TOpenLogRelaunchTests.Create('OpenLogRelaunch'));
@@ -1909,6 +1924,7 @@ begin
    RegisterSuite(TNewContestCommandsTests.Create('NewContestCommands'));
    RegisterSuite(TNewContestHostAreaTests.Create('NewContestHostArea'));
    RegisterSuite(TRoverStateTests.Create('RoverState'));
+   RegisterSuite(TADIFCountiesTests.Create('ADIFCounties'));
    RegisterSuite(TCountyLegsTests.Create('CountyLegs'));
    RegisterSuite(TMessageTextTests.Create('MessageText'));
    RegisterSuite(TNetPassTests.Create('NetPass'));

@@ -981,7 +981,9 @@ const
       'MY_ITU_ZONE,MY_DXCC,MY_SIG,MY_SIG_INFO,MY_POTA_REF,DARC_DOK,' +
       (* Issue 338: a county line's or a rover's other counties (uADIF.
         LinkedCountyTags). Its two APP_TR4W_ lists are not listed, as above. *)
-      'USACA_COUNTIES,MY_USACA_COUNTIES,';
+      'USACA_COUNTIES,MY_USACA_COUNTIES,' +
+      (* Issue 166: the worked station's UK Six Metre Group number. *)
+      'UKSMG,';
    (* DOK and FOC_NUM, which TR4W wrote until 2026-10-23 and ADIF 3.1.6 does
      not have, are DARC_DOK and the application-defined APP_TR4W_FOC_NUM now
      (APP_ tags are always legal and are not listed). *)

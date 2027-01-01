@@ -231,13 +231,14 @@ const
    (* ADIF: neither statement could be settled. *)
    ADIF_DIFFERS: array[0..0] of TException = (
       (Id: 'ALRS-UA1DZ-CUP'; Why: 'grid or state: the sponsor''s rules were not found'));
-   CABRILLO_DIFFERS: array[0..6] of TException = (
+   CABRILLO_DIFFERS: array[0..7] of TException = (
       (Id: 'ALRS-UA1DZ-CUP'; Why: 'as ADIF'),
       (Id: 'ARRL-160'; Why: 'DX fills the column of a station that sends no section'),
       (Id: 'MINNESOTA QSO PARTY'; Why: 'DX fills the column of a station that sends its name'),
       (Id: 'NM-QSO-PARTY'; Why: 'the sponsor logs DX where a prefix is sent'),
       (Id: 'VT-QSO-PARTY'; Why: 'rule 10(C) logs the prefix, rule 6(C) sends the report'),
       (Id: 'RSGB-160'; Why: '-- fills the district column'),
+      (Id: 'RSGB-COMMONWEALTH'; Why: '-- fills the HQ column'),
       (Id: 'RTC'; Why: 'the column has a report that is not sent'));
    (* No Cabrillo layout: the column is CabrilloExchangeErrorMarker. *)
    NO_CABRILLO: array[0..12] of string = (

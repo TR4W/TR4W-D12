@@ -9077,5 +9077,209 @@
          "004"
       ],
       "source": "docs/ContestRules/Marconi Day/77Hk9N-Regolamento_MCD_2027-ENG-NoIntro.pdf, Exchanges: \"Non-Members (Independent): RS(T) + Serial Number starting from 001 (e.g., 599 001)\"; \"Members: RS(T) + \"MC\" + membership number (e.g., 599 MC123)\". The rules show no QSO line, so the column order is the general Cabrillo one (my call and exchange, then theirs)."
+   },
+   {
+      "name": "RSGB-COMMONWEALTH-UK-WORKS-HQ",
+      "contest": "RSGB-COMMONWEALTH",
+      "station": {
+         "MY CALL": "GW3AAA"
+      },
+      "station_settings": {
+         "State": "",
+         "Section": "",
+         "Grid": "IO91AA",
+         "Name": "TOM",
+         "ItuZone": 27,
+         "Zone": "14"
+      },
+      "worked": "VA3AAA",
+      "typed": "599 801 HQ",
+      "band": "80",
+      "mode": "CW",
+      "sent": [
+         "599",
+         "001",
+         "--"
+      ],
+      "received": [
+         "599",
+         "801",
+         "HQ"
+      ],
+      "adif": {
+         "sent": [
+            "599",
+            "001"
+         ],
+         "why": "'--' is the sponsor's Cabrillo filler for a station that is not HQ; it is not sent on the air, and ADIF holds what was exchanged"
+      },
+      "source": "docs/ContestRules/Commonwealth/rules.txt 7(a): 'RST plus Serial Number starting at 1'; 7(b): 'HQ stations additionally send \"HQ\" which must be logged'. cabrillo-format.txt, the sponsor's sample log for this contest: 'CW 2010-03-14 0552 <my call> 599 0003 -- <his call> 599 801 HQ' and '... 599 0001 -- <his call> 599 072 --'. Calls here are invented."
+   },
+   {
+      "name": "RSGB-COMMONWEALTH-CANADA",
+      "contest": "RSGB-COMMONWEALTH",
+      "station": {
+         "MY CALL": "VE3AAA"
+      },
+      "station_settings": {
+         "State": "ON",
+         "Section": "GH",
+         "Grid": "FN03HR",
+         "Name": "TOM",
+         "ItuZone": 4,
+         "Zone": "4"
+      },
+      "worked": "VK3AAA",
+      "typed": "599 072",
+      "band": "40",
+      "mode": "CW",
+      "sent": [
+         "599",
+         "001",
+         "--"
+      ],
+      "received": [
+         "599",
+         "072",
+         "--"
+      ],
+      "adif": {
+         "sent": [
+            "599",
+            "001"
+         ],
+         "received": [
+            "599",
+            "072"
+         ],
+         "why": "'--' is the sponsor's Cabrillo filler for a station that is not HQ; it is not sent on the air, and ADIF holds what was exchanged"
+      },
+      "source": "docs/ContestRules/Commonwealth/rules.txt 7(a): 'RST plus Serial Number starting at 1'; 7(b): 'HQ stations additionally send \"HQ\" which must be logged'. cabrillo-format.txt, the sponsor's sample log for this contest: 'CW 2010-03-14 0552 <my call> 599 0003 -- <his call> 599 801 HQ' and '... 599 0001 -- <his call> 599 072 --'. Calls here are invented."
+   },
+   {
+      "name": "RSGB-COMMONWEALTH-THIRD-WORD-REFUSED",
+      "contest": "RSGB-COMMONWEALTH",
+      "station": {
+         "MY CALL": "GW3AAA"
+      },
+      "station_settings": {
+         "State": "",
+         "Section": "",
+         "Grid": "IO91AA",
+         "Name": "TOM",
+         "ItuZone": 27,
+         "Zone": "14"
+      },
+      "worked": "VK3AAA",
+      "typed": "599 072 NSW",
+      "band": "40",
+      "mode": "CW",
+      "refused": "Improper exchange: send a serial number, with HQ after it for a headquarters station, such as 801 HQ!!",
+      "source": "docs/ContestRules/Commonwealth/rules.txt 7(a): 'RST plus Serial Number starting at 1'; 7(b): 'HQ stations additionally send \"HQ\" which must be logged'. cabrillo-format.txt, the sponsor's sample log for this contest: 'CW 2010-03-14 0552 <my call> 599 0003 -- <his call> 599 801 HQ' and '... 599 0001 -- <his call> 599 072 --'. Calls here are invented. Nothing else is exchanged, so another word is refused."
+   },
+   {
+      "name": "UKSMG-MEMBER-WORKS-MEMBER",
+      "contest": "UKSMG-SUMMER-ES",
+      "station": {
+         "MY CALL": "G3AAA",
+         "MY GRID": "JO65FR",
+         "MY MEMBER NO": "1520"
+      },
+      "i_am_in": true,
+      "station_settings": {
+         "State": "",
+         "Section": "",
+         "Grid": "IO91AA",
+         "Name": "TOM",
+         "ItuZone": 27,
+         "Zone": "14"
+      },
+      "worked": "I7AAA",
+      "typed": "599 052 JN71QQ 9999",
+      "band": "6",
+      "mode": "CW",
+      "sent": [
+         "599",
+         "001",
+         "JO65FR",
+         "1520"
+      ],
+      "received": [
+         "599",
+         "052",
+         "JN71QQ",
+         "9999"
+      ],
+      "source": "docs/ContestRules/UKSMG/rules.txt B: 'RS(T), Serial Number (starting at 001), Six Character Grid Square (e.g. IO90IR) and your UKSMG Membership Number'. cabrillo-file-format.txt: 'QSO:    50 CW 2012-03-01 1123 <my call> 599 0001 JO65FR 1520 <his call> 599 0052 JN71QQ 9999', and 'There is no need for non members to send \"0\" as their membership number over the air, but \"0\" must be recorded in the Cabrillo file'. Calls here are invented."
+   },
+   {
+      "name": "UKSMG-NONMEMBER-WORKS-NONMEMBER",
+      "contest": "UKSMG-SUMMER-ES",
+      "station": {
+         "MY CALL": "NY4I",
+         "MY GRID": "EL88PA"
+      },
+      "i_am_in": false,
+      "station_settings": {
+         "State": "FL",
+         "Section": "WCF",
+         "Grid": "EL88PA",
+         "Name": "TOM",
+         "ItuZone": 8,
+         "Zone": "5"
+      },
+      "worked": "W1AW",
+      "typed": "59 123 FN31",
+      "band": "6",
+      "mode": "SSB",
+      "sent": [
+         "59",
+         "001",
+         "EL88PA",
+         "0"
+      ],
+      "received": [
+         "59",
+         "123",
+         "FN31",
+         "0"
+      ],
+      "adif": {
+         "sent": [
+            "59",
+            "001",
+            "EL88PA"
+         ],
+         "received": [
+            "59",
+            "123",
+            "FN31"
+         ],
+         "why": "'0' for a station with no member number is recorded in the Cabrillo file only (the sponsor's note); ADIF holds what was exchanged"
+      },
+      "source": "docs/ContestRules/UKSMG/rules.txt B: 'RS(T), Serial Number (starting at 001), Six Character Grid Square (e.g. IO90IR) and your UKSMG Membership Number'. cabrillo-file-format.txt: 'QSO:    50 CW 2012-03-01 1123 <my call> 599 0001 JO65FR 1520 <his call> 599 0052 JN71QQ 9999', and 'There is no need for non members to send \"0\" as their membership number over the air, but \"0\" must be recorded in the Cabrillo file'. Calls here are invented. Rules B: a received 'Four Character Grid Square ... will not invalidate the QSO'."
+   },
+   {
+      "name": "UKSMG-NO-GRID-REFUSED",
+      "contest": "UKSMG-SUMMER-ES",
+      "station": {
+         "MY CALL": "NY4I",
+         "MY GRID": "EL88PA"
+      },
+      "i_am_in": false,
+      "station_settings": {
+         "State": "FL",
+         "Section": "WCF",
+         "Grid": "EL88PA",
+         "Name": "TOM",
+         "ItuZone": 8,
+         "Zone": "5"
+      },
+      "worked": "I7AAA",
+      "typed": "599 052",
+      "band": "6",
+      "mode": "CW",
+      "refused": "Grid square required",
+      "source": "docs/ContestRules/UKSMG/rules.txt B: 'RS(T), Serial Number (starting at 001), Six Character Grid Square (e.g. IO90IR) and your UKSMG Membership Number'. cabrillo-file-format.txt: 'QSO:    50 CW 2012-03-01 1123 <my call> 599 0001 JO65FR 1520 <his call> 599 0052 JN71QQ 9999', and 'There is no need for non members to send \"0\" as their membership number over the air, but \"0\" must be recorded in the Cabrillo file'. Calls here are invented. The distance is the score, so a contact with no grid square is refused."
    }
 ]

@@ -1505,8 +1505,8 @@ the target shape, the M-step migration order and the open questions.
   `CATEGORY-STATION: FIXED`);
   `ContestOpenNotice(aCurrentYear)` (issue 270, base `''`: what the operator
   is told when the contest opens -- asked once by
-  `LOGDUPE.ShowContestOpenNotice` at the end of `SheetInitAndLoad`, shown
-  as a notice and logged; the year is the engine's clock, display only; the
+  `uProgramMain.ShowContestOpenNotice` as the log opens, shown in a message
+  box and logged; the year is the engine's clock, display only; the
   Vermont QSO Party's stale club-station file is the first). **uNewContest names no contest**: `ClasslessPrompts`
   was deleted with RSGB 1.8's and UA4W's classes (2026-10-14). `uTestContestDisplay`
   pins every seam and compares every contest's prompts with a table
@@ -1735,7 +1735,8 @@ the target shape, the M-step migration order and the open questions.
   Cabrillo header declares, and a change with QSOs logged rescores. **The
   off-time minimum is the contest's** (Q60, 2026-10-15):
   `MinimumOffTimeMinutes`, base 30, 60 on `TContestCQWWBase` and
-  `TContestCQWWRTTY` (IARU HF is 30). `PostUnit.CalculateTotals` -- the
+  `TContestCQWWRTTY`, the RSGB Commonwealth and the UKSMG Summer Es (each by
+  its rules; IARU HF is 30). `PostUnit.CalculateTotals` -- the
   summary sheet's OPERATING TIME, the CT1BOH window's band times -- asks it
   through `GapIsOperatingTime`; it no longer reads `CONTEST NAME`. MainUnit's
   60-for-IARU copy was a dead store (its reader commented out since D7) and
@@ -2068,6 +2069,14 @@ whether State/Prov may be typed: POTA alone, because elsewhere the state can be 
 contest needs nothing more. Two virtuals refine it: `FactsOfferedUnasked` (a value offered
 though the exchange does not ask for it) and `FactsSentAsNone` (a value that may be
 stated empty). `uTestContestValues.Test_EveryContestSaysWhatItSends` walks the registry.
+
+## A distance score with added multipliers (UKSMG Summer Es, issue 166, 2027-01-01)
+
+Points are whole kilometers; `CombineWithMultipliers` ADDS 500 for each square, DXCC entity and
+member; committee calls are `GetBonusStations`. The grid is the domestic multiplier WITHOUT
+`HasGridSquareMultiplier`, whose readers treat a station as new in every square. The distance to a
+four-character square is to its middle: `uGridDistance.TryGridMidpointKm`. `ExportToEDIByBand` asks the
+contest nothing, so the member number and the claimed score lines are not in the EDI file.
 
 ## Coordinate with
 

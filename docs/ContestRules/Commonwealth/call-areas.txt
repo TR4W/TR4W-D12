@@ -1,0 +1,148 @@
+Source: https://www.rsgbcc.org/hf/information/codes.shtml
+Fetched: 2027-01-01 (converted from HTML to text; no wording changed)
+
+Commonwealth Call Areas
+3B6/7 Agalega and St Brandon
+3B8 Mauritius
+3B9 Rodriguez Island
+3D2 Fiji
+3D2 Rotuma
+3D2 Conway Reef
+3DA Swaziland
+4S Sri Lanka
+5B, P3, C4, H2 Cyprus (all one area)
+5H Tanzania
+5N Nigeria
+5V Togo
+5W Western Samoa
+5X Uganda
+5Z Kenya
+6Y Jamaica
+7P Lesotho
+7Q Malawi
+8P Barbados
+8Q Maldives
+8R Guyana
+9G Ghana
+9H Malta
+9J Zambia
+9L Sierra Leone
+9M0 Spratly Islands
+9M2 W Malaysia
+9M6/8 E Malaysia
+9V Singapore
+9X Rwanda
+9Y Trinidad & Tobago
+A2 Botswana
+A3 Kingdom of Tonga
+AP Pakistan
+C2 Nauru
+C5 Gambia
+C6 Bahamas
+C9 Mozambique
+CY0 Sable Island
+CY9 St Paul Island
+E5 North Cook Islands
+E5 South Cook Islands
+E6 Niue
+G, M, 2E England
+GD, MD, 2D Isle of Man
+GI, MI, 2I Northern Ireland
+GJ, MJ, 2J Jersey
+GM, MM, 2M Scotland
+GU, MU, 2U Guernsey
+GW, MW, 2W Wales
+| H40 Temotu
+H44 Solomon Islands
+J3 Grenada
+J6 St Lucia
+J7 Dominica
+J8 St Vincent
+P2 Papua New Guinea
+S2 Bangladesh
+S7 Seychelles
+T2 Tuvalu
+T30 W Kiribati
+T31 C Kiribati
+T32 E Kiribati
+T33 Banaba
+TJ Cameroon
+TR Gabon
+V2 Antigua & Barbuda
+V3 Belize
+V4 St Kitts & Nevis
+V5 Namibia
+V8 Brunei
+VE1 Nova Scotia
+VE2 Quebec
+VE3 Ontario
+VE4 Manitoba
+VE5 Saskatchewan
+VE6 Alberta
+VE7 British Columbia
+VE8 North West Territories
+VE9 New Brunswick
+VK0 Heard Island
+VK0 Macquarie Island
+VK1 Australian Capital Territory
+VK2 New South Wales
+VK3 Victoria
+VK4 Queensland
+VK5 South Australia
+VK6 Western Australia
+VK7 Tasmania
+VK8 Northern Territory
+VK9C Cocos (Keeling) Islands
+VK9L Lord Howe Island
+VK9M Mellish Reef
+VK9N Norfolk Island
+VK9W Willis Island
+VK9X Christmas Island
+VO1 Newfoundland
+VO2 Labrador
+VP2E Anguilla
+VP2M Montserrat
+| VP2V British Virgin Islands
+VP5 Turks & Caicos Islands
+VP6 Pitcairn Island
+VP6 Ducie Island
+VP8 Antarctica
+VP8 Falkland Islands
+VP8 South Georgia
+VP8 South Sandwich
+VP8 South Shetland
+VP8 South Orkney
+VP9 Bermuda
+VQ9 Chagos
+VU India
+VU4 Andaman & Nicobar Is
+VU7 Laccadive Islands
+VY0 Nunavut
+VY1 Yukon
+VY2 Prince Edward Island
+YJ Vanuatu
+ZB2 Gibraltar
+ZC4 Cyprus (UK Bases)
+ZD7 St Helena
+ZD8 Ascension Island
+ZD9 Tristan da Cunha & Gough Is
+ZF Cayman Islands
+ZK3 Tokelau
+ZL0, /ZL New Zealand Reciprocal
+ZL1 New Zealand - Area 1
+ZL2 New Zealand - Area 2
+ZL3 New Zealand - Area 3
+ZL4 New Zealand - Area 4
+ZL6 New Zealand
+ZL7 Chatham Islands
+ZL8 Kermadec Islands
+ZL9 Auckland & Campbell Is
+ZS1 Western Cape Province
+ZS2 Eastern Cape Province
+ZS3 Northern Cape Province
+ZS4 Free State Province
+ZS5 Kwa-Zulu Natal Province
+ZS6 Gauteng Province
+ZS8 Marion Island
+ZS0 South Africa Special Event
+Updated 21st November 2024

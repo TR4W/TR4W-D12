@@ -1,0 +1,66 @@
+Source: https://uksmg.org/contest/adif-file-format.php
+Fetched: 2027-01-01 (converted from HTML to text; no wording changed)
+
+        UKSMG UKSMG ADIF File Format
+    The ADIF file format may be accepted as a non standard contest log submission, if
+    pre arranged and agreed by the Contest Manager. The following ADIF fields must be
+    supplied in an ADIF file.
+    ADIF Log Example (ADIF 3.0.4 files and above):
+ADIF Export from Acme Log Version 1.00
+File: C:\LOG\YOURCALL.adi
+<PROGRAMID:4>Acme
+<PROGRAMVERSION:4>1.00
+<EOH>
+<QSO_DATE:8:D>20130601
+<TIME_ON:4>1314
+<CALL:5>G9ABC
+<STATION_CALLSIGN:5>G8FXM
+<OPERATOR:5>YOURCALL
+<MY_GRIDSQUARE:6>JO65FR
+<FREQ:6>50.140
+<BAND:2>6M
+<RST_SENT:2>57
+<RST_RCVD:2>55
+<STX:3>001
+<STX_STRING:4>1520
+<SRX:3>009
+<UKSMG:4>9999
+<MODE:3>SSB
+<DXCC:3>223
+<NAME:10>Fred Blogs
+<GRIDSQUARE:6>IO92wv
+<ADDRESS:44:M>Fred Blogs
+Anytown
+Anywhere, AA1 9ZZ
+England
+<CONTEST_ID:15>UKSMG-SUMMER-ES
+<EOR>
+    ADIF Log Example (ADIF 3.0.3 files and below):
+ADIF Export from Acme Log Version 1.00
+File: C:\LOG\YOURCALL.adi
+<PROGRAMID:4>Acme
+<PROGRAMVERSION:4>1.00
+<EOH>
+<QSO_DATE:8:D>20130601
+<TIME_ON:4>1314
+<CALL:5>G9ABC
+<STATION_CALLSIGN:5>G8FXM
+<OPERATOR:5>YOURCALL
+<MY_GRIDSQUARE:6>JO65FR
+<FREQ:6>50.140
+<BAND:2>6M
+<RST_SENT:2>57
+<RST_RCVD:2>55
+<STX:3>001
+<STX_STRING:4>1520
+<SRX:3>009
+<SRX_STRING:4>9999
+<MODE:3>SSB
+<DXCC:3>223
+<NAME:10>Fred Blogs
+<GRIDSQUARE:6>IO92wv
+<ADDRESS:44:M>Fred Blogs
+Anytown
+Anywhere, AA1 9ZZ
+England
+<EOR>
