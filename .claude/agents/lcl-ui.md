@@ -1486,6 +1486,14 @@ The Alt-P list and the message editor say which set and mode they show
 (`uAltP.MessageWindowTitle`, pinned in `uTestAltPRows`). `uAltPForm` still knows nothing about
 messages: `uAltP.DisplaymessagesList` hands it the title through `AltPSetTitle`, on every fill.
 
+## A list that can hold a whole log supplies its rows on request (2027-01-01)
+
+The Stations window is a `TListView` with `OwnerData`: `StationsShowRows(count)`, and `StationsOnCell`
+answers for the rows being painted. Writing every cell of 4,263 rows took 2 seconds at start-up, and
+nothing else painted meanwhile. Two traps of the LCL's `OwnerData`: it has ONE item object, which stands
+for the row last asked for, so never hold it across another call; and it keeps that row's text, so a
+refresh asks for `Items[-1]` first. `RestoreToolWindows` paints the log before it opens any window.
+
 ## A long job on the main thread shows `uProgressForm` (issue 600, 2027-01-01)
 
 `ShowProgress(title, text, total)`, `StepProgress(format, done)`, `HideProgress`; total 0 leaves the

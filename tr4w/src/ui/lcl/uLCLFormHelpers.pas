@@ -1622,8 +1622,6 @@ end;
   Stations handles OnSelectItem or OnChange; a list that does must expect
   the pair. *)
 procedure SelectListViewRow(const aView: TCustomListView; const aRow: integer);
-var
-   row: TListItem;
 begin
    if (aView = nil)               or
       (aRow < 0)                  or
@@ -1638,10 +1636,12 @@ begin
       begin
       aView.HandleNeeded;
       end;
-   row := aView.Items[aRow];
+   (* The row is asked for each time: a list that supplies its rows on request
+     (OwnerData) has ONE item object, which stands for the row last asked for,
+     and selecting asks for others. *)
    aView.Selected := nil;
-   aView.Selected := row;
-   row.MakeVisible(False);
+   aView.Selected := aView.Items[aRow];
+   aView.Items[aRow].MakeVisible(False);
 end;
 
 procedure AddListItem(const aList: TListBox; const aText, aTag: string);

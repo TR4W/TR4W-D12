@@ -38,6 +38,7 @@ type
       procedure Test_AltPReopenedSelectsTheNewKeyInTheWindow;
       procedure Test_AltPSelectionMadeBeforeTheWindowReachesIt;
       procedure Test_StationsSelectsTheRowInTheWindow;
+      procedure Test_StationsWithALargeLog;
       procedure Test_TheLCLKeepsAListBoxIndexWrittenBeforeTheHandle;
       procedure Test_TheLCLKeepsAComboIndexWrittenBeforeTheHandle;
    public
@@ -54,6 +55,13 @@ uses
    uAltP,               (* LastSelectedMessage; wires AltPFormOnFill *)
    uAltPForm,
    uStationsForm,
+   uStations,           (* the real model behind the Stations window *)
+   uCallsigns,          (* CallsignsList *)
+   uWindowTable,        (* tr4w_WindowsArray *)
+   uSettingsModel,      (* Settings.Stations.CallsignsMask *)
+   LogDupe,
+   LogWind,             (* ActiveBand, ActiveMode *)
+   Math,
    uTestShowOffScreen;
 
 (* How many rows the WIDGET says are selected, and the first one. *)
@@ -214,8 +222,30 @@ end;
   window is open. Its rows are built by uStations from the contest when it
   shows; the test builds its own through the same view seam instead, so it
   depends on no contest state. *)
+function ThreeStations(aRow, aColumn: integer): string;
+const
+   CALLS: array[0..2] of string = ('K1AR', 'N2IC', 'W9RE');
+begin
+   Result := '';
+   if aColumn = 0 then
+      begin
+      Result := CALLS[aRow];
+      end;
+end;
+
+var
+   gCellsAsked: integer;
+   gRealCell:   function(aRow, aColumn: integer): string;
+
+function CountedCell(aRow, aColumn: integer): string;
+begin
+   Inc(gCellsAsked);
+   Result := gRealCell(aRow, aColumn);
+end;
+
 procedure TListViewSelectionTests.Test_StationsSelectsTheRowInTheWindow;
 var
+   savedCell: function(aRow, aColumn: integer): string;
    savedShow: procedure;
    savedForm: TfrmStations;
    lv       : TListView;
@@ -224,24 +254,19 @@ begin
    BeginTest('Stations: the selected callsign is selected in the window');
    InitialiseWidgetSet;
    savedShow := StationsOnShow;
+   savedCell := StationsOnCell;
    savedForm := TR4WStationsForm;
    StationsOnShow := nil;
+   StationsOnCell := @ThreeStations;
    TR4WStationsForm := TfrmStations.Create(nil);
    try
       ShowOffScreen(TR4WStationsForm);
       lv := TR4WStationsForm.lvStations;
       CheckTrue(lv.HandleAllocated, 'the shown list has no window');
 
-      StationsBeginUpdate;
-      try
-         StationsAddColumn('Call', 75, False);
-         StationsAddColumn('20', 36, True);
-         StationsInsertRow(0, 'K1AR');
-         StationsInsertRow(1, 'N2IC');
-         StationsInsertRow(2, 'W9RE');
-      finally
-         StationsEndUpdate;
-      end;
+      StationsAddColumn('Call', 75, False);
+      StationsAddColumn('20', 36, True);
+      StationsShowRows(3);
 
       StationsSelectAndShow(1);
       CheckEquals(1, WindowSelection(lv, first), 'rows selected in the window');
@@ -258,6 +283,111 @@ begin
       TR4WStationsForm.Free;
       TR4WStationsForm := savedForm;
       StationsOnShow   := savedShow;
+      StationsOnCell   := savedCell;
+   end;
+end;
+
+(* A CONTEST'S WORTH OF STATIONS, through the real model. Filling the window
+  and each band change used to write every cell of every row -- 2 seconds at
+  start-up with 4,263 stations (NY4I, 2027-01-01). The list asks for the rows
+  it shows now. *)
+procedure TListViewSelectionTests.Test_StationsWithALargeLog;
+const
+   STATIONS = 4000;
+var
+   savedForm: TfrmStations;
+   savedWnd : TCustomForm;
+   savedList: TCallsignsList;
+   savedBand: BandType;
+   savedMode: ModeType;
+   savedMask: string;
+   lv       : TListView;
+   i, row   : integer;
+   first    : integer;
+   tick     : QWord;
+begin
+   BeginTest('Stations: a large log fills the window and follows the band');
+   InitialiseWidgetSet;
+   savedForm := TR4WStationsForm;
+   savedWnd  := tr4w_WindowsArray[tw_STATIONS_INDEX].WndForm;
+   savedList := CallsignsList;
+   savedBand := ActiveBand;
+   savedMode := ActiveMode;
+   savedMask := Settings.Stations.CallsignsMask;
+   CallsignsList := TCallsignsList.Create;
+   TR4WStationsForm := TfrmStations.Create(nil);
+   try
+      Settings.Stations.CallsignsMask := '';
+      ActiveBand := Band20;
+      ActiveMode := CW;
+      for i := 0 to STATIONS - 1 do
+         begin
+         CallsignsList.AddCallsign('K' + IntToStr(i mod 10) + Chr(65 + (i div 10) mod 26) +
+                                   Chr(65 + (i div 260) mod 26), CW, Band20, False);
+         end;
+      tr4w_WindowsArray[tw_STATIONS_INDEX].WndForm := TR4WStationsForm;
+
+      (* WHAT IS PINNED IS THE WORK, not the time: a cell is asked for when its
+        row is painted, so the count depends on the window and not the log. *)
+      gRealCell := StationsOnCell;
+      StationsOnCell := @CountedCell;
+      gCellsAsked := 0;
+      tick := GetTickCount64;
+      ShowOffScreen(TR4WStationsForm);
+      Application.ProcessMessages;
+      WriteLn(Format('   Stations: %d rows shown in %d ms, %d cells asked for',
+                     [STATIONS, GetTickCount64 - tick, gCellsAsked]));
+      CheckTrue(gCellsAsked < STATIONS, 'the whole log was not read to show the window');
+      lv := TR4WStationsForm.lvStations;
+      CheckEquals(STATIONS, lv.Items.Count, 'one row for each station');
+
+      row := FindStationInCallsignColumn('K5BA');
+      CheckTrue(row >= 0, 'K5BA is listed');
+      CheckEquals('K5BA', lv.Items[row].Caption, 'its row');
+      CheckEquals('+', lv.Items[row].SubItems[3], '20 m, worked');
+      CheckEquals('', lv.Items[row].SubItems[4], '15 m, not worked');
+
+      ActiveBand := Band6;
+      gCellsAsked := 0;
+      tick := GetTickCount64;
+      UpdateAllStationsList;
+      Application.ProcessMessages;
+      WriteLn(Format('   Stations: band change in %d ms, %d cells asked for',
+                     [GetTickCount64 - tick, gCellsAsked]));
+      CheckTrue(gCellsAsked < STATIONS, 'nor to follow a band change');
+      CheckEquals('', lv.Items[row].SubItems[3], 'the VHF columns hold no 20 m contact');
+      ActiveBand := Band20;
+      UpdateAllStationsList;
+      CheckEquals('+', lv.Items[row].SubItems[3], 'and back');
+
+      (* A QSO WITH A NEW STATION: its row goes between its neighbors, shown
+        and selected; one on another band shows at once. *)
+      CallsignsList.AddCallsign('K5BAA', CW, Band20, False);
+      UpdateStationStatus('K5BAA');
+      CheckEquals(STATIONS + 1, lv.Items.Count, 'the new station has a row');
+      CheckEquals('K5BAA', lv.Items[row + 1].Caption, 'in its place');
+      CheckEquals(1, WindowSelection(lv, first), 'rows selected');
+      CheckEquals(row + 1, first, 'the new station is the selected one');
+      CheckEquals('', lv.Items[row + 1].SubItems[4], '15 m, not yet');
+      CallsignsList.AddCallsign('K5BAA', CW, Band15, False);
+      UpdateStationStatus('K5BAA');
+      CheckEquals('+', lv.Items[row + 1].SubItems[4], '15 m, just worked');
+      CheckEquals(STATIONS + 1, lv.Items.Count, 'no second row');
+
+      UpdateCallsignAfterEditing('K5BAA', 'W9ZZZ');
+      CheckEquals(-1, FindStationInCallsignColumn('K5BAA'), 'the corrected call left');
+      CheckEquals('W9ZZZ', lv.Items[STATIONS].Caption, 'and is last under its new one');
+   finally
+      StationsOnCell := gRealCell;
+      tr4w_WindowsArray[tw_STATIONS_INDEX].WndForm := savedWnd;
+      TR4WStationsForm.Free;
+      TR4WStationsForm := savedForm;
+      CallsignsList.Free;
+      CallsignsList := savedList;
+      ClearStationsColumn;
+      ActiveBand := savedBand;
+      ActiveMode := savedMode;
+      Settings.Stations.CallsignsMask := savedMask;
    end;
 end;
 
@@ -326,6 +456,7 @@ begin
    Test_AltPReopenedSelectsTheNewKeyInTheWindow;
    Test_AltPSelectionMadeBeforeTheWindowReachesIt;
    Test_StationsSelectsTheRowInTheWindow;
+   Test_StationsWithALargeLog;
    Test_TheLCLKeepsAListBoxIndexWrittenBeforeTheHandle;
    Test_TheLCLKeepsAComboIndexWrittenBeforeTheHandle;
 end;

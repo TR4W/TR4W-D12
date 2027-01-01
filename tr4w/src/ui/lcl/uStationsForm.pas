@@ -28,10 +28,12 @@ http://www.gnu.org/licenses/gpl-3.0.txt
 
   THIS UNIT OWNS THE VIEW AND NOTHING ELSE.  Which callsigns are listed, in what
   order, and which bands are worked is uStations' business -- see the model note
-  there.  Every routine below addresses a row by INDEX, and that index is the
-  model's, which is why nothing here reads a row back to find out what it is.
-  That read-back is precisely what the Win32 version had to do and what this
-  conversion removes. }
+  there.
+
+  THE LIST HOLDS NO ROWS (2027-01-01).  It is told how many there are and asks
+  StationsOnCell for the ones it shows, as the log window does.  It used to be
+  given every cell of every row: 2 seconds at start-up with 4,263 stations, and
+  nothing else in the program could paint meanwhile. }
 unit uStationsForm;
 
 {$I ..\..\tr4w.inc}
@@ -48,6 +50,7 @@ type
       procedure HandleShow(Sender: TObject);
       procedure HandleKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
       procedure HandleResize(Sender: TObject);
+      procedure HandleData(Sender: TObject; Item: TListItem);
    end;
 
 var
@@ -62,6 +65,10 @@ var
      Same shape as uBandMapView, and the reason there is no uses cycle here. }
    StationsOnShow: procedure = nil;
 
+   (* What a cell says: column 0 is the callsign, the others the bands. Asked
+     for the rows being painted, each time they are. *)
+   StationsOnCell: function(aRow, aColumn: integer): string = nil;
+
 procedure CreateTR4WStationsWindow;
 
 { The view operations.  All of them are no-ops when the window is not open --
@@ -72,14 +79,9 @@ procedure StationsAddColumn(const aCaption: string; const aWidth: integer;
                             const aCentre: boolean);
 procedure StationsSetColumnCaption(const aColumn: integer; const aCaption: string);
 
-procedure StationsClearRows;
-procedure StationsInsertRow(const aIndex: integer; const aCall: string);
-procedure StationsDeleteRow(const aIndex: integer);
-procedure StationsSetCell(const aRow, aColumn: integer; const aText: string);
+(* The model has aCount rows, and any of them may have changed. *)
+procedure StationsShowRows(const aCount: integer);
 procedure StationsSelectAndShow(const aRow: integer);
-
-procedure StationsBeginUpdate;
-procedure StationsEndUpdate;
 
 procedure StationsSetCaption(const aCaption: string);
 
@@ -295,77 +297,39 @@ begin
    TR4WStationsForm.lvStations.Columns[aColumn].Caption := aCaption;
 end;
 
-procedure StationsClearRows;
-begin
-   if not ListUsable then
-      begin
-      Exit;
-      end;
-   TR4WStationsForm.lvStations.Items.Clear;
-end;
-
-{ INSERT AT THE MODEL'S INDEX, not append.  The rows are kept in the order the
-  model holds them, so a callsign added mid-contest lands between its
-  neighbours; the Win32 version got that from LVS_SORTASCENDING, which is also
-  why it could no longer say which row was which. }
-procedure StationsInsertRow(const aIndex: integer; const aCall: string);
+procedure TfrmStations.HandleData(Sender: TObject; Item: TListItem);
 var
-   item: TListItem;
    i: integer;
 begin
+   if (Item.Index < 0) or (not Assigned(StationsOnCell)) then
+      begin
+      Exit;
+      end;
+
+   Item.Caption := StationsOnCell(Item.Index, 0);
+   Item.SubItems.Clear;
+   for i := 1 to lvStations.Columns.Count - 1 do
+      begin
+      Item.SubItems.Add(StationsOnCell(Item.Index, i));
+      end;
+end;
+
+procedure StationsShowRows(const aCount: integer);
+var
+   rows: TListItems;
+begin
    if not ListUsable then
       begin
       Exit;
       end;
-   if (aIndex < 0) or (aIndex > TR4WStationsForm.lvStations.Items.Count) then
-      begin
-      Exit;
-      end;
 
-   item := TR4WStationsForm.lvStations.Items.Insert(aIndex);
-   item.Caption := aCall;
-
-   // The band cells have to EXIST before anything can set one: SubItems is a
-   // string list, not a fixed-width row, and writing past its end raises.
-   for i := 1 to TR4WStationsForm.lvStations.Columns.Count - 1 do
-      begin
-      item.SubItems.Add('');
-      end;
-end;
-
-procedure StationsDeleteRow(const aIndex: integer);
-begin
-   if not RowUsable(aIndex) then
-      begin
-      Exit;
-      end;
-   TR4WStationsForm.lvStations.Items.Delete(aIndex);
-end;
-
-procedure StationsSetCell(const aRow, aColumn: integer; const aText: string);
-var
-   item: TListItem;
-begin
-   if not RowUsable(aRow) then
-      begin
-      Exit;
-      end;
-
-   item := TR4WStationsForm.lvStations.Items[aRow];
-   if aColumn = 0 then
-      begin
-      item.Caption := aText;
-      Exit;
-      end;
-
-   // SubItems is 0-based over columns 1..n, and a row built before a column was
-   // added would be short.  Grow rather than raise: a missing cell is a display
-   // gap, an exception in here is the process.
-   while item.SubItems.Count < aColumn do
-      begin
-      item.SubItems.Add('');
-      end;
-   item.SubItems[aColumn - 1] := aText;
+   rows := TR4WStationsForm.lvStations.Items;
+   rows.Count := aCount;
+   (* THE LCL KEEPS THE TEXT OF THE LAST ROW IT ASKED FOR and has no call to
+     drop it: asking for row -1, which is no row, does. Without this that one
+     row could go on showing what it said before. *)
+   rows[-1];
+   TR4WStationsForm.lvStations.Invalidate;
 end;
 
 procedure StationsSelectAndShow(const aRow: integer);
@@ -379,24 +343,6 @@ begin
       end;
 
    SelectListViewRow(TR4WStationsForm.lvStations, aRow);
-end;
-
-procedure StationsBeginUpdate;
-begin
-   if not ListUsable then
-      begin
-      Exit;
-      end;
-   TR4WStationsForm.lvStations.Items.BeginUpdate;
-end;
-
-procedure StationsEndUpdate;
-begin
-   if not ListUsable then
-      begin
-      Exit;
-      end;
-   TR4WStationsForm.lvStations.Items.EndUpdate;
 end;
 
 procedure StationsSetCaption(const aCaption: string);

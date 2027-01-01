@@ -38,7 +38,9 @@ uses
 
 procedure FillStationsColumn;
 function AddCallsignToStationColumn(Call: CallString): integer;
-procedure UpdateStationStatus(Call: CallString; i: integer);
+(* A QSO with Call is in the log: its row is there, up to date, selected and
+  in view. Callable from any thread. *)
+procedure UpdateStationStatus(Call: CallString);
 function FindStationInCallsignColumn(Call: CallString): integer;
 procedure UpdateAllStationsList;
 procedure UpdateCallsignAfterEditing(Before, After: CallString);
@@ -75,9 +77,9 @@ uses
   ListView_GetItemText just to learn which callsign it was looking at.
 
   StationRows is that set, sorted, and the list view is a projection of it: row
-  i shows StationRows[i].  Both halves move together (Add then InsertRow,
-  Delete then DeleteRow), so an index is meaningful on either side and nothing
-  reads a row back to find out what it is.
+  i shows StationRows[i].  The view holds nothing: it is told the count
+  (StationsShowRows) and asks StationCell for each row it paints, so a worked
+  band is read from CallsignsList at that moment and is stored nowhere else.
 
   Sorted, CaseSensitive False IS LVS_SORTASCENDING's rule -- the control sorted
   with lstrcmpi -- and callsigns are upper-cased on the way in besides.
@@ -173,21 +175,15 @@ begin
   UpdateAllStationsList;
 end;
 
-{ Empty the rows -- both halves, together.  MainUnit reloads the log and then
-  refills this window; it used to do that by sending LVM_DELETEALLITEMS to the
-  control, which is no longer where the rows live. }
+{ Empty the rows.  MainUnit reloads the log and then refills this window. }
 procedure ClearStationsColumn;
 begin
   Rows.Clear;
-  StationsClearRows;
+  StationsShowRows(0);
 end;
 
-{ Returns the row this callsign now occupies, or -1 IF IT WAS NOT ADDED.
-
-  The -1 is new and it matters.  The two early exits below used to leave Result
-  UNDEFINED, and UpdateCallsignAfterEditing fed that straight into
-  UpdateStationStatus as a row number -- a garbage index into the control, which
-  Win32 ignored and an LCL list would raise on. }
+{ Returns the row this callsign now occupies, or -1 IF IT WAS NOT ADDED. The
+  model only: the caller shows the rows when it has added them all. }
 function AddCallsignToStationColumn(Call: CallString): integer;
 var
   s: string;
@@ -210,10 +206,48 @@ begin
 
   s := UpperCase(string(Call));
   Result := Rows.Add(s);         // sorted -- this IS the row position
-  StationsInsertRow(Result, s);
 end;
 
-{ UpdateStationStatus IS CALLED FROM A SOCKET THREAD, AND IT WRITES A TListView.
+{ A CELL, asked for by the list for each row it paints.  '+' is a band the
+  station has been worked on, in this mode where the contest counts QSOs by
+  mode. }
+function StationCell(aRow, aColumn: integer): string;
+var
+  Index                                 : integer;
+  da                                    : TDupesArray;
+  mode                                  : ModeType;
+begin
+  Result := '';
+  if (aRow < 0) or (aRow >= Rows.Count) then
+     begin
+     Exit;
+     end;
+  if aColumn = 0 then
+     begin
+     Result := Rows[aRow];
+     Exit;
+     end;
+
+  if not CallsignsList.FindCallsign(Rows[aRow], Index) then
+     begin
+     Exit;
+     end;
+  if not CallsignsList.GetDupesArray(Index, da) then
+     begin
+     Exit;
+     end;
+  mode := Both;
+  if Settings.Qso.ByMode then
+     begin
+     mode := ActiveMode;
+     end;
+  if (da[mode] and (1 shl (Ord(StationsStartBand) + aColumn - 1))) <> 0 then
+     begin
+     Result := '+';
+     end;
+end;
+
+{ UpdateStationStatus IS CALLED FROM A SOCKET THREAD, AND IT CHANGES A TListView.
 
   LogContact does display work as well as logging -- UpdateStationStatus,
   ShowDomesticMultiplierStatus, DisplayHour, DisplayNamePercentage -- and
@@ -223,73 +257,46 @@ end;
   THE MAIN-WINDOW GUARD DOES NOT COVER THIS ONE, and that is the point worth
   recording. uMainForm's element accessors defer, so everything reaching the
   main window off-thread was made safe by a funnel. THIS window has its own
-  accessors, and StationsSetCell assigns TListItem.Caption and SubItems with no
-  thread check at all -- ListUsable tests nil and HandleAllocated and nothing
-  else. So the off-thread report, which only instruments SetMainWindowText and
+  accessors, with no thread check at all -- ListUsable tests nil and
+  HandleAllocated and nothing else. So the off-thread report, which only
+  instruments SetMainWindowText and
   the main-window accessors, could never have named it: the converted tool
   windows each have their own way in.
 
-  A TListView item write from a socket thread is worse than a caption write. It
-  manipulates the widget set's item list and can send LVM_SETITEM and
-  reallocate, so it is the class of race that corrupts rather than the class
-  that flickers.
+  A TListView change from a socket thread is worse than a caption write: it is
+  the class of race that corrupts rather than the class that flickers. So the
+  whole routine is marshalled. }
+procedure QueueStationStatus(const aCall: CallString); forward;
 
-  MARSHALLED AS A WHOLE ROUTINE, not per cell: it reads the dupe model and then
-  writes six cells from it, and deferring the writes one at a time would let a
-  second QSO interleave and paint half of each. }
-procedure QueueStationStatus(const aCall: CallString; const aIndex: integer); forward;
-
-procedure UpdateStationStatus(Call: CallString; i: integer);
+procedure UpdateStationStatus(Call: CallString);
 var
-  Index                                 : integer;
   ItemIndex                             : integer;
-  da                                    : TDupesArray;
-  QSOB4                                 : boolean;
-  TempMode                              : ModeType;
-  p                                     : string;
-  TempIndex                             : integer;
 begin
-  if tr4w_WindowsArray[tw_STATIONS_INDEX].WndForm = nil then Exit;
-
-  if not OnMainThread then
+  if tr4w_WindowsArray[tw_STATIONS_INDEX].WndForm = nil then
      begin
-     QueueStationStatus(Call, i);
      Exit;
      end;
 
-  if i = -1 then
+  if not OnMainThread then
      begin
-     ItemIndex := FindStationInCallsignColumn(Call);
-
-     if ItemIndex = -1 then
-        begin
-        if StationsListFileInUse = False then ItemIndex := AddCallsignToStationColumn(Call) else Exit;
-        end
-
-     end
-  else
-     begin
-     ItemIndex := i;
+     QueueStationStatus(Call);
+     Exit;
      end;
 
-  // AddCallsignToStationColumn declines a callsign the mask excludes.
-  if ItemIndex < 0 then Exit;
-
-  if not CallsignsList.FindCallsign(Call, Index) then Exit;
-  if not CallsignsList.GetDupesArray(Index, da) then Exit;
-
-  if Settings.Qso.ByMode then TempMode := ActiveMode else TempMode := Both;
-
-  for TempIndex := 0 to 5 { BandType(Ord(StationsStartBand) + 5)} do
+  ItemIndex := FindStationInCallsignColumn(Call);
+  if ItemIndex < 0 then
      begin
-     QSOB4 := (da[TempMode] and (1 shl (Ord(StationsStartBand) + TempIndex))) <> 0;
-     if QSOB4 then p := '+' else p := '';
-     StationsSetCell(ItemIndex, TempIndex + 1, p);
+     ItemIndex := AddCallsignToStationColumn(Call);
      end;
-  if i = -1 then
+  // AddCallsignToStationColumn declines a callsign the mask excludes, and any
+  // callsign when STATIONS.TXT supplied the list.
+  if ItemIndex < 0 then
      begin
-     StationsSelectAndShow(ItemIndex);
+     Exit;
      end;
+
+  StationsShowRows(Rows.Count);
+  StationsSelectAndShow(ItemIndex);
 end;
 
 { LVM_FINDITEM was a linear scan of the control's own text.  A sorted list finds
@@ -315,17 +322,7 @@ begin
        string(BandStringsArrayWithOutSpaces[BandType(Index + Ord(StationsStartBand))]));
      end;
 
-  // THE MODEL IS THE THING WALKED.  This loop used to ask the control how many
-  // rows it had and then read each callsign back out of column 0 with
-  // ListView_GetItemText, into a 12-byte buffer.  Both of those went away with
-  // the row set: the count and the callsign are the model's, and CallString no
-  // longer has to be rebuilt from bytes.
-  StationsBeginUpdate;
-  for Index := 0 to Rows.Count - 1 do
-     begin
-     UpdateStationStatus(CallString(Rows[Index]), Index);
-     end;
-  StationsEndUpdate;
+  StationsShowRows(Rows.Count);
 
   StationsSetCaption(SysUtils.Format(AnsiString(LclText(TC_STATIONSINMODE)),
                                      [ModeStringArray[ActiveMode]]));
@@ -341,11 +338,8 @@ begin
   if Index = -1 then Exit;
 
   Rows.Delete(Index);
-  StationsDeleteRow(Index);
-
-  Index := AddCallsignToStationColumn(After);
-  if Index < 0 then Exit;      // excluded by the mask -- nothing to update
-  UpdateStationStatus(After, Index);
+  AddCallsignToStationColumn(After);
+  StationsShowRows(Rows.Count);
 end;
 
 procedure SetStationsCallsignMask;
@@ -393,24 +387,19 @@ end;
   case in uWSJTX, where newest-wins is right because there is one "who are you
   working" and a newer answer supersedes the older. }
 type
-  TPendingStatus = record
-    Call: CallString;
-    Index: integer;
-  end;
-
   TStationStatusWork = class(TObject)
   public
     procedure Drain(Data: PtrInt);
   end;
 
 var
-  GStatusQueue: array of TPendingStatus;
+  GStatusQueue: array of CallString;
   GStatusLock: TCriticalSection = nil;
   GStatusWork: TStationStatusWork = nil;
 
 procedure TStationStatusWork.Drain(Data: PtrInt);
 var
-  item: TPendingStatus;
+  item: CallString;
   n: integer;
 begin
   while True do
@@ -423,18 +412,17 @@ begin
           Exit;
           end;
        item := GStatusQueue[0];
-       Move(GStatusQueue[1], GStatusQueue[0], (n - 1) * SizeOf(TPendingStatus));
-       SetLength(GStatusQueue, n - 1);
+       Delete(GStatusQueue, 0, 1);
      finally
        GStatusLock.Release;
      end;
 
      // On the main thread now, so this takes the normal path.
-     UpdateStationStatus(item.Call, item.Index);
+     UpdateStationStatus(item);
      end;
 end;
 
-procedure QueueStationStatus(const aCall: CallString; const aIndex: integer);
+procedure QueueStationStatus(const aCall: CallString);
 var
   n: integer;
 begin
@@ -447,8 +435,7 @@ begin
   try
     n := Length(GStatusQueue);
     SetLength(GStatusQueue, n + 1);
-    GStatusQueue[n].Call := aCall;
-    GStatusQueue[n].Index := aIndex;
+    GStatusQueue[n] := aCall;
   finally
     GStatusLock.Release;
   end;
@@ -466,6 +453,7 @@ end;
 initialization
   GStatusLock := TCriticalSection.Create;
   StationsOnShow := @StationsWindowShown;
+  StationsOnCell := @StationCell;
 
 finalization
   GStatusWork.Free;

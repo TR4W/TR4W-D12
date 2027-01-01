@@ -5880,6 +5880,13 @@ begin
   try
      PlaceFirstRunFunctionKeys;
 
+     (* THE LOG FIRST. Nothing paints while the windows below open, and the log
+       is what the operator is waiting to see. *)
+     if TR4WEditableLog <> nil then
+        begin
+        TR4WEditableLog.Update;
+        end;
+
      (* THE BAND MAP OR THE DUPE SHEET, FROM CATEGORY-ASSISTED -- issue 201.
        This runs once, when a contest is opened, so the chosen window joins
        the saved layout and opens in the loop below; a mid-contest change of

@@ -2241,7 +2241,7 @@ begin
     //  if Trace then Write('&');
   if MyComputer then
      begin
-     UpdateStationStatus(RXData.Callsign, -1);
+     UpdateStationStatus(RXData.Callsign);
      end;
   (* AFTER THE SHEETS ABOVE HAVE THE QSO -- issue #100. This is where D7 left
     a commented-out ShowStationInformation; see RefreshNeedsAfterLoggedQSO

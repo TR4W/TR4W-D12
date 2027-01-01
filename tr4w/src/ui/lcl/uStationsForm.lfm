@@ -23,9 +23,11 @@ object frmStations: TfrmStations
     BorderStyle = bsNone
     Columns = <>
     HideSelection = False
+    OwnerData = True
     ReadOnly = True
     RowSelect = True
     TabOrder = 0
     ViewStyle = vsReport
+    OnData = HandleData
   end
 end
