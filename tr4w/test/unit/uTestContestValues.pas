@@ -39,6 +39,7 @@ type
       procedure Test_EveryContestSaysWhatItSends;
       procedure Test_ABlankNameIsStillNoneAfterTheLogIsOpenedAgain;
       procedure Test_WhatAMessageSends;
+      procedure Test_TheLocatorPassedOnIsTheNewest;
       procedure Test_ARadioKnowsItsPartsOfTheWindow;
    public
       procedure RunAllTests; override;
@@ -615,6 +616,61 @@ begin
    end;
 end;
 
+(* The locator passed on comes from the newest contact that gave one, however far
+  back, and a deleted contact or a note gives none. *)
+procedure TContestValuesTests.Test_TheLocatorPassedOnIsTheNewest;
+var
+   log: TScratchLog;
+   passesOn: boolean;
+
+   procedure LogOne(const aLocator: string; aKind: LogRecordKind);
+   var
+      qso: ContestExchange;
+   begin
+      qso := Default(ContestExchange);
+      qso.ceRecordKind := aKind;
+      qso.Callsign := 'G3AAA';
+      qso.Band := Band80;
+      qso.Mode := CW;
+      qso.QTHString := ShortString(aLocator);
+      qso.ceContest := Contest;
+      qso.tSysTime.qtYear := 26;
+      qso.tSysTime.qtMonth := 1;
+      qso.tSysTime.qtDay := 1;
+      CheckTrue(LogStoreAppendQSO(qso), 'logged');
+   end;
+
+   procedure LogWithoutLocator(aHowMany: integer);
+   var
+      i: integer;
+   begin
+      for i := 1 to aHowMany do
+         begin
+         LogOne('', rkQSO);
+         end;
+   end;
+
+begin
+   BeginTest('RoLo: the locator passed on is the newest received');
+   log := TScratchLog.Create(RSGB_ROPOCO_CW);
+   try
+      LogOne('IO92AL', rkQSO);
+      CheckEquals('IO92AL', SessionQTHPassedOn(passesOn), 'the only contact');
+      CheckTrue(passesOn, 'a RoLo passes it on');
+      LogWithoutLocator(49);
+      CheckEquals('IO92AL', SessionQTHPassedOn(passesOn), 'the oldest of a full block');
+      LogWithoutLocator(1);
+      CheckEquals('IO92AL', SessionQTHPassedOn(passesOn), 'alone in the block before');
+      LogWithoutLocator(60);
+      CheckEquals('IO92AL', SessionQTHPassedOn(passesOn), 'two blocks back');
+      LogOne('IO82LM', rkQSO);
+      LogOne('IO70AA', rkNote);
+      CheckEquals('IO82LM', SessionQTHPassedOn(passesOn), 'the newest, and a note gives none');
+   finally
+      log.Free;
+   end;
+end;
+
 (* THE AUTO-SEND ARROW: an empty radio 2 is blanked before the main window is made,
   and a radio that did not know its element blanked element 0, the arrow. *)
 procedure TContestValuesTests.Test_ARadioKnowsItsPartsOfTheWindow;
@@ -633,6 +689,7 @@ begin
    Test_EveryContestSaysWhatItSends;
    Test_ABlankNameIsStillNoneAfterTheLogIsOpenedAgain;
    Test_WhatAMessageSends;
+   Test_TheLocatorPassedOnIsTheNewest;
    Test_TakesEffectIsAStaticPerFactTable;
    Test_TheLoggedContactsColumn;
    Test_TheDefaultOldValueIsWhatTheContestSentBefore;

@@ -2696,9 +2696,38 @@ begin
       end;
 end;
 
-(* aMy with what the contact before aQso gave us, from the open log. Reads the
-  whole log, and only in a contest that passes a QTH on: an exporter, which
-  walks the log anyway, carries it with NoteQTHReceived instead. *)
+(* What the newest contact of the open log gave us: read from the end, and no
+  further back than the first contact that gave a QTH. The CW sender, the main
+  window and every message preview ask this, so it must not read the whole log. *)
+function NewestQTHReceived(aCount: Int64): string;
+const
+   ROWS_AT_A_TIME = 50;
+var
+   rows: array of ContestExchange;
+   first: Int64;
+   size: integer;
+begin
+   Result := '';
+   first := aCount;
+   while (Result = '') and (first > 0) do
+      begin
+      size := ROWS_AT_A_TIME;
+      if first < size then
+         begin
+         size := first;
+         end;
+      first := first - size;
+      rows := nil;
+      SetLength(rows, size);
+      SetLength(rows, LogSourceReadRange(first, rows));
+      Result := QTHReceivedBeforeIn(rows, 0, 0);
+      end;
+end;
+
+(* aMy with what the contact before aQso gave us, from the open log, and only in a
+  contest that passes a QTH on. A logged contact (it has ids) is looked for from
+  the start: an exporter, which walks the log anyway, carries the QTH with
+  NoteQTHReceived instead. *)
 function WithQTHReceivedBefore(aContest: TContestBase; const aMy: TMyStationExchange;
                                const aQso: ContestExchange): TMyStationExchange;
 var
@@ -2713,6 +2742,11 @@ begin
    count := LogSourceRecordCount;   (* -1 when no log is open *)
    if count <= 0 then
       begin
+      Exit;
+      end;
+   if (aQso.ceQSOID1 = 0) and (aQso.ceQSOID2 = 0) then
+      begin
+      Result.QTHReceivedBefore := NewestQTHReceived(count);
       Exit;
       end;
    rows := nil;
