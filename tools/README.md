@@ -105,7 +105,8 @@ before or instead of trusting the in-app driver.
 - **contest-schedules/** -- `convert_sponsor_times.py` rewrites sponsor-phrased
   schedule text into TR4W's parseable class form in
   `docs/CONTEST_SCHEDULES.csv`; `merge_wa7bnm.py` merges daily WA7BNM
-  calendar JSON snapshots into one deduplicated list. Each has a
+  calendar JSON snapshots into one deduplicated list; `compare_wa7bnm.py`
+  checks that list against the schedule each contest states. Each has a
   `test_*.py`.
 - **contest-schedule-harvest/WARNING.md** -- not a script: documents that
   `docs/CONTEST_SCHEDULES.csv` was a ONE-TIME manual harvest from a
