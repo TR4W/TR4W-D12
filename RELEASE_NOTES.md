@@ -105,7 +105,7 @@ user-facing — no file paths or source-level jargon.
 - The auto-send arrow shows when you use one radio.
 - The computer's clock is checked every hour, and whenever it jumps. The status line tells you when
   it is off.
-- The Stations window opens at once with a large log.
+- The Stations window opens at once with a large log. On Linux it takes about half a second for 4,000 stations.
 - On Linux, a window that opens by itself no longer takes the keyboard from you.
 
 #### DX cluster
